@@ -475,6 +475,366 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         Assert.Empty(report.Issues);
     }
 
+    // CÂY LỌC của màn thư viện (window.pocTree) trên shell thật: chọn một nút là chọn cả nhánh, nút cha
+    // "chọn một phần" khi nhánh chỉ được chọn một phần, đủ con thì cha tự chọn, và mỗi thay đổi (click hay
+    // bằng code) báo onChange đúng một lần. Đây là phần shell giữ thay cho script của agent — nó hỏng thì mọi
+    // màn thư viện lọc sai mà không cổng tĩnh nào thấy.
+    [Fact]
+    public async Task RealShell_FacetTree_SelectsBranches_AndShowsPartialParents()
+    {
+        var html = RealShellPoc(
+            ["Nhân viên"],
+            [new PocNavItem { Label = "JD Library" }],
+            """
+            <section class="page-view active" data-view="JD Library">
+              <div class="page-head"><div><h2>JD Library</h2></div></div>
+              <div class="library"><aside class="lib-facets"><div class="facet-tree" id="libTree"></div></aside>
+              <div class="lib-main"><div class="lib-grid" id="libGrid"><button type="button" class="lib-card">Deputy Manager - ICO</button></div></div></div>
+            </section>
+            """);
+        html = PocTemplate.ReplaceScript(html, """
+            var changes = [];
+            pocTree('#libTree', [
+              { id: 'PC', label: 'HcP/PC', children: [
+                { id: 'ICO', label: 'HcP/ICO', children: [{ id: 'ICO1', label: 'HcP/ICO1' }] },
+                { id: 'HRL', label: 'HcP/HRL' } ] },
+              { id: 'PT', label: 'HcP/PT' }
+            ], { onChange: function (ids) { changes.push(ids.length); } });
+            function box(id) { return document.querySelector('#libTree li[data-id="' + id + '"] > .ft-row input'); }
+            function pocSelfTest() {
+              var r = [];
+              pocTree.clear('#libTree');
+              changes = [];
+              box('ICO').click();
+              var sel = pocTree.selected('#libTree');
+              r.push({ rule: 'BR-1', pass: sel.indexOf('ICO') >= 0 && sel.indexOf('ICO1') >= 0 && sel.indexOf('HRL') < 0, detail: sel.join(',') });
+              r.push({ rule: 'BR-2', pass: box('PC').indeterminate && !box('PC').checked, detail: 'parent partly checked' });
+              var top = pocTree.selectedNodes('#libTree');
+              r.push({ rule: 'BR-3', pass: top.length === 1 && top[0].id === 'ICO' && top[0].label === 'HcP/ICO', detail: JSON.stringify(top) });
+              box('HRL').click();
+              r.push({ rule: 'BR-4', pass: box('PC').checked && !box('PC').indeterminate && pocTree.selectedNodes('#libTree').length === 1, detail: 'whole branch checked' });
+              pocTree.uncheck('#libTree', 'ICO1');
+              r.push({ rule: 'BR-5', pass: !box('ICO').checked && !box('PC').checked && box('PC').indeterminate, detail: 'leaf unchecked' });
+              pocTree.clear('#libTree');
+              r.push({ rule: 'BR-6', pass: pocTree.selected('#libTree').length === 0 && changes.join(',') === '2,4,1,0', detail: 'changes=' + changes.join(',') });
+              return r;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.Empty(report.Issues);
+        Assert.Equal(6, report.SelfTestResults.Count);
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+    }
+
+    // Ba khối dạng màn còn lại của shell, cùng cách chứng minh: script mẫu gọi đúng API mà prompt POC dạy, và
+    // pocSelfTest đo hành vi thật trong Chromium. Hỏng ở đây là MỌI bản demo dùng dạng màn đó hỏng cùng lúc.
+    private async Task<PocRuntimeReport> RealShellSelfTestAsync(string view, string content, string script)
+    {
+        var html = RealShellPoc(["Nhân viên"], [new PocNavItem { Label = view }], content);
+        return await CheckHtmlAsync(PocTemplate.ReplaceScript(html, script)!);
+    }
+
+    private static void AssertAllRulesPass(PocRuntimeReport report, int rules)
+    {
+        Assert.Empty(report.Issues);
+        Assert.Equal(rules, report.SelfTestResults.Count);
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+    }
+
+    // list-detail: bấm dòng (data-id) ⇒ đúng một dòng .is-selected + sự kiện poc:select; bấm ô chọn trong dòng
+    // không phải chọn; pocSelect chọn bằng code và báo false khi không có id.
+    [Fact]
+    public async Task RealShell_SplitList_SelectsOneRow_AndAnnouncesIt()
+    {
+        var report = await RealShellSelfTestAsync("Request Desk", """
+            <section class="page-view active" data-view="Request Desk">
+              <div class="split"><div class="split-list"><div class="table-responsive"><table class="table" id="reqTable"><tbody>
+                <tr data-id="R-1"><td>REQ-0001</td></tr>
+                <tr data-id="R-2"><td>REQ-0002</td></tr>
+                <tr data-id="R-3"><td><input type="checkbox" class="form-check-input" aria-label="Select REQ-0003"> REQ-0003</td></tr>
+              </tbody></table></div></div>
+              <aside class="split-detail" id="reqDetail"></aside></div>
+            </section>
+            """, """
+            var picked = [];
+            document.addEventListener('poc:select', function (e) { picked.push(e.detail.id); });
+            function row(id) { return document.querySelector('#reqTable tr[data-id="' + id + '"]'); }
+            function pocSelfTest() {
+              var r = [];
+              picked = [];
+              var ok = pocSelect('#reqTable', 'R-2');
+              r.push({ rule: 'BR-1', pass: ok && row('R-2').classList.contains('is-selected') && picked.join() === 'R-2', detail: picked.join() });
+              row('R-1').querySelector('td').click();
+              r.push({ rule: 'BR-2', pass: row('R-1').classList.contains('is-selected') && !row('R-2').classList.contains('is-selected') && picked.join() === 'R-2,R-1', detail: picked.join() });
+              row('R-3').querySelector('input').click();
+              r.push({ rule: 'BR-3', pass: !row('R-3').classList.contains('is-selected') && picked.length === 2, detail: picked.join() });
+              r.push({ rule: 'BR-4', pass: pocSelect('#reqTable', 'nope') === false, detail: 'unknown id' });
+              return r;
+            }
+            """);
+        if (!report.Ran)
+            return;
+
+        AssertAllRulesPass(report, 4);
+    }
+
+    // wizard: một bước một lúc, trường required của bước chặn Next, validate() trả thông báo thì đứng lại và hiện
+    // thông báo, bước đã qua bấm được để quay lại, Finish gọi onFinish.
+    [Fact]
+    public async Task RealShell_Wizard_ValidatesEachStep_AndFinishesThroughTheHook()
+    {
+        var report = await RealShellSelfTestAsync("New Request", """
+            <section class="page-view active" data-view="New Request">
+              <div class="wizard" id="wz">
+                <ol class="steps wizard-steps"><li>General</li><li>Items</li><li>Review</li></ol>
+                <div class="wizard-panel"><label class="form-label" for="title">Title</label><input class="form-control" id="title" required></div>
+                <div class="wizard-panel"><label class="form-label" for="qty">Quantity</label><input class="form-control" id="qty" value="1"></div>
+                <div class="wizard-panel"><p>Review</p></div>
+                <div class="wizard-foot">
+                  <button type="button" class="btn btn-outline-secondary" data-wizard="back">Back</button>
+                  <button type="button" class="btn btn-primary" data-wizard="next">Next</button>
+                  <button type="button" class="btn btn-primary" data-wizard="finish">Submit Request</button>
+                </div>
+              </div>
+            </section>
+            """, """
+            var finished = 0;
+            pocWizard('#wz', {
+              validate: function (i) { return i === 1 && document.getElementById('qty').value === '0' ? 'Quantity must be at least 1' : true; },
+              onFinish: function () { finished++; }
+            });
+            function q(s) { return document.querySelector(s); }
+            function pocSelfTest() {
+              var r = [];
+              pocWizard.reset('#wz');
+              finished = 0;
+              var lis = document.querySelectorAll('#wz .wizard-steps > li');
+              r.push({ rule: 'BR-1', pass: pocWizard.current('#wz') === 0 && q('[data-wizard=back]').hidden && q('[data-wizard=finish]').hidden && !q('[data-wizard=next]').hidden, detail: 'first step' });
+              q('[data-wizard=next]').click();
+              r.push({ rule: 'BR-2', pass: pocWizard.current('#wz') === 0, detail: 'required title blocks Next' });
+              q('#title').value = 'Laptop';
+              q('[data-wizard=next]').click();
+              r.push({ rule: 'BR-3', pass: pocWizard.current('#wz') === 1 && lis[0].classList.contains('done') && lis[1].classList.contains('current'), detail: 'step 2' });
+              q('#qty').value = '0';
+              q('[data-wizard=next]').click();
+              var err = q('#wz .wizard-error');
+              r.push({ rule: 'BR-4', pass: pocWizard.current('#wz') === 1 && !!err && err.textContent.indexOf('Quantity') >= 0, detail: err ? err.textContent : 'no message' });
+              q('#qty').value = '2';
+              q('[data-wizard=next]').click();
+              r.push({ rule: 'BR-5', pass: pocWizard.current('#wz') === 2 && !q('[data-wizard=finish]').hidden && q('[data-wizard=next]').hidden && !q('#wz .wizard-error'), detail: 'last step' });
+              lis[0].click();
+              r.push({ rule: 'BR-6', pass: pocWizard.current('#wz') === 0, detail: 'back through the stepper' });
+              pocWizard.go('#wz', 2);
+              q('[data-wizard=finish]').click();
+              r.push({ rule: 'BR-7', pass: finished === 1, detail: 'finished=' + finished });
+              return r;
+            }
+            """);
+        if (!report.Ran)
+            return;
+
+        AssertAllRulesPass(report, 7);
+    }
+
+    // calendar: lưới bắt đầu thứ Hai, mục nằm đúng ngày (kể cả trải nhiều ngày), quá 3 mục thì "+n more", bấm
+    // mục / bấm ngày gọi đúng hook, chuyển tháng, và vẽ lại giữ tháng người xem đang mở.
+    [Fact]
+    public async Task RealShell_Calendar_PlacesEventsOnTheirDays_AndNavigatesMonths()
+    {
+        var report = await RealShellSelfTestAsync("Team Calendar", """
+            <section class="page-view active" data-view="Team Calendar">
+              <div class="calendar" id="cal"></div>
+            </section>
+            """, """
+            var clicked = null, dayClicked = null;
+            var OPTS = {
+              month: '2026-06',
+              events: [
+                { id: 'B-1', date: '2026-06-03', time: '09:00', title: 'Room A', tone: 'success' },
+                { id: 'B-2', date: '2026-06-10', end: '2026-06-12', title: 'Audit week', tone: 'info' },
+                { id: 'B-3', date: '2026-06-03', title: 'Room B' },
+                { id: 'B-4', date: '2026-06-03', title: 'Room C' },
+                { id: 'B-5', date: '2026-06-03', title: 'Room D' }
+              ],
+              onEventClick: function (ev) { clicked = ev.id; },
+              onDayClick: function (d) { dayClicked = d; }
+            };
+            pocCalendar('#cal', OPTS);
+            function cell(d) { return document.querySelector('#cal .cal-day[data-date="' + d + '"]'); }
+            function pocSelfTest() {
+              var r = [];
+              pocCalendar('#cal', OPTS);
+              var days = document.querySelectorAll('#cal .cal-day');
+              r.push({ rule: 'BR-1', pass: days.length === 35 && days[0].getAttribute('data-date') === '2026-06-01', detail: days.length + ' cells from ' + days[0].getAttribute('data-date') });
+              var c3 = cell('2026-06-03');
+              r.push({ rule: 'BR-2', pass: c3.querySelectorAll('.cal-event').length === 3 && c3.querySelector('.cal-more').textContent === '+1 more' && c3.querySelector('.cal-event').classList.contains('tone-success'), detail: c3.textContent });
+              r.push({ rule: 'BR-3', pass: ['2026-06-10', '2026-06-11', '2026-06-12'].every(function (d) { return !!cell(d).querySelector('.cal-event'); }) && !cell('2026-06-13').querySelector('.cal-event'), detail: 'multi-day event' });
+              c3.querySelector('.cal-event').click();
+              c3.click();
+              r.push({ rule: 'BR-4', pass: clicked === 'B-1' && dayClicked === '2026-06-03', detail: clicked + ' / ' + dayClicked });
+              document.querySelector('#cal [data-cal=next]').click();
+              r.push({ rule: 'BR-5', pass: pocCalendar.month('#cal') === '2026-07' && document.querySelector('#cal .cal-title').textContent === 'July 2026', detail: pocCalendar.month('#cal') });
+              pocCalendar('#cal', { events: [] });
+              r.push({ rule: 'BR-6', pass: pocCalendar.month('#cal') === '2026-07', detail: 'redraw keeps the month' });
+              return r;
+            }
+            """);
+        if (!report.Ran)
+            return;
+
+        AssertAllRulesPass(report, 6);
+    }
+
+    // master-data: engine CRUD chạy danh mục — giá trị bị NGỪNG DÙNG chứ không xoá, ô tìm lọc bảng, tên trùng bị
+    // chặn, dropdown nghiệp vụ chỉ liệt kê giá trị đang dùng và cập nhật theo danh mục, guard chặn ngừng dùng.
+    [Fact]
+    public async Task RealShell_CatalogEngine_RetiresValues_AndFeedsBusinessDropdowns()
+    {
+        var report = await RealShellSelfTestAsync("Master Data", """
+            <section class="page-view active" data-view="Master Data">
+              <input type="search" class="form-control" data-crud-search="skill" id="skillSearch" aria-label="Search skills">
+              <button type="button" class="btn btn-outline-secondary" data-crud-reset="skill" id="skillReset">Restore sample data</button>
+              <div class="table-responsive"><table class="table" id="skillTable" data-crud-table="skill" data-crud-status="status">
+                <thead><tr><th data-field="name">Skill</th><th data-field="status">Status</th><th data-actions>Actions</th></tr></thead>
+                <tbody><tr><td>Problem Solving</td><td>Active</td></tr><tr><td>Coaching</td><td>Active</td></tr><tr><td>Legacy</td><td>Inactive</td></tr></tbody>
+              </table></div>
+              <form data-crud-form="skill" data-crud-unique="name" id="skillForm"><input class="form-control" name="name" id="skillName" required aria-label="Skill"><button type="submit" class="btn btn-primary">Save</button></form>
+              <select class="form-select" id="jdSkill" data-crud-options="skill:name" aria-label="Skill"><option value="">-- Select Skill --</option></select>
+            </section>
+            """, """
+            var changes = 0;
+            document.addEventListener('poc:crudchange', function (e) { if (e.detail.entity === 'skill') changes++; });
+            pocCrud.guard('skill', function (rec, action) { return rec.name === 'Coaching' && action === 'deactivate' ? 'Used by 2 JDs' : null; });
+            function rows() { return document.querySelectorAll('#skillTable tbody tr[data-id]'); }
+            function rowOf(name) { return Array.prototype.find.call(rows(), function (r) { return r.cells[0].textContent.trim() === name; }); }
+            function options() { return Array.prototype.map.call(document.querySelectorAll('#jdSkill option'), function (o) { return o.value; }).join('|'); }
+            function pocSelfTest() {
+              var r = [];
+              document.getElementById('skillSearch').value = '';
+              document.getElementById('skillReset').click();
+              changes = 0;
+              var legacy = rowOf('Legacy');
+              r.push({ rule: 'BR-1', pass: legacy.classList.contains('is-inactive') && !!legacy.querySelector('[data-crud-toggle]') && !document.querySelector('#skillTable [data-crud-delete]'), detail: legacy.innerHTML });
+              r.push({ rule: 'BR-2', pass: options() === '|Problem Solving|Coaching', detail: options() });
+              rowOf('Problem Solving').querySelector('[data-crud-toggle]').click();
+              r.push({ rule: 'BR-3', pass: rowOf('Problem Solving').classList.contains('is-inactive') && options() === '|Coaching' && changes === 1, detail: options() + ' changes=' + changes });
+              rowOf('Coaching').querySelector('[data-crud-toggle]').click();
+              r.push({ rule: 'BR-4', pass: !rowOf('Coaching').classList.contains('is-inactive') && changes === 1, detail: 'guard blocks deactivation' });
+              document.getElementById('skillName').value = 'coaching';
+              document.getElementById('skillForm').requestSubmit();
+              r.push({ rule: 'BR-5', pass: rows().length === 3 && !document.getElementById('skillName').validity.valid, detail: 'duplicate blocked' });
+              document.getElementById('skillName').value = 'Negotiation';
+              document.getElementById('skillName').dispatchEvent(new Event('input', { bubbles: true }));
+              document.getElementById('skillForm').requestSubmit();
+              var added = pocCrud.records('skill').filter(function (x) { return x.name === 'Negotiation'; })[0];
+              r.push({ rule: 'BR-6', pass: !!added && added.status === 'Active' && options().indexOf('Negotiation') >= 0, detail: options() });
+              document.getElementById('skillSearch').value = 'nego';
+              document.getElementById('skillSearch').dispatchEvent(new Event('input', { bubbles: true }));
+              r.push({ rule: 'BR-7', pass: rows().length === 1 && rows()[0].cells[0].textContent.trim() === 'Negotiation', detail: rows().length + ' rows' });
+              r.push({ rule: 'BR-8', pass: pocCrud.records('skill', { activeOnly: true }).length === 2, detail: 'active records' });
+              return r;
+            }
+            """);
+        if (!report.Ran)
+            return;
+
+        AssertAllRulesPass(report, 8);
+    }
+
+    // queue: tuổi của việc chờ đổi màu theo ngưỡng, chọn hàng loạt giữ "chọn tất cả" và thanh thao tác đúng, vẽ
+    // lại bảng thì thanh ẩn, số trên menu đặt/gỡ được và cộng lên tiêu đề nhóm.
+    [Fact]
+    public async Task RealShell_QueueKit_AgesItems_SelectsInBulk_AndCountsOnTheMenu()
+    {
+        var html = RealShellPoc(
+            ["Nhân viên"],
+            [
+                new PocNavItem { Label = "Approval Queue" },
+                new PocNavItem { Label = "Approvals", Children = [new PocNavItem { Label = "Leave Queue" }] }
+            ],
+            """
+            <section class="page-view active" data-view="Approval Queue">
+              <div class="bulk-bar" data-bulk-for="#qTable" hidden><span class="bulk-count"></span><button class="btn btn-primary btn-sm" data-no-toast>Approve Selected</button><button class="btn btn-link btn-sm" data-bulk-clear data-no-toast>Clear</button></div>
+              <div class="table-responsive"><table class="table" id="qTable" data-bulk>
+                <thead><tr><th class="check-col"><input type="checkbox" class="form-check-input" data-bulk-all aria-label="Select all"></th><th>Request</th></tr></thead>
+                <tbody id="qBody"></tbody>
+              </table></div>
+            </section>
+            <section class="page-view" data-view="Leave Queue"><h2>Leave Queue</h2><p>Đơn nghỉ phép đang chờ duyệt của bộ phận.</p></section>
+            """);
+        html = PocTemplate.ReplaceScript(html, """
+            function render() {
+              document.getElementById('qBody').innerHTML = ['Q-1', 'Q-2', 'Q-3'].map(function (id) {
+                return '<tr data-id="' + id + '"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select ' + id + '"></td><td>' + id + '</td></tr>';
+              }).join('');
+            }
+            render();
+            function box(i) { return document.querySelectorAll('#qBody input[data-bulk-row]')[i]; }
+            function bar() { return document.querySelector('.bulk-bar'); }
+            function badge(label) {
+              var item = Array.prototype.find.call(document.querySelectorAll('.sidebar-nav .nav-item'), function (n) { var l = n.querySelector('.nav-label'); return l && l.textContent.trim() === label; });
+              var b = item && item.querySelector(':scope > .nav-badge');
+              return b ? b.textContent : '';
+            }
+            function pocSelfTest() {
+              var r = [];
+              var fresh = pocAge(pocDaysAgo(0)), warn = pocAge(pocDaysAgo(3)), late = pocAge(pocDaysAgo(6), { warn: 2, overdue: 5 });
+              r.push({ rule: 'BR-1', pass: fresh.indexOf('Today') >= 0 && fresh.indexOf('is-') < 0 && warn.indexOf('is-warn') >= 0 && warn.indexOf('3 days') >= 0 && late.indexOf('is-bad') >= 0, detail: fresh + warn + late });
+              render();
+              box(0).click();
+              var all = document.querySelector('#qTable input[data-bulk-all]');
+              r.push({ rule: 'BR-2', pass: !bar().hidden && bar().querySelector('.bulk-count').textContent === '1 selected' && all.indeterminate, detail: bar().textContent });
+              all.click();
+              r.push({ rule: 'BR-3', pass: pocBulk.selected('#qTable').join() === 'Q-1,Q-2,Q-3' && all.checked && !all.indeterminate, detail: pocBulk.selected('#qTable').join() });
+              bar().querySelector('[data-bulk-clear]').click();
+              r.push({ rule: 'BR-4', pass: bar().hidden && pocBulk.selected('#qTable').length === 0, detail: 'cleared' });
+              box(1).click();
+              render(); // the bar hides once the shell's observer sees the new rows — checked by pocScenarios below
+              pocNavBadge('Approval Queue', 3);
+              pocNavBadge('Leave Queue', 2);
+              r.push({ rule: 'BR-5', pass: badge('Approval Queue') === '3' && badge('Approvals') === '2', detail: badge('Approval Queue') + '/' + badge('Approvals') });
+              pocNavBadge('Approval Queue', 0);
+              r.push({ rule: 'BR-6', pass: badge('Approval Queue') === '' && badge('Approvals') === '2', detail: 'removed' });
+              pocNavBadge('Approval Queue', 3);
+              return r;
+            }
+            function pocScenarios() {
+              return [{ title: 'Bar hides after re-render', pass: bar().hidden, detail: 'bar hidden=' + bar().hidden }];
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        AssertAllRulesPass(report, 6);
+        var scenario = Assert.Single(report.ScenarioResults);
+        Assert.StartsWith("PASS", scenario);
+    }
+
+    // Mục menu mang số việc đang chờ (pocNavBadge) vẫn được lượt lái UAT nhận đúng tên màn: số đếm nằm ngoài
+    // .nav-label, nhưng innerText của cả mục là "Approval Queue 3".
+    [Fact]
+    public async Task UatDrive_OpensScreen_WhoseMenuItemCarriesACount()
+    {
+        var html = RealShellPoc(
+            ["Nhân viên", "Quản lý"],
+            [new PocNavItem { Label = "Đơn của tôi" }, new PocNavItem { Label = "Approval Queue" }],
+            Screen("Đơn của tôi") + Screen("Approval Queue"));
+        html = PocTemplate.ReplaceScript(html, "pocNavBadge('Approval Queue', 3);")!;
+
+        var report = await DriveAsync(html, Scenario("Mở hàng chờ", "Mở màn hình \"Approval Queue\""));
+        if (!report.Ran)
+            return;
+
+        var driven = Assert.Single(report.UatDriveResults);
+        Assert.True(driven.Pass, driven.Detail);
+    }
+
     // ===== LƯỢT BẤM THỬ THEO KỊCH BẢN NGHIỆM THU trên SHELL THẬT =====
     // Cả bốn test dưới đây chạy trên chính poc-template.html: đây là tầng duy nhất chứng minh lượt lái
     // nhìn thấy đúng những điều khiển mà người nghiệm thu sẽ bấm. Ba test đầu là ba đường cổng này từng

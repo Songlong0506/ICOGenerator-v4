@@ -189,6 +189,7 @@ public static class UxBlueprintRenderer
         UxPattern.Calendar => "lịch",
         UxPattern.MasterData => "danh mục gom tab",
         UxPattern.Report => "báo cáo riêng",
+        UxPattern.Library => "thư viện tra cứu chỉ đọc (tìm + lọc theo nhóm + lưới thẻ, bấm thẻ mở nội dung dạng tài liệu)",
         _ => pattern
     };
 

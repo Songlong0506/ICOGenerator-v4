@@ -23,8 +23,13 @@
   };
   // Nhãn của một phần tử ĐANG BỊ ẩn (mục menu trong nhóm chưa xổ) có innerText rỗng, nên phải lùi về
   // textContent — nếu không thì đúng các màn hình vừa được gom nhóm lại biến mất khỏi tầm nhìn của lượt lái.
-  // aria-label/title: nút chỉ có icon.
-  const labelOf = el => normLabel(el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '');
+  // aria-label/title: nút chỉ có icon. Mục MENU đọc đúng .nav-label: mục có thể mang số việc đang chờ
+  // (.nav-badge của pocNavBadge) nằm ngoài nhãn, và "Approval Queue 3" không còn khớp nguyên văn tên màn.
+  const navLabelOf = el => {
+    const l = el.matches && el.matches('.sidebar-nav .nav-item') ? el.querySelector('.nav-label') : null;
+    return l ? l.textContent : '';
+  };
+  const labelOf = el => normLabel(navLabelOf(el) || el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '');
 
   // ── Vùng đang tương tác ───────────────────────────────────────────────────────────────────────────
   const activeSection = () => document.querySelector('section.page-view.active');

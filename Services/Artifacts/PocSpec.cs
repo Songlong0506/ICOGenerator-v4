@@ -17,9 +17,12 @@ namespace ICOGenerator.Services.Artifacts;
 /// </summary>
 public sealed record PocSpecAction(string Screen, string TaskId, string Placement, string Label);
 
+/// <summary>Dạng màn (<c>UxPattern</c>) của một màn đọc từ dòng "- Pattern: …" của "§ 6c. UX Blueprint".</summary>
+public sealed record PocSpecScreenPattern(string Screen, string Pattern);
+
 public sealed partial class PocSpec
 {
-    public static readonly PocSpec Empty = new([], [], [], [], []);
+    public static readonly PocSpec Empty = new([], [], [], [], [], []);
 
     // Defensive caps: a runaway spec must not turn the audit report into a novel.
     private const int MaxScreens = 30;
@@ -45,18 +48,24 @@ public sealed partial class PocSpec
     // audit bỏ qua phép kiểm hành động.
     public IReadOnlyList<PocSpecAction> Actions { get; }
 
+    // Dạng màn của từng màn trong "§ 6c" — cùng nguồn tất định với Actions. Audit dùng nó để kiểm bố cục có đúng
+    // dạng màn bản thiết kế đã chốt không (PocAudit.CheckScreenPatterns).
+    public IReadOnlyList<PocSpecScreenPattern> Patterns { get; }
+
     private PocSpec(
         IReadOnlyList<string> screens,
         IReadOnlyList<string> rules,
         IReadOnlyList<string> roles,
         IReadOnlyList<string> actors,
-        IReadOnlyList<PocSpecAction> actions)
+        IReadOnlyList<PocSpecAction> actions,
+        IReadOnlyList<PocSpecScreenPattern> patterns)
     {
         Screens = screens;
         Rules = rules;
         Roles = roles;
         Actors = actors;
         Actions = actions;
+        Patterns = patterns;
     }
 
     /// <summary>
@@ -80,6 +89,7 @@ public sealed partial class PocSpec
         var roles = new List<string>();
         var actors = new List<string>();
         var actions = new List<PocSpecAction>();
+        var patterns = new List<PocSpecScreenPattern>();
         var blueprintScreen = string.Empty;
         var section = CurrentSection.Other;
 
@@ -129,6 +139,13 @@ public sealed partial class PocSpec
                         blueprintScreen = uxScreen.Groups[1].Value.Trim();
                         break;
                     }
+                    var uxPattern = BlueprintPatternRegex().Match(line);
+                    if (uxPattern.Success && blueprintScreen.Length > 0 && patterns.Count < MaxScreens
+                        && !patterns.Any(p => p.Screen == blueprintScreen))
+                    {
+                        patterns.Add(new PocSpecScreenPattern(blueprintScreen, uxPattern.Groups[1].Value));
+                        break;
+                    }
                     var uxAction = BlueprintActionRegex().Match(line);
                     if (uxAction.Success && blueprintScreen.Length > 0 && actions.Count < MaxActions)
                         actions.Add(new PocSpecAction(blueprintScreen, uxAction.Groups[1].Value,
@@ -138,8 +155,9 @@ public sealed partial class PocSpec
         }
 
         return screens.Count == 0 && rules.Count == 0 && roles.Count == 0 && actors.Count == 0 && actions.Count == 0
+               && patterns.Count == 0
             ? Empty
-            : new PocSpec(screens, rules, roles, actors, actions);
+            : new PocSpec(screens, rules, roles, actors, actions, patterns);
     }
 
     /// <summary>
@@ -322,6 +340,10 @@ public sealed partial class PocSpec
     // Group1 = ID tác vụ, Group2 = vị trí, Group3 = nhãn.
     [GeneratedRegex(@"^- Action (T-\d+) \| ([a-z-]+) \| [a-z]+ \| when: .*? \| form: [a-z]+ \| (.+)$")]
     private static partial Regex BlueprintActionRegex();
+
+    // Dòng dạng màn của § 6c: "- Pattern: library · Object: Job Description · Audience: … · Entry: nav".
+    [GeneratedRegex(@"^- Pattern: ([a-z-]+)")]
+    private static partial Regex BlueprintPatternRegex();
 
     // Đánh số đầu dòng ("6.", "6.1.", "1)"…) cần cắt bỏ.
     [GeneratedRegex("^\\d{1,2}(?:\\.\\d{1,2})*[.)]?\\s*")]

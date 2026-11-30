@@ -231,7 +231,9 @@ public static partial class UxInventoryBuilder
                     IsCatalog = source.IsCatalog,
                     States = states,
                     FieldCount = Math.Clamp(source.FieldCount, 0, 60),
-                    HasLineItems = source.HasLineItems
+                    HasLineItems = source.HasLineItems,
+                    IsDocument = source.IsDocument,
+                    IsScheduled = source.IsScheduled
                 });
                 continue;
             }
@@ -246,6 +248,8 @@ public static partial class UxInventoryBuilder
             }
             found.IsCatalog |= source.IsCatalog;
             found.HasLineItems |= source.HasLineItems;
+            found.IsDocument |= source.IsDocument;
+            found.IsScheduled |= source.IsScheduled;
             if (source.FieldCount > 0)
                 found.FieldCount = Math.Clamp(source.FieldCount, 0, 60);
         }

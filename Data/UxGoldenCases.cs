@@ -6,7 +6,8 @@ namespace ICOGenerator.Data;
 /// <summary>
 /// GOLDEN SET của lượt thiết kế UX: đầu vào thiết kế của ba ca thật (rút gọn) đã từng làm bảng màn hình cũ
 /// hỏng theo đúng các kiểu mà <see cref="UxBlueprintLint"/> nay bắt — Locker (đổi trạng thái thành màn riêng,
-/// "My X"/"All X"), JD Library (vai duyệt có hàng chờ riêng), Training Plan (bốn danh mục đơn giản thành bốn
+/// "My X"/"All X"), JD Library (vai duyệt có hàng chờ riêng; mọi nhân viên tra cứu JD đang hiệu lực bị gộp thành
+/// một tab trên bảng quản trị JD thay vì một màn thư viện), Training Plan (bốn danh mục đơn giản thành bốn
 /// màn CRUD, kế hoạch có danh sách con).
 ///
 /// <para>
@@ -79,14 +80,14 @@ public static class UxGoldenCases
     public static Case JdLibrary() => new(
         "JD Library",
         "JD Library",
-        "Thư viện mô tả công việc: Manager soạn JD, HRBP kiểm, HoD duyệt, Manager gán JD cho nhân viên.",
+        "Thư viện mô tả công việc: Manager soạn JD, HRBP kiểm, HoD duyệt, Manager gán JD cho nhân viên; mọi nhân viên tra cứu và đọc các JD đang hiệu lực của nhà máy.",
         new UxDesignInput
         {
             Mode = UxDesignMode.Design,
             Roles = { "Manager", "HRBP", "HoD", "Nhân viên" },
             Objects =
             {
-                new UxObject { Name = "Job Description", Description = "Mô tả công việc", States = { "Draft", "Pending HRBP", "Pending HoD", "Approved", "Returned" }, FieldCount = 9 },
+                new UxObject { Name = "Job Description", Description = "Mô tả công việc", States = { "Draft", "Pending HRBP", "Pending HoD", "Approved", "Returned" }, FieldCount = 9, IsDocument = true },
                 new UxObject { Name = "JD Assignment", Description = "JD gán cho một nhân viên", States = { "Assigned", "Acknowledged" }, FieldCount = 2 },
                 new UxObject { Name = "Skill", Description = "Kỹ năng dùng trong JD", IsCatalog = true, FieldCount = 2 }
             },
@@ -103,7 +104,9 @@ public static class UxGoldenCases
                 Task("T-09", "Xem danh sách nhân viên dưới quyền", "JD Assignment", UxTaskKind.Browse, "Manager"),
                 Task("T-10", "Xem JD của mình", "JD Assignment", UxTaskKind.View, "Nhân viên"),
                 Task("T-11", "Xác nhận đã đọc JD", "JD Assignment", UxTaskKind.Transition, "Nhân viên", "Assigned", "Acknowledged"),
-                Task("T-12", "Quản lý danh mục kỹ năng", "Skill", UxTaskKind.Configure, "HRBP")
+                Task("T-12", "Quản lý danh mục kỹ năng", "Skill", UxTaskKind.Configure, "HRBP"),
+                Task("T-13", "Nhân viên tra cứu các JD đang hiệu lực của nhà máy", "Job Description", UxTaskKind.Browse, "Nhân viên"),
+                Task("T-14", "Đọc nội dung một JD", "Job Description", UxTaskKind.View, "Nhân viên")
             },
             Flows =
             {

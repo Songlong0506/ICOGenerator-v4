@@ -1533,6 +1533,7 @@ public static class EvalScenariosSeedData
                 - Trả về DUY NHẤT một object JSON hợp lệ có `screens` và `navigation`, không chữ nào ngoài JSON.
                 - MỌI tác vụ (T-xx) của đầu vào nằm trên ít nhất một màn; không hành động nào trỏ vào ID không có thật.
                 - Mỗi đối tượng nghiệp vụ có ĐÚNG MỘT màn "nhà" (list / list-detail / board); TRƯỢT nếu có hai màn danh sách cho cùng một đối tượng chỉ vì khác vai (kiểu "My Tickets" + "All Tickets").
+                - Đối tượng là tài liệu (`isDocument`) mà có vai CHỈ tìm/đọc nó ⇒ các vai đó có MỘT màn `library` riêng chỉ chở tác vụ đọc (browse/view/export), không vào màn nhà của người soạn/duyệt; TRƯỢT nếu người chỉ đọc bị gộp vào bảng quản trị (một tab "Active …" trên màn nhà) hoặc màn library có nút tạo/sửa/duyệt.
                 - Đổi trạng thái là NÚT trên dòng / đầu trang chi tiết kèm `whenState`, không bao giờ là một màn riêng.
                 - Form ít trường không có danh sách con mở bằng modal trên màn nhà; đối tượng có danh sách con (hasLineItems) mới dùng trang nhập liệu.
                 - Từ ba danh mục đơn giản trở lên thì gom MỘT màn master-data có tab.

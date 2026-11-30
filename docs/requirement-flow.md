@@ -831,7 +831,7 @@ khi soi vì sao bản demo được tổ chức như vậy.
 
 | Tầng | Trường | Trả lời | Ai quyết |
 |---|---|---|---|
-| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), form lớn hay nhỏ (`FieldCount`, `HasLineItems`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md` |
+| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), tài liệu để đọc hay giao dịch để xử lý (`IsDocument`), xếp theo lịch hay không (`IsScheduled`), form lớn hay nhỏ (`FieldCount`, `HasLineItems`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md` |
 | Tác vụ | `Tasks` (`UxTask`) | ai làm VIỆC gì trên bản ghi nào (`Kind`: xem/tạo/sửa/chuyển trạng thái/nhập/xuất/báo cáo/cấu hình…), phục vụ bước luồng nào (`FlowSteps`), từ trạng thái nào sang trạng thái nào | BA — cùng lời gọi; tác vụ báo cáo gieo TẤT ĐỊNH từ bảng báo cáo |
 | Tổ chức | `Screens` (`UxScreen` + `UxAction`), `Navigation` | màn hình theo **pattern library**, mỗi hành động đặt ở đâu (`Placement`), nổi bật tới đâu (`Prominence`), hiện theo trạng thái nào (`WhenState`), mở form kiểu gì (`Form`); menu + trang đích theo vai | agent **UiUx** — prompt `UiUx/ux-blueprint.v1.md` (không cấu hình model UiUx thì dùng model của BA) |
 
@@ -873,7 +873,8 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
    `UxDesignService.MaxRevisions` = 2 vòng (purpose `UiUxBlueprintRevision`), và **bản ít lỗi nhất thắng**: một
    vòng sửa làm hỏng thêm chỗ khác không được thay bản tốt hơn.
 4. **Vá + đo** (TẤT ĐỊNH). `UxBlueprintBuilder.Repair` lấp phần vòng phản biện còn sót: tác vụ chưa có chỗ ⇒ đặt
-   vào "nhà" của đối tượng (hoặc dựng nhà `<Object> List`); vai làm tác vụ không vào được màn đặt nó ⇒ thêm vào
+   vào "nhà" của đối tượng (hoặc dựng nhà `<Object> List`) — riêng tác vụ CHỈ ĐỌC của một vai đã có màn thư viện
+   (`library`) thì về thư viện đó, và màn thư viện không bao giờ nhận tác vụ ghi; vai làm tác vụ không vào được màn đặt nó ⇒ thêm vào
    audience; màn có mục menu mà không ở menu nào ⇒ thêm vào menu của audience; ≥3 màn danh mục / báo cáo nằm phẳng
    ⇒ gom nhóm (cùng ngưỡng với audit POC, `PocNavGroups`); trang đích thiếu ⇒ màn tổng quan hoặc màn đầu; menu
    rỗng ⇒ bỏ. Rồi tính hành trình, phát hiện còn lại và chỉ số, lưu cùng bản thiết kế; bảng phân quyền (nếu có)
@@ -897,14 +898,32 @@ mã đó và model chỉ sửa trúng khi đã biết luật từ đầu.
 | `unplaced-task` / `uncovered-step` | lỗi | tác vụ không có chỗ / bước luồng không có tác vụ |
 | `empty-screen` | lỗi | màn không có hành động hay khối nội dung nào |
 | `transition-as-screen` | lỗi | đổi trạng thái là một trang riêng (*"Locker Recovery"*, *"Plan Submit"*) — nó phải là NÚT trên dòng / đầu trang chi tiết của màn nhà, hiện theo trạng thái |
-| `duplicate-home` | lỗi | hai màn danh sách cho cùng một đối tượng (*"My Tickets"* + *"All Tickets"*): các vai chỉ khác PHẠM VI DỮ LIỆU và nút được thấy thì dùng chung một màn lọc theo vai; chỉ tách khi nội dung thật sự khác (hàng chờ `queue`, báo cáo) |
+| `duplicate-home` | lỗi | hai màn danh sách cho cùng một đối tượng (*"My Tickets"* + *"All Tickets"*): các vai chỉ khác PHẠM VI DỮ LIỆU và nút được thấy thì dùng chung một màn lọc theo vai; chỉ tách khi nội dung thật sự khác (hàng chờ `queue`, báo cáo). Màn `library` không tính — nó không thuộc `UxPattern.Home` |
+| `reader-on-workbench` | lỗi | đối tượng là tài liệu (`IsDocument`) mà một vai CHỈ đọc nó (mọi tác vụ của vai đó trên đối tượng là `UxTaskKind.ReadOnly`: browse/view/export) không có màn `library` nào mở cho vai đó — tức họ bị gộp vào bảng quản trị của người soạn/duyệt (xem dưới) |
+| `library-with-edits` | lỗi | màn `library` chở tác vụ không chỉ-đọc (tạo, sửa, chuyển trạng thái…) — việc đó thuộc màn làm việc của đối tượng |
 | `form-should-be-modal` | lỗi | form ít trường (≤ `ModalFieldLimit` = 8), không danh sách con, lại là một màn riêng có mục menu |
 | `fragmented-flow` | lỗi | hai bước liên tiếp của CÙNG người trên CÙNG loại bản ghi lại ở hai màn có mục menu khác nhau (danh sách → trang chi tiết `drilldown` của chính nó thì không tính) |
 | `catalog-sprawl` | lỗi | ≥3 danh mục đơn giản (≤6 trường, không danh sách con) là ≥3 màn CRUD giống hệt nhau — phải gom một màn `master-data` có tab |
 | `primary-overload` | lỗi | nhiều hơn một nút chính trong cùng một vùng của một màn |
 | `report-misplaced` | lỗi | báo cáo đặt ngoài màn tổng quan / màn báo cáo |
 | `unreachable-screen` / `no-navigation` | lỗi | màn không có đường vào / vai làm tác vụ mà không có menu |
-| `thin-screen`, `overloaded-screen`, `nav-too-wide`, `audience-mismatch` | cảnh báo | màn chỉ một hành động; màn > 10 hành động; menu > 7 mục gốc; vai làm tác vụ không vào được màn đặt nó (`Repair` vá) — ghi lại, không chặn |
+| `thin-screen`, `overloaded-screen`, `nav-too-wide`, `audience-mismatch` | cảnh báo | màn chỉ một hành động (trừ tổng quan/báo cáo/chi tiết/thư viện); màn > 10 hành động; menu > 7 mục gốc; vai làm tác vụ không vào được màn đặt nó (`Repair` vá) — ghi lại, không chặn |
+
+**Người chỉ ĐỌC có màn thư viện riêng — ngoại lệ duy nhất của "một đối tượng một nhà".** Luật một-nhà đúng với
+người LÀM VIỆC trên bản ghi (soạn, duyệt, xử lý): họ chỉ khác phạm vi dữ liệu và nút được thấy. Nó sai với người
+chỉ đọc một TÀI LIỆU — ca JD Library: "mọi nhân viên xem được các JD đang active" thành một tab "Active JDs" trên
+bảng quản trị JD của HR, kèm bộ lọc phòng ban/trạng thái và nút Tạo/Nhập Excel/Duyệt, vì không dạng màn nào nói
+được "chỗ để tìm và đọc". Người đọc hỏi "tìm cái tôi cần rồi đọc nó" (theo nhóm: đơn vị, chức năng), người làm hỏi
+"còn gì phải xử lý". Hai tín hiệu tất định quyết chuyện này: `UxObject.IsDocument` (lượt danh mục đặt: bản ghi có
+giá trị ở NỘI DUNG — JD, quy trình, chính sách, khoá học — khác giao dịch như phiếu/đơn/tủ; ở chế độ "chỉ bổ sung"
+model được nêu lại một đối tượng cũ chỉ để gắn cờ này, `MergeObjects` cộng cờ bằng `|=`) và tập vai đọc
+(`UxBlueprintLint.ReadersOf`: vai có tác vụ trên đối tượng mà không tác vụ nào là ghi). Cần CẢ HAI: một vai chỉ xem
+trên đối tượng giao dịch (kiểm toán viên xem phiếu) vẫn dùng chung màn danh sách. Đối tượng vừa thành tài liệu thì
+`SameInventory` trả false — cùng bộ tác vụ mà thiết kế khác. Màn `library` mở được trang chi tiết `drilldown`
+(`UxPattern.Opener`), nên một trang đọc dài vẫn có đường vào khi đối tượng không có màn nhà nào. POC dựng nó bằng bộ
+thư viện của shell — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
+
+**Lịch là màn nhà của bản ghi xếp theo ngày.** `UxObject.IsScheduled` (lượt danh mục đặt: mỗi bản ghi gắn một ngày/khung giờ và người dùng hỏi "ngày nào có gì, còn trống không" — đặt phòng, lớp học, ca làm; KHÔNG phải khi ngày chỉ là một thông tin như ngày tạo đơn) là căn cứ để lượt thiết kế chọn `calendar` thay cho `list`. Chỉ là tín hiệu cho prompt, không có luật lint: người dùng chủ yếu XỬ LÝ từng đơn (duyệt nghỉ phép) thì danh sách vẫn đúng hơn, và một lint không phân biệt được hai ca đó. Cờ cộng bằng `|=` và làm `SameInventory` trả false như `IsDocument`. Prompt cũng nêu điều kiện cho `list-detail` (xử lý lần lượt từng bản ghi, phải đọc chi tiết để quyết) và `wizard` (việc nhập chia được thành các bước có thứ tự tự nhiên, thường từ ~12 thông tin) — POC dựng cả ba bằng khối của shell, xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 **Đổi màn được ĐẾM**, không chỉ được dặn (`UxJourneyAnalyzer`): với mỗi luồng, chuỗi bước → tác vụ → màn đặt nó
 (ưu tiên màn mà người làm vào được); `ScreenSwitches` đếm số lần CÙNG một người phải đổi màn giữa hai bước liên
@@ -923,7 +942,7 @@ còn đúng không" (`IsStale`):
   phạm vi trôi ngay trên các bảng (`NeedsRedesign`: tác vụ chưa xếp chỗ, bước luồng chưa tác vụ nào nhận, bộ tác
   vụ báo cáo lệch bảng báo cáo). Không cũ ⇒ bấm lại nút không gọi model lần nào cho phần thiết kế.
 - **Cũ nhưng đã có bản thiết kế** ⇒ chỉ chạy lượt DANH MỤC ở chế độ "chỉ bổ sung" (giữ ID tác vụ). Danh mục
-  không thêm/bớt tác vụ nào, không gộp thêm người làm hay bước luồng nào (`UxDesignService.SameInventory`) ⇒
+  không thêm/bớt tác vụ nào, không gộp thêm người làm hay bước luồng nào, không đối tượng nào vừa thành tài liệu (`UxDesignService.SameInventory`) ⇒
   dừng ở đó, bản thiết kế giữ nguyên, con trỏ tiến tới cuối hội thoại — một lời gọi thay vì bốn. Có thay đổi ⇒
   chạy tiếp lượt UiUx để xếp chỗ phần mới. Vòng lặp có đáy vì mỗi lượt thiết kế xếp chỗ MỌI tác vụ và phủ MỌI
   bước.

@@ -115,6 +115,67 @@ public class UxGoldenSetTests
         Assert.Equal("Locker Tickets", employee.Landing);
     }
 
+    // ── JD Library ──────────────────────────────────────────────────────────────────────────────────
+
+    // Người soạn/kiểm/duyệt dùng chung một bảng JD; mọi nhân viên có thư viện riêng để tìm và đọc JD đang hiệu lực.
+    private static UxBlueprintDraft JdGood() => new()
+    {
+        Screens =
+        {
+            Screen("JD List", "list", "Job Description", new[] { "Manager", "HRBP", "HoD" },
+                A("T-01", "Search JDs", "filter"),
+                A("T-02", "Create JD", "toolbar", "primary", form: "page"),
+                A("T-03", "Submit to HRBP", "row", "primary", "Draft"),
+                A("T-04", "Verify JD", "row", when: "Pending HRBP"),
+                A("T-05", "Return JD", "row", "overflow", "Pending HRBP"),
+                A("T-06", "Approve JD", "row", when: "Pending HoD"),
+                A("T-07", "Edit JD", "row", when: "Returned")),
+            Screen("JD Assignments", "list", "JD Assignment", new[] { "Manager", "Nhân viên" },
+                A("T-09", "Search Employees", "filter"),
+                A("T-10", "My JD", "filter"),
+                A("T-08", "Assign JD", "row", "primary", form: "modal"),
+                A("T-11", "Acknowledge JD", "row", when: "Assigned")),
+            Screen("Skill Catalog", "list", "Skill", new[] { "HRBP" }, A("T-12", "Add Skill", "toolbar", "primary", form: "modal")),
+            Screen("JD Library", "library", "Job Description", new[] { "Nhân viên" },
+                A("T-13", "Search JDs", "filter"),
+                A("T-14", "View JD", "row", "primary"))
+        },
+        Navigation =
+        {
+            Nav("Manager", "JD List", "JD List", "JD Assignments"),
+            Nav("HRBP", "JD List", "JD List", "Skill Catalog"),
+            Nav("HoD", "JD List", "JD List"),
+            Nav("Nhân viên", "JD Library", "JD Library", "JD Assignments")
+        }
+    };
+
+    [Fact]
+    public void JdLibrary_GoodDesign_IsCleanOfErrors_WithALibraryBesideTheWorkbench()
+    {
+        var (bp, findings) = Lint(UxGoldenCases.JdLibrary(), JdGood());
+
+        Assert.Empty(UxBlueprintLint.Errors(findings));
+        Assert.Equal(0, bp.Metrics.DuplicateHomes);
+    }
+
+    // Đúng bản demo đã giao: nhân viên đọc JD qua một tab "Active JDs" trên bảng quản trị JD.
+    [Fact]
+    public void JdLibrary_ReadersOnTheAdminTable_AreCaught()
+    {
+        var bad = JdGood();
+        bad.Screens.RemoveAt(3);
+        var list = bad.Screens[0];
+        list.Audience.Add("Nhân viên");
+        list.Tabs.Add("Active JDs");
+        list.Actions.Insert(1, A("T-13", "Active JDs", "filter"));
+        list.Actions.Add(A("T-14", "View JD", "row"));
+        bad.Navigation[3] = Nav("Nhân viên", "JD List", "JD List", "JD Assignments");
+
+        var (_, findings) = Lint(UxGoldenCases.JdLibrary(), bad);
+
+        Assert.Contains(UxBlueprintLint.Errors(findings), f => f.Code == UxLintCode.ReaderOnWorkbench && f.Subject == "Nhân viên");
+    }
+
     // ── Training Plan ───────────────────────────────────────────────────────────────────────────────
 
     private static UxBlueprintDraft TrainingGood() => new()
