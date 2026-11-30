@@ -152,9 +152,12 @@
             </div>
         </div>
         <div class="chart-tools">
+            @* Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token. *@
             <div class="legend">
-                <span><i class="swatch-prompt"></i>Prompt</span>
-                <span><i class="swatch-completion"></i>Completion</span>
+                <span><i class="seg-cache-read"></i>Cache read</span>
+                <span><i class="seg-cache-write"></i>Cache write</span>
+                <span><i class="seg-input"></i>Uncached input</span>
+                <span><i class="seg-output"></i>Output</span>
             </div>
         </div>
     </div>
@@ -184,12 +187,21 @@
                 @foreach (var m in Model.MonthlyUsage)
                 {
                     var totalPct = axisMax > 0 ? (double)m.Cost / axisMax * 100 : 0;
-                    var promptFrac = m.Cost > 0 ? (double)m.PromptCost / (double)m.Cost * 100 : 0;
-                    var completionFrac = m.Cost > 0 ? (double)m.CompletionCost / (double)m.Cost * 100 : 0;
+                    // Bốn đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0 luôn
+                    // tối thiểu 2px (CSS) để phần chi phí nhỏ vẫn thấy được.
+                    var segments = new (decimal Value, string Css)[]
+                    {
+                        (m.CacheReadCost, "seg-cache-read"),
+                        (m.CacheWriteCost, "seg-cache-write"),
+                        (m.UncachedInputCost, "seg-input"),
+                        (m.OutputCost, "seg-output")
+                    };
                     <div class="mc-col" data-col
                          data-label="@MonthLabel(m.Year, m.Month)"
-                         data-prompt="@Money(m.PromptCost)"
-                         data-completion="@Money(m.CompletionCost)"
+                         data-cache-read="@Money(m.CacheReadCost)"
+                         data-cache-write="@Money(m.CacheWriteCost)"
+                         data-uncached="@Money(m.UncachedInputCost)"
+                         data-output="@Money(m.OutputCost)"
                          data-total="@Money(m.Cost)"
                          data-tokens="@m.TotalTokens.ToString("N0")"
                          data-calls="@m.CallCount.ToString("N0")">
@@ -197,9 +209,11 @@
                         {
                             <div class="mc-value">@Money(m.Cost)</div>
                         }
-                        <div class="mc-bar" style="height:@Pct(totalPct)%">
-                            <div class="mc-seg mc-seg-completion" style="height:@Pct(completionFrac)%"></div>
-                            <div class="mc-seg mc-seg-prompt" style="height:@Pct(promptFrac)%"></div>
+                        <div class="mc-bar@(m.Cost > 0 ? "" : " is-empty")" style="height:@Pct(totalPct)%">
+                            @foreach (var (value, css) in segments.Where(x => x.Value > 0))
+                            {
+                                <span class="mc-seg @css" style="flex-grow:@(((double)value).ToString("0.##########", CultureInfo.InvariantCulture))"></span>
+                            }
                         </div>
                     </div>
                 }
@@ -215,220 +229,234 @@
     </div>
 </div>
 
-<div class="card table-card usage-section">
-    <div class="chart-head" style="padding:22px 28px 0">
-        <h2>Cost by model</h2>
-    </div>
-
-    @if (Model.ModelUsage.Count == 0)
-    {
-        <div class="empty-state">No token usage recorded yet.</div>
-    }
-    else
-    {
-        <div data-paginate data-page-size="10" data-noun="models">
-        <table>
-            <thead>
-                <tr>
-                    <th>Model</th>
-                    <th>Endpoint</th>
-                    <th>Unit price (in / cached / out, $/1M)</th>
-                    <th class="usage-tok-col">Total Tokens</th>
-                    <th>Calls</th>
-                    <th>Cost</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var m in Model.ModelUsage)
-                {
-                    <tr>
-                        <td>
-                            <b>@m.ModelId</b>
-                        </td>
-                        <td class="usage-endpoint">
-                            @if (m.Endpoints.Count == 0)
-                            {
-                                <span class="muted" title="This model is no longer configured on the AI Models screen.">–</span>
-                            }
-                            else
-                            {
-                                @* Log chỉ lưu ModelId: cùng ModelId khai trên nhiều endpoint thì liệt kê đủ — bản đầu
-                                   là bản khai trước, cũng là bản quyết định đơn giá (ModelPriceBook). *@
-                                foreach (var ep in m.Endpoints)
-                                {
-                                    <div title="@ep">@ICOGenerator.Domain.AiModel.ShortEndpoint(ep)</div>
-                                }
-                            }
-                        </td>
-                        <td>
-                            @if (m.HasPrice)
-                            {
-                                @* Giá cache để 0 = CHƯA KHAI BÁO ở màn hình AI Models; khi đó token cache
-                                   vẫn được tính theo giá input đầy đủ (xem LlmPrice), nên chi phí ở cột
-                                   Cost là chặn TRÊN của hóa đơn thật chứ không phải con số đã giảm giá. *@
-                                <span>
-                                    @Unit(m.InputPricePerMillionTokens) /
-                                    @(m.CachedInputPricePerMillionTokens > 0 ? Unit(m.CachedInputPricePerMillionTokens) : "—") /
-                                    @Unit(m.OutputPricePerMillionTokens)
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="muted">no price set</span>
-                            }
-                        </td>
-                        <td class="usage-tok-col">@TokenCell(m)</td>
-                        <td>@m.CallCount.ToString("N0")</td>
-                        <td class="cost-cell">@(m.HasPrice ? Money(m.Cost) : "–")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        </div>
-    }
-</div>
-
-@* Chỉ hiện khi có ít nhất một project đã gắn đơn vị — toàn bộ rơi vào "(Chưa gắn đơn vị)" thì bảng không nói lên điều gì. *@
-@if (Model.OrgUnitUsage.Any(d => d.OrgUnitCode != null) || Model.DepartmentUsage.Any(d => d.DepartmentCode != null))
-{
-    <div class="card table-card usage-section" data-dept-usage>
-        <div class="chart-head" style="padding:22px 28px 0">
-            <h2>Usage by department</h2>
-            @* Toggle giữa Org Unit (mặc định) và Department; nhãn nút cho biết cách gom sắp chuyển sang. *@
-            <button type="button" class="btn dept-toggle" data-dept-toggle data-mode="orgunit">
-                Xem theo Department
-            </button>
-        </div>
-
-        @{
-            var maxOrgUnitTokens = Math.Max(Model.OrgUnitUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
-            var maxDeptTokens = Math.Max(Model.DepartmentUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
-        }
-
-        @* Bảng theo Org Unit — hiển thị mặc định. *@
-        <div data-paginate data-page-size="10" data-noun="org units" data-dept-panel="orgunit">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Org Unit</th>
-                        <th style="width:25%">Share</th>
-                        <th>Projects</th>
-                        <th>Total Tokens</th>
-                        <th>Calls</th>
-                        <th>Cost</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var d in Model.OrgUnitUsage)
-                    {
-                        var width = d.TotalTokens * 100d / maxOrgUnitTokens;
-                        <tr>
-                            <td>
-                                <b>@d.OrgUnitName</b>
-                            </td>
-                            <td>
-                                <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
-                                    <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                </div>
-                                <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
-                            </td>
-                            <td>@d.ProjectCount.ToString("N0")</td>
-                            <td><b>@d.TotalTokens.ToString("N0")</b></td>
-                            <td>@d.CallCount.ToString("N0")</td>
-                            <td class="cost-cell">@Money(d.Cost)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-
-        @* Bảng theo Department — ẩn cho tới khi bấm toggle. *@
-        <div data-paginate data-page-size="10" data-noun="departments" data-dept-panel="department" hidden>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Department</th>
-                        <th style="width:25%">Share</th>
-                        <th>Projects</th>
-                        <th>Total Tokens</th>
-                        <th>Calls</th>
-                        <th>Cost</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var d in Model.DepartmentUsage)
-                    {
-                        var width = d.TotalTokens * 100d / maxDeptTokens;
-                        <tr>
-                            <td>
-                                <b>@d.DepartmentName</b>
-                            </td>
-                            <td>
-                                <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
-                                    <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                </div>
-                                <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
-                            </td>
-                            <td>@d.ProjectCount.ToString("N0")</td>
-                            <td><b>@d.TotalTokens.ToString("N0")</b></td>
-                            <td>@d.CallCount.ToString("N0")</td>
-                            <td class="cost-cell">@Money(d.Cost)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
+@* Ba bảng phân bổ gộp thành MỘT card có tab thay vì ba card xếp dọc. Cả ba dựng từ cùng một lần quét log
+   (GetUsageOverviewQuery) nên render sẵn hết và tab chỉ đổi bảng nào hiển thị — nạp riêng từng tab bằng AJAX
+   cũng phải quét lại đúng bảng đó, không nhanh hơn. Tab đang chọn được usage.js nhớ lại (đổi Year là submit
+   lại cả trang). *@
+@{
+    var hasOrgUnitData = Model.OrgUnitUsage.Any(d => d.OrgUnitCode != null) || Model.DepartmentUsage.Any(d => d.DepartmentCode != null);
 }
-
-<div class="card table-card usage-section">
-    <div class="chart-head" style="padding:22px 28px 0">
-        <h2>Usage by project</h2>
+<div class="card table-card usage-section" data-usage-tabs>
+    <div class="usage-tabs" role="tablist" aria-label="Usage breakdown">
+        <button type="button" class="usage-tab active" role="tab" id="usage-tab-model" aria-controls="usage-panel-model" aria-selected="true" data-usage-tab="model">By Model</button>
+        <button type="button" class="usage-tab" role="tab" id="usage-tab-department" aria-controls="usage-panel-department" aria-selected="false" tabindex="-1" data-usage-tab="department">By Department</button>
+        <button type="button" class="usage-tab" role="tab" id="usage-tab-project" aria-controls="usage-panel-project" aria-selected="false" tabindex="-1" data-usage-tab="project">By Project</button>
     </div>
 
-    @if (Model.ProjectUsage.Count == 0)
-    {
-        <div class="empty-state">No token usage recorded yet.</div>
-    }
-    else
-    {
-        var maxProjectTokens = Math.Max(Model.ProjectUsage.Max(x => x.TotalTokens), 1);
-        <div data-paginate data-page-size="10" data-noun="projects">
+    <div class="usage-panel" role="tabpanel" id="usage-panel-model" aria-labelledby="usage-tab-model" data-usage-panel="model">
+        @if (Model.ModelUsage.Count == 0)
+        {
+            <div class="empty-state">No token usage recorded yet.</div>
+        }
+        else
+        {
+            <div data-paginate data-page-size="10" data-noun="models">
             <table>
                 <thead>
                     <tr>
-                        <th>Project</th>
-                        <th>Org Unit</th>
-                        <th style="width:25%">Share</th>
+                        <th>Model</th>
+                        <th>Endpoint</th>
+                        <th>Unit price (in / cached / out, $/1M)</th>
                         <th class="usage-tok-col">Total Tokens</th>
                         <th>Calls</th>
                         <th>Cost</th>
-                        <th>Last Activity</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var p in Model.ProjectUsage)
+                    @foreach (var m in Model.ModelUsage)
                     {
-                        var width = p.TotalTokens * 100d / maxProjectTokens;
                         <tr>
-                            <td><b>@p.ProjectName</b></td>
-                            <td class="muted">@p.OrgUnitName</td>
                             <td>
-                                <div class="project-bar-track" title="@Percent(p.TotalTokens, Model.TotalTokens)% of all tokens">
-                                    <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                </div>
-                                <small class="muted">@Percent(p.TotalTokens, Model.TotalTokens)%</small>
+                                <b>@m.ModelId</b>
                             </td>
-                            <td class="usage-tok-col">@TokenCell(p)</td>
-                            <td>@p.CallCount.ToString("N0")</td>
-                            <td class="cost-cell">@Money(p.Cost)</td>
-                            <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
+                            <td class="usage-endpoint">
+                                @if (m.Endpoints.Count == 0)
+                                {
+                                    <span class="muted" title="This model is no longer configured on the AI Models screen.">–</span>
+                                }
+                                else
+                                {
+                                    @* Log chỉ lưu ModelId: cùng ModelId khai trên nhiều endpoint thì liệt kê đủ — bản đầu
+                                       là bản khai trước, cũng là bản quyết định đơn giá (ModelPriceBook). *@
+                                    foreach (var ep in m.Endpoints)
+                                    {
+                                        <div title="@ep">@ICOGenerator.Domain.AiModel.ShortEndpoint(ep)</div>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                @if (m.HasPrice)
+                                {
+                                    @* Giá cache để 0 = CHƯA KHAI BÁO ở màn hình AI Models; khi đó token cache
+                                       vẫn được tính theo giá input đầy đủ (xem LlmPrice), nên chi phí ở cột
+                                       Cost là chặn TRÊN của hóa đơn thật chứ không phải con số đã giảm giá. *@
+                                    <span>
+                                        @Unit(m.InputPricePerMillionTokens) /
+                                        @(m.CachedInputPricePerMillionTokens > 0 ? Unit(m.CachedInputPricePerMillionTokens) : "—") /
+                                        @Unit(m.OutputPricePerMillionTokens)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="muted">no price set</span>
+                                }
+                            </td>
+                            <td class="usage-tok-col">@TokenCell(m)</td>
+                            <td>@m.CallCount.ToString("N0")</td>
+                            <td class="cost-cell">@(m.HasPrice ? Money(m.Cost) : "–")</td>
                         </tr>
                     }
                 </tbody>
             </table>
-        </div>
-    }
+            </div>
+        }
+    </div>
+
+    <div class="usage-panel" role="tabpanel" id="usage-panel-department" aria-labelledby="usage-tab-department" data-usage-panel="department" hidden>
+        @* Chỉ có nghĩa khi có ít nhất một project đã gắn đơn vị — toàn bộ rơi vào "(Chưa gắn đơn vị)" thì bảng không nói lên điều gì. *@
+        @if (!hasOrgUnitData)
+        {
+            <div class="empty-state">No project is assigned to an org unit yet.</div>
+        }
+        else
+        {
+            <div data-dept-usage>
+                @* Gom theo Org Unit (mặc định, đơn vị gắn trực tiếp) hoặc Department (roll-up lên phòng ban). *@
+                <div class="usage-panel-bar">
+                    <span class="muted">Group by</span>
+                    <div class="tool-filter-chips" role="group" aria-label="Group by">
+                        <button type="button" class="chip active" aria-pressed="true" data-dept-mode="orgunit">Org Unit</button>
+                        <button type="button" class="chip" aria-pressed="false" data-dept-mode="department">Department</button>
+                    </div>
+                </div>
+
+                @{
+                    var maxOrgUnitTokens = Math.Max(Model.OrgUnitUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
+                    var maxDeptTokens = Math.Max(Model.DepartmentUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
+                }
+
+                @* Bảng theo Org Unit — hiển thị mặc định. *@
+                <div data-paginate data-page-size="10" data-noun="org units" data-dept-panel="orgunit">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Org Unit</th>
+                                <th style="width:25%">Share</th>
+                                <th>Projects</th>
+                                <th>Total Tokens</th>
+                                <th>Calls</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.OrgUnitUsage)
+                            {
+                                var width = d.TotalTokens * 100d / maxOrgUnitTokens;
+                                <tr>
+                                    <td>
+                                        <b>@d.OrgUnitName</b>
+                                    </td>
+                                    <td>
+                                        <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
+                                            <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                        </div>
+                                        <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
+                                    </td>
+                                    <td>@d.ProjectCount.ToString("N0")</td>
+                                    <td><b>@d.TotalTokens.ToString("N0")</b></td>
+                                    <td>@d.CallCount.ToString("N0")</td>
+                                    <td class="cost-cell">@Money(d.Cost)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* Bảng theo Department — ẩn cho tới khi chọn "Department". *@
+                <div data-paginate data-page-size="10" data-noun="departments" data-dept-panel="department" hidden>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th style="width:25%">Share</th>
+                                <th>Projects</th>
+                                <th>Total Tokens</th>
+                                <th>Calls</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.DepartmentUsage)
+                            {
+                                var width = d.TotalTokens * 100d / maxDeptTokens;
+                                <tr>
+                                    <td>
+                                        <b>@d.DepartmentName</b>
+                                    </td>
+                                    <td>
+                                        <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
+                                            <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                        </div>
+                                        <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
+                                    </td>
+                                    <td>@d.ProjectCount.ToString("N0")</td>
+                                    <td><b>@d.TotalTokens.ToString("N0")</b></td>
+                                    <td>@d.CallCount.ToString("N0")</td>
+                                    <td class="cost-cell">@Money(d.Cost)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="usage-panel" role="tabpanel" id="usage-panel-project" aria-labelledby="usage-tab-project" data-usage-panel="project" hidden>
+        @if (Model.ProjectUsage.Count == 0)
+        {
+            <div class="empty-state">No token usage recorded yet.</div>
+        }
+        else
+        {
+            var maxProjectTokens = Math.Max(Model.ProjectUsage.Max(x => x.TotalTokens), 1);
+            <div data-paginate data-page-size="10" data-noun="projects">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Org Unit</th>
+                            <th style="width:25%">Share</th>
+                            <th class="usage-tok-col">Total Tokens</th>
+                            <th>Calls</th>
+                            <th>Cost</th>
+                            <th>Last Activity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.ProjectUsage)
+                        {
+                            var width = p.TotalTokens * 100d / maxProjectTokens;
+                            <tr>
+                                <td><b>@p.ProjectName</b></td>
+                                <td class="muted">@p.OrgUnitName</td>
+                                <td>
+                                    <div class="project-bar-track" title="@Percent(p.TotalTokens, Model.TotalTokens)% of all tokens">
+                                        <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                    <small class="muted">@Percent(p.TotalTokens, Model.TotalTokens)%</small>
+                                </td>
+                                <td class="usage-tok-col">@TokenCell(p)</td>
+                                <td>@p.CallCount.ToString("N0")</td>
+                                <td class="cost-cell">@Money(p.Cost)</td>
+                                <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 
 @section Scripts {

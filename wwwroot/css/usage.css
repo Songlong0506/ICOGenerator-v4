@@ -69,12 +69,6 @@
 /* Bộ chọn năm đã chuyển lên command bar đầu trang (Shared/_CommandBar) nên không còn style riêng
    ở đây; .chart-tools giờ chỉ còn chú giải màu của biểu đồ. */
 
-/* Nút toggle Org Unit / Department ở bảng "Usage by department" — gọn, cùng cỡ với các nút nhỏ khác. */
-.dept-toggle {
-    padding: 7px 14px;
-    font-size: 13px;
-}
-
 .legend {
     display: flex;
     gap: 18px;
@@ -91,8 +85,7 @@
         margin-right: 6px;
     }
 
-.swatch-prompt { background: var(--bosch-blue); }
-.swatch-completion { background: #99c6e4; }
+/* Màu ô chú giải/tooltip lấy từ .seg-* của token-usage.css — cùng bốn màu với thanh Total Tokens. */
 
 /* ---------- Tokens per month: cột chi phí, trục tung $ / trục hoành Month ---------- */
 /* Grid: [tiêu đề trục Y | vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng + tiêu đề trục X,
@@ -180,22 +173,30 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Cột chi phí dựng giống thanh Total Tokens (token-usage.css, .tok-bar) nhưng đứng dọc: bốn đoạn rời nhau
+   xếp từ đáy lên (column-reverse ⇒ thứ tự DOM = thứ tự trái → phải của thanh ngang), khe 1px giữa hai màu,
+   đoạn > 0 tối thiểu 2px để phần chi phí rất nhỏ vẫn thấy. */
 .mc-bar {
     width: 100%;
     max-width: 42px;
     min-height: 2px;
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    flex-direction: column-reverse;
+    gap: 1px;
+    background: var(--surface-alt);
     border-radius: 5px 5px 0 0;
     overflow: hidden;
-    transition: filter .12s ease;
 }
 
-.mc-col:hover .mc-bar { filter: brightness(1.06) saturate(1.1); }
+    .mc-bar.is-empty { background: var(--line); }
 
-.mc-seg-completion { background: #99c6e4; }
-.mc-seg-prompt { background: var(--bosch-blue); }
+.mc-seg {
+    flex: 1 1 0;
+    min-height: 2px;
+    transition: filter .15s ease;
+}
+
+.mc-col:hover .mc-seg { filter: brightness(1.08); }
 
 .mc-xaxis {
     grid-column: 3;
@@ -291,6 +292,51 @@
     margin-bottom: 24px;
 }
 
+/* ---------- Tab By Model / By Department / By Project ---------- */
+/* Hàng tab kiểu gạch chân (cùng ngôn ngữ với tab Technical details ở PocReview): tab đang mở chữ xanh +
+   gạch chân 2px đè lên đường kẻ đáy. Canh trái, không chia đều — chỉ có ba nhãn ngắn. */
+.usage-tabs {
+    display: flex;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+}
+
+.usage-tab {
+    width: auto;
+    margin-bottom: -1px;
+    padding: 16px 16px 13px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background-color .15s;
+}
+
+    .usage-tab:hover:not(.active) { color: var(--ink); background: rgba(0, 0, 0, .03); }
+
+    .usage-tab.active {
+        color: var(--bosch-blue);
+        border-bottom-color: var(--bosch-blue);
+    }
+
+    .usage-tab:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+
+/* Dòng "Group by Org Unit | Department" trong tab By Department. */
+.usage-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 28px 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
 .project-bar-track {
     background: var(--slate-100);
     border-radius: 6px;
@@ -339,7 +385,7 @@
         min-width: 40px;
     }
 
-/* Bảng "Cost by model": cột Total Tokens chứa thanh xếp chồng (token-usage.css) nên cần đủ rộng để bốn
+/* Tab By Model / By Project: cột Total Tokens chứa thanh xếp chồng (token-usage.css) nên cần đủ rộng để bốn
    đoạn còn phân biệt được; cột Endpoint là URL rút gọn, cho phép xuống dòng ở bất kỳ ký tự nào. */
 .usage-tok-col {
     min-width: 170px;
