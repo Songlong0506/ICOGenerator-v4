@@ -22,6 +22,8 @@ public static class UxLintCode
     public const string PrimaryOverload = "primary-overload";
     public const string ReportMisplaced = "report-misplaced";
     public const string OverloadedScreen = "overloaded-screen";
+    public const string ReaderOnWorkbench = "reader-on-workbench";
+    public const string LibraryWithEdits = "library-with-edits";
 }
 
 /// <summary>
@@ -38,7 +40,8 @@ public static class UxLintCode
 /// <para>
 /// Mỗi luật chặn đúng một kiểu thiết kế hỏng hay gặp ở bảng màn hình cũ (soạn theo câu chữ người dùng kể):
 /// một màn cho mỗi bước luồng; "My X" và "All X" là hai màn trong khi chỉ khác phạm vi dữ liệu; đổi trạng thái
-/// thành một trang riêng thay vì một nút trên bản ghi; năm danh mục là năm màn CRUD giống hệt nhau.
+/// thành một trang riêng thay vì một nút trên bản ghi; năm danh mục là năm màn CRUD giống hệt nhau; người chỉ
+/// cần tìm và đọc một tài liệu bị đưa vào bảng quản trị của người soạn/duyệt nó.
 /// </para>
 /// </summary>
 public static class UxBlueprintLint
@@ -65,6 +68,7 @@ public static class UxBlueprintLint
         CheckScreens(blueprint, findings);
         CheckHomes(blueprint, findings);
         CheckCatalogs(blueprint, findings);
+        CheckLibraries(blueprint, findings);
         CheckReports(blueprint, findings);
         CheckNavigation(blueprint, findings);
         CheckJourneys(blueprint, flowMapJson, findings);
@@ -122,7 +126,7 @@ public static class UxBlueprintLint
 
             // Màn mỏng: một màn trên menu chỉ để làm đúng một việc.
             if (screen.Entry == UxEntry.Nav && screen.Actions.Count == 1
-                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail))
+                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail or UxPattern.Library))
                 Warning(findings, UxLintCode.ThinScreen, screen.Name,
                     $"Màn «{screen.Name}» chỉ có một hành động — cân nhắc gộp vào màn của cùng đối tượng/cùng vai, hoặc biến thành modal.");
 
@@ -178,6 +182,55 @@ public static class UxBlueprintLint
                 $"{simpleCatalogScreens.Count} danh mục đơn giản đang là {simpleCatalogScreens.Count} màn CRUD giống hệt nhau ({string.Join(", ", simpleCatalogScreens.Select(s => $"«{s.Name}»"))}) — gom thành MỘT màn master-data, mỗi danh mục một tab.");
     }
 
+    // ---- thư viện (người chỉ đọc) ----
+
+    // Hai lỗi đối xứng của cùng một ý: người chỉ ĐỌC một tài liệu có chỗ đọc riêng, và chỗ đọc đó không chở việc
+    // của người làm. Ca thật (JD Library): "mọi nhân viên xem được các JD đang active" thành một tab "Active JDs"
+    // trên bảng quản trị JD của HR — bộ lọc phòng ban/trạng thái, nút Tạo/Nhập Excel/Duyệt — vì luật một-nhà gộp
+    // mọi vai chỉ khác phạm vi vào chung một màn. Luật đó đúng với người LÀM VIỆC trên bản ghi; người chỉ đọc
+    // không có việc gì trên màn ấy, họ cần tìm theo nhóm và đọc nội dung.
+    private static void CheckLibraries(UxBlueprint bp, List<UxFinding> findings)
+    {
+        foreach (var obj in bp.Objects.Where(o => o.IsDocument && !o.IsCatalog))
+        {
+            var tasks = bp.Tasks.Where(t => Normalize(t.Object) == Normalize(obj.Name)).ToList();
+            var libraries = bp.Screens
+                .Where(s => s.Pattern == UxPattern.Library && Normalize(s.Object) == Normalize(obj.Name)).ToList();
+
+            foreach (var reader in ReadersOf(tasks))
+            {
+                if (libraries.Any(s => s.Audience.Any(a => Normalize(a) == Normalize(reader))))
+                    continue;
+                var readTasks = tasks.Where(t => t.Actors.Any(a => Normalize(a) == Normalize(reader))).Select(t => t.Id);
+                Error(findings, UxLintCode.ReaderOnWorkbench, reader,
+                    $"Vai «{reader}» chỉ tìm và đọc «{obj.Name}» ({string.Join(", ", readTasks)}) — dựng cho vai này một màn `library` của «{obj.Name}» (tìm + lọc theo nhóm + lưới thẻ, bấm thẻ mở nội dung dạng tài liệu) và đặt các tác vụ đó lên đó, thay vì đưa họ vào màn làm việc của người soạn/duyệt.");
+            }
+        }
+
+        foreach (var screen in bp.Screens.Where(s => s.Pattern == UxPattern.Library))
+        {
+            var writes = TasksOf(bp, screen).Where(t => !UxTaskKind.ReadOnly.Contains(t.Kind)).ToList();
+            if (writes.Count > 0)
+                Error(findings, UxLintCode.LibraryWithEdits, screen.Name,
+                    $"Màn thư viện «{screen.Name}» chỉ để tìm và đọc, nhưng đang chở {string.Join(", ", writes.Select(t => $"{t.Id} «{t.Name}» [{t.Kind}]"))} — chuyển các việc đó về màn làm việc «{HomeName(bp, screen)}» của «{Or(screen.Object, "đối tượng")}».");
+        }
+    }
+
+    /// <summary>
+    /// Vai mà MỌI tác vụ trên đối tượng đều chỉ đọc (<see cref="UxTaskKind.ReadOnly"/>). Vai vừa đọc vừa làm việc
+    /// (soạn, duyệt) không phải người đọc: chỗ của họ là màn làm việc.
+    /// </summary>
+    internal static List<string> ReadersOf(IReadOnlyList<UxTask> tasksOfObject)
+    {
+        var writers = tasksOfObject.Where(t => !UxTaskKind.ReadOnly.Contains(t.Kind))
+            .SelectMany(t => t.Actors).Select(Normalize).ToHashSet();
+        return tasksOfObject.Where(t => UxTaskKind.ReadOnly.Contains(t.Kind))
+            .SelectMany(t => t.Actors)
+            .Where(a => !UxRoles.IsSystem(a) && !writers.Contains(Normalize(a)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     // ---- báo cáo ----
 
     private static void CheckReports(UxBlueprint bp, List<UxFinding> findings)
@@ -213,7 +266,7 @@ public static class UxBlueprintLint
         {
             if (screen.Entry == UxEntry.Nav && !inNav.Contains(screen.Name))
                 Error(findings, UxLintCode.Unreachable, screen.Name, $"Màn «{screen.Name}» không có mục menu của vai nào.");
-            else if (screen.Entry == UxEntry.Drilldown && !HasOtherHome(bp, screen))
+            else if (screen.Entry == UxEntry.Drilldown && !HasOpener(bp, screen))
                 Error(findings, UxLintCode.Unreachable, screen.Name,
                     $"Màn «{screen.Name}» chỉ mở từ màn khác nhưng đối tượng «{Or(screen.Object, "?")}» không có màn danh sách nào để mở nó.");
         }
@@ -260,6 +313,12 @@ public static class UxBlueprintLint
         => screen.Object.Length > 0 && bp.Screens.Any(s => s != screen
             && Normalize(s.Object) == Normalize(screen.Object)
             && UxPattern.Home.Contains(s.Pattern));
+
+    // Trang chi tiết mở được từ màn nhà HOẶC từ thư viện (trang đọc một tài liệu dài mở từ thẻ của nó).
+    private static bool HasOpener(UxBlueprint bp, UxScreen screen)
+        => screen.Object.Length > 0 && bp.Screens.Any(s => s != screen
+            && Normalize(s.Object) == Normalize(screen.Object)
+            && UxPattern.Opener.Contains(s.Pattern));
 
     private static string HomeName(UxBlueprint bp, UxScreen screen)
         => bp.Screens.FirstOrDefault(s => s != screen && Normalize(s.Object) == Normalize(screen.Object) && UxPattern.Home.Contains(s.Pattern))?.Name

@@ -107,6 +107,19 @@
              are already restyled (soft grey page, white surfaces, tinted status badges, underline tabs).
     dashboard  section.page-view.dash + .kpi-grid > .kpi / .card.chart-card / .meter, charts drawn
              by window.pocChart(el, { type: bar|line|area|hbar|donut|spark, labels, series }) — no chart library
+    library  .library > aside.lib-facets (.facet-tree drawn by window.pocTree(el, nodes, { onChange })) + .lib-main
+             (.lib-bar search/filters/.lib-count · .lib-chips · .lib-grid > button.lib-card) · reading view = a
+             .modal-xl with a .doc body (.doc-head band, .doc-grid > .doc-section, .doc-rows > .doc-row-end)
+    list+detail  .split > .split-list (table rows with data-id → selectable, 'poc:select' / pocSelect) + .split-detail
+             (.split-detail-head + .split-detail-body)
+    wizard   .wizard > ol.steps.wizard-steps + .wizard-panel per step + .wizard-foot buttons data-wizard="back|next|finish";
+             business hooks via window.pocWizard(el, { validate, onFinish })
+    calendar <div class="calendar" id> drawn by window.pocCalendar(el, { events: [{ id, date, end?, title, time?, tone }],
+             onEventClick, onDayClick })
+    master   ul.nav-tabs + .tab-pane per catalog, each a data-crud-table with data-crud-status / data-crud-search;
+             form data-crud-unique; <select data-crud-options="ENTITY:FIELD"> lists active values; window.pocCrud
+    queue    window.pocAge(date, { warn, overdue }) + pocDaysAgo(n) · table[data-bulk] + .bulk-bar (pocBulk) ·
+             window.pocNavBadge(label, count)
     modals   modal fade + modal-dialog modal-dialog-centered + modal-content + modal-header/modal-body/modal-footer
              open: data-bs-toggle="modal" data-bs-target="#id"  ·  close: btn-close / data-bs-dismiss="modal"
     crud     table: data-crud-table="ENTITY" + data-field / data-actions on <th> + data-crud-modal="#id"
@@ -1423,6 +1436,877 @@
         .meter.is-bad .meter-track { background: rgba(226,0,21,.12); }
         .meter.is-bad .meter-fill { background: var(--bosch-red); }
 
+        /* ---------- Library kit (screen pattern `library`: readers find and read documents) ----------
+           .library > aside.lib-facets (.lib-facets-head + a .facet-tree drawn by window.pocTree) + .lib-main
+           (.lib-bar: .search-box + filter .form-select + .lib-count · .lib-chips > .filter-chip ·
+           .lib-grid > button.lib-card with .lib-card-title / .lib-card-meta / .lib-card-foot). Clicking a card
+           opens the READING VIEW: a .modal-xl whose body is a .doc (.doc-head band, .doc-grid of
+           .doc-section blocks, .doc-rows with an optional .doc-row-end value such as "30%" or a skill level).
+           Readers scan cards and open one; nothing here edits a record. */
+        .library {
+            display: grid;
+            grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .lib-facets {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            padding: 12px 8px 12px 10px;
+            position: sticky;
+            top: 0;
+            max-height: calc(100vh - var(--topbar-h) - var(--supergraphic-h) - 48px);
+            overflow: auto;
+        }
+
+        .lib-facets-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 700;
+            font-size: .875rem;
+            padding: 0 4px 8px 6px;
+        }
+
+            .lib-facets-head .btn-link {
+                font-size: .8125rem;
+                font-weight: 600;
+                padding: 0;
+            }
+
+        .lib-main {
+            min-width: 0;
+        }
+
+        .lib-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+            .lib-bar .search-box {
+                flex: 2 1 260px;
+                max-width: none;
+            }
+
+            .lib-bar .form-select {
+                flex: 1 1 160px;
+                width: auto;
+                max-width: 240px;
+            }
+
+        .lib-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: .875rem;
+            white-space: nowrap;
+        }
+
+        .lib-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+            .lib-chips:empty {
+                display: none;
+            }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid #b9d9ee;
+            background: #eef6fc;
+            color: #00568a;
+            border-radius: 999px;
+            padding: 2px 4px 2px 10px;
+            font-size: .8125rem;
+            font-weight: 600;
+        }
+
+            .filter-chip > button {
+                border: 0;
+                background: transparent;
+                color: inherit;
+                line-height: 1;
+                padding: 3px;
+                border-radius: 50%;
+            }
+
+                .filter-chip > button:hover {
+                    background: rgba(0,86,138,.12);
+                }
+
+        .lib-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+            gap: 16px;
+        }
+
+        .lib-card {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+            min-height: 124px;
+            text-align: left;
+            font: inherit;
+            color: var(--ink);
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            padding: 16px 18px 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            cursor: pointer;
+            transition: border-color .15s, box-shadow .15s, transform .15s;
+        }
+
+            .lib-card:hover {
+                border-color: #9ccbe8;
+                box-shadow: 0 6px 16px rgba(16,24,40,.08);
+                transform: translateY(-1px);
+            }
+
+            .lib-card:focus-visible {
+                outline: 0;
+                border-color: var(--bosch-blue);
+                box-shadow: 0 0 0 .2rem rgba(0,123,192,.25);
+            }
+
+        .lib-card-title {
+            display: block;
+            font-weight: 700;
+            font-size: 1rem;
+            line-height: 1.3;
+            margin-bottom: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .lib-card-meta {
+            display: block;
+            font-size: .8125rem;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+
+            .lib-card-meta strong {
+                color: #3d4247;
+                font-weight: 600;
+            }
+
+        .lib-card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 10px;
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+        .lib-card-link {
+            color: var(--bosch-blue);
+            font-weight: 600;
+            font-size: .8125rem;
+        }
+
+        .lib-card:hover .lib-card-link {
+            color: var(--bosch-blue-hover);
+            text-decoration: underline;
+        }
+
+        .lib-grid > .empty-state {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            border: 1px dashed var(--surface-line);
+            border-radius: 12px;
+        }
+
+        /* Facet tree (window.pocTree): checkbox per node, a parent shows the indeterminate state when part
+           of its branch is checked; .ft-toggle opens/closes a branch. */
+        .facet-tree ul {
+            list-style: none;
+            margin: 0;
+            padding: 0 0 0 18px;
+        }
+
+        .facet-tree > ul {
+            padding-left: 0;
+        }
+
+        .facet-tree li[aria-expanded="false"] > ul {
+            display: none;
+        }
+
+        .ft-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 30px;
+            padding: 2px 4px;
+            border-radius: 6px;
+            font-size: .875rem;
+        }
+
+            .ft-row:hover {
+                background: #f2f6f9;
+            }
+
+            .ft-row.is-checked {
+                background: #eaf4fb;
+            }
+
+            .ft-row > label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex: 1;
+                min-width: 0;
+                margin: 0;
+                cursor: pointer;
+            }
+
+            .ft-row .form-check-input {
+                margin: 0;
+                flex: none;
+            }
+
+        .ft-toggle, .ft-spacer {
+            width: 20px;
+            height: 20px;
+            flex: none;
+        }
+
+        .ft-toggle {
+            display: inline-grid;
+            place-items: center;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--muted);
+            padding: 0;
+        }
+
+            .ft-toggle:hover {
+                background: #e3e8ec;
+            }
+
+            .ft-toggle > .bi {
+                font-size: .75rem;
+                transition: transform .15s;
+            }
+
+        .facet-tree li[aria-expanded="true"] > .ft-row > .ft-toggle > .bi {
+            transform: rotate(90deg);
+        }
+
+        .ft-label {
+            overflow-wrap: anywhere;
+        }
+
+        .ft-count {
+            margin-left: auto;
+            padding-left: 6px;
+            color: var(--muted);
+            font-size: .75rem;
+        }
+
+        .form-check-input:indeterminate {
+            background-color: var(--bosch-blue);
+            border-color: var(--bosch-blue);
+        }
+
+        /* Reading view of one document — body of a .modal-xl (or of a read-only detail page). */
+        .doc {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .doc-head {
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--surface);
+        }
+
+        .doc-head-band {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+            gap: 8px 24px;
+            margin: 0;
+            padding: 14px 18px;
+            background: var(--bosch-blue-dark);
+            color: #fff;
+        }
+
+            .doc-head-band dt {
+                font-size: .75rem;
+                font-weight: 600;
+                color: #cfe4f3;
+            }
+
+            .doc-head-band dd {
+                margin: 0;
+                font-size: 1rem;
+                font-weight: 700;
+                overflow-wrap: anywhere;
+            }
+
+        .doc-head-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 24px;
+            padding: 10px 18px;
+            font-size: .875rem;
+            color: var(--muted);
+        }
+
+            .doc-head-meta strong {
+                color: var(--ink);
+                font-weight: 600;
+            }
+
+        .doc-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .doc-section {
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--surface);
+        }
+
+        .doc-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 18px;
+            background: #e8f2fa;
+            border-bottom: 1px solid #cfe4f3;
+            color: #00466f;
+            font-weight: 700;
+            font-size: .9375rem;
+        }
+
+        .doc-section-body {
+            padding: 12px 18px;
+            font-size: .875rem;
+        }
+
+            .doc-section-body h4 {
+                font-size: .875rem;
+                font-weight: 700;
+                margin: 0 0 6px;
+            }
+
+                .doc-section-body h4:not(:first-child) {
+                    margin-top: 14px;
+                }
+
+            .doc-section-body ul:not(.doc-rows) {
+                margin: 4px 0 0;
+                padding-left: 18px;
+            }
+
+        .doc-rows {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+            .doc-rows > li {
+                display: flex;
+                align-items: flex-start;
+                gap: 16px;
+                padding: 10px 0;
+                border-bottom: 1px solid #eef0f2;
+            }
+
+                .doc-rows > li:last-child {
+                    border-bottom: 0;
+                }
+
+        .doc-row-main {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .doc-row-title {
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .doc-row-end {
+            flex: none;
+            min-width: 64px;
+            text-align: right;
+            font-weight: 700;
+            color: #00466f;
+            white-space: nowrap;
+        }
+
+        .level-dots {
+            display: inline-flex;
+            gap: 3px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+            .level-dots > i {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #d6dbe0;
+            }
+
+                .level-dots > i.on {
+                    background: var(--bosch-blue);
+                }
+
+        @media (max-width: 991.98px) {
+            .library, .doc-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .lib-facets {
+                position: static;
+                max-height: 280px;
+            }
+        }
+
+        /* ---------- List + detail kit (screen pattern `list-detail`) ----------
+           .split > .split-list (the table; rows carry data-id and become selectable) + .split-detail (white
+           panel: .split-detail-head with the record title / status / actions, .split-detail-body with .kv,
+           .timeline…; an .empty-state until a row is picked). The shell marks the clicked row .is-selected and
+           fires 'poc:select' — see window.pocSelect. Below 992px the panel stacks under the list. */
+        .split {
+            display: grid;
+            grid-template-columns: minmax(0, 5fr) minmax(300px, 4fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .split-list {
+            min-width: 0;
+        }
+
+        .split-list tr[data-id] {
+            cursor: pointer;
+        }
+
+        .table > tbody > tr.is-selected > * {
+            --bs-table-bg-state: #e6f1fa;
+        }
+
+        .table > tbody > tr.is-selected > :first-child {
+            box-shadow: inset 3px 0 0 var(--bosch-blue), inset 0 0 0 9999px #e6f1fa;
+        }
+
+        .split-detail {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            position: sticky;
+            top: 0;
+            max-height: calc(100vh - var(--topbar-h) - var(--supergraphic-h) - 48px);
+            overflow: auto;
+            min-width: 0;
+        }
+
+        .split-detail-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--surface-line);
+        }
+
+            .split-detail-head h3 {
+                font-size: 1.0625rem;
+                margin: 0;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .split-detail-head .page-sub {
+                margin-top: 2px;
+            }
+
+        .split-detail-body {
+            padding: 14px 18px 18px;
+        }
+
+            .split-detail-body > h4 {
+                font-size: .8125rem;
+                font-weight: 700;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: .02em;
+                margin: 18px 0 8px;
+            }
+
+                .split-detail-body > h4:first-child {
+                    margin-top: 0;
+                }
+
+        /* ---------- Wizard kit (screen pattern `wizard`) ----------
+           .wizard > ol.steps.wizard-steps (one <li> per step) + one .wizard-panel per step + .wizard-foot with
+           data-wizard="back|next|finish" buttons. The shell shows one panel at a time, keeps the stepper in
+           sync and validates a step before moving on — see window.pocWizard. */
+        .wizard {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            padding: 20px 22px;
+            max-width: 920px;
+        }
+
+        .wizard-steps {
+            margin-bottom: 24px;
+        }
+
+            .wizard-steps > li.done {
+                cursor: pointer;
+            }
+
+                .wizard-steps > li.done:hover {
+                    color: var(--bosch-blue);
+                }
+
+        .wizard-panel:not(.is-active) {
+            display: none;
+        }
+
+        .wizard-panel > h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .wizard-hint {
+            color: var(--muted);
+            font-size: .875rem;
+            margin-bottom: 16px;
+        }
+
+        .wizard-foot {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
+            border-top: 1px solid #edf0f2;
+            margin-top: 20px;
+            padding-top: 16px;
+        }
+
+            .wizard-foot [data-wizard="back"] {
+                margin-right: auto;
+            }
+
+        /* ---------- Calendar kit (screen pattern `calendar`) ----------
+           A static <div class="calendar" id="…"> drawn by window.pocCalendar: .cal-head (month title + prev /
+           today / next), a Monday-first .cal-grid of .cal-day cells holding button.cal-event items tinted by
+           status (.tone-success|warning|danger|info|secondary|primary — same meaning as the status badges), or,
+           on a narrow host, the month's .cal-agenda list. */
+        .calendar {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            padding: 12px 14px 14px;
+            min-width: 0;
+        }
+
+        .cal-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            margin-bottom: 10px;
+        }
+
+        .cal-title {
+            font-size: 1.0625rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .cal-nav {
+            display: flex;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            border-top: 1px solid var(--surface-line);
+            border-left: 1px solid var(--surface-line);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .cal-dow, .cal-day {
+            border-right: 1px solid var(--surface-line);
+            border-bottom: 1px solid var(--surface-line);
+            min-width: 0;
+        }
+
+        .cal-dow {
+            background: #f8f9fa;
+            color: #4a5056;
+            font-size: .75rem;
+            font-weight: 700;
+            padding: 6px 8px;
+        }
+
+        .cal-day {
+            min-height: 104px;
+            padding: 4px 6px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+            .cal-day.is-weekend {
+                background: #fbfcfd;
+            }
+
+            .cal-day.is-outside {
+                background: #f6f7f8;
+            }
+
+                .cal-day.is-outside .cal-num {
+                    color: #a7adb3;
+                }
+
+            .cal-day.is-clickable {
+                cursor: pointer;
+            }
+
+                .cal-day.is-clickable:hover {
+                    background: #f2f7fb;
+                }
+
+        .cal-num {
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            font-size: .8125rem;
+            font-weight: 600;
+            color: #3d4247;
+        }
+
+        .cal-day.is-today .cal-num {
+            background: var(--bosch-blue);
+            color: #fff;
+        }
+
+        .cal-event {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-left: 3px solid;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font: inherit;
+            font-size: .75rem;
+            font-weight: 600;
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+            .cal-event:hover {
+                filter: brightness(.95);
+            }
+
+            .cal-event:focus-visible {
+                outline: 2px solid var(--bosch-blue);
+                outline-offset: 1px;
+            }
+
+        .cal-event.tone-primary { background: #e1f0fa; color: #00466f; border-left-color: var(--bosch-blue); }
+        .cal-event.tone-success { background: #e2f3ea; color: #00592f; border-left-color: var(--bosch-green); }
+        .cal-event.tone-warning { background: #fdf1d6; color: #6b4a00; border-left-color: #e39a00; }
+        .cal-event.tone-danger { background: #fde4e6; color: #8a0010; border-left-color: var(--bosch-red); }
+        .cal-event.tone-info { background: #dff4f6; color: #005f66; border-left-color: #00a8b0; }
+        .cal-event.tone-secondary { background: #eceef0; color: #43494f; border-left-color: #8a9097; }
+
+        .cal-more {
+            font-size: .75rem;
+            color: var(--muted);
+            padding-left: 6px;
+        }
+
+        .cal-agenda {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+            .cal-agenda > li {
+                display: flex;
+                gap: 12px;
+                padding: 10px 0;
+                border-bottom: 1px solid #eef0f2;
+            }
+
+                .cal-agenda > li:last-child {
+                    border-bottom: 0;
+                }
+
+        .cal-agenda-date {
+            flex: none;
+            width: 48px;
+            text-align: center;
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+            .cal-agenda-date b {
+                display: block;
+                font-size: 1.125rem;
+                color: var(--ink);
+            }
+
+        .cal-agenda > li.is-today .cal-agenda-date b {
+            color: var(--bosch-blue);
+        }
+
+        .cal-agenda-events {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+            .cal-agenda-events .cal-event {
+                white-space: normal;
+            }
+
+        /* ---------- Master data + queue kits ----------
+           Catalog rows retired with data-crud-status read as muted. A queue row shows how long it has waited
+           (.age-chip from window.pocAge, .is-warn / .is-bad past the thresholds); a [data-bulk] table gets
+           row checkboxes and a .bulk-bar that appears while rows are selected; a menu item can carry the
+           number of items waiting (.nav-badge from window.pocNavBadge). */
+        .table > tbody > tr.is-inactive > td {
+            color: var(--muted);
+        }
+
+        .age-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 1px 8px;
+            font-size: .75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            background: #eef1f4;
+            color: #43494f;
+        }
+
+            .age-chip.is-warn {
+                background: #fdf1d6;
+                color: #6b4a00;
+            }
+
+            .age-chip.is-bad {
+                background: #fde4e6;
+                color: #8a0010;
+            }
+
+        .check-col {
+            width: 40px;
+        }
+
+        .table > tbody > tr.is-checked > * {
+            --bs-table-bg-state: #f0f7fc;
+        }
+
+        .bulk-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #e6f1fa;
+            border: 1px solid #b9d9ee;
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }
+
+            .bulk-bar[hidden] {
+                display: none;
+            }
+
+        .bulk-count {
+            font-weight: 700;
+            color: #00466f;
+            margin-right: 8px;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            min-width: 22px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--bosch-red);
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .nav-item > .nav-chevron {
+            flex: none;
+        }
+
+        @media (max-width: 991.98px) {
+            .split {
+                grid-template-columns: 1fr;
+            }
+
+            .split-detail {
+                position: static;
+                max-height: none;
+            }
+        }
+
         /* ---------- Dialogs = native Bootstrap modals ----------
            Bootstrap's JS bundle (loaded at the end of <body>) drives every .modal: open/close,
            backdrop, centering, padding and scroll. Only a thin Bosch touch is layered on here. */
@@ -1580,6 +2464,37 @@
                         <div class="nav-sub">
                             <div class="nav-item"><i class="bi bi-calendar3" aria-hidden="true"></i><span class="nav-label">Monthly Summary</span></div>
                         </div>
+                    </div>
+
+                    <!-- Samples of the master-data and queue patterns -->
+                    <div class="nav-item" title="Master Data">
+                        <i class="bi bi-database" aria-hidden="true"></i>
+                        <span class="nav-label">Master Data</span>
+                    </div>
+                    <div class="nav-item" title="Approval Queue">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <span class="nav-label">Approval Queue</span>
+                        <span class="nav-badge">3</span>
+                    </div>
+
+                    <!-- Samples of the list + detail, wizard and calendar patterns -->
+                    <div class="nav-item" title="Request Desk">
+                        <i class="bi bi-layout-split" aria-hidden="true"></i>
+                        <span class="nav-label">Request Desk</span>
+                    </div>
+                    <div class="nav-item" title="New Request">
+                        <i class="bi bi-ui-checks" aria-hidden="true"></i>
+                        <span class="nav-label">New Request</span>
+                    </div>
+                    <div class="nav-item" title="Team Calendar">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <span class="nav-label">Team Calendar</span>
+                    </div>
+
+                    <!-- Library sample (pattern `library`) -->
+                    <div class="nav-item" title="Document Library">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                        <span class="nav-label">Document Library</span>
                     </div>
 
                     <!-- Settings group -->
@@ -1807,6 +2722,222 @@
                         </div>
                     </section>
 
+                    <!-- Master data sample (pattern `master-data`): one Bootstrap tab per catalog, each run by the CRUD
+                         engine — search box, Add, Active / Inactive status with Deactivate instead of Delete, unique
+                         names. Any <select data-crud-options="skill:name"> elsewhere lists the active skills. -->
+                    <section class="page-view" data-view="Master Data">
+                        <div class="page-head">
+                            <div>
+                                <h2>Master Data</h2>
+                                <div class="page-sub">Values used across the app — retired values are kept, not deleted</div>
+                            </div>
+                        </div>
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mdSkill" type="button" role="tab">Skill <span class="badge" data-crud-count="skill"></span></button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mdDegree" type="button" role="tab">Degree <span class="badge" data-crud-count="degree"></span></button></li>
+                        </ul>
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="mdSkill" role="tabpanel">
+                                <div class="toolbar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" data-crud-search="skill" placeholder="Search skills" aria-label="Search skills" /></div>
+                                    <div class="toolbar-end"><button class="btn btn-primary" data-crud-add="skill" data-bs-toggle="modal" data-bs-target="#skillModal"><i class="bi bi-plus-lg me-1"></i>Add Skill</button></div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle" data-crud-table="skill" data-crud-modal="#skillModal" data-crud-status="status">
+                                        <thead><tr><th data-field="name">Skill</th><th data-field="group">Group</th><th data-field="status">Status</th><th data-actions class="text-end">Actions</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>Problem Solving</td><td>Core</td><td>Active</td></tr>
+                                            <tr><td>People Development</td><td>Leadership</td><td>Active</td></tr>
+                                            <tr><td>Legacy Reporting</td><td>Technical</td><td>Inactive</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="mdDegree" role="tabpanel">
+                                <div class="toolbar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" data-crud-search="degree" placeholder="Search degrees" aria-label="Search degrees" /></div>
+                                    <div class="toolbar-end"><button class="btn btn-primary" data-crud-add="degree" data-bs-toggle="modal" data-bs-target="#degreeModal"><i class="bi bi-plus-lg me-1"></i>Add Degree</button></div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle" data-crud-table="degree" data-crud-modal="#degreeModal" data-crud-status="status">
+                                        <thead><tr><th data-field="name">Degree</th><th data-field="status">Status</th><th data-actions class="text-end">Actions</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>Bachelor</td><td>Active</td></tr>
+                                            <tr><td>Master</td><td>Active</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Queue sample (pattern `queue`): oldest first with the waiting age (window.pocAge renders these
+                         chips in a generated POC), row checkboxes + the bulk bar (data-bulk), and the count on the menu
+                         item (window.pocNavBadge). -->
+                    <section class="page-view" data-view="Approval Queue">
+                        <div class="page-head">
+                            <div>
+                                <h2>Approval Queue</h2>
+                                <div class="page-sub">Requests waiting for your approval — oldest first</div>
+                            </div>
+                        </div>
+                        <div class="bulk-bar" data-bulk-for="#queueTable" hidden><span class="bulk-count"></span><button class="btn btn-primary btn-sm" data-no-toast>Approve Selected</button><button class="btn btn-link btn-sm" data-bulk-clear data-no-toast>Clear</button></div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="queueTable" data-bulk>
+                                <thead><tr><th class="check-col"><input type="checkbox" class="form-check-input" data-bulk-all aria-label="Select all" /></th><th>Request</th><th>Waiting</th><th class="text-end">Actions</th></tr></thead>
+                                <tbody>
+                                    <tr data-id="REQ-0003"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0003" /></td><td><div class="cell-main">REQ-0003</div><div class="cell-sub">Safety shoes replacement</div></td><td><span class="age-chip is-bad"><i class="bi bi-clock"></i>7 days</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                    <tr data-id="REQ-0006"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0006" /></td><td><div class="cell-main">REQ-0006</div><div class="cell-sub">Extra monitor</div></td><td><span class="age-chip is-warn"><i class="bi bi-clock"></i>3 days</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                    <tr data-id="REQ-0007"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0007" /></td><td><div class="cell-main">REQ-0007</div><div class="cell-sub">New laptop for onboarding</div></td><td><span class="age-chip"><i class="bi bi-clock"></i>Today</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- List + detail sample (pattern `list-detail`): the table rows carry data-id, so the shell marks
+                         the clicked one .is-selected and fires 'poc:select'; a generated POC renders .split-detail
+                         from its state object in that event. -->
+                    <section class="page-view" data-view="Request Desk">
+                        <div class="page-head">
+                            <div>
+                                <h2>Request Desk</h2>
+                                <div class="page-sub">Requests waiting for your decision — pick one to read it in full</div>
+                            </div>
+                        </div>
+                        <div class="split">
+                            <div class="split-list">
+                                <div class="toolbar"><div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search requests" aria-label="Search requests" /></div></div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead><tr><th>Request</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <tr data-id="REQ-0007" class="is-selected"><td><div class="cell-main">REQ-0007</div><div class="cell-sub">New laptop for onboarding</div></td><td><span class="badge text-bg-warning">Pending</span></td></tr>
+                                            <tr data-id="REQ-0006"><td><div class="cell-main">REQ-0006</div><div class="cell-sub">Extra monitor</div></td><td><span class="badge text-bg-warning">Pending</span></td></tr>
+                                            <tr data-id="REQ-0004"><td><div class="cell-main">REQ-0004</div><div class="cell-sub">Software license renewal</div></td><td><span class="badge text-bg-success">Approved</span></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <aside class="split-detail" aria-label="Request detail">
+                                <div class="split-detail-head">
+                                    <div>
+                                        <h3>REQ-0007 <span class="badge text-bg-warning">Pending</span></h3>
+                                        <div class="page-sub">New laptop for onboarding</div>
+                                    </div>
+                                    <div class="d-flex gap-2"><button class="btn btn-outline-danger btn-sm">Reject</button><button class="btn btn-primary btn-sm">Approve</button></div>
+                                </div>
+                                <div class="split-detail-body">
+                                    <h4>Details</h4>
+                                    <dl class="kv"><dt>Requested by</dt><dd>Operations</dd><dt>Amount</dt><dd>1,450 EUR</dd><dt>Needed by</dt><dd>2026-06-15</dd></dl>
+                                    <h4>History</h4>
+                                    <ul class="timeline"><li><div class="tl-title">Submitted</div><div class="tl-meta">2026-06-02</div></li></ul>
+                                </div>
+                            </aside>
+                        </div>
+                    </section>
+
+                    <!-- Wizard sample (pattern `wizard`): one .wizard-panel per step; the shell shows one at a time and
+                         validates the current step's fields before Next. A generated POC attaches validate / onFinish
+                         with window.pocWizard. -->
+                    <section class="page-view" data-view="New Request">
+                        <div class="page-head">
+                            <div>
+                                <h2>New Request</h2>
+                                <div class="page-sub">Three short steps — nothing is sent until you submit on the last one</div>
+                            </div>
+                        </div>
+                        <div class="wizard" id="requestWizard">
+                            <ol class="steps wizard-steps"><li>General</li><li>Items</li><li>Review &amp; submit</li></ol>
+                            <div class="wizard-panel">
+                                <h3>General</h3>
+                                <p class="wizard-hint">Who needs it and by when.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label" for="wzTitle">Title (*)</label><input class="form-control" id="wzTitle" required /></div>
+                                    <div class="col-md-6"><label class="form-label" for="wzDate">Needed by (*)</label><input class="form-control" id="wzDate" type="date" required /></div>
+                                </div>
+                            </div>
+                            <div class="wizard-panel">
+                                <h3>Items</h3>
+                                <p class="wizard-hint">What to order.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-8"><label class="form-label" for="wzItem">Item</label><input class="form-control" id="wzItem" /></div>
+                                    <div class="col-md-4"><label class="form-label" for="wzQty">Quantity</label><input class="form-control" id="wzQty" type="number" min="1" value="1" /></div>
+                                </div>
+                            </div>
+                            <div class="wizard-panel">
+                                <h3>Review &amp; submit</h3>
+                                <p class="wizard-hint">Check everything once more.</p>
+                                <dl class="kv"><dt>Title</dt><dd>—</dd><dt>Needed by</dt><dd>—</dd></dl>
+                            </div>
+                            <div class="wizard-foot">
+                                <button type="button" class="btn btn-outline-secondary" data-wizard="back"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                                <button type="button" class="btn btn-primary" data-wizard="next">Next<i class="bi bi-arrow-right ms-1"></i></button>
+                                <button type="button" class="btn btn-primary" data-wizard="finish">Submit Request</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Calendar sample (pattern `calendar`): drawn by window.pocCalendar from data-calendar here (no page
+                         script in the template); a generated POC calls pocCalendar from its state object. -->
+                    <section class="page-view" data-view="Team Calendar">
+                        <div class="page-head">
+                            <div>
+                                <h2>Team Calendar</h2>
+                                <div class="page-sub">Room bookings of the plant — click a booking to see it</div>
+                            </div>
+                            <div class="page-actions"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Book Room</button></div>
+                        </div>
+                        <div class="calendar" id="teamCalendar" data-calendar='{"month":"2026-06","events":[{"id":"B-1","date":"2026-06-03","time":"09:00","title":"Room A · Kick-off","tone":"success"},{"id":"B-2","date":"2026-06-03","time":"14:00","title":"Room B · Training","tone":"warning"},{"id":"B-3","date":"2026-06-10","end":"2026-06-12","title":"Hall · Audit week","tone":"info"},{"id":"B-4","date":"2026-06-18","time":"10:00","title":"Room A · Review","tone":"danger"},{"id":"B-5","date":"2026-06-24","time":"08:30","title":"Room C · Draft slot","tone":"secondary"}]}'></div>
+                    </section>
+
+                    <!-- Library kit sample (pattern `library`): readers find a document by its groups and read it.
+                         Filter column with a facet tree (window.pocTree — drawn here from data-tree because the
+                         template has no page script), a search/filter bar, a grid of cards; a card opens the
+                         reading view (#docViewModal). A generated POC renders the cards from its state object
+                         and filters them on search / select / tree change. -->
+                    <section class="page-view" data-view="Document Library">
+                        <div class="page-head">
+                            <div>
+                                <h2>Document Library</h2>
+                                <div class="page-sub">Every document currently in effect — find one by unit or type and open it to read</div>
+                            </div>
+                        </div>
+                        <div class="library">
+                            <aside class="lib-facets" aria-label="Filter by unit">
+                                <div class="lib-facets-head"><span>Org Unit</span><button type="button" class="btn btn-link" data-no-toast>Clear</button></div>
+                                <div class="facet-tree" data-tree='[{"label":"Plant","children":[{"label":"Production","count":3,"children":[{"label":"Assembly","count":2},{"label":"Testing","count":1}]},{"label":"Quality","count":1}]},{"label":"Office","count":2}]'></div>
+                            </aside>
+                            <div class="lib-main">
+                                <div class="lib-bar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search by code or title" aria-label="Search by code or title" /></div>
+                                    <select class="form-select" aria-label="Type"><option value="">All types</option><option>Procedure</option><option>Guideline</option></select>
+                                    <span class="lib-count">3 documents</span>
+                                </div>
+                                <div class="lib-chips"><span class="filter-chip">Production<button type="button" aria-label="Remove filter Production" data-no-toast><i class="bi bi-x"></i></button></span></div>
+                                <div class="lib-grid">
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Line Changeover Procedure</span>
+                                        <span class="lib-card-meta"><strong>Assembly</strong></span>
+                                        <span class="lib-card-meta">DOC-0012</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-05-21</span></span>
+                                    </button>
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Final Test Guideline</span>
+                                        <span class="lib-card-meta"><strong>Testing</strong></span>
+                                        <span class="lib-card-meta">DOC-0031</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-04-14</span></span>
+                                    </button>
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Torque Check Procedure</span>
+                                        <span class="lib-card-meta"><strong>Assembly</strong></span>
+                                        <span class="lib-card-meta">DOC-0044</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-06-02</span></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="page-view" data-view="Preferences">
                         <h2 class="h4">Preferences</h2>
                         <p class="text-muted mb-3">A plain form (not wired to CRUD) — its Save button still shows a confirmation toast.</p>
@@ -1838,6 +2969,78 @@
                                         <button type="submit" class="btn btn-primary">Save</button>
                                     </div>
                                 </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Catalog dialogs of the Master Data sample: unique names, no status field (new values start Active). -->
+                    <div class="modal fade" id="skillModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header"><h3 class="h5 mb-0" data-crud-title="Skill">Add Skill</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                                <form data-crud-form="skill" data-crud-unique="name">
+                                    <div class="modal-body">
+                                        <div class="mb-3"><label class="form-label" for="skillName">Skill (*)</label><input class="form-control" id="skillName" name="name" required /></div>
+                                        <div class="mb-3"><label class="form-label" for="skillGroup">Group</label><select class="form-select" id="skillGroup" name="group"><option>Core</option><option>Leadership</option><option>Technical</option></select></div>
+                                    </div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="degreeModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header"><h3 class="h5 mb-0" data-crud-title="Degree">Add Degree</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                                <form data-crud-form="degree" data-crud-unique="name">
+                                    <div class="modal-body"><div class="mb-3"><label class="form-label" for="degreeName">Degree (*)</label><input class="form-control" id="degreeName" name="name" required /></div></div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reading view of one library document: identity band, then the content sections in the
+                         order a reader needs them. Read-only — no edit controls. -->
+                    <div class="modal fade" id="docViewModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h3 class="h5 mb-0">Line Changeover Procedure</h3>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="doc">
+                                        <div class="doc-head">
+                                            <dl class="doc-head-band">
+                                                <div><dt>Org Unit</dt><dd>Assembly</dd></div>
+                                                <div><dt>Document</dt><dd>Line Changeover Procedure</dd></div>
+                                                <div><dt>Type</dt><dd>Procedure</dd></div>
+                                            </dl>
+                                            <div class="doc-head-meta"><span>Code <strong>DOC-0012</strong></span><span>Updated <strong>2026-05-21</strong></span></div>
+                                        </div>
+                                        <div class="doc-grid">
+                                            <div class="doc-section">
+                                                <div class="doc-section-head"><span>Steps</span><span>Time</span></div>
+                                                <div class="doc-section-body">
+                                                    <ul class="doc-rows">
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">Stop the line</div>Lock out the station and clear the last batch.</div><div class="doc-row-end">10%</div></li>
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">Swap tooling</div>Mount the fixture of the next product variant.</div><div class="doc-row-end">60%</div></li>
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">First-piece check</div>Measure the first part before releasing the line.</div><div class="doc-row-end">30%</div></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="doc-section">
+                                                <div class="doc-section-head"><span>Required skills</span><span>Level</span></div>
+                                                <div class="doc-section-body">
+                                                    <ul class="doc-rows">
+                                                        <li><div class="doc-row-main">Fixture handling</div><div class="doc-row-end"><span class="level-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Proficient</div></li>
+                                                        <li><div class="doc-row-main">Measurement</div><div class="doc-row-end"><span class="level-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>Basic</div></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2132,11 +3335,12 @@
         if (b.hasAttribute('data-bs-toggle') || b.hasAttribute('data-bs-dismiss')) return; // Bootstrap handles these
         if (b.hasAttribute('data-no-toast')) return; // the POC logic script drives this control and gives its own feedback
         // CRUD controls (below) give their own meaningful feedback ("Record added" …) — don't double-toast them.
-        if (b.matches('[data-crud-add],[data-crud-save],[data-crud-edit],[data-crud-delete],[data-crud-reset]')) return;
+        if (b.matches('[data-crud-add],[data-crud-save],[data-crud-edit],[data-crud-delete],[data-crud-toggle],[data-crud-reset]')) return;
         // Only a submit INSIDE a form gives its own feedback (CRUD save / "Saved" toast). A <button>
         // without a type attribute reports type "submit" too — outside a form it submits nothing,
         // so it still needs the click-toast or it feels dead.
         if (b.type === 'submit' && b.closest('form')) return;
+        if (b.closest('.wizard-foot')) return; // pocWizard drives Back / Next / Finish and reports its own result
         var isLink = b.tagName === 'A' && !b.classList.contains('btn');
         if (isLink) {
           var href = b.getAttribute('href');
@@ -2164,6 +3368,19 @@
       //   title  <el data-crud-title="Noun"> inside the modal → "Add Noun" / "Edit Noun".
       //   count  <el data-crud-count="ENTITY"> → live number of records.
       //   reset  a button with data-crud-reset="ENTITY" → restore the seed rows.
+      // Catalogs (the master-data screen) add four opt-ins:
+      //   status  <table … data-crud-status="FIELD"> → that column renders as an Active / Inactive badge and the
+      //           row gets Edit + Deactivate / Activate instead of Delete: a catalog value other records use is
+      //           retired, never removed. New records start Active.
+      //   search  <input data-crud-search="ENTITY"> → filters that entity's tables as the user types.
+      //   unique  <form data-crud-form="ENTITY" data-crud-unique="FIELD[,FIELD]"> → Save is blocked (native
+      //           message on the field) when another record already has that value, case-insensitive.
+      //   options <select data-crud-options="ENTITY:FIELD"> anywhere in the demo → filled with the ACTIVE
+      //           values of that catalog and refreshed on every change, so a value added or retired in Master
+      //           Data shows up / disappears in the business forms. A leading option with value="" is kept.
+      // window.pocCrud.records(entity, { activeOnly }) returns plain-text records for the page script;
+      // pocCrud.guard(entity, fn(record, action)) — action 'delete' | 'deactivate' — blocks the action when fn
+      // returns a message (e.g. "Used by 3 JDs"). Every data change fires 'poc:crudchange' { entity }.
       // Edit/Delete buttons per row are generated by the engine. With no data-crud-*
       // attributes anywhere, nothing here runs and the POC behaves exactly as before.
       // =====================================================================
@@ -2226,6 +3443,50 @@
         });
       }
       var crudSeeds = {};
+      var crudStatusField = {};
+      var crudGuards = {};
+      function crudIsActive(entity, rec) {
+        var f = crudStatusField[entity];
+        return !f || crudText(rec[f]).toLowerCase() !== 'inactive';
+      }
+      function crudQuery(entity) {
+        var inputs = crudByAttr('data-crud-search', entity);
+        for (var i = 0; i < inputs.length; i++) { if (inputs[i].value.trim()) return inputs[i].value.trim().toLowerCase(); }
+        return '';
+      }
+      function crudMatches(rec, q) {
+        if (!q) return true;
+        for (var k in rec) {
+          if (k !== '_id' && Object.prototype.hasOwnProperty.call(rec, k) && crudText(rec[k]).toLowerCase().indexOf(q) >= 0) return true;
+        }
+        return false;
+      }
+      function crudFillOptions(entity) {
+        document.querySelectorAll('select[data-crud-options]').forEach(function (sel) {
+          var spec = sel.getAttribute('data-crud-options').split(':');
+          if (spec[0] !== entity || !spec[1]) return;
+          var field = spec[1], current = sel.value;
+          var keep = Array.prototype.filter.call(sel.options, function (o, i) { return i === 0 && o.value === ''; });
+          var values = [];
+          crudLoad(entity).forEach(function (rec) {
+            var v = crudText(rec[field]);
+            if (v && crudIsActive(entity, rec) && values.indexOf(v) < 0) values.push(v);
+          });
+          // A record being edited may still point at a value retired since — keep it selectable.
+          if (current && values.indexOf(current) < 0) values.push(current);
+          sel.innerHTML = '';
+          keep.forEach(function (o) { sel.appendChild(o); });
+          values.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+          sel.value = current;
+        });
+      }
+      function crudGuard(entity, rec, action) {
+        var fn = crudGuards[entity];
+        if (typeof fn !== 'function') return null;
+        var plain = {}; for (var k in rec) plain[k] = k === '_id' ? rec[k] : crudText(rec[k]);
+        var msg = fn(plain, action);
+        return typeof msg === 'string' && msg ? msg : null;
+      }
       function crudSeedRecords(entity) {
         return (crudSeeds[entity] || []).map(function (m) {
           var rec = { _id: crudId() };
@@ -2243,30 +3504,43 @@
           headRow.appendChild(th);
         }
       }
-      function crudRenderTable(table, records) {
+      function crudRenderTable(table, records, filtered) {
         crudEnsureActions(table);
         var ths = table.querySelectorAll('thead th');
         var tbody = table.querySelector('tbody');
         if (!tbody) { tbody = document.createElement('tbody'); table.appendChild(tbody); }
         tbody.innerHTML = '';
+        var entity = table.getAttribute('data-crud-table');
+        var statusField = crudStatusField[entity];
         if (!records.length) {
           var tr0 = document.createElement('tr'), td0 = document.createElement('td');
           td0.colSpan = ths.length || 1;
-          td0.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><h3>No records yet</h3>' +
-                          '<p>Records you add will show up here.</p></div>';
+          td0.innerHTML = filtered
+            ? '<div class="empty-state"><i class="bi bi-search"></i><h3>No matching records</h3><p>Try another search term.</p></div>'
+            : '<div class="empty-state"><i class="bi bi-inbox"></i><h3>No records yet</h3><p>Records you add will show up here.</p></div>';
           tr0.appendChild(td0); tbody.appendChild(tr0); return;
         }
         records.forEach(function (rec) {
           var tr = document.createElement('tr');
+          var active = crudIsActive(entity, rec);
           tr.setAttribute('data-id', rec._id);
+          if (!active) tr.className = 'is-inactive';
           ths.forEach(function (th) {
             var td = document.createElement('td');
             if (th.hasAttribute('data-actions')) {
+              td.className = 'text-end text-nowrap';
               td.innerHTML = '<button type="button" class="btn btn-sm btn-link p-0 me-3" data-crud-edit><i class="bi bi-pencil me-1"></i>Edit</button>' +
-                             '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-delete><i class="bi bi-trash me-1"></i>Delete</button>';
+                (statusField
+                  ? (active
+                    ? '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-toggle><i class="bi bi-slash-circle me-1"></i>Deactivate</button>'
+                    : '<button type="button" class="btn btn-sm btn-link p-0" data-crud-toggle><i class="bi bi-arrow-counterclockwise me-1"></i>Activate</button>')
+                  : '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-delete><i class="bi bi-trash me-1"></i>Delete</button>');
             } else {
               var f = th.getAttribute('data-field');
-              td.innerHTML = (f && rec[f] != null) ? rec[f] : '';   // value may be rich HTML (image/badge) from a seed row
+              if (f && f === statusField)
+                td.innerHTML = active ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Inactive</span>';
+              else
+                td.innerHTML = (f && rec[f] != null) ? rec[f] : '';   // value may be rich HTML (image/badge) from a seed row
             }
             tr.appendChild(td);
           });
@@ -2274,9 +3548,15 @@
         });
       }
       function crudRender(entity) {
-        var records = crudLoad(entity);
-        crudTables(entity).forEach(function (t) { crudRenderTable(t, records); });
+        var records = crudLoad(entity), q = crudQuery(entity);
+        var shown = records.filter(function (rec) { return crudMatches(rec, q); });
+        crudTables(entity).forEach(function (t) { crudRenderTable(t, shown, !!q); });
         crudByAttr('data-crud-count', entity).forEach(function (el) { el.textContent = records.length; });
+        crudFillOptions(entity);
+      }
+      function crudChanged(entity) {
+        crudRender(entity);
+        document.dispatchEvent(new CustomEvent('poc:crudchange', { detail: { entity: entity } }));
       }
 
       // Stored values may be rich HTML (e.g. a seed badge/image); form inputs need plain text
@@ -2319,6 +3599,21 @@
         var entity = form.getAttribute('data-crud-form');
         var records = crudLoad(entity), data = crudReadForm(form);
         var editId = form.getAttribute('data-edit-id');
+        var unique = (form.getAttribute('data-crud-unique') || '').split(',').map(function (f) { return f.trim(); }).filter(Boolean);
+        for (var u = 0; u < unique.length; u++) {
+          var input = form.querySelector('[name="' + unique[u] + '"]');
+          var wanted = (data[unique[u]] || '').trim().toLowerCase();
+          var clash = wanted && records.some(function (r) { return r._id !== editId && crudText(r[unique[u]]).toLowerCase() === wanted; });
+          if (clash && input) {
+            input.setCustomValidity('This value already exists.');
+            if (!input.__pocUniqueWired) {
+              input.__pocUniqueWired = true;
+              input.addEventListener('input', function () { this.setCustomValidity(''); });
+            }
+            input.reportValidity();
+            return;
+          }
+        }
         if (editId) {
           records = records.map(function (r) {
             if (r._id !== editId) return r;
@@ -2327,10 +3622,11 @@
             merged._id = editId; return merged;
           });
         } else {
+          if (crudStatusField[entity] && !data[crudStatusField[entity]]) data[crudStatusField[entity]] = 'Active';
           data._id = crudId(); records.push(data);
         }
         crudStore(entity, records);
-        crudRender(entity);
+        crudChanged(entity);
         form.reset();
         form.removeAttribute('data-edit-id');
         crudHideModal(form.closest('.modal'));
@@ -2344,7 +3640,7 @@
         var valsAttr = btn.getAttribute('data-crud-values');
         if (valsAttr) {
           var vals = null; try { vals = JSON.parse(valsAttr); } catch (e) { vals = null; }
-          if (vals) { vals._id = crudId(); var recs = crudLoad(entity); recs.push(vals); crudStore(entity, recs); crudRender(entity); toast('Added'); return; }
+          if (vals) { vals._id = crudId(); var recs = crudLoad(entity); recs.push(vals); crudStore(entity, recs); crudChanged(entity); toast('Added'); return; }
         }
         var modalEl = crudModalFor(entity, crudTables(entity)[0]);
         var form = crudFormFor(entity, modalEl);
@@ -2367,15 +3663,32 @@
         var entity = table.getAttribute('data-crud-table');
         var tr = btn.closest('tr'); if (!tr) return;
         var id = tr.getAttribute('data-id');
+        var rec = crudLoad(entity).filter(function (r) { return r._id === id; })[0];
+        var blocked = rec && crudGuard(entity, rec, 'delete');
+        if (blocked) { toast(blocked); return; }
         if (!window.confirm('Delete this record?')) return;
         crudStore(entity, crudLoad(entity).filter(function (r) { return r._id !== id; }));
-        crudRender(entity);
+        crudChanged(entity);
         toast('Record deleted');
+      }
+      function crudHandleToggle(btn) {
+        var table = btn.closest('[data-crud-table]'); if (!table) return;
+        var entity = table.getAttribute('data-crud-table'), field = crudStatusField[entity];
+        var tr = btn.closest('tr'); if (!tr || !field) return;
+        var id = tr.getAttribute('data-id'), records = crudLoad(entity);
+        var rec = records.filter(function (r) { return r._id === id; })[0]; if (!rec) return;
+        var activate = !crudIsActive(entity, rec);
+        var blocked = !activate && crudGuard(entity, rec, 'deactivate');
+        if (blocked) { toast(blocked); return; }
+        rec[field] = activate ? 'Active' : 'Inactive';
+        crudStore(entity, records);
+        crudChanged(entity);
+        toast(activate ? 'Activated' : 'Deactivated');
       }
       function crudHandleReset(btn) {
         var entity = btn.getAttribute('data-crud-reset');
         crudStore(entity, crudSeedRecords(entity));
-        crudRender(entity);
+        crudChanged(entity);
         toast('Sample data restored');
       }
       function crudHandleSave(btn) {
@@ -2405,6 +3718,7 @@
         if (!entity) return;
         var seed = crudCaptureSeed(table);
         if (!crudSeeds[entity] || (seed.length && !crudSeeds[entity].length)) crudSeeds[entity] = seed;
+        if (table.getAttribute('data-crud-status')) crudStatusField[entity] = table.getAttribute('data-crud-status');
       });
       Object.keys(crudSeeds).forEach(function (entity) {
         if (crudRaw(entity) == null) crudStore(entity, crudSeedRecords(entity)); // first load only (not re-seeded after user empties it)
@@ -2420,11 +3734,24 @@
         if (e.preventDefault) e.preventDefault();
         toast('Saved');
       });
+      document.addEventListener('input', function (e) {
+        var box = e.target.closest && e.target.closest('[data-crud-search]');
+        if (box) crudRender(box.getAttribute('data-crud-search'));
+      });
+      window.pocCrud = {
+        records: function (entity, opts) {
+          return crudLoad(entity)
+            .filter(function (rec) { return !(opts && opts.activeOnly) || crudIsActive(entity, rec); })
+            .map(function (rec) { var o = {}; for (var k in rec) o[k] = k === '_id' ? rec[k] : crudText(rec[k]); return o; });
+        },
+        guard: function (entity, fn) { crudGuards[entity] = fn; }
+      };
       document.addEventListener('click', function (e) {
         var t = e.target;
         var add = t.closest('[data-crud-add]'); if (add) { crudHandleAdd(add); return; }
         var edit = t.closest('[data-crud-edit]'); if (edit) { crudHandleEdit(edit); return; }
         var del = t.closest('[data-crud-delete]'); if (del) { crudHandleDelete(del); return; }
+        var toggle = t.closest('[data-crud-toggle]'); if (toggle) { crudHandleToggle(toggle); return; }
         var reset = t.closest('[data-crud-reset]'); if (reset) { e.preventDefault(); crudHandleReset(reset); return; }
         var save = t.closest('[data-crud-save]'); if (save && !save.closest('[data-crud-form]')) { crudHandleSave(save); return; }
       });
@@ -2841,6 +4168,584 @@
         catch (err) { console.warn('pocChart: invalid data-chart JSON', err); }
       });
 
+      // ---- Facet tree: window.pocTree(target, nodes, opts) ----
+      // The hierarchical filter of the library screen (org unit → sub-units, category → sub-category).
+      // Checking a node checks its whole branch; a parent whose branch is only partly checked shows the
+      // indeterminate state — it filters by branch, the way readers think of an org chart. Hand-writing
+      // this per demo is where it breaks (stale parents, lost expand state), so the shell owns it.
+      //   nodes = [{ id?, label, count?, children?: [...] }]   (id defaults to label)
+      //   opts  = { expanded?: depth opened on draw (default 1), selected?: [ids], onChange?(ids) }
+      // pocTree.selected(t)      → every checked id, descendants included: filter records with
+      //                            ids.length === 0 || ids.indexOf(rec.orgUnit) >= 0.
+      // pocTree.selectedNodes(t) → the TOPMOST checked nodes [{ id, label }] — one chip per picked branch.
+      // pocTree.set(t, ids) / pocTree.uncheck(t, id) / pocTree.clear(t) change it from code (chips,
+      //                            "Clear all") and notify exactly like a click: opts.onChange(ids) + a
+      //                            bubbling 'poc:treechange' event. Calling pocTree again redraws.
+      // Elements carrying data-tree='[…nodes JSON…]' are drawn on load.
+      function treeNodeId(n) { return String(n.id != null ? n.id : n.label); }
+      function treeHost(target) { return typeof target === 'string' ? document.querySelector(target) : target; }
+      function treeBoxes(host) { return Array.prototype.slice.call(host.querySelectorAll('input[type=checkbox]')); }
+      function treeOwnBox(li) { return li.querySelector(':scope > .ft-row input[type=checkbox]'); }
+
+      function treeSync(host) {
+        // Bottom-up, so each parent reads children that are already settled.
+        Array.prototype.slice.call(host.querySelectorAll('li')).reverse().forEach(function (li) {
+          var own = treeOwnBox(li);
+          var kids = Array.prototype.slice.call(li.querySelectorAll(':scope > ul > li')).map(treeOwnBox);
+          if (kids.length) {
+            var on = kids.filter(function (k) { return k.checked; }).length;
+            var part = kids.some(function (k) { return k.indeterminate; });
+            own.checked = on === kids.length;
+            own.indeterminate = !own.checked && (on > 0 || part);
+          }
+          li.querySelector(':scope > .ft-row').classList.toggle('is-checked', own.checked);
+        });
+      }
+
+      function treeNotify(host) {
+        var ids = pocTree.selected(host);
+        var o = host.__pocTree && host.__pocTree.opts;
+        if (o && typeof o.onChange === 'function') o.onChange(ids);
+        host.dispatchEvent(new CustomEvent('poc:treechange', { bubbles: true, detail: { ids: ids } }));
+      }
+
+      function treeCheckBranch(li, on) {
+        li.querySelectorAll('input[type=checkbox]').forEach(function (x) { x.checked = on; x.indeterminate = false; });
+      }
+
+      function treeBuild(list, depth, open) {
+        var ul = document.createElement('ul');
+        ul.setAttribute('role', depth === 0 ? 'tree' : 'group');
+        (list || []).forEach(function (n) {
+          var kids = n.children || [];
+          var li = document.createElement('li');
+          li.setAttribute('role', 'treeitem');
+          li.setAttribute('data-id', treeNodeId(n));
+          var row = document.createElement('div');
+          row.className = 'ft-row';
+          if (kids.length) {
+            li.setAttribute('aria-expanded', depth < open ? 'true' : 'false');
+            var tg = document.createElement('button');
+            tg.type = 'button';
+            tg.className = 'ft-toggle';
+            tg.setAttribute('aria-label', 'Expand or collapse ' + n.label);
+            tg.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
+            row.appendChild(tg);
+          } else {
+            var sp = document.createElement('span');
+            sp.className = 'ft-spacer';
+            row.appendChild(sp);
+          }
+          var lab = document.createElement('label');
+          var cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'form-check-input';
+          cb.value = treeNodeId(n);
+          var tx = document.createElement('span');
+          tx.className = 'ft-label';
+          tx.textContent = n.label;
+          lab.appendChild(cb);
+          lab.appendChild(tx);
+          row.appendChild(lab);
+          if (n.count != null) {
+            var c = document.createElement('span');
+            c.className = 'ft-count';
+            c.textContent = n.count;
+            row.appendChild(c);
+          }
+          li.appendChild(row);
+          if (kids.length) li.appendChild(treeBuild(kids, depth + 1, open));
+          ul.appendChild(li);
+        });
+        return ul;
+      }
+
+      function treeApply(host, ids) {
+        var want = (ids || []).map(String);
+        treeBoxes(host).forEach(function (x) { x.checked = false; x.indeterminate = false; });
+        host.querySelectorAll('li').forEach(function (li) {
+          if (want.indexOf(li.getAttribute('data-id')) >= 0) treeCheckBranch(li, true);
+        });
+        treeSync(host);
+      }
+
+      function pocTree(target, nodes, opts) {
+        var host = treeHost(target);
+        if (!host) { console.warn('pocTree: target not found', target); return null; }
+        opts = opts || {};
+        host.classList.add('facet-tree');
+        host.__pocTree = { nodes: nodes || [], opts: opts };
+        host.innerHTML = '';
+        host.appendChild(treeBuild(host.__pocTree.nodes, 0, opts.expanded == null ? 1 : opts.expanded));
+        if (!host.__pocTreeWired) {
+          host.__pocTreeWired = true;
+          host.addEventListener('click', function (e) {
+            var tg = e.target.closest('.ft-toggle');
+            if (!tg || !host.contains(tg)) return;
+            var li = tg.closest('li');
+            li.setAttribute('aria-expanded', li.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+          });
+          host.addEventListener('change', function (e) {
+            var cb = e.target;
+            if (!cb.matches || !cb.matches('input[type=checkbox]') || !host.contains(cb)) return;
+            treeCheckBranch(cb.closest('li'), cb.checked);
+            treeSync(host);
+            treeNotify(host);
+          });
+        }
+        treeApply(host, opts.selected);
+        return host;
+      }
+      pocTree.selected = function (target) {
+        var host = treeHost(target);
+        return host ? treeBoxes(host).filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) : [];
+      };
+      pocTree.selectedNodes = function (target) {
+        var host = treeHost(target), out = [];
+        if (!host) return out;
+        host.querySelectorAll('li').forEach(function (li) {
+          var parent = li.parentElement && li.parentElement.closest('li');
+          if (treeOwnBox(li).checked && !(parent && treeOwnBox(parent).checked))
+            out.push({ id: li.getAttribute('data-id'), label: li.querySelector(':scope > .ft-row .ft-label').textContent });
+        });
+        return out;
+      };
+      pocTree.set = function (target, ids) {
+        var host = treeHost(target);
+        if (!host) return;
+        treeApply(host, ids);
+        treeNotify(host);
+      };
+      pocTree.uncheck = function (target, id) {
+        var host = treeHost(target);
+        if (!host) return;
+        host.querySelectorAll('li').forEach(function (li) { if (li.getAttribute('data-id') === String(id)) treeCheckBranch(li, false); });
+        treeSync(host);
+        treeNotify(host);
+      };
+      pocTree.clear = function (target) { pocTree.set(target, []); };
+      window.pocTree = pocTree;
+      document.querySelectorAll('[data-tree]').forEach(function (h) {
+        try { pocTree(h, JSON.parse(h.getAttribute('data-tree'))); }
+        catch (err) { console.warn('pocTree: invalid data-tree JSON', err); }
+      });
+
+      function pocEl(target) { return typeof target === 'string' ? document.querySelector(target) : target; }
+
+      // ---- List + detail: rows of a .split-list table carrying data-id are selectable ----
+      // Clicking a row marks it .is-selected (one per table) and fires a bubbling 'poc:select' event
+      // { id, row } that the page script renders the .split-detail panel from; below 992px, where the panel
+      // stacks under the list, it also scrolls the panel into view. A click on a form control inside the row
+      // (bulk-select checkbox) is not a selection. pocSelect(target, id) selects from code — the first row on
+      // load, the saved row after an edit — and returns false when no row carries that id.
+      function splitSelect(row, scroll) {
+        var table = row.closest('table');
+        if (!table) return;
+        table.querySelectorAll('tr.is-selected').forEach(function (r) { r.classList.remove('is-selected'); r.removeAttribute('aria-selected'); });
+        row.classList.add('is-selected');
+        row.setAttribute('aria-selected', 'true');
+        row.dispatchEvent(new CustomEvent('poc:select', { bubbles: true, detail: { id: row.getAttribute('data-id'), row: row } }));
+        var split = row.closest('.split'), panel = split && split.querySelector('.split-detail');
+        if (scroll && panel && window.matchMedia('(max-width: 991.98px)').matches) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+      document.addEventListener('click', function (e) {
+        var row = e.target.closest && e.target.closest('.split-list tr[data-id]');
+        if (!row || !row.isConnected || e.target.closest('input, select, textarea, label')) return;
+        splitSelect(row, true);
+      });
+      window.pocSelect = function (target, id) {
+        var host = pocEl(target);
+        if (!host) return false;
+        var row = Array.prototype.find.call(host.querySelectorAll('tr[data-id]'), function (r) { return r.getAttribute('data-id') === String(id); });
+        if (!row) return false;
+        splitSelect(row, false);
+        return true;
+      };
+
+      // ---- Multi-step form: .wizard + window.pocWizard(target, opts) ----
+      // Static markup: <div class="wizard" id="…"> <ol class="steps wizard-steps"><li>Step</li>…</ol>
+      // <div class="wizard-panel">…fields of step 1…</div> … <div class="wizard-foot"> buttons with
+      // data-wizard="back" / "next" / "finish" </div></div>. The shell shows one panel at a time, marks the
+      // stepper done / current, hides Back on the first step and swaps Next for Finish on the last. Next and
+      // Finish first check the current panel's own fields (required, pattern, min/max — native messages), then
+      // opts.validate(index): return false or a message string to stay (the message is shown in the panel).
+      // A done step in the stepper is clickable to go back. Every .wizard is initialised on load;
+      //   pocWizard(target, { validate?(index), onStep?(index), onFinish?() }) attaches the business hooks —
+      //   onFinish does the real work (create the record, navigate). pocWizard.go(t, n) / .current(t) /
+      //   .reset(t) (clears the fields, back to step 1). Each step change fires 'poc:wizardstep' { index }.
+      function wizState(host) { return host.__pocWiz || (host.__pocWiz = { index: 0, opts: {} }); }
+      function wizPanels(host) {
+        return Array.prototype.filter.call(host.querySelectorAll('.wizard-panel'), function (p) { return p.closest('.wizard') === host; });
+      }
+      function wizSteps(host) {
+        var ol = host.querySelector('.wizard-steps');
+        return ol ? Array.prototype.slice.call(ol.children) : [];
+      }
+      function wizClearError(host) { host.querySelectorAll('.wizard-error').forEach(function (x) { x.remove(); }); }
+      function wizShow(host, n) {
+        var panels = wizPanels(host);
+        if (!panels.length) return;
+        var st = wizState(host);
+        n = Math.max(0, Math.min(n, panels.length - 1));
+        st.index = n;
+        panels.forEach(function (p, i) { p.classList.toggle('is-active', i === n); });
+        wizSteps(host).forEach(function (li, i) {
+          li.classList.toggle('done', i < n);
+          li.classList.toggle('current', i === n);
+          if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+        });
+        var last = n === panels.length - 1;
+        host.querySelectorAll('[data-wizard="back"]').forEach(function (b) { b.hidden = n === 0; });
+        host.querySelectorAll('[data-wizard="next"]').forEach(function (b) { b.hidden = last; });
+        host.querySelectorAll('[data-wizard="finish"]').forEach(function (b) { b.hidden = !last; });
+        wizClearError(host);
+        if (typeof st.opts.onStep === 'function') st.opts.onStep(n);
+        host.dispatchEvent(new CustomEvent('poc:wizardstep', { bubbles: true, detail: { index: n } }));
+      }
+      function wizValid(host) {
+        var st = wizState(host), panel = wizPanels(host)[st.index];
+        if (!panel) return true;
+        wizClearError(host);
+        var fields = panel.querySelectorAll('input, select, textarea');
+        for (var i = 0; i < fields.length; i++) {
+          if (fields[i].willValidate && !fields[i].checkValidity()) { fields[i].reportValidity(); return false; }
+        }
+        if (typeof st.opts.validate === 'function') {
+          var verdict = st.opts.validate(st.index);
+          if (verdict === false || typeof verdict === 'string') {
+            var box = document.createElement('div');
+            box.className = 'alert alert-danger wizard-error';
+            box.setAttribute('role', 'alert');
+            box.textContent = typeof verdict === 'string' ? verdict : 'Please complete this step before continuing.';
+            panel.insertBefore(box, panel.firstChild);
+            return false;
+          }
+        }
+        return true;
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('.wizard [data-wizard]');
+        var host = btn && btn.closest('.wizard');
+        if (host) {
+          var st = wizState(host), act = btn.getAttribute('data-wizard');
+          if (act === 'back') wizShow(host, st.index - 1);
+          else if (act === 'next') { if (wizValid(host)) wizShow(host, st.index + 1); }
+          else if (act === 'finish' && wizValid(host)) {
+            if (typeof st.opts.onFinish === 'function') st.opts.onFinish(); else toast('Submitted');
+          }
+          return;
+        }
+        var step = e.target.closest && e.target.closest('.wizard-steps > li.done');
+        if (step) {
+          var wiz = step.closest('.wizard');
+          wizShow(wiz, wizSteps(wiz).indexOf(step));
+        }
+      });
+      function pocWizard(target, opts) {
+        var host = pocEl(target);
+        if (!host) { console.warn('pocWizard: target not found', target); return null; }
+        var st = wizState(host);
+        st.opts = opts || {};
+        wizShow(host, st.index);
+        return host;
+      }
+      pocWizard.go = function (target, n) { var host = pocEl(target); if (host) wizShow(host, n); };
+      pocWizard.current = function (target) { var host = pocEl(target); return host ? wizState(host).index : -1; };
+      pocWizard.reset = function (target) {
+        var host = pocEl(target);
+        if (!host) return;
+        host.querySelectorAll('form').forEach(function (f) { f.reset(); });
+        host.querySelectorAll('input, select, textarea').forEach(function (f) {
+          if (f.closest('form')) return;
+          if (f.type === 'checkbox' || f.type === 'radio') f.checked = f.defaultChecked; else f.value = f.defaultValue || '';
+        });
+        wizShow(host, 0);
+      };
+      window.pocWizard = pocWizard;
+      document.querySelectorAll('.wizard').forEach(function (w) { wizShow(w, 0); });
+
+      // ---- Calendar: window.pocCalendar(target, opts) ----
+      // Month grid, Monday first, for the `calendar` screen pattern — the reader asks "what is on which day,
+      // what is still free", which a table with a date column cannot answer at a glance.
+      //   opts = { events: [{ id, date: 'YYYY-MM-DD', end?: 'YYYY-MM-DD', title, time?, tone? }],
+      //            month?: 'YYYY-MM', onEventClick?(event), onDayClick?('YYYY-MM-DD') }
+      // tone = success | warning | danger | info | secondary | primary — the SAME meaning as the status badges.
+      // An event from date to end shows on every day between. Without opts.month the calendar opens on the
+      // current month when it has events, else on the month of the first event; calling pocCalendar again
+      // redraws with the new events and keeps the month the reader navigated to (unless opts.month is given).
+      // A host narrower than 640px (a phone) gets the month's agenda list instead of the grid. Day cells are
+      // clickable only when onDayClick is given. pocCalendar.month(t) → 'YYYY-MM'; pocCalendar.go(t, 'YYYY-MM').
+      // Elements carrying data-calendar='{…opts JSON…}' are drawn on load.
+      var CAL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var CAL_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var CAL_TONES = ['primary', 'success', 'warning', 'danger', 'info', 'secondary'];
+      var calRO = null;
+      function calPad(n) { return (n < 10 ? '0' : '') + n; }
+      function calKey(d) { return d.getFullYear() + '-' + calPad(d.getMonth() + 1) + '-' + calPad(d.getDate()); }
+      function calYm(s) {
+        var m = /^(\d{4})-(\d{2})/.exec(s || '');
+        return m ? { y: +m[1], m: +m[2] - 1 } : null;
+      }
+      function calOn(events, key) {
+        // ISO dates compare as strings; events without a date are ignored.
+        return events.filter(function (ev) { return ev.date && ev.date.slice(0, 10) <= key && key <= (ev.end || ev.date).slice(0, 10); });
+      }
+      function calChip(ev) {
+        var b = document.createElement('button');
+        var label = (ev.time ? ev.time + ' ' : '') + (ev.title || '');
+        b.type = 'button';
+        b.className = 'cal-event tone-' + (CAL_TONES.indexOf(ev.tone) >= 0 ? ev.tone : 'primary');
+        b.setAttribute('data-event-id', ev.id != null ? String(ev.id) : '');
+        b.title = label;
+        b.textContent = label;
+        b.__pocEvent = ev;
+        return b;
+      }
+      function calAgendaMode(host) { var w = host.clientWidth; return w > 0 && w < 640; }
+      function drawCalendar(host) {
+        var st = host.__pocCal, o = st.opts, events = o.events || [];
+        var y = st.y, m = st.m, today = calKey(new Date());
+        host.__pocCalAgenda = calAgendaMode(host);
+        host.innerHTML = '';
+
+        var head = document.createElement('div');
+        head.className = 'cal-head';
+        head.innerHTML = '<h3 class="cal-title"></h3><div class="cal-nav">'
+          + '<button type="button" class="btn btn-outline-secondary btn-sm" data-cal="prev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>'
+          + '<button type="button" class="btn btn-outline-secondary btn-sm" data-cal="today">Today</button>'
+          + '<button type="button" class="btn btn-outline-secondary btn-sm" data-cal="next" aria-label="Next month"><i class="bi bi-chevron-right"></i></button></div>';
+        head.querySelector('.cal-title').textContent = CAL_MONTHS[m] + ' ' + y;
+        host.appendChild(head);
+
+        var daysInMonth = new Date(y, m + 1, 0).getDate();
+        if (host.__pocCalAgenda) {
+          var list = document.createElement('ul');
+          list.className = 'cal-agenda';
+          for (var d = 1; d <= daysInMonth; d++) {
+            var day = new Date(y, m, d), key = calKey(day), on = calOn(events, key);
+            if (!on.length) continue;
+            var li = document.createElement('li');
+            li.setAttribute('data-date', key);
+            if (key === today) li.className = 'is-today';
+            li.innerHTML = '<div class="cal-agenda-date">' + CAL_DAYS[(day.getDay() + 6) % 7] + '<b>' + d + '</b></div><div class="cal-agenda-events"></div>';
+            on.forEach(function (ev) { li.querySelector('.cal-agenda-events').appendChild(calChip(ev)); });
+            list.appendChild(li);
+          }
+          if (list.children.length) host.appendChild(list);
+          else {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.innerHTML = '<i class="bi bi-calendar3"></i><h3>Nothing scheduled this month</h3>';
+            host.appendChild(empty);
+          }
+          return;
+        }
+
+        var grid = document.createElement('div');
+        grid.className = 'cal-grid';
+        grid.setAttribute('role', 'grid');
+        CAL_DAYS.forEach(function (n) {
+          var h = document.createElement('div');
+          h.className = 'cal-dow';
+          h.setAttribute('role', 'columnheader');
+          h.textContent = n;
+          grid.appendChild(h);
+        });
+        var offset = (new Date(y, m, 1).getDay() + 6) % 7;
+        var cells = Math.ceil((offset + daysInMonth) / 7) * 7;
+        for (var i = 0; i < cells; i++) {
+          var date = new Date(y, m, 1 - offset + i), k = calKey(date), dow = (date.getDay() + 6) % 7;
+          var cell = document.createElement('div');
+          cell.className = 'cal-day' + (date.getMonth() !== m ? ' is-outside' : '') + (dow >= 5 ? ' is-weekend' : '')
+            + (k === today ? ' is-today' : '') + (typeof o.onDayClick === 'function' ? ' is-clickable' : '');
+          cell.setAttribute('role', 'gridcell');
+          cell.setAttribute('data-date', k);
+          cell.innerHTML = '<span class="cal-num">' + date.getDate() + '</span>';
+          var on = calOn(events, k);
+          on.slice(0, 3).forEach(function (ev) { cell.appendChild(calChip(ev)); });
+          if (on.length > 3) {
+            var more = document.createElement('span');
+            more.className = 'cal-more';
+            more.textContent = '+' + (on.length - 3) + ' more';
+            more.title = on.slice(3).map(function (ev) { return ev.title; }).join(', ');
+            cell.appendChild(more);
+          }
+          grid.appendChild(cell);
+        }
+        host.appendChild(grid);
+      }
+      function pocCalendar(target, opts) {
+        var host = pocEl(target);
+        if (!host) { console.warn('pocCalendar: target not found', target); return null; }
+        opts = opts || {};
+        var events = opts.events || [];
+        var start = calYm(opts.month) || (host.__pocCal ? { y: host.__pocCal.y, m: host.__pocCal.m } : null);
+        if (!start) {
+          var now = new Date(), thisMonth = calKey(now).slice(0, 7);
+          var dated = events.filter(function (ev) { return ev.date; }).map(function (ev) { return ev.date.slice(0, 10); }).sort();
+          start = !dated.length || dated.some(function (d) { return d.slice(0, 7) === thisMonth; })
+            ? { y: now.getFullYear(), m: now.getMonth() } : calYm(dated[0]);
+        }
+        host.classList.add('calendar');
+        host.__pocCal = { opts: opts, y: start.y, m: start.m };
+        if (!host.__pocCalWired) {
+          host.__pocCalWired = true;
+          host.addEventListener('click', function (e) {
+            var st = host.__pocCal, nav = e.target.closest('[data-cal]');
+            if (nav) {
+              var a = nav.getAttribute('data-cal'), now = new Date();
+              if (a === 'today') { st.y = now.getFullYear(); st.m = now.getMonth(); }
+              else { var d = new Date(st.y, st.m + (a === 'next' ? 1 : -1), 1); st.y = d.getFullYear(); st.m = d.getMonth(); }
+              drawCalendar(host);
+              return;
+            }
+            var chip = e.target.closest('.cal-event');
+            if (chip) { if (typeof st.opts.onEventClick === 'function') st.opts.onEventClick(chip.__pocEvent); return; }
+            var cell = e.target.closest('.cal-day');
+            if (cell && typeof st.opts.onDayClick === 'function') st.opts.onDayClick(cell.getAttribute('data-date'));
+          });
+        }
+        if (!calRO && window.ResizeObserver) {
+          calRO = new ResizeObserver(function (entries) {
+            window.requestAnimationFrame(function () {
+              entries.forEach(function (en) {
+                var h = en.target;
+                if (h.isConnected && h.__pocCal && calAgendaMode(h) !== h.__pocCalAgenda) drawCalendar(h);
+              });
+            });
+          });
+        }
+        if (calRO && !host.__pocCalObserved) { calRO.observe(host); host.__pocCalObserved = true; }
+        drawCalendar(host);
+        return host;
+      }
+      pocCalendar.month = function (target) {
+        var host = pocEl(target), st = host && host.__pocCal;
+        return st ? st.y + '-' + calPad(st.m + 1) : '';
+      };
+      pocCalendar.go = function (target, ym) {
+        var host = pocEl(target), st = host && host.__pocCal, to = calYm(ym);
+        if (!st || !to) return;
+        st.y = to.y;
+        st.m = to.m;
+        drawCalendar(host);
+      };
+      window.pocCalendar = pocCalendar;
+
+      // ---- Queue helpers: waiting age, bulk selection, menu counters ----
+      // pocDaysAgo(n) → 'YYYY-MM-DD' n days before today: seed the "waiting since" dates of a queue with it so
+      // the demo shows sensible ages whatever day it is opened. pocAge(date, { warn: 2, overdue: 5 }) → the HTML
+      // of an .age-chip ("Today", "1 day", "4 days"), .is-warn from `warn` days and .is-bad from `overdue` days —
+      // pass the SLA of the spec. Both read today from the browser clock.
+      function pocDaysAgo(n) {
+        var d = new Date();
+        d.setDate(d.getDate() - (n || 0));
+        return calKey(d);
+      }
+      function pocAge(date, opts) {
+        opts = opts || {};
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || '');
+        if (!m) return '';
+        var since = new Date(+m[1], +m[2] - 1, +m[3]), now = new Date();
+        now.setHours(0, 0, 0, 0);
+        var days = Math.max(0, Math.round((now - since) / 86400000));
+        var warn = opts.warn == null ? 2 : opts.warn, overdue = opts.overdue == null ? 5 : opts.overdue;
+        var tone = days >= overdue ? ' is-bad' : days >= warn ? ' is-warn' : '';
+        var text = days === 0 ? 'Today' : days === 1 ? '1 day' : days + ' days';
+        return '<span class="age-chip' + tone + '" title="Waiting since ' + m[0] + '"><i class="bi bi-clock"></i>' + text + '</span>';
+      }
+      window.pocDaysAgo = pocDaysAgo;
+      window.pocAge = pocAge;
+
+      // Bulk selection. A <table data-bulk> whose header has <input type="checkbox" data-bulk-all> and whose
+      // rows (tr[data-id]) have <input type="checkbox" data-bulk-row> drives the bar
+      // <div class="bulk-bar" data-bulk-for="#tableId" hidden><span class="bulk-count"></span>…actions…</div>:
+      // the shell keeps "select all" checked / indeterminate, shows the bar with "n selected" while rows are
+      // picked, and hides it again when the page script re-renders the rows. pocBulk.selected(t) → the ids;
+      // pocBulk.clear(t). A <button data-bulk-clear> inside the bar clears the selection.
+      var bulkObserved = [];
+      function bulkRows(table) { return Array.prototype.slice.call(table.querySelectorAll('tbody input[data-bulk-row]')); }
+      function bulkSync(table) {
+        var rows = bulkRows(table), on = rows.filter(function (x) { return x.checked; });
+        var all = table.querySelector('input[data-bulk-all]');
+        if (all) { all.checked = rows.length > 0 && on.length === rows.length; all.indeterminate = on.length > 0 && on.length < rows.length; }
+        rows.forEach(function (x) { var tr = x.closest('tr'); if (tr) tr.classList.toggle('is-checked', x.checked); });
+        document.querySelectorAll('.bulk-bar[data-bulk-for]').forEach(function (bar) {
+          if (document.querySelector(bar.getAttribute('data-bulk-for')) !== table) return;
+          bar.hidden = on.length === 0;
+          var c = bar.querySelector('.bulk-count');
+          if (c) c.textContent = on.length + ' selected';
+        });
+      }
+      function bulkWatch(table) {
+        if (bulkObserved.indexOf(table) >= 0 || !window.MutationObserver) return;
+        bulkObserved.push(table);
+        new MutationObserver(function () { bulkSync(table); }).observe(table, { childList: true, subtree: true });
+      }
+      document.addEventListener('change', function (e) {
+        var box = e.target;
+        if (!box.matches || !box.matches('table[data-bulk] input[data-bulk-all], table[data-bulk] input[data-bulk-row]')) return;
+        var table = box.closest('table[data-bulk]');
+        if (box.hasAttribute('data-bulk-all')) bulkRows(table).forEach(function (x) { x.checked = box.checked; });
+        bulkWatch(table);
+        bulkSync(table);
+      });
+      document.addEventListener('click', function (e) {
+        var clear = e.target.closest && e.target.closest('.bulk-bar [data-bulk-clear]');
+        if (clear) pocBulk.clear(clear.closest('.bulk-bar').getAttribute('data-bulk-for'));
+      });
+      var pocBulk = {
+        selected: function (target) {
+          var table = pocEl(target);
+          return table ? bulkRows(table).filter(function (x) { return x.checked; })
+            .map(function (x) { var tr = x.closest('tr'); return tr ? tr.getAttribute('data-id') : null; })
+            .filter(function (id) { return id != null; }) : [];
+        },
+        clear: function (target) {
+          var table = pocEl(target);
+          if (!table) return;
+          bulkRows(table).forEach(function (x) { x.checked = false; });
+          bulkSync(table);
+        }
+      };
+      window.pocBulk = pocBulk;
+      document.querySelectorAll('table[data-bulk]').forEach(function (t) { bulkWatch(t); bulkSync(t); });
+
+      // pocNavBadge(label, count) puts the number of items waiting on the menu item that opens `label` (0 or
+      // nothing removes it); a closed group header shows the sum of its children so the count is not hidden
+      // by a collapsed menu. The badge sits outside .nav-label, so every label lookup (routing, UAT drive,
+      // menu-click check) still reads the bare screen name.
+      function navBadgeSet(item, n) {
+        var b = item.querySelector(':scope > .nav-badge');
+        if (!n) { if (b) b.remove(); return; }
+        if (!b) {
+          b = document.createElement('span');
+          b.className = 'nav-badge';
+          var chevron = item.querySelector(':scope > .nav-chevron');
+          if (chevron) item.insertBefore(b, chevron); else item.appendChild(b);
+        }
+        b.textContent = n > 99 ? '99+' : String(n);
+      }
+      window.pocNavBadge = function (label, count) {
+        var key = viewKey(label), hit = false;
+        document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (item) {
+          if (isNavGroupHead(item) || viewKey(navLabel(item)) !== key) return;
+          item.__pocBadge = count > 0 ? count : 0;
+          navBadgeSet(item, item.__pocBadge);
+          hit = true;
+        });
+        document.querySelectorAll('.sidebar-nav .nav-group').forEach(function (group) {
+          var head = group.querySelector(':scope > .nav-item'), sum = 0;
+          group.querySelectorAll('.nav-sub .nav-item').forEach(function (item) { sum += item.__pocBadge || 0; });
+          if (head) navBadgeSet(head, sum);
+        });
+        return hit;
+      };
+      document.querySelectorAll('[data-calendar]').forEach(function (h) {
+        try { pocCalendar(h, JSON.parse(h.getAttribute('data-calendar'))); }
+        catch (err) { console.warn('pocCalendar: invalid data-calendar JSON', err); }
+      });
+
       // ---- Hooks for the POC logic script (the POC_SCRIPT region below) ----
       // The generated page logic makes the spec's business rules actually behave (computed values,
       // sign/state flows, role simulation) and gets two shell services for that:
@@ -2849,6 +4754,10 @@
       //                        state, breadcrumb and view switch); falls back to switching the
       //                        .page-view directly when no menu item matches, e.g. a screen the
       //                        script opens from a button instead of the menu.
+      //   pocChart(target, spec) / pocTree(target, nodes, opts) / pocSelect(target, id) /
+      //   pocWizard(target, opts) / pocCalendar(target, opts) — the dashboard charts, the library's facet
+      //                        tree, list + detail selection, multi-step forms and the calendar, each
+      //                        documented with its code above.
       //   pocRole() / pocRoles() / pocSetRole(label) — the VIEW AS persona: read it while rendering
       //                        role-dependent data, list the declared roles, or switch from code.
       //                        Re-render on window.pocOnRoleChange(role) or the 'poc:rolechange'

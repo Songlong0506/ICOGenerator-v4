@@ -73,6 +73,7 @@ public static partial class PocAudit
         CheckScript(html, scriptBody, spec.Rules.Count, issues, warnings);
         var coveredScreens = CheckSpecCoverage(spec, navLeaves, sections, issues);
         CheckBlueprintActions(dom, scriptBody, spec, issues, warnings);
+        CheckScreenPatterns(dom, spec, issues, warnings);
         var declaredRoles = CheckRoles(dom, spec, issues, warnings);
 
         // Dữ liệu mẫu: chạy trên vùng POC_CONTENT của bản GỐC (không phải bản đã strip
@@ -113,7 +114,7 @@ public static partial class PocAudit
                 continue;
 
             var section = views.FirstOrDefault(v => PocSpec.Matches(action.Screen, v.Label)).Element;
-            var inSection = section != null && LabelKey(section.TextContent).Contains(label, StringComparison.Ordinal);
+            var inSection = section != null && LabelKey(LabelText(section)).Contains(label, StringComparison.Ordinal);
             if (inSection || LabelKey(modals).Contains(label, StringComparison.Ordinal) || script.Contains(label, StringComparison.Ordinal))
                 continue;
 
@@ -126,6 +127,64 @@ public static partial class PocAudit
             issues.Add($"UX blueprint action \"{action.Label}\" ({action.TaskId}) of screen '{action.Screen}' is missing from the demo — add a control labelled exactly \"{action.Label}\" at placement '{action.Placement}' (AI Design Spec § 6c) and wire it to the task's behaviour.");
         }
     }
+
+    // Screen-pattern gate. For each pattern whose shell block the POC prompt pins as STATIC markup, a screen the
+    // blueprint gave that pattern must contain the block — otherwise the model fell back to the shape it writes by
+    // default, one more admin table, which is exactly what each block exists to prevent (JD Library: "every
+    // employee can browse active JDs" shipped as an "Active JDs" tab on HR's JD table). Patterns without a pinned
+    // static block (dashboard, board, queue…) are left to the visual review: a static check would wrongly
+    // flag a demo that builds its frame from script.
+    private static readonly (string Pattern, string Block, string Fix)[] PatternBlocks =
+    [
+        ("library", ".lib-grid",
+            "the shell's library block: <div class=\"library\"> with an <aside class=\"lib-facets\"> filter column and a static <div class=\"lib-grid\"> the script fills with <button class=\"lib-card\"> cards that open the reading view (POC prompt, \"MÀN THƯ VIỆN\")"),
+        ("list-detail", ".split .split-detail",
+            "the shell's split block: <div class=\"split\"> with the table in <div class=\"split-list\"> (each row carries data-id) beside a static <aside class=\"split-detail\"> the script renders the selected record into on 'poc:select' (POC prompt, \"MÀN DANH SÁCH + CHI TIẾT\")"),
+        ("wizard", ".wizard .wizard-panel ~ .wizard-panel",
+            "the shell's wizard block: <div class=\"wizard\"> with an <ol class=\"steps wizard-steps\">, one <div class=\"wizard-panel\"> per step (at least two) and a .wizard-foot with data-wizard=\"back|next|finish\" buttons (POC prompt, \"MÀN NHẬP LIỆU NHIỀU BƯỚC\")"),
+        ("master-data", ".nav-tabs, .nav-pills, [role=tablist]",
+            "a static tab row: <ul class=\"nav nav-tabs\" role=\"tablist\"> with one tab per catalog and one .tab-pane each holding a search box (data-crud-search) and a data-crud-table with data-crud-status (POC prompt, \"MÀN DANH MỤC\")"),
+        ("calendar", ".calendar",
+            "a static <div class=\"calendar\" id=\"…\"> drawn by window.pocCalendar(target, { events, onEventClick }) (POC prompt, \"MÀN LỊCH\")")
+    ];
+
+    private static void CheckScreenPatterns(IHtmlDocument dom, PocSpec spec, List<string> issues, List<string> warnings)
+    {
+        if (spec.Patterns.Count == 0)
+            return;
+
+        var views = PageViews(dom).ToList();
+        foreach (var screen in spec.Patterns)
+        {
+            var shape = PatternBlocks.FirstOrDefault(b => b.Pattern == screen.Pattern);
+            if (shape.Pattern == null)
+                continue;
+            var section = views.FirstOrDefault(v => PocSpec.Matches(screen.Screen, v.Label)).Element;
+            if (section == null)
+                continue; // a missing screen is already an issue of CheckSpecCoverage
+
+            if (section.QuerySelector(shape.Block) == null)
+            {
+                issues.Add($"Screen '{screen.Screen}' is a {screen.Pattern} (AI Design Spec § 6c) but is not built as one — use {shape.Fix}.");
+                continue;
+            }
+
+            if (screen.Pattern != "library")
+                continue;
+            if (section.QuerySelector("table") != null)
+                warnings.Add($"Library screen '{screen.Screen}' contains a table — readers browse cards; keep tables for the reading view's content (e.g. responsibilities with % time) inside the document dialog.");
+            if (section.QuerySelector(".search-box, input[type=search], .facet-tree, select") == null)
+                warnings.Add($"Library screen '{screen.Screen}' has no search box or filter — readers need to find a document by its groups (org unit tree, function…), not scroll the whole grid.");
+        }
+    }
+
+    // What a user reads as the labels of a screen: its text PLUS the label attributes of its controls. A search box
+    // is labelled by its placeholder / aria-label (that is also how the UAT driver finds it), an icon-only button by
+    // its aria-label or title — text content alone would report those `filter` / icon actions as missing.
+    private static string LabelText(IElement section) =>
+        section.TextContent + " " + string.Join(" ", section.QuerySelectorAll("[placeholder], [aria-label], [title]")
+            .SelectMany(e => new[] { e.GetAttribute("placeholder"), e.GetAttribute("aria-label"), e.GetAttribute("title") })
+            .Where(v => !string.IsNullOrWhiteSpace(v)));
 
     private static string LabelKey(string? text) =>
         System.Text.RegularExpressions.Regex.Replace((text ?? string.Empty).ToLowerInvariant(), "\\s+", " ").Trim();

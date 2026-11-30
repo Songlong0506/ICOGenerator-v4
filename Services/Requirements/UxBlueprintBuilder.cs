@@ -365,7 +365,16 @@ public static partial class UxBlueprintBuilder
         if (task.Object.Length > 0)
         {
             var ofObject = blueprint.Screens.Where(s => Normalize(s.Object) == Normalize(task.Object)).ToList();
-            return ofObject.FirstOrDefault(s => UxPattern.Home.Contains(s.Pattern)) ?? ofObject.FirstOrDefault();
+
+            // Việc CHỈ ĐỌC của một vai đã có màn thư viện ⇒ về thư viện đó; mọi việc khác về màn nhà — màn thư viện
+            // không bao giờ chở nút tạo/sửa/duyệt.
+            if (UxTaskKind.ReadOnly.Contains(task.Kind)
+                && ofObject.FirstOrDefault(s => s.Pattern == UxPattern.Library && task.Actors.Any(a => HasAudience(s, a))) is { } library)
+                return library;
+
+            return ofObject.FirstOrDefault(s => UxPattern.Home.Contains(s.Pattern))
+                   ?? ofObject.FirstOrDefault(s => s.Pattern != UxPattern.Library)
+                   ?? ofObject.FirstOrDefault();
         }
 
         return blueprint.Screens.FirstOrDefault(s => task.Actors.Any(a => HasAudience(s, a)) && s.Pattern != UxPattern.Dashboard)
@@ -507,6 +516,8 @@ public static partial class UxBlueprintBuilder
             value = UxPattern.MasterData;
         if (value is "listdetail" or "master-detail")
             value = UxPattern.ListDetail;
+        if (value is "gallery" or "card-grid" or "browse")
+            value = UxPattern.Library;
         return UxPattern.All.Contains(value) ? value : UxPattern.List;
     }
 

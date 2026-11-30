@@ -88,6 +88,21 @@ public class UxObject
 
     /// <summary>Có danh sách con trong bản ghi (dòng chi tiết, các lớp của một kế hoạch…) — form lớn, không vừa modal.</summary>
     public bool HasLineItems { get; set; }
+
+    /// <summary>
+    /// Bản ghi là một TÀI LIỆU để ĐỌC (JD, quy trình, chính sách, khoá học…): giá trị của nó nằm ở nội dung, và
+    /// có người chỉ mở ra để tìm và đọc — khác một GIAO DỊCH để xử lý (phiếu, đơn, tủ). Vai chỉ đọc một tài liệu
+    /// có màn <see cref="UxPattern.Library"/> riêng thay vì bị nhét vào màn làm việc của người soạn/duyệt —
+    /// xem luật <c>reader-on-workbench</c> của <c>UxBlueprintLint</c>.
+    /// </summary>
+    public bool IsDocument { get; set; }
+
+    /// <summary>
+    /// Bản ghi gắn với một NGÀY / khung giờ cụ thể và người dùng xếp hoặc tra nó theo lịch (đặt phòng, lớp học, ca
+    /// làm, ngày nghỉ…) — câu hỏi chính của họ là "ngày nào có gì, còn trống không". Căn cứ để lượt thiết kế chọn
+    /// <see cref="UxPattern.Calendar"/> làm màn nhà thay cho một bảng có cột ngày.
+    /// </summary>
+    public bool IsScheduled { get; set; }
 }
 
 /// <summary>Các loại tác vụ. Lưu dạng chuỗi trong JSON — KHÔNG đổi giá trị đã có.</summary>
@@ -107,6 +122,9 @@ public static class UxTaskKind
 
     public static readonly string[] All =
         { Browse, View, Create, Edit, Delete, Transition, Bulk, Import, Export, Report, Configure };
+
+    /// <summary>Tác vụ CHỈ ĐỌC bản ghi (không tạo, không đổi gì) — thứ duy nhất một màn thư viện được chở.</summary>
+    public static readonly string[] ReadOnly = { Browse, View, Export };
 }
 
 /// <summary>Nguồn của một tác vụ — tác vụ nào cũng phải truy được về một điều người dùng đã nói.</summary>
@@ -174,12 +192,20 @@ public static class UxPattern
     public const string Calendar = "calendar";       // lịch
     public const string MasterData = "master-data";  // nhiều danh mục đơn giản gom thành tab
     public const string Report = "report";           // báo cáo riêng có bộ lọc + xuất
+    public const string Library = "library";         // thư viện tra cứu CHỈ ĐỌC: tìm + lọc theo nhóm + lưới thẻ, mở nội dung dạng tài liệu
 
     public static readonly string[] All =
-        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report };
+        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report, Library };
 
-    /// <summary>Dạng màn đóng vai "NHÀ" của một đối tượng — nơi người dùng tìm thấy bản ghi đó.</summary>
+    /// <summary>
+    /// Dạng màn đóng vai "NHÀ" của một đối tượng — nơi người dùng tìm thấy bản ghi đó và LÀM VIỆC trên nó.
+    /// <see cref="Library"/> cố ý không nằm đây: nó là chỗ ĐỌC của những vai không làm việc trên bản ghi, nên
+    /// không tính là màn danh sách thứ hai (<c>duplicate-home</c>) và không bao giờ là chỗ đặt nút tạo/sửa/duyệt.
+    /// </summary>
     public static readonly string[] Home = { List, ListDetail, Board, Calendar, MasterData };
+
+    /// <summary>Dạng màn mở được trang chi tiết / trang nhập liệu (<c>drilldown</c>) của đối tượng.</summary>
+    public static readonly string[] Opener = { List, ListDetail, Board, Calendar, MasterData, Library };
 }
 
 /// <summary>Vị trí đặt một hành động trên màn hình. Lưu dạng chuỗi — KHÔNG đổi giá trị đã có.</summary>

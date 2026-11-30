@@ -6,7 +6,7 @@ Bạn nhận (1) các **bước của bảng luồng người dùng đã chốt*
 
 ## `objects` — các loại bản ghi ứng dụng quản lý
 
-Mỗi phần tử: `{ "name", "description", "isCatalog", "states", "fieldCount", "hasLineItems" }`.
+Mỗi phần tử: `{ "name", "description", "isCatalog", "isDocument", "isScheduled", "states", "fieldCount", "hasLineItems" }`.
 
 - `name`: **tiếng Anh, Title Case**, danh từ số ít — đúng tên sẽ hiện ở cột bảng/chip của bản demo (`Locker`, `Repair Ticket`, `Job Description`). Giữ vốn từ nghiệp vụ của người dùng (*"JD"*, *"PC Level"*, *"HRBP"*) — đừng dịch sang thuật ngữ khác cho "chuẩn".
 - `description`: một câu, tiếng Việt, bản ghi này là gì.
@@ -14,6 +14,8 @@ Mỗi phần tử: `{ "name", "description", "isCatalog", "states", "fieldCount"
 - `states`: các trạng thái theo đúng thứ tự vòng đời, **tiếng Anh Title Case** (`Available`, `Assigned`, `Need Clean`). Lấy từ cột "sau bước" của bảng luồng và từ hội thoại — dùng đúng các trạng thái đó, không tự thêm trạng thái trung gian. Danh mục thì để mảng rỗng.
 - `fieldCount`: ước lượng số thông tin người dùng NHẬP TAY khi tạo bản ghi (không tính trường hệ thống tự điền). Đây là căn cứ để bước thiết kế chọn modal (ít trường) hay trang nhập liệu riêng (nhiều trường) — ước lượng trung thực, đừng để 0 khi hội thoại đã kể các thông tin.
 - `hasLineItems`: `true` khi bản ghi chứa một DANH SÁCH CON (các dòng chi tiết của một phiếu, các lớp của một kế hoạch đào tạo).
+- `isDocument`: `true` khi bản ghi là một TÀI LIỆU để ĐỌC — giá trị của nó nằm ở NỘI DUNG (mô tả công việc, quy trình, chính sách, hướng dẫn, khoá học, hồ sơ sản phẩm), và có người mở nó ra chỉ để tìm và đọc. `false` với GIAO DỊCH để xử lý (phiếu, đơn, yêu cầu, tủ, ca làm việc): người ta nhìn chúng để làm việc tiếp, không để đọc. Bước thiết kế dựa vào cờ này để dựng cho người chỉ đọc một màn tra cứu riêng (tìm + lọc theo nhóm + lưới thẻ, mở nội dung như một trang tài liệu) thay vì đưa họ vào bảng quản trị của người soạn/duyệt. Danh mục (`isCatalog`) thì luôn `false`.
+- `isScheduled`: `true` khi mỗi bản ghi gắn với một NGÀY hoặc KHUNG GIỜ cụ thể và người dùng xếp/tra nó theo lịch — đặt phòng họp, lớp đào tạo, ca làm việc, ngày nghỉ phép, lịch bảo trì: câu hỏi chính của họ là "ngày nào có gì, còn trống không, trùng không". `false` khi ngày chỉ là một thông tin của bản ghi (ngày tạo đơn, hạn xử lý phiếu). Bước thiết kế dựa vào cờ này để chọn màn lịch thay cho một bảng có cột ngày. Danh mục thì luôn `false`.
 
 ## `tasks` — các việc người dùng làm
 
@@ -23,6 +25,7 @@ Mỗi phần tử: `{ "name", "object", "kind", "actors", "flowSteps", "fromStat
 - `object`: tên đúng của một phần tử trong `objects` (chép nguyên chữ). Tác vụ không gắn bản ghi nào thì để rỗng.
 - `kind`: đúng một trong `browse` (xem danh sách / tra cứu) · `view` (xem chi tiết một bản ghi) · `create` · `edit` · `delete` · `transition` (đổi trạng thái: gửi duyệt, duyệt, từ chối, thu hồi…) · `bulk` (làm hàng loạt) · `import` · `export` · `configure` (quản lý danh mục / cấu hình).
 - `actors`: vai làm việc đó — dùng đúng tên vai như bảng luồng ghi (*"FCM"*, *"Nhân viên"*). Bước do ứng dụng tự làm thì actor là `Hệ thống`.
+  - **Người chỉ ĐỌC là một tác vụ riêng.** Người dùng nói một nhóm người được XEM/TRA CỨU bản ghi (*"tất cả nhân viên xem được các JD đang active"*) ⇒ một tác vụ `browse` (và `view` nếu họ mở từng bản ghi ra đọc) mà `actors` CHỈ gồm nhóm đó — đừng gộp họ vào `actors` của tác vụ xem danh sách của người soạn/duyệt. Ghi phạm vi họ thấy vào `name` (*"Nhân viên tra cứu các JD đang hiệu lực"*): một tác vụ đọc gộp chung với người quản lý là cách nhóm người đọc bị nhét vào màn quản trị.
 - `flowSteps`: các bước của bảng luồng tác vụ này phụ trách — **chép NGUYÊN VĂN phần "bước:"** của danh sách bước luồng ở đầu vào. Tác vụ tra cứu không nằm trong luồng nào thì để mảng rỗng.
 - `fromState` / `toState`: với `transition`, trạng thái trước và sau (đúng chữ trong `states` của đối tượng). Không đổi trạng thái thì để rỗng.
 - `source`: `flow` (từ một bước luồng) · `catalog` (quản lý một danh mục) · `conversation` (người dùng kể trong hội thoại ngoài bảng luồng).
@@ -45,13 +48,15 @@ Một bước là ngoài phần mềm khi con người làm nó mà không mở 
 
 Danh mục đã được dựng ở lượt trước và bảng phân quyền đứng trên các tác vụ đó: **chỉ BỔ SUNG** đối tượng/tác vụ còn thiếu (và trạng thái mới của đối tượng đã có). Không nêu lại, không diễn đạt lại, không đổi tên thứ đã có — mỗi bản diễn đạt lại là một tác vụ thứ hai cho cùng một việc.
 
+Ngoại lệ duy nhất: một đối tượng đang có là TÀI LIỆU để đọc (xem `isDocument`) mà chưa mang dấu `[tài liệu]`, hoặc là bản ghi THEO LỊCH (xem `isScheduled`) mà chưa mang dấu `[lịch]` ⇒ nêu lại nó trong `objects` với ĐÚNG tên cũ và cờ đó bằng `true` (các trường khác để như cũ). Hệ thống chỉ cộng thêm cờ, không đổi gì khác.
+
 ## ĐỊNH DẠNG TRẢ LỜI (BẮT BUỘC)
 CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ nào ngoài JSON:
 ```json
 {
   "objects": [
-    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "states": ["Available", "Assigned", "Need Clean", "Damaged"], "fieldCount": 4, "hasLineItems": false },
-    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "states": [], "fieldCount": 2, "hasLineItems": false }
+    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "isDocument": false, "isScheduled": false, "states": ["Available", "Assigned", "Need Clean", "Damaged"], "fieldCount": 4, "hasLineItems": false },
+    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "isDocument": false, "isScheduled": false, "states": [], "fieldCount": 2, "hasLineItems": false }
   ],
   "tasks": [
     { "name": "Thu hồi tủ khi nhân viên trả", "object": "Locker", "kind": "transition", "actors": ["FCM"], "flowSteps": ["FCM thu hồi tủ"], "fromState": "Assigned", "toState": "Need Clean", "source": "flow" },
