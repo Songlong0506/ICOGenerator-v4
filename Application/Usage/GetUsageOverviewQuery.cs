@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Usage;
 
-// PromptCost / CompletionCost: chi phí tách riêng phần input (prompt) và output (completion) để biểu đồ
-// "Tokens per month" xếp chồng theo trục $ (PromptCost + CompletionCost = Cost).
-public record MonthlyUsageItem(int Year, int Month, long PromptTokens, long CachedPromptTokens, long CompletionTokens, long TotalTokens, int CallCount, decimal PromptCost, decimal CompletionCost, decimal Cost);
+// Bốn vế chi phí của biểu đồ "Tokens per month" — cùng bốn phần rời nhau (và cùng bốn màu) với thanh token
+// ở cột Total Tokens (token-usage.js): đọc cache / ghi cache / input trả đủ giá / output. Cộng lại đúng bằng
+// Cost. Cột cao theo $ nên đoạn "cache read" thường rất mỏng dù chiếm phần lớn token — đó chính là phần
+// cache tiết kiệm được.
+public record MonthlyUsageItem(int Year, int Month, long PromptTokens, long CachedPromptTokens, long CacheWritePromptTokens, long CompletionTokens, long TotalTokens, int CallCount, decimal CacheReadCost, decimal CacheWriteCost, decimal UncachedInputCost, decimal OutputCost, decimal Cost);
 
 // OrgUnitName: đơn vị (orgUnit) mà project gắn trực tiếp — KHÔNG roll-up lên phòng ban.
 // Project chưa gắn đơn vị → "(Chưa gắn đơn vị)".
@@ -18,11 +20,11 @@ public record ProjectUsageItem(Guid ProjectId, string ProjectName, string OrgUni
     public double CacheHitPercent => PromptTokens <= 0 ? 0 : Math.Round(CachedPromptTokens * 100d / PromptTokens, 1);
 }
 
-// Một dòng "Usage by department": project gắn orgUnit con được ROLL-UP về department gần nhất (đi ngược
+// Một dòng tab "By Department": project gắn orgUnit con được ROLL-UP về department gần nhất (đi ngược
 // TargetResponsible trên bảng OrgUnits). DepartmentCode null = nhóm project chưa gắn đơn vị.
 public record DepartmentUsageItem(string? DepartmentCode, string DepartmentName, int ProjectCount, long TotalTokens, int CallCount, decimal Cost);
 
-// Một dòng "Usage by department" khi xem theo Org Unit: project gộp theo đơn vị gắn TRỰC TIẾP (không
+// Một dòng tab "By Department" khi xem theo Org Unit: project gộp theo đơn vị gắn TRỰC TIẾP (không
 // roll-up lên phòng ban). Code null = nhóm project chưa gắn đơn vị. Cùng shape với DepartmentUsageItem để
 // view render chung một bảng, chỉ khác cách gom nhóm.
 public record OrgUnitUsageItem(string? OrgUnitCode, string OrgUnitName, int ProjectCount, long TotalTokens, int CallCount, decimal Cost);
@@ -62,7 +64,7 @@ public record UsageOverviewVm(
     IReadOnlyList<ModelUsageItem> ModelUsage,
     IReadOnlyList<ProjectUsageItem> ProjectUsage,
     IReadOnlyList<DepartmentUsageItem> DepartmentUsage,
-    // Cùng dữ liệu "Usage by department" nhưng gom theo đơn vị gắn trực tiếp (không roll-up). View hiện
+    // Cùng dữ liệu tab "By Department" nhưng gom theo đơn vị gắn trực tiếp (không roll-up). View hiện
     // OrgUnitUsage làm mặc định và cho toggle sang DepartmentUsage.
     IReadOnlyList<OrgUnitUsageItem> OrgUnitUsage,
     // Bộ lọc năm cho biểu đồ "Tokens per month". Dropdown chỉ cho chọn năm (không còn "12 tháng gần nhất"),
@@ -96,11 +98,22 @@ public class GetUsageOverviewQuery
         decimal CostFor(string? modelId, long prompt, long cached, long completion)
             => prices.CostFor(modelId, prompt, cached, completion);
 
-        // Chi phí chỉ tính riêng phần prompt / completion (dùng cho biểu đồ theo tháng, trục $).
-        // LlmCost.Usd tuyến tính & tách được nên PromptCostFor + CompletionCostFor == CostFor — kể cả khi
-        // phần cache có đơn giá riêng, vì cache chỉ chia nhỏ VẾ prompt chứ không đụng tới vế completion.
-        decimal PromptCostFor(string? modelId, long prompt, long cached) => CostFor(modelId, prompt, cached, 0);
-        decimal CompletionCostFor(string? modelId, long completion) => CostFor(modelId, 0, 0, completion);
+        // Tách chi phí một nhóm lời gọi thành bốn vế cho biểu đồ theo tháng (trục $). Mọi vế đều đi qua
+        // CostFor nên dùng đúng đơn giá (kể cả giá cache rơi về giá input khi chưa khai báo). LlmCost.Usd tuyến
+        // tính nên: phần input = CostFor(prompt, cached, 0); phần đọc cache = CostFor(c, c, 0) (toàn bộ c token
+        // tính giá cache); phần còn lại của input trả đủ giá input, chia tiếp theo token giữa ghi cache (ghi
+        // cache không có phụ phí — LlmCost không tách giá riêng) và uncached. Bốn vế cộng lại đúng bằng CostFor.
+        (decimal CacheRead, decimal CacheWrite, decimal Uncached, decimal Output) CostParts(
+            string? modelId, long prompt, long cached, long cacheWrite, long completion)
+        {
+            var billablePrompt = Math.Max(prompt, 0);
+            var c = Math.Clamp(cached, 0, billablePrompt);
+            var cw = Math.Clamp(cacheWrite, 0, billablePrompt - c);
+            var inputCost = CostFor(modelId, billablePrompt, c, 0);
+            var cacheReadCost = CostFor(modelId, c, c, 0);
+            var cacheWriteCost = CostFor(modelId, cw, 0, 0);
+            return (cacheReadCost, cacheWriteCost, inputCost - cacheReadCost - cacheWriteCost, CostFor(modelId, 0, 0, completion));
+        }
 
         var now = DateTime.UtcNow;
 
@@ -208,19 +221,27 @@ public class GetUsageOverviewQuery
             {
                 var month = firstMonth.AddMonths(offset);
                 var rows = logRaw.Where(x => x.Year == month.Year && x.Month == month.Month).ToList();
-                var promptCost = rows.Sum(x => PromptCostFor(x.ModelId, x.PromptTokens, x.CachedPromptTokens));
-                var completionCost = rows.Sum(x => CompletionCostFor(x.ModelId, x.CompletionTokens));
+                var parts = rows
+                    .Select(x => CostParts(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CacheWritePromptTokens, x.CompletionTokens))
+                    .ToList();
+                var cacheReadCost = parts.Sum(p => p.CacheRead);
+                var cacheWriteCost = parts.Sum(p => p.CacheWrite);
+                var uncachedCost = parts.Sum(p => p.Uncached);
+                var outputCost = parts.Sum(p => p.Output);
                 return new MonthlyUsageItem(
                     month.Year,
                     month.Month,
                     rows.Sum(x => x.PromptTokens),
                     rows.Sum(x => x.CachedPromptTokens),
+                    rows.Sum(x => x.CacheWritePromptTokens),
                     rows.Sum(x => x.CompletionTokens),
                     rows.Sum(x => x.TotalTokens),
                     rows.Sum(x => x.CallCount),
-                    promptCost,
-                    completionCost,
-                    promptCost + completionCost);
+                    cacheReadCost,
+                    cacheWriteCost,
+                    uncachedCost,
+                    outputCost,
+                    cacheReadCost + cacheWriteCost + uncachedCost + outputCost);
             })
             .ToList();
 
@@ -229,7 +250,7 @@ public class GetUsageOverviewQuery
         var selectedYearCost = monthly.Sum(x => x.Cost);
 
         // Nạp bảng OrgUnits một lần rồi dựng hai bộ giải: (1) roll-up về phòng ban gần nhất, (2) giải trực
-        // tiếp orgUnit của project (không roll-up). Dùng chung cho bảng project và bảng "Usage by department".
+        // tiếp orgUnit của project (không roll-up). Dùng chung cho bảng project và bảng tab "By Department".
         var chart = await _orgChart.GetAsync();
         var resolveDepartment = BuildDepartmentResolver(chart);
         var resolveOrgUnit = BuildOrgUnitResolver(chart);
@@ -261,7 +282,7 @@ public class GetUsageOverviewQuery
         // ----- Theo phòng ban: roll-up orgUnit con của project về department gần nhất -----
         var departments = BuildDepartmentUsage(costRows, resolveDepartment);
 
-        // ----- Theo đơn vị: gom theo orgUnit gắn trực tiếp (mặc định của bảng "Usage by department") -----
+        // ----- Theo đơn vị: gom theo orgUnit gắn trực tiếp (mặc định của bảng tab "By Department") -----
         var orgUnits = BuildOrgUnitUsage(costRows, resolveOrgUnit);
 
         var hasAnyPricing = prices.HasAnyPricing;
@@ -310,7 +331,7 @@ public class GetUsageOverviewQuery
         };
     }
 
-    // Gom chi phí theo đơn vị gắn trực tiếp (không roll-up) — dùng cho bảng "Usage by department" khi
+    // Gom chi phí theo đơn vị gắn trực tiếp (không roll-up) — dùng cho bảng tab "By Department" khi
     // xem theo Org Unit.
     private static IReadOnlyList<OrgUnitUsageItem> BuildOrgUnitUsage(
         IReadOnlyList<(Guid ProjectId, string? OrgUnitCode, long TotalTokens, int CallCount, decimal Cost)> rows,

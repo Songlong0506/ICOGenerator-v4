@@ -1,5 +1,5 @@
 // Phân trang phía client cho các bảng Usage do site.js (BoschPager) đảm nhiệm qua [data-paginate];
-// file này chỉ còn lo tooltip cho biểu đồ.
+// file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và nút gom Org Unit / Department.
 
 // Tooltip chi tiết cho biểu đồ "Tokens per month". Một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu
 // từ các data-* mà server đã định dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
@@ -21,14 +21,23 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    // Bốn vế chi phí — cùng thứ tự và màu với đoạn trong cột (từ đáy lên) và với thanh Total Tokens.
+    var parts = [
+        { key: 'cacheRead', cls: 'seg-cache-read', label: 'Cache read' },
+        { key: 'cacheWrite', cls: 'seg-cache-write', label: 'Cache write' },
+        { key: 'uncached', cls: 'seg-input', label: 'Uncached input' },
+        { key: 'output', cls: 'seg-output', label: 'Output' }
+    ];
+
     function fill(col) {
         var d = col.dataset;
+        var rows = parts.map(function (p) {
+            return '<div class="chart-tip-row"><i class="' + p.cls + '"></i>' +
+                '<span>' + p.label + '</span><b>' + esc(d[p.key]) + '</b></div>';
+        }).join('');
         tip.innerHTML =
             '<div class="chart-tip-title">' + esc(d.label) + '</div>' +
-            '<div class="chart-tip-row"><i class="swatch-prompt"></i>' +
-                '<span>Prompt</span><b>' + esc(d.prompt) + '</b></div>' +
-            '<div class="chart-tip-row"><i class="swatch-completion"></i>' +
-                '<span>Completion</span><b>' + esc(d.completion) + '</b></div>' +
+            rows +
             '<div class="chart-tip-total"><span>Total cost</span><b>' + esc(d.total) + '</b></div>' +
             '<div class="chart-tip-note">' + esc(d.tokens) + ' tokens · ' + esc(d.calls) + ' calls</div>';
     }
@@ -52,35 +61,79 @@
     });
 })();
 
-// Toggle bảng "Usage by department" giữa hai cách gom: theo Org Unit (mặc định) và theo Department.
-// Cả hai bảng đã render sẵn từ server; nút chỉ đổi bảng nào hiển thị, nạp lại phân trang cho bảng vừa hiện
-// và cập nhật nhãn nút thành cách gom sẽ chuyển sang.
+// Tab By Model / By Department / By Project. Cả ba bảng đã render sẵn từ server; tab chỉ đổi panel nào hiển
+// thị. Tab đang chọn được nhớ trong localStorage của người xem vì đổi Year là submit lại cả trang — mất bộ
+// nhớ (private mode, chặn storage) thì đơn giản quay về tab đầu.
+(function () {
+    var root = document.querySelector('[data-usage-tabs]');
+    if (!root) { return; }
+
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-usage-tab]'));
+    var storageKey = 'usage.tab';
+
+    function panelOf(tab) {
+        return root.querySelector('[data-usage-panel="' + tab.getAttribute('data-usage-tab') + '"]');
+    }
+
+    function select(name, focus) {
+        var target = tabs.filter(function (t) { return t.getAttribute('data-usage-tab') === name; })[0] || tabs[0];
+        tabs.forEach(function (t) {
+            var on = t === target;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.tabIndex = on ? 0 : -1;
+            panelOf(t).hidden = !on;
+        });
+        if (focus) { target.focus(); }
+        // Không cần BoschPager.refresh: pager không phụ thuộc panel ẩn/hiện, và giữ nguyên trang đang xem
+        // khi quay lại tab là điều người dùng mong đợi.
+        try { localStorage.setItem(storageKey, target.getAttribute('data-usage-tab')); } catch (e) { /* bỏ qua */ }
+    }
+
+    tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { select(tab.getAttribute('data-usage-tab')); });
+        // Mũi tên trái/phải, Home/End chuyển tab — mẫu tablist chuẩn của WAI-ARIA.
+        tab.addEventListener('keydown', function (e) {
+            var next = null;
+            if (e.key === 'ArrowRight') { next = tabs[(i + 1) % tabs.length]; }
+            else if (e.key === 'ArrowLeft') { next = tabs[(i - 1 + tabs.length) % tabs.length]; }
+            else if (e.key === 'Home') { next = tabs[0]; }
+            else if (e.key === 'End') { next = tabs[tabs.length - 1]; }
+            if (next) { e.preventDefault(); select(next.getAttribute('data-usage-tab'), true); }
+        });
+    });
+
+    var saved = null;
+    try { saved = localStorage.getItem(storageKey); } catch (e) { /* bỏ qua */ }
+    if (saved && saved !== 'model') { select(saved); }
+})();
+
+// Tab By Department: gom theo Org Unit (mặc định) hoặc Department. Cả hai bảng đã render sẵn; nút chỉ đổi
+// bảng nào hiển thị và nạp lại phân trang cho bảng vừa hiện.
 (function () {
     var section = document.querySelector('[data-dept-usage]');
     if (!section) { return; }
 
-    var btn = section.querySelector('[data-dept-toggle]');
+    var buttons = Array.prototype.slice.call(section.querySelectorAll('[data-dept-mode]'));
     var panels = {
         orgunit: section.querySelector('[data-dept-panel="orgunit"]'),
         department: section.querySelector('[data-dept-panel="department"]')
     };
-    if (!btn || !panels.orgunit || !panels.department) { return; }
-
-    var labels = { orgunit: 'Xem theo Department', department: 'Xem theo Org Unit' };
+    if (!panels.orgunit || !panels.department) { return; }
 
     function show(mode) {
         var next = mode === 'department' ? 'department' : 'orgunit';
         panels.orgunit.hidden = next !== 'orgunit';
         panels.department.hidden = next !== 'department';
-        btn.setAttribute('data-mode', next);
-        btn.textContent = labels[next];
-        // Bảng vừa hiện cần tính lại trang hiển thị (pager của nó dựng lúc còn ẩn).
-        if (window.BoschPager) {
-            window.BoschPager.refresh(panels[next]);
-        }
+        buttons.forEach(function (b) {
+            var on = b.getAttribute('data-dept-mode') === next;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (window.BoschPager) { window.BoschPager.refresh(panels[next]); }
     }
 
-    btn.addEventListener('click', function () {
-        show(btn.getAttribute('data-mode') === 'orgunit' ? 'department' : 'orgunit');
+    buttons.forEach(function (b) {
+        b.addEventListener('click', function () { show(b.getAttribute('data-dept-mode')); });
     });
 })();
