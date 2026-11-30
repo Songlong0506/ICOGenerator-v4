@@ -23,11 +23,20 @@
         : v < 0.01m ? "$" + v.ToString("0.####", CultureInfo.InvariantCulture)
         : "$" + v.ToString("N2", CultureInfo.InvariantCulture);
 
-    // Ô "Total Tokens" của bảng Cost by model: tổng + thanh xếp chồng bốn phần rời nhau (cache read / cache
-    // write / uncached input / output) + dòng "…% cached". Cùng markup với cột Tokens của AI Call Logs
-    // (agent-dashboard.js, tokensCell) để token-usage.js mở cùng một popover chi tiết khi hover/focus.
-    private static Microsoft.AspNetCore.Html.IHtmlContent TokenCell(ModelUsageItem m)
+    // Ô "Total Tokens" của bảng Cost by model và Usage by project: tổng + thanh xếp chồng bốn phần rời nhau
+    // (cache read / cache write / uncached input / output) + dòng "…% cached". Cùng markup với cột Tokens của
+    // AI Call Logs (agent-dashboard.js, tokensCell) để token-usage.js mở cùng một popover chi tiết khi hover/focus.
+    private static Microsoft.AspNetCore.Html.IHtmlContent TokenCell(ModelUsageItem m) =>
+        TokenCell(m.PromptTokens, m.CachedPromptTokens, m.CacheWritePromptTokens, m.CompletionTokens, m.TotalTokens, m.CacheHitPercent);
+
+    private static Microsoft.AspNetCore.Html.IHtmlContent TokenCell(ProjectUsageItem p) =>
+        TokenCell(p.PromptTokens, p.CachedPromptTokens, p.CacheWritePromptTokens, p.CompletionTokens, p.TotalTokens, p.CacheHitPercent);
+
+    private static Microsoft.AspNetCore.Html.IHtmlContent TokenCell(long promptTokens, long cachedPromptTokens,
+        long cacheWritePromptTokens, long completionTokens, long totalTokens, double cacheHitPercent)
     {
+        var m = (PromptTokens: promptTokens, CachedPromptTokens: cachedPromptTokens, CacheWritePromptTokens: cacheWritePromptTokens,
+                 CompletionTokens: completionTokens, TotalTokens: totalTokens, CacheHitPercent: cacheHitPercent);
         static string N(long v) => v.ToString("N0");
         static string Enc(string v) => System.Net.WebUtility.HtmlEncode(v);
 
@@ -391,9 +400,7 @@
                         <th>Project</th>
                         <th>Org Unit</th>
                         <th style="width:25%">Share</th>
-                        <th>Total Tokens</th>
-                        <th>Prompt</th>
-                        <th>Completion</th>
+                        <th class="usage-tok-col">Total Tokens</th>
                         <th>Calls</th>
                         <th>Cost</th>
                         <th>Last Activity</th>
@@ -412,9 +419,7 @@
                                 </div>
                                 <small class="muted">@Percent(p.TotalTokens, Model.TotalTokens)%</small>
                             </td>
-                            <td><b>@p.TotalTokens.ToString("N0")</b></td>
-                            <td>@p.PromptTokens.ToString("N0")</td>
-                            <td>@p.CompletionTokens.ToString("N0")</td>
+                            <td class="usage-tok-col">@TokenCell(p)</td>
                             <td>@p.CallCount.ToString("N0")</td>
                             <td class="cost-cell">@Money(p.Cost)</td>
                             <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
