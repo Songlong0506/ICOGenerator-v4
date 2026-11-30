@@ -12,7 +12,11 @@ public record MonthlyUsageItem(int Year, int Month, long PromptTokens, long Cach
 
 // OrgUnitName: đơn vị (orgUnit) mà project gắn trực tiếp — KHÔNG roll-up lên phòng ban.
 // Project chưa gắn đơn vị → "(Chưa gắn đơn vị)".
-public record ProjectUsageItem(Guid ProjectId, string ProjectName, string OrgUnitName, long PromptTokens, long CompletionTokens, long TotalTokens, int CallCount, DateTime? LastCallAt, decimal Cost);
+// CachedPromptTokens / CacheWritePromptTokens: như ModelUsageItem — dựng thanh xếp chồng ở cột Total Tokens.
+public record ProjectUsageItem(Guid ProjectId, string ProjectName, string OrgUnitName, long PromptTokens, long CachedPromptTokens, long CacheWritePromptTokens, long CompletionTokens, long TotalTokens, int CallCount, DateTime? LastCallAt, decimal Cost)
+{
+    public double CacheHitPercent => PromptTokens <= 0 ? 0 : Math.Round(CachedPromptTokens * 100d / PromptTokens, 1);
+}
 
 // Một dòng "Usage by department": project gắn orgUnit con được ROLL-UP về department gần nhất (đi ngược
 // TargetResponsible trên bảng OrgUnits). DepartmentCode null = nhóm project chưa gắn đơn vị.
@@ -239,6 +243,8 @@ public class GetUsageOverviewQuery
                 g.Key.ProjectName,
                 resolveOrgUnit(g.First().ProjectOrgUnitCode).Name,
                 g.Sum(x => x.PromptTokens),
+                g.Sum(x => x.CachedPromptTokens),
+                g.Sum(x => x.CacheWritePromptTokens),
                 g.Sum(x => x.CompletionTokens),
                 g.Sum(x => x.TotalTokens),
                 g.Sum(x => x.CallCount),
