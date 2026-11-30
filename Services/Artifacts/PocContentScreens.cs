@@ -34,9 +34,10 @@ public static partial class PocContentScreens
 
     /// <summary>
     /// Màn hình của CẢ một file <c>poc-demo.html</c> (không phải một đoạn content), theo thứ tự xuất hiện,
-    /// không trùng. Bỏ qua HTML comment trước: chính template (<c>poc-template.html</c>) có một dòng hướng
-    /// dẫn mẫu <c>&lt;section class="page-view" data-view="LABEL"&gt;</c> trong comment đầu file, và nó sống
-    /// sót sang mọi bản demo — quét thẳng thì "LABEL" thành một màn hình trong dropdown Screen.
+    /// không trùng. Bỏ qua HTML comment trước: template cũ (<c>poc-template.html</c>) có một dòng hướng
+    /// dẫn mẫu <c>&lt;section class="page-view" data-view="LABEL"&gt;</c> trong comment đầu file, và nó còn
+    /// nằm trong các bản demo sinh từ template đó — quét thẳng thì "LABEL" thành một màn hình trong dropdown
+    /// Screen. Comment do model viết trong vùng nội dung cũng không phải màn hình.
     /// </summary>
     public static IReadOnlyList<string> ExtractFromDocument(string? html) =>
         string.IsNullOrEmpty(html)

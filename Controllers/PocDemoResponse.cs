@@ -35,8 +35,8 @@ internal static class PocDemoResponse
     public static async Task<IActionResult> BuildAsync(
         ControllerBase controller, string filePath, bool review, CancellationToken cancellationToken)
     {
-        // poc-demo.html mở đầu bằng một khối comment hướng dẫn agent Developer, chép từ poc-template.html.
-        // Đó là chỉ dẫn cho LLM chứ không phải nội dung trang, và một bản chép bị xô lệch sẽ hiện ra dạng
+        // poc-demo.html sinh từ template cũ mở đầu bằng một khối comment hướng dẫn agent Developer (template
+        // hiện đã bỏ khối đó). Đó là chỉ dẫn cho LLM chứ không phải nội dung trang, và một bản chép bị xô lệch sẽ hiện ra dạng
         // chữ thô "(POC_SCRIPT_START/END) holds ONE …" thay vì POC (lỗi "bấm Mockup ra trang hỏng"). Cắt
         // trước khi phục vụ để trình duyệt luôn nhận được vỏ + nội dung, kể cả với demo sinh trước bản vá.
         // File là HTML tự chứa và nhỏ nên đọc trọn vào bộ nhớ (thay vì stream file vật lý) là đủ.

@@ -45,8 +45,9 @@ public static class PocTemplate
 
     /// <summary>
     /// Removes the leading developer-agent instruction block — the big comment between the DOCTYPE and the
-    /// opening &lt;html&gt; tag in poc-template.html. That block is guidance for the LLM authoring the POC and
-    /// must never reach the browser: it carries literal &lt;script&gt; text and the marker names, so if the
+    /// opening &lt;html&gt; tag that older versions of poc-template.html carried (the current template has none;
+    /// demos seeded from the old one still do, and they are served through here). That block is guidance for
+    /// the LLM authoring the POC and must never reach the browser: it carries literal &lt;script&gt; text and the marker names, so if the
     /// comment is ever disturbed (a re-emit, an encoding slip, a stray early "--&gt;") its instructions leak
     /// onto the page as raw text — the "(POC_SCRIPT_START/END) holds ONE …" garbage instead of the POC.
     /// It strips by anchors (keep the DOCTYPE, drop everything up to &lt;html&gt;), NOT by matching the comment,
@@ -223,6 +224,70 @@ public static class PocTemplate
         TryLocateRegion(current, out var afterStart, out var endIdx)
             ? current[afterStart..endIdx]
             : string.Empty;
+
+    /// <summary>
+    /// Line ranges (1-based, inclusive) of the shell's own &lt;style&gt; and inline shell &lt;script&gt; in a POC
+    /// file — together ~165 KB of the ~175 KB shell. The file tools (ReadFile / SearchInFiles) fold them away
+    /// for the agent: it may not edit them (FixPocAndAudit only touches the two marked regions), and a search
+    /// for "modal" or "pocNavigate" otherwise returns shell lines that crowd the feature's own lines out of the
+    /// result cap. Everything else — sidebar/menu, topbar, popups, both marked regions — stays visible, since a
+    /// revision may legitimately change the menu. Empty when <paramref name="html"/> is not a POC (no content
+    /// marker) or the blocks cannot be located; callers then show the file unchanged.
+    /// </summary>
+    public static IReadOnlyList<PocShellBlock> ShellLineRanges(string html)
+    {
+        var blocks = new List<PocShellBlock>();
+        if (string.IsNullOrEmpty(html))
+            return blocks;
+        var contentStart = html.IndexOf(StartMarker, StringComparison.Ordinal);
+        var contentEnd = html.IndexOf(EndMarker, StringComparison.Ordinal);
+        if (contentStart < 0 || contentEnd <= contentStart)
+            return blocks;
+
+        // The shell <style> sits in <head>, before the content region.
+        var styleOpen = IndexOfLeadingTag(html, "<style", 0);
+        if (styleOpen >= 0 && styleOpen < contentStart)
+        {
+            var styleClose = html.IndexOf("</style>", styleOpen, StringComparison.OrdinalIgnoreCase);
+            if (styleClose >= 0 && styleClose < contentStart)
+                blocks.Add(new PocShellBlock(LineOf(html, styleOpen), LineOf(html, styleClose), "shell <style>"));
+        }
+
+        // The shell script is the first attribute-less <script> after the content region (the Bootstrap
+        // bundle before it has a src) — and it must not be the POC_SCRIPT region's own <script>.
+        var scriptOpen = IndexOfLeadingTag(html, "<script>", contentEnd);
+        var pageScript = html.IndexOf(ScriptStartMarker, contentEnd, StringComparison.Ordinal);
+        if (scriptOpen >= 0 && (pageScript < 0 || scriptOpen < pageScript))
+        {
+            var scriptClose = html.IndexOf("</script>", scriptOpen, StringComparison.OrdinalIgnoreCase);
+            if (scriptClose >= 0 && (pageScript < 0 || scriptClose < pageScript))
+                blocks.Add(new PocShellBlock(LineOf(html, scriptOpen), LineOf(html, scriptClose), "shell <script>"));
+        }
+
+        return blocks;
+    }
+
+    // First occurrence of <paramref name="tag"/> that opens its line (only whitespace before it). Prose
+    // mentioning the tag — "themed to Bosch by the <style> below" in a comment — never qualifies.
+    private static int IndexOfLeadingTag(string html, string tag, int from)
+    {
+        for (var i = html.IndexOf(tag, from, StringComparison.OrdinalIgnoreCase); i >= 0;
+             i = html.IndexOf(tag, i + tag.Length, StringComparison.OrdinalIgnoreCase))
+        {
+            var j = i - 1;
+            while (j >= 0 && (html[j] == ' ' || html[j] == '\t')) j--;
+            if (j < 0 || html[j] == '\n') return i;
+        }
+        return -1;
+    }
+
+    private static int LineOf(string text, int index)
+    {
+        var line = 1;
+        for (var i = 0; i < index; i++)
+            if (text[i] == '\n') line++;
+        return line;
+    }
 
     private static string ScriptBlock(string js) =>
         "\n    <script>\n" + js + "\n    </script>\n    ";
