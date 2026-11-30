@@ -475,7 +475,7 @@ public static partial class PocAudit
             {
                 foreach (var role in declared)
                 {
-                    if (!leaves.Any(l => l.Roles.Any(r => PocRole.Key(r) == PocRole.Key(role))))
+                    if (!leaves.Any(l => PocRole.Allows(l.Roles, role)))
                         issues.Add($"No menu item is visible to the VIEW AS role '{role}' — switching to it leaves the reviewer with an empty sidebar. Give that role at least one screen (add it to a menu entry's data-roles) or drop it from the roles list.");
                 }
             }

@@ -1223,7 +1223,7 @@ bộ của BA, xem [Đính chính một nhóm](#đính-chính-một-nhóm-đư�
   để phân biệt với ô BA suy ra từ luồng; lưu xong thì `PermissionMatrixBuilder.Sanitize` xoá cờ — mọi ô đều là
   quyết định của người dùng.
 
-### Sáu quyết định của bảng
+### Bảy quyết định của bảng
 
 - **Ô là PHẠM VI DỮ LIỆU, không phải dấu tích.** Quyết định thật gần như luôn có mệnh đề phạm vi —
   *"Assistant xem và chỉnh Training Plan **do mình lập**"*, *"manager xem ticket **của nhân viên thuộc quyền**"*.
@@ -1250,6 +1250,15 @@ bộ của BA, xem [Đính chính một nhóm](#đính-chính-một-nhóm-đư�
   bắt buộc của mình"*, *"chỉ sửa khi chưa submit"*) có chỗ riêng ở mức dòng. Đây là loại ràng buộc đổi ngược lại
   cả luồng: ca thật là nhu cầu mở lớp được tính từ danh sách "ai phải học khóa nào" nhưng không ai hỏi nhân viên có
   bị giới hạn chỉ đăng ký khóa của mình không ⇒ tài liệu để đăng ký mở tự do.
+- **Employee là VAI NỀN** (`BaseRole` — `Employee`/`Employees`/`Nhân viên`, không phân biệt hoa thường). Trong
+  nhà máy ai cũng là nhân viên: Manager, HOD, HR… đều là Employee trước khi là vai riêng. Nên trên mỗi dòng, vai
+  Employee có quyền thì **mọi vai khác có ít nhất phạm vi đó** — vai đã rộng hơn giữ nguyên, ô bị nâng mất trích
+  dẫn (nó là suy luận của luật, không phải lời người dùng). Luật tất định trong `PermissionMatrixBuilder`, chạy cả
+  ở `Build`/`Sanitize` lẫn `Parse` (bảng lưu trước khi có luật vẫn đọc ra đúng luật). Lý do: cách suy *"người làm
+  bước nào có quyền ở tác vụ đó"* gán bước *"Employee khai giờ"* cho riêng Employee, và ở dự án Working Time
+  Monitoring vai HR / Security Guard mất luôn màn khai giờ của chính họ — trong spec lẫn trong bản demo. Hệ quả ở
+  popup: không bỏ được quyền nền của một vai; muốn bớt thì bớt ở chính cột Employee. Bản demo áp cùng luật — xem
+  [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 ### Hai đầu đọc
 

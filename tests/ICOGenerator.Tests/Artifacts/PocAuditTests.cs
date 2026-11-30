@@ -429,14 +429,33 @@ public class PocAuditTests
     public void ReportsRoleThatCanOpenNothing()
     {
         var doc = Doc(
-            Leaf("Đơn của tôi", "Nhân viên") + Leaf("Duyệt đơn", "Nhân viên"),
-            Section("Đơn của tôi") + Section("Duyệt đơn"),
-            roles: ["Nhân viên", "Quản lý"]);
+            Leaf("Đơn chờ duyệt", "Quản lý") + Leaf("Duyệt đơn", "Quản lý"),
+            Section("Đơn chờ duyệt") + Section("Duyệt đơn"),
+            roles: ["Quản lý", "HR"]);
 
-        var report = PocAudit.Run(doc, SpecWithRoles(["Đơn của tôi", "Duyệt đơn"], "Nhân viên", "Quản lý"));
+        var report = PocAudit.Run(doc, SpecWithRoles(["Đơn chờ duyệt", "Duyệt đơn"], "Quản lý", "HR"));
 
         Assert.Contains("ISSUES", report);
-        Assert.Contains("visible to the VIEW AS role 'Quản lý'", report);
+        Assert.Contains("visible to the VIEW AS role 'HR'", report);
+    }
+
+    // VAI NỀN: ai cũng là nhân viên, nên mục gắn Employee/Nhân viên là mục MỌI vai đều mở được — đúng như
+    // roleAllows của shell. Bản demo Working Time Monitoring gắn "Time Record List" cho riêng Employee và
+    // vai HR/Security Guard mất luôn màn khai giờ của chính họ; audit không được báo "sidebar trống" cho
+    // một vai mà shell vẫn cho mở màn nhân viên.
+    [Theory]
+    [InlineData("Nhân viên")]
+    [InlineData("Employee")]
+    public void BaseRoleTag_OpensTheItemToEveryRole(string baseRole)
+    {
+        var doc = Doc(
+            Leaf("Đơn của tôi", baseRole) + Leaf("Duyệt đơn", baseRole),
+            Section("Đơn của tôi") + Section("Duyệt đơn"),
+            roles: [baseRole, "Quản lý"]);
+
+        var report = PocAudit.Run(doc, SpecWithRoles(["Đơn của tôi", "Duyệt đơn"], baseRole, "Quản lý"));
+
+        Assert.DoesNotContain("visible to the VIEW AS role", report);
     }
 
     [Fact]

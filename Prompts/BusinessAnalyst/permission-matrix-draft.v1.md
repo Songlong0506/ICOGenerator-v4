@@ -14,7 +14,8 @@ Cách suy, theo thứ tự:
 2. **Người quản lý một danh mục** (hội thoại đã nói ai thêm/sửa/bỏ) có quyền trên tác vụ quản lý danh mục đó; các vai còn lại chỉ có quyền ở tác vụ xem khi họ phải chọn từ danh mục ấy.
 3. **Ai cần thấy một bản ghi để làm việc của mình** thì có quyền ở tác vụ xem/tra cứu bản ghi đó — và phạm vi đúng là phạm vi họ cần, không rộng hơn: người tạo đơn xem đơn **của mình**, quản lý trực tiếp xem đơn của **đơn vị mình**, bộ phận vận hành xem **tất cả**. Nhiều vai cùng xem một danh sách với phạm vi khác nhau là bình thường — đó là cách một màn dùng chung lọc theo vai.
 4. **Vai Admin** (vai có sẵn của mọi ứng dụng, có toàn bộ quyền) — chỉ khi hội thoại có nhắc tới nó — có quyền ở MỌI dòng với phạm vi `"all"`. Đừng vì luật này mà tự thêm vai Admin khi hội thoại không nhắc tới.
-5. Ngoài ca trên, hội thoại **không cho căn cứ nào** để một vai làm việc gì ⇒ để trống ô đó. Một quyền rộng hơn thực tế đi thẳng vào tài liệu mà không ai gõ ra nó là lỗi nặng hơn một ô trống.
+5. **Employee là VAI NỀN** — trong nhà máy ai cũng là nhân viên: Manager, HOD, HR… đều là Employee trước khi là vai riêng của họ. Nên dòng nào vai Employee có quyền thì MỌI vai khác cũng có ít nhất phạm vi đó (Manager cũng khai giờ / xem đơn **của mình** như mọi nhân viên); vai riêng chỉ CỘNG THÊM quyền hoặc nới phạm vi (`"unit"`, `"all"`). Đặt tên vai nhân viên đúng là `"Employee"` để luật này áp được — hệ thống tự nâng các ô theo vai nền sau khi bạn trả bảng, nên đừng hạ phạm vi của vai khác xuống dưới Employee.
+6. Ngoài các ca trên, hội thoại **không cho căn cứ nào** để một vai làm việc gì ⇒ để trống ô đó. Một quyền rộng hơn thực tế đi thẳng vào tài liệu mà không ai gõ ra nó là lỗi nặng hơn một ô trống.
 
 ## Luật của từng trường
 
@@ -31,7 +32,8 @@ CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ n�
 ```json
 {
   "rows": [
-    { "taskId": "T-03", "screen": "Locker Requests", "function": "Tạo ticket xin tủ", "condition": "", "grants": [ { "role": "Employee", "scope": "own", "evidence": "" }, { "role": "FCM", "scope": "", "evidence": "" } ] }
+    { "taskId": "T-03", "screen": "Locker Requests", "function": "Tạo ticket xin tủ", "condition": "", "grants": [ { "role": "Employee", "scope": "own", "evidence": "" }, { "role": "FCM", "scope": "own", "evidence": "" } ] },
+    { "taskId": "T-05", "screen": "Locker Requests", "function": "Cấp tủ", "condition": "", "grants": [ { "role": "Employee", "scope": "", "evidence": "" }, { "role": "FCM", "scope": "all", "evidence": "" } ] }
   ]
 }
 ```

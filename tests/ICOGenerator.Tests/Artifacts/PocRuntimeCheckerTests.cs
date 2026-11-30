@@ -428,13 +428,13 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
     [Fact]
     public async Task RealShell_RoleThatOpensNothing_BecomesIssue()
     {
-        // Mọi mục menu đều thuộc vai "Nhân viên" ⇒ chọn "Quản lý" là sidebar trống trơn: lỗi người xem
+        // Mọi mục menu đều thuộc vai "Quản lý" ⇒ chọn "HR" là sidebar trống trơn: lỗi người xem
         // demo gặp ngay ở cú bấm đầu tiên, và chỉ lượt đổi vai này thấy được.
         var html = RealShellPoc(
-            ["Nhân viên", "Quản lý"],
+            ["Quản lý", "HR"],
             [
-                new PocNavItem { Label = "Đơn của tôi", Roles = ["Nhân viên"] },
-                new PocNavItem { Label = "Duyệt đơn", Roles = ["Nhân viên"] }
+                new PocNavItem { Label = "Đơn của tôi", Roles = ["Quản lý"] },
+                new PocNavItem { Label = "Duyệt đơn", Roles = ["Quản lý"] }
             ],
             Screen("Đơn của tôi") + Screen("Duyệt đơn"));
 
@@ -442,7 +442,28 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         if (!report.Ran)
             return;
 
-        Assert.Contains(report.Issues, i => i.Contains("SIDEBAR TRỐNG") && i.Contains("Quản lý"));
+        Assert.Contains(report.Issues, i => i.Contains("SIDEBAR TRỐNG") && i.Contains("HR"));
+    }
+
+    // VAI NỀN trên shell thật: ai cũng là nhân viên, nên màn gắn "Employee" mở được với MỌI vai — bản
+    // Working Time Monitoring gắn "Time Record List" cho riêng Employee và vai HR mất màn khai giờ của
+    // chính mình. Lượt đổi vai cũng không được báo màn đó là "màn của vai khác".
+    [Fact]
+    public async Task RealShell_BaseRoleScreens_StayOpenForEveryRole()
+    {
+        var html = RealShellPoc(
+            ["Employee", "HR"],
+            [
+                new PocNavItem { Label = "Đơn của tôi", Roles = ["Employee"] },
+                new PocNavItem { Label = "Duyệt đơn", Roles = ["HR"] }
+            ],
+            Screen("Đơn của tôi", "Employee") + Screen("Duyệt đơn", "HR"));
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.Empty(report.Issues);
     }
 
     // MENU GOM NHÓM trên shell thật: các màn danh mục nằm trong một mục xổ xuống (nhóm KHÔNG mở sẵn,

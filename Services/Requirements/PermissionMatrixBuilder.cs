@@ -209,6 +209,8 @@ public static class PermissionMatrixBuilder
                     r.TaskId ??= string.Empty;
                     r.Screen ??= string.Empty;
                     r.Grants ??= new List<PermissionGrant>();
+                    // Bảng lưu trước khi có luật vai nền vẫn đọc ra đúng luật — popup, prompt spec, lượt bổ sung.
+                    InheritBaseRole(r.Grants);
                     return r;
                 })
                 .ToList();
@@ -349,7 +351,7 @@ public static class PermissionMatrixBuilder
             byRole[role] = grant!;
         }
 
-        return roles.Select(role =>
+        var grants = roles.Select(role =>
         {
             byRole.TryGetValue(role, out var grant);
             var evidence = Clip((grant?.Evidence ?? string.Empty).Trim(), MaxEvidenceChars);
@@ -364,7 +366,43 @@ public static class PermissionMatrixBuilder
                 Evidence = evidence
             };
         }).ToList();
+
+        InheritBaseRole(grants);
+        return grants;
     }
+
+    /// <summary>
+    /// LUẬT VAI NỀN (<see cref="BaseRole"/>): ai cũng là Employee, nên trên một dòng vai Employee có quyền thì
+    /// MỌI vai khác có ít nhất phạm vi đó — vai đã có phạm vi rộng hơn giữ nguyên. Không có luật này thì bảng
+    /// suy theo "ai làm bước nào của luồng" gán bước "Employee khai giờ" cho riêng Employee, và Manager/HR mất
+    /// luôn màn của chính họ trong spec lẫn trong bản demo.
+    ///
+    /// <para>
+    /// Ô được NÂNG là suy luận của luật, không phải lời người dùng: bỏ khóa và trích dẫn — trích dẫn cũ nói về
+    /// phạm vi hẹp hơn. Vì luật chạy cả ở <see cref="Sanitize"/>, người dùng không bỏ được quyền nền của một vai
+    /// ở popup; muốn bớt thì bớt ở chính cột Employee.
+    /// </para>
+    /// </summary>
+    private static void InheritBaseRole(List<PermissionGrant> grants)
+    {
+        var floor = grants
+            .Where(g => BaseRole.Is(g.Role))
+            .Select(g => ScopeRank(g.Scope))
+            .DefaultIfEmpty(0)
+            .Max();
+        if (floor == 0)
+            return;
+
+        foreach (var grant in grants.Where(g => !BaseRole.Is(g.Role) && ScopeRank(g.Scope) < floor))
+        {
+            grant.Scope = PermissionScope.Granted[floor - 1];
+            grant.Locked = false;
+            grant.Evidence = string.Empty;
+        }
+    }
+
+    // 0 = không có quyền; 1..3 = own/unit/all theo đúng thứ tự hẹp → rộng của PermissionScope.Granted.
+    private static int ScopeRank(string? scope) => Array.IndexOf(PermissionScope.Granted, (scope ?? string.Empty).Trim()) + 1;
 
     /// <summary>
     /// Kéo giá trị phạm vi về đúng bốn nấc. Prompt và trình duyệt đều gửi đúng MÃ

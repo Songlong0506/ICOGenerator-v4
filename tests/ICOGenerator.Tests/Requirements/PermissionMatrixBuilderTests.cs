@@ -324,4 +324,55 @@ public class PermissionMatrixBuilderTests
         Assert.Contains("KHÔNG vai nào", block);
         Assert.Null(PermissionMatrixBuilder.RenderConfirmedBlock(null));
     }
+
+    // VAI NỀN: trong nhà máy ai cũng là nhân viên, nên dòng nào Employee có quyền thì mọi vai khác có ít nhất
+    // phạm vi đó. Bảng suy theo "ai làm bước nào" gán bước khai giờ cho riêng Employee (bản Working Time
+    // Monitoring), và HR/Manager mất luôn màn của chính họ ở spec lẫn ở bản demo.
+    [Fact]
+    public void Build_GivesEveryRoleAtLeastTheBaseRoleScope()
+    {
+        var rows = PermissionMatrixBuilder.Build(new[]
+        {
+            Row("T-01", ("Employee", "own", ""), ("Manager", "", ""), ("HR", "all", "")),
+            Row("T-02", ("Employee", "", ""), ("Manager", "unit", ""), ("HR", "", ""))
+        }, Blueprint);
+
+        var view = rows.Single(r => r.TaskId == "T-01").Grants.ToDictionary(g => g.Role, g => g.Scope);
+        Assert.Equal("own", view["Manager"]);
+        // Vai đã có phạm vi rộng hơn giữ nguyên — luật chỉ nâng, không hạ.
+        Assert.Equal("all", view["HR"]);
+
+        // Dòng Employee không có quyền thì không ai được thừa hưởng gì.
+        var approve = rows.Single(r => r.TaskId == "T-02").Grants.ToDictionary(g => g.Role, g => g.Scope);
+        Assert.Equal("", approve["HR"]);
+        Assert.Equal("unit", approve["Manager"]);
+    }
+
+    // Ô được nâng theo luật là suy luận, không phải lời người dùng: trích dẫn cũ nói về phạm vi hẹp hơn.
+    [Fact]
+    public void Build_ClearsTheEvidenceOfACellRaisedByTheBaseRole()
+    {
+        var rows = PermissionMatrixBuilder.Build(new[]
+        {
+            Row("T-01", ("Nhân viên", "unit", ""), ("Quản lý", "own", "quản lý chỉ xem phần của mình"))
+        }, Blueprint);
+
+        var manager = rows.Single(r => r.TaskId == "T-01").Grants.Single(g => g.Role == "Quản lý");
+        Assert.Equal("unit", manager.Scope);
+        Assert.False(manager.Locked);
+        Assert.Equal("", manager.Evidence);
+    }
+
+    // Bảng lưu TRƯỚC khi có luật vai nền vẫn phải đọc ra đúng luật — popup, prompt sinh spec, lượt bổ sung.
+    [Fact]
+    public void Parse_AppliesTheBaseRoleToASavedMatrix()
+    {
+        var saved = "[{\"taskId\":\"T-01\",\"screen\":\"Training Plans\",\"function\":\"Xem\",\"grants\":["
+                    + "{\"role\":\"Employee\",\"scope\":\"own\"},{\"role\":\"Security Guard\",\"scope\":\"\"}]}]";
+
+        var guard = PermissionMatrixBuilder.Parse(saved).Single().Grants.Single(g => g.Role == "Security Guard");
+
+        Assert.Equal("own", guard.Scope);
+        Assert.Contains("Security Guard (", PermissionMatrixBuilder.RenderConfirmedBlock(saved));
+    }
 }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ICOGenerator.Contracts.Requirements;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -67,6 +68,14 @@ public static class PocRole
 
     /// <summary>So khớp nhãn vai như shell làm (không phân biệt hoa thường / khoảng trắng thừa).</summary>
     public static string Key(string? label) => (label ?? string.Empty).Trim().ToLowerInvariant();
+
+    /// <summary>
+    /// Vai <paramref name="role"/> có mở được mục/màn khai báo <c>data-roles</c> = <paramref name="declared"/>
+    /// không — đúng phép <c>roleAllows</c> của shell: không khai báo = mọi vai; khai báo VAI NỀN
+    /// (<see cref="BaseRole"/>, Employee) = mọi vai, vì ai cũng là nhân viên.
+    /// </summary>
+    public static bool Allows(IReadOnlyList<string> declared, string role) =>
+        declared.Count == 0 || declared.Any(r => Key(r) == Key(role) || BaseRole.Is(r));
 
     private static void AddRange(List<string> sink, IEnumerable<string> values)
     {

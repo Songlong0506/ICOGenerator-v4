@@ -92,6 +92,10 @@
        that hook is where the POC_SCRIPT re-renders role-dependent data (filtered lists, hidden
        actions). Read the current persona with window.pocRole(), switch from code with
        window.pocSetRole(label).
+       EMPLOYEE IS THE BASE ROLE: everyone (Manager, HOD, HR…) is also an Employee, so a menu item or
+       screen tagged with Employee is open to EVERY role, and whatever an Employee can do on it (own
+       records, own requests) every role can do too, on the current persona's own sample record.
+       Never gate an Employee action with pocRole() === 'Employee'.
 
   Content classes (Bootstrap 5.3, already loaded):
     buttons  btn btn-primary / btn btn-outline-primary / btn btn-link
@@ -3193,6 +3197,9 @@
       // see nothing but that form. The persona is picked in the sidebar instead — one .view-as-item
       // button per role — and visibility is DECLARATIVE: a nav item or a .page-view section carries
       // data-roles="Role A,Role B"; no data-roles means "every role sees it".
+      // BASE ROLE: in a factory everyone is an Employee (Manager, HOD, HR… included), so a screen the
+      // Employee role may open is open to EVERY role. Same list as Contracts/Requirements/BaseRole.cs.
+      var BASE_ROLES = ['employee', 'employees', 'nhân viên'];
       var currentRole = '';
       var roleSwitching = false;
 
@@ -3207,7 +3214,10 @@
         var list = declaredRoles(el);
         if (!list.length) return true;                    // untagged = visible to every role
         var key = roleKey(role);
-        return list.some(function (r) { return roleKey(r) === key; });
+        return list.some(function (r) {
+          var k = roleKey(r);
+          return k === key || BASE_ROLES.indexOf(k.replace(/\s+/g, ' ')) >= 0;
+        });
       }
 
       // Hide what this role may not open. Only the MENU is filtered (never the sections themselves):

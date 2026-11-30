@@ -439,6 +439,8 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
                   if (items.length < 2) return [];
                   const rolesOf = el => (el && el.getAttribute ? (el.getAttribute('data-roles') || '') : '')
                     .split(',').map(norm).filter(Boolean);
+                  // Vai nền (Contracts/Requirements/BaseRole.cs): màn của Employee là màn của mọi vai.
+                  const BASE_ROLES = ['employee', 'employees', 'nhân viên'];
                   // "Đang hiện" theo nghĩa CỦA VAI: mục bị vai ẩn (display none) hoặc nằm trong nhóm bị ẩn.
                   // Không dùng kích thước hiển thị — nhóm accordion đang đóng không phải là "vai không thấy".
                   const shownForRole = n => n.style.display !== 'none'
@@ -455,7 +457,8 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
                     if (!leaves.length) { out.push(label + '|empty|'); continue; }
                     const view = document.querySelector('section.page-view.active');
                     const allowed = view ? rolesOf(view) : [];
-                    if (view && allowed.length && allowed.indexOf(norm(label)) < 0)
+                    if (view && allowed.length && allowed.indexOf(norm(label)) < 0
+                        && !allowed.some(r => BASE_ROLES.indexOf(r) >= 0))
                       out.push(label + '|screen|' + (view.dataset.view || ''));
                   }
                   if (items.length) { try { items[0].click(); } catch { } }
