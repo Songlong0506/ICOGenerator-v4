@@ -26,7 +26,7 @@ internal static class PocDemoResponse
     internal const string SandboxCsp = "sandbox allow-scripts allow-forms allow-modals;";
 
     /// <summary>
-    /// Đọc file, cắt khối hướng dẫn dành cho agent, (tùy chọn) tiêm annotator rồi trả về kèm CSP sandbox.
+    /// Đọc file, (tùy chọn) tiêm annotator rồi trả về kèm CSP sandbox.
     /// </summary>
     /// <param name="review">
     /// Chế độ REVIEW (nhúng trong iframe của trang PocReview): tiêm annotator để người xem ghim ghi chú lên
@@ -35,13 +35,8 @@ internal static class PocDemoResponse
     public static async Task<IActionResult> BuildAsync(
         ControllerBase controller, string filePath, bool review, CancellationToken cancellationToken)
     {
-        // poc-demo.html sinh từ template cũ mở đầu bằng một khối comment hướng dẫn agent Developer (template
-        // hiện đã bỏ khối đó). Đó là chỉ dẫn cho LLM chứ không phải nội dung trang, và một bản chép bị xô lệch sẽ hiện ra dạng
-        // chữ thô "(POC_SCRIPT_START/END) holds ONE …" thay vì POC (lỗi "bấm Mockup ra trang hỏng"). Cắt
-        // trước khi phục vụ để trình duyệt luôn nhận được vỏ + nội dung, kể cả với demo sinh trước bản vá.
         // File là HTML tự chứa và nhỏ nên đọc trọn vào bộ nhớ (thay vì stream file vật lý) là đủ.
         var html = await File.ReadAllTextAsync(filePath, cancellationToken);
-        html = PocTemplate.StripDeveloperGuide(html);
 
         if (review)
             html = PocTemplate.InjectAnnotator(html);

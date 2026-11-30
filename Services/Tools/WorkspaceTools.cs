@@ -542,7 +542,7 @@ public class WorkspaceTools
         var current = await File.ReadAllTextAsync(fullPath);
         var updated = PocTemplate.ReplaceScript(current, script);
         if (updated == null)
-            return $"POC script region not found (and no </body> to graft it into): {PocTemplate.MockupRelativePath}";
+            return $"POC script region not found: {PocTemplate.MockupRelativePath}";
 
         await File.WriteAllTextAsync(fullPath, updated);
         return await WithOptionalAuditAsync($"POC script updated: {PocTemplate.MockupRelativePath}", audit);
@@ -561,7 +561,7 @@ public class WorkspaceTools
         var current = await File.ReadAllTextAsync(fullPath);
         var updated = PocTemplate.AppendScript(current, script);
         if (updated == null)
-            return $"POC script region not found (and no </body> to graft it into): {PocTemplate.MockupRelativePath}";
+            return $"POC script region not found: {PocTemplate.MockupRelativePath}";
 
         await File.WriteAllTextAsync(fullPath, updated);
         return await WithOptionalAuditAsync($"POC script appended: {PocTemplate.MockupRelativePath}", audit);

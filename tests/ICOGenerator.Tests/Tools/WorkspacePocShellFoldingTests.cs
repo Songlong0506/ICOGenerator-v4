@@ -141,25 +141,21 @@ public class WorkspacePocShellFoldingTests : IDisposable
     }
 
     [Fact]
-    public async Task SeedAsync_DoesNotCopyTemplate_AndRemovesLegacyCopy()
+    public async Task SeedAsync_WritesOnlyTheDemo_NotATemplateCopy()
     {
         var implDir = Path.Combine(_root, "seed", "04_Implementation");
-        Directory.CreateDirectory(implDir);
-        File.WriteAllText(Path.Combine(implDir, PocDemoSeeder.LegacyTemplateCopyName), "old copy");
 
         Assert.True(await PocDemoSeeder.SeedAsync(TemplatePath(), implDir));
 
-        Assert.False(File.Exists(Path.Combine(implDir, PocDemoSeeder.LegacyTemplateCopyName)));
-        Assert.True(File.Exists(Path.Combine(implDir, "poc-demo.html")));
+        Assert.Equal(["poc-demo.html"], Directory.GetFiles(implDir).Select(Path.GetFileName));
     }
 
     [Fact]
     public void Template_HasNoDeveloperGuideCommentBeforeHtml()
     {
-        // Khối hướng dẫn agent từng nằm ở đây (~12 KB) nhưng không model nào đọc nó: lượt dựng không có
-        // ReadFile, còn bản demo thì bị cắt khối này trước khi ghi. Luật POC sống ở prompt + mô tả tool.
+        // Không model nào đọc comment trong template (lượt dựng không có ReadFile), còn trình duyệt thì có thể
+        // lộ nó thành chữ khi comment bị xô lệch. Luật POC sống ở prompt + mô tả tool.
         var template = File.ReadAllText(TemplatePath()).Replace("\r\n", "\n");
         Assert.StartsWith("<!DOCTYPE html>\n<html", template);
-        Assert.Equal(template, PocTemplate.StripDeveloperGuide(template));
     }
 }

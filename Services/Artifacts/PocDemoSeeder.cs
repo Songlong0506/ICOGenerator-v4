@@ -14,8 +14,8 @@ namespace ICOGenerator.Services.Artifacts;
 ///
 /// <para>
 /// KHÔNG chép bản sao template vào workspace. Không ai đọc bản sao đó, còn agent ở vòng sửa (có
-/// <c>SearchInFiles</c>/<c>ReadFile</c>) thì gặp nó như một file POC thứ hai: mọi lượt tìm trả kết quả trùng
-/// từ một file không phải bản demo. Workspace cũ còn bản sao thì xoá ở lượt dựng mới kế tiếp.
+/// <c>SearchInFiles</c>/<c>ReadFile</c>) sẽ gặp nó như một file POC thứ hai: mọi lượt tìm trả kết quả trùng
+/// từ một file không phải bản demo.
 /// </para>
 /// </summary>
 public static class PocDemoSeeder
@@ -23,9 +23,6 @@ public static class PocDemoSeeder
     /// <summary>Đường dẫn template gốc, tính từ ContentRootPath (cùng gốc "Prompts" với PromptTemplateService).</summary>
     public static string TemplatePath(string contentRootPath) =>
         Path.Combine(contentRootPath, "Prompts", "Design", "poc-template.html");
-
-    /// <summary>Tên bản sao template mà các phiên bản cũ chép vào <c>04_Implementation/</c>.</summary>
-    public const string LegacyTemplateCopyName = "poc-template.html";
 
     /// <summary>
     /// Seed bản demo vào <paramref name="implementationDir"/>. Trả false khi không có
@@ -37,16 +34,13 @@ public static class PocDemoSeeder
             return false;
 
         Directory.CreateDirectory(implementationDir);
-        File.Delete(Path.Combine(implementationDir, LegacyTemplateCopyName));
 
         var template = await File.ReadAllTextAsync(templatePath, cancellationToken);
         var seeded = PocTemplate.SeedFromTemplate(template);
         var demoPath = Path.Combine(implementationDir, "poc-demo.html");
 
-        // Marker thiếu/hỏng: chép thô để không bao giờ mất file. Template hiện không còn khối comment hướng
-        // dẫn agent trước <html>; StripDeveloperGuide vẫn chạy để một template lỡ thêm lại khối đó không bao
-        // giờ lộ nó thành chữ trên trang (xem PocTemplate.StripDeveloperGuide).
-        await File.WriteAllTextAsync(demoPath, PocTemplate.StripDeveloperGuide(seeded ?? template), cancellationToken);
+        // Marker thiếu/hỏng: chép thô để không bao giờ mất file.
+        await File.WriteAllTextAsync(demoPath, seeded ?? template, cancellationToken);
         return true;
     }
 }

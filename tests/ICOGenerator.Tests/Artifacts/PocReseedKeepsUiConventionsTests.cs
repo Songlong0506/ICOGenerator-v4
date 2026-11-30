@@ -35,7 +35,7 @@ public class PocReseedKeepsUiConventionsTests : IDisposable
 
         // Đúng ba việc EnsureDesignAssetsAsync làm khi dựng lại POC từ đầu.
         var template = File.ReadAllText(TemplatePath());
-        File.WriteAllText(demoPath, PocTemplate.StripDeveloperGuide(PocTemplate.SeedFromTemplate(template)!));
+        File.WriteAllText(demoPath, PocTemplate.SeedFromTemplate(template)!);
         PocVerification.Reset(_workspace);
         PocSnapshots.Reset(_workspace);
 
