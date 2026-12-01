@@ -305,6 +305,9 @@
 
 .uat-panel { margin-bottom: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; }
 
+    /* Đường kẻ chỉ để ngăn với panel kế tiếp — panel đứng cuối cột (trang khách) thì bỏ, khỏi thừa một vạch. */
+    .uat-panel:last-child { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
+
     /* Tiêu đề panel KHÔNG gập (thẻ h3, không phải summary) — xem _PocGuide.cshtml. */
     .uat-panel-head { font-weight: 600; font-size: 15px; margin: 0 0 6px; }
 
