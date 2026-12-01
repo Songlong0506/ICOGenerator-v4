@@ -17,6 +17,9 @@
         FeedbackStatus.Resolved => "green",
         _ => "gray"
     };
+    string Time(DateTime t) => t.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+    var fbHasFilter = Model.StatusFilter != null || Model.TypeFilter != null;
+    const int columnCount = 7;
 }
 
 @section Styles {
@@ -29,157 +32,220 @@
     </div>
 </div>
 
-<div class="fb-grid">
-
-    <div class="card fb-form-card">
-        <h2 style="margin-top:0">Send feedback</h2>
-        <form asp-action="Submit" method="post" enctype="multipart/form-data">
-            <label for="fbType">Feedback type</label>
-            <select id="fbType" name="Type">
-                @foreach (var t in Enum.GetValues<FeedbackType>())
-                {
-                    <option value="@t">@t.GetTitle()</option>
-                }
-            </select>
-
-            <label for="fbTitle">Title *</label>
-            <input id="fbTitle" name="Title" maxlength="200" required placeholder="A short summary" />
-
-            <label for="fbMessage">Message *</label>
-            <textarea id="fbMessage" name="Message" rows="6" required placeholder="Describe the bug/suggestion in detail, steps to reproduce, expected result..."></textarea>
-
-            <label for="fbFiles">Attachments</label>
-            <input id="fbFiles" class="fb-file" type="file" name="files" multiple
-                   accept="@string.Join(",", Model.AllowedExtensions)" />
-            <div class="fb-submit-bar">
-                <button class="btn primary full" type="submit">Send feedback</button>
-            </div>
-        </form>
-    </div>
-
-    <div>
-        @{
-            var fbHasFilter = Model.StatusFilter != null || Model.TypeFilter != null;
+@* Command bar chuẩn: vùng trái lọc theo Loại + Trạng thái (form GET, tự submit khi đổi), vùng phải là
+   nút chính "Send feedback" mở modal gửi — form gửi không chiếm cột riêng nữa để bảng có đủ chiều ngang. *@
+@{
+    var feedbackBar = new CommandBarModel
+    {
+        FormUrl = Url.Action("Index"),
+        ClearFilterUrl = fbHasFilter ? Url.Action("Index") : null,
+        Filters =
+            @<text>
+                <div class="cbar-field">
+                    <label for="fb-filter-type">Type</label>
+                    <select id="fb-filter-type" name="type" data-caption="Type" onchange="this.form.submit()">
+                        <option value="">All types</option>
+                        @foreach (var t in Enum.GetValues<FeedbackType>())
+                        {
+                            <option value="@t" selected="@(Model.TypeFilter == t)">@t.GetTitle()</option>
+                        }
+                    </select>
+                </div>
+                <div class="cbar-field">
+                    <label for="fb-filter-status">Status</label>
+                    <select id="fb-filter-status" name="status" data-caption="Status" onchange="this.form.submit()">
+                        <option value="">All statuses</option>
+                        @foreach (var s in Enum.GetValues<FeedbackStatus>())
+                        {
+                            <option value="@s" selected="@(Model.StatusFilter == s)">@s.GetTitle()</option>
+                        }
+                    </select>
+                </div>
+            </text>,
+        Primary = new CommandBarButton
+        {
+            Label = "Send feedback",
+            Icon = "bi-plus-lg",
+            OnClick = "openModal('fbSubmitModal')",
+            OpensDialog = true
         }
-        @* Command bar chuẩn: lọc phản hồi theo Loại + Trạng thái (form GET, tự submit khi đổi)
-           nên không cần nút "Lọc"; màn hình này không có hành động cấp trang. *@
-        @{
-            var feedbackBar = new CommandBarModel
+    };
+}
+@await Html.PartialAsync("_CommandBar", feedbackBar)
+
+@* Bảng chỉ hiện đủ để quét/triage: tiêu đề + một dòng trích message, số file đính kèm. Message đầy đủ và
+   file (thumbnail ảnh, link tải) nằm trong popup chi tiết — bấm vào dòng hoặc nút mắt để mở. *@
+<div class="card table-card">
+    <table id="feedbackTable" class="fb-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Submitted by</th>
+                <th>Date</th>
+                <th class="fb-col-center">Attachments</th>
+                <th>Status</th>
+                <th class="actions-col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
             {
-                FormUrl = Url.Action("Index"),
-                ClearFilterUrl = fbHasFilter ? Url.Action("Index") : null,
-                Filters =
-                    @<text>
-                        <div class="cbar-field">
-                            <label for="fb-filter-type">Type</label>
-                            <select id="fb-filter-type" name="type" data-caption="Type" onchange="this.form.submit()">
-                                <option value="">All types</option>
-                                @foreach (var t in Enum.GetValues<FeedbackType>())
-                                {
-                                    <option value="@t" selected="@(Model.TypeFilter == t)">@t.GetTitle()</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="cbar-field">
-                            <label for="fb-filter-status">Status</label>
-                            <select id="fb-filter-status" name="status" data-caption="Status" onchange="this.form.submit()">
-                                <option value="">All statuses</option>
-                                @foreach (var s in Enum.GetValues<FeedbackStatus>())
-                                {
-                                    <option value="@s" selected="@(Model.StatusFilter == s)">@s.GetTitle()</option>
-                                }
-                            </select>
-                        </div>
-                    </text>
-            };
-        }
-        @await Html.PartialAsync("_CommandBar", feedbackBar)
-
-        @if (Model.Items.Count == 0)
-        {
-            <div class="card fb-empty">
-                No feedback yet. Be the first to send some using the form on the left!
-            </div>
-        }
-        else
-        {
-            <div class="fb-list">
-                @foreach (var item in Model.Items)
-                {
-                    <div class="card fb-item">
-                        <div class="fb-item-head">
-                            <span class="badge @TypeBadge(item.Type)">@item.Type.GetTitle()</span>
-                            <h3>@item.Title</h3>
-                            <span class="badge @StatusBadge(item.Status)">@item.Status.GetTitle()</span>
-                        </div>
-
-                        <p class="fb-meta">
-                            @item.SubmittedByName · @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
-                        </p>
-
-                        <div class="fb-msg">@item.Message</div>
-
+                <tr class="table-empty-row" data-cbar-skip>
+                    <td colspan="@columnCount" class="table-empty">
+                        @(fbHasFilter ? "No feedback matches the filter." : "No feedback yet. Be the first to send some!")
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                var canDelete = Model.CanManage || item.IsMine;
+                <tr class="fb-row" data-fb-id="@item.Id" tabindex="0" aria-label="View feedback: @item.Title">
+                    <td><span class="badge @TypeBadge(item.Type)">@item.Type.GetTitle()</span></td>
+                    <td class="fb-title-cell">
+                        <div class="fb-title">@item.Title</div>
+                        <div class="fb-excerpt">@item.Message</div>
+                    </td>
+                    <td class="fb-nowrap">@item.SubmittedByName</td>
+                    <td class="fb-nowrap fb-muted">@Time(item.CreatedAt)</td>
+                    <td class="fb-col-center">
                         @if (item.Attachments.Count > 0)
                         {
-                            <div class="fb-atts">
-                                @foreach (var att in item.Attachments)
-                                {
-                                    if (att.IsImage)
-                                    {
-                                        <a class="fb-att img" target="_blank" title="@att.FileName"
-                                           href="@Url.Action("Attachment", new { id = att.Id })">
-                                            <img src="@Url.Action("Attachment", new { id = att.Id })" alt="@att.FileName" loading="lazy" />
-                                        </a>
-                                    }
-                                    else
-                                    {
-                                        <a class="fb-att file" title="@att.FileName"
-                                           href="@Url.Action("Attachment", new { id = att.Id, download = true })">
-                                            <svg class="ico" viewBox="0 0 24 24">
-                                                @if (att.IsVideo)
-                                                {
-                                                    <polygon points="5 3 19 12 5 21 5 3" />
-                                                }
-                                                else
-                                                {
-                                                    <text><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></text>
-                                                }
-                                            </svg>
-                                            <span class="fb-att-name">@att.FileName</span>
-                                            <span class="fb-att-size">@att.SizeLabel</span>
-                                        </a>
-                                    }
-                                }
-                            </div>
+                            <span class="fb-att-count" title="@item.Attachments.Count attachment(s)">
+                                <i class="bi bi-paperclip" aria-hidden="true"></i>@item.Attachments.Count
+                            </span>
                         }
-
-                        @if (Model.CanManage || item.IsMine)
+                        else
                         {
-                            <div class="fb-item-foot">
-                                @if (Model.CanManage)
-                                {
-                                    <form class="fb-status-form" asp-action="UpdateStatus" method="post">
-                                        <input type="hidden" name="id" value="@item.Id" />
-                                        <label style="margin:0">Status</label>
-                                        <select name="status" onchange="this.form.submit()">
-                                            @foreach (var s in Enum.GetValues<FeedbackStatus>())
-                                            {
-                                                <option value="@s" selected="@(item.Status == s)">@s.GetTitle()</option>
-                                            }
-                                        </select>
-                                    </form>
-                                }
-                                <span class="spacer"></span>
-                                <form asp-action="Delete" method="post"
+                            <span class="fb-muted">—</span>
+                        }
+                    </td>
+                    <td>
+                        @if (Model.CanManage)
+                        {
+                            <form class="fb-status-form" asp-action="UpdateStatus" method="post">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <select name="status" title="Change status" onchange="this.form.submit()">
+                                    @foreach (var s in Enum.GetValues<FeedbackStatus>())
+                                    {
+                                        <option value="@s" selected="@(item.Status == s)">@s.GetTitle()</option>
+                                    }
+                                </select>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="badge @StatusBadge(item.Status)">@item.Status.GetTitle()</span>
+                        }
+                    </td>
+                    <td class="actions-col">
+                        <div class="row-actions">
+                            <button type="button" class="icon-btn icon-btn--accent fb-view-btn"
+                                    data-tip="View details" aria-label="View details">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                            @if (canDelete)
+                            {
+                                <form asp-action="Delete" method="post" class="fb-inline-form"
                                       onsubmit="return confirm('Delete this feedback? This cannot be undone.');">
                                     <input type="hidden" name="id" value="@item.Id" />
-                                    <button type="submit" class="link-danger">Delete</button>
+                                    <button type="submit" class="icon-btn danger" data-tip="Delete" aria-label="Delete feedback">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
                                 </form>
-                            </div>
-                        }
-                    </div>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@* Nội dung popup chi tiết của từng dòng render sẵn ở server trong <template> (không chạy, không tải ảnh
+   cho tới khi được clone vào modal) — Razor lo encode, JS chỉ việc clone, không phải dựng HTML từ chuỗi. *@
+@foreach (var item in Model.Items)
+{
+    <template id="fb-detail-@item.Id">
+        <div class="fb-detail-head">
+            <span class="badge @TypeBadge(item.Type)">@item.Type.GetTitle()</span>
+            <span class="badge @StatusBadge(item.Status)">@item.Status.GetTitle()</span>
+        </div>
+        <h2 class="fb-detail-title">@item.Title</h2>
+        <p class="fb-meta">@item.SubmittedByName · @Time(item.CreatedAt)</p>
+
+        <h4 class="fb-detail-label">Message</h4>
+        <div class="fb-msg">@item.Message</div>
+
+        @if (item.Attachments.Count > 0)
+        {
+            <h4 class="fb-detail-label">Attachments (@item.Attachments.Count)</h4>
+            <div class="fb-atts">
+                @foreach (var att in item.Attachments)
+                {
+                    if (att.IsImage)
+                    {
+                        <a class="fb-att img" target="_blank" title="@att.FileName"
+                           href="@Url.Action("Attachment", new { id = att.Id })">
+                            <img src="@Url.Action("Attachment", new { id = att.Id })" alt="@att.FileName" loading="lazy" />
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="fb-att file" title="@att.FileName"
+                           href="@Url.Action("Attachment", new { id = att.Id, download = true })">
+                            <i class="bi @(att.IsVideo ? "bi-play-btn" : "bi-file-earmark")" aria-hidden="true"></i>
+                            <span class="fb-att-name">@att.FileName</span>
+                            <span class="fb-att-size">@att.SizeLabel</span>
+                        </a>
+                    }
                 }
             </div>
         }
+    </template>
+}
+
+<div id="fbDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Feedback details">
+    <div class="modal fb-detail-modal">
+        <button type="button" class="x" onclick="closeModal('fbDetailModal')" aria-label="Close">×</button>
+        <div id="fbDetailBody"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal('fbDetailModal')">Close</button>
+        </div>
     </div>
 </div>
+
+<div id="fbSubmitModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Send feedback">
+    <form class="modal fb-submit-modal" asp-action="Submit" method="post" enctype="multipart/form-data">
+        <button type="button" class="x" onclick="closeModal('fbSubmitModal')" aria-label="Close">×</button>
+        <h2>Send feedback</h2>
+
+        <label for="fbType">Feedback type</label>
+        <select id="fbType" name="Type">
+            @foreach (var t in Enum.GetValues<FeedbackType>())
+            {
+                <option value="@t">@t.GetTitle()</option>
+            }
+        </select>
+
+        <label for="fbTitle">Title *</label>
+        <input id="fbTitle" name="Title" maxlength="200" required placeholder="A short summary" />
+
+        <label for="fbMessage">Message *</label>
+        <textarea id="fbMessage" name="Message" rows="6" required placeholder="Describe the bug/suggestion in detail, steps to reproduce, expected result..."></textarea>
+
+        <label for="fbFiles">Attachments</label>
+        <input id="fbFiles" class="fb-file" type="file" name="files" multiple
+               accept="@string.Join(",", Model.AllowedExtensions)" />
+        <p class="fb-hint">Up to @Model.MaxFiles files, @(Model.MaxFileBytes / 1024 / 1024) MB each.</p>
+
+        <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal('fbSubmitModal')">Cancel</button>
+            <button class="btn primary" type="submit">Send feedback</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/feedback.js" asp-append-version="true"></script>
+}
