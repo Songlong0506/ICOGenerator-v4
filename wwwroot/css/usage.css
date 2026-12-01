@@ -337,20 +337,6 @@
     font-weight: 600;
 }
 
-.project-bar-track {
-    background: var(--slate-100);
-    border-radius: 6px;
-    height: 12px;
-    min-width: 160px;
-    overflow: hidden;
-}
-
-.project-bar-fill {
-    height: 100%;
-    border-radius: 6px;
-    background: linear-gradient(90deg, var(--bosch-blue-dark), var(--bosch-blue));
-}
-
 .cost-cell {
     font-weight: 800;
     color: #047857;
