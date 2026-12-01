@@ -5,21 +5,16 @@
    IdentityServer lúc mở trang, xem GetRolePermissionMatrixQuery). Chỉ render khi người dùng có
    AdministrationManageRoles (UserRolesController nạp ma trận). Lưu bằng POST thường tới RolesController.Update
    ⇒ redirect lại trang User Roles kèm toast; hidden "roles" báo những cột đang hiển thị để chỉ quyền của các
-   role đó bị thay. Ô Admin × quyền quản lý ma trận bị khóa (luôn có, chống tự khóa) nên không có checkbox.
-   Ô tìm kiếm lọc hàng phía client (user-roles.js). *@
+   role đó bị thay. Ô Admin × quyền quản lý ma trận bị khóa (luôn có, chống tự khóa) nên không có checkbox. *@
 <div id="permissionsModal" class="modal-backdrop hidden">
     <div class="modal roles-modal" role="dialog" aria-modal="true" aria-labelledby="permissionsModalTitle">
         <button type="button" class="x" onclick="closeModal('permissionsModal')" aria-label="Close">×</button>
 
         <h2 id="permissionsModalTitle">Roles &amp; Permissions</h2>
-        <p class="modal-sub">Changes take effect as soon as they are saved — no need to sign in again.</p>
         @if (Model.IdentityServerUnavailable)
         {
             <div class="alert warning roles-is4-alert">Could not load the role list from IdentityServer — only roles that already have permissions are shown.</div>
         }
-
-        <input type="search" id="rolesSearch" class="roles-search" placeholder="Search permissions…"
-               autocomplete="off" aria-label="Search permissions" />
 
         <form id="rolesForm" asp-controller="Roles" asp-action="Update" method="post" class="roles-form">
             @Html.AntiForgeryToken()
