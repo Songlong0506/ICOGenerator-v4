@@ -1,5 +1,5 @@
 /* Thanh token xếp chồng + popover chi tiết — dùng chung cho popup AI Call Logs (Agent Dashboard) và bảng
-   tab By Model / By Project ở trang Usage (biểu đồ "Tokens per month" dùng lại bốn lớp .seg-*). JS tương ứng: wwwroot/js/token-usage.js. */
+   tab By Model / By Project ở trang Usage (biểu đồ "Monthly cost" dùng lại bốn lớp .seg-*). JS tương ứng: wwwroot/js/token-usage.js. */
 
 /* Bốn màu = bốn phần rời nhau của token (token-usage.js, TOKEN_SEGMENTS). Xanh lá cho phần đọc
    từ cache (rẻ), hổ phách cho phần ghi cache, xanh Bosch cho input trả đủ giá, tím cho output. Khai báo ở

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Usage;
 
-// Bốn vế chi phí của biểu đồ "Tokens per month" — cùng bốn phần rời nhau (và cùng bốn màu) với thanh token
+// Bốn vế chi phí của biểu đồ "Monthly cost" — cùng bốn phần rời nhau (và cùng bốn màu) với thanh token
 // ở cột Total Tokens (token-usage.js): đọc cache / ghi cache / input trả đủ giá / output. Cộng lại đúng bằng
 // Cost. Cột cao theo $ nên đoạn "cache read" thường rất mỏng dù chiếm phần lớn token — đó chính là phần
 // cache tiết kiệm được.
@@ -68,8 +68,8 @@ public record UsageOverviewVm(
     IReadOnlyList<ProjectUsageItem> ProjectUsage,
     // Bảng cây tab "By Department" (Department → Org Unit → Project), xem UsageTreeNode.
     IReadOnlyList<UsageTreeNode> DepartmentTree,
-    // Bộ lọc năm cho biểu đồ "Tokens per month". Dropdown chỉ cho chọn năm (không còn "12 tháng gần nhất"),
-    // nên SelectedYear luôn có giá trị và biểu đồ hiện trọn 12 tháng (01–12) của năm đó.
+    // Bộ lọc năm cho biểu đồ "Monthly cost". Dropdown chỉ cho chọn năm (không còn "12 tháng gần nhất"),
+    // nên SelectedYear luôn có giá trị và query trả trọn 12 tháng (01–12) của năm đó (view tự bỏ các tháng trống ở đầu năm).
     // SelectedYearTokens / SelectedYearCost: tổng token & chi phí của năm đang chọn (gộp vào card biểu đồ).
     // AvailableYears: các năm có dữ liệu (giảm dần).
     int SelectedYear,

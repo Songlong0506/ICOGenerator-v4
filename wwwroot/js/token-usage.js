@@ -1,5 +1,5 @@
 // Thanh token xếp chồng + popover chi tiết, DÙNG CHUNG cho mọi bảng có cột Tokens: popup AI Call Logs và
-// cột Total Tokens của bảng agent (agent-dashboard.js dựng ô bằng JS), tab By Model và By Project ở trang Usage (cột chi phí của biểu đồ "Tokens per month" dùng lại bốn lớp màu .seg-*)
+// cột Total Tokens của bảng agent (agent-dashboard.js dựng ô bằng JS), tab By Model và By Project ở trang Usage (cột chi phí của biểu đồ "Monthly cost" dùng lại bốn lớp màu .seg-*)
 // (Razor dựng ô sẵn). Mỗi bảng chỉ cần sinh ra một `.tok-cell` mang data-prompt / data-cached /
 // data-cache-write / data-completion / data-total; file này lo phần còn lại (popover, hover/focus/Escape/
 // cuộn). Script cổ điển: các hàm/hằng dưới đây là

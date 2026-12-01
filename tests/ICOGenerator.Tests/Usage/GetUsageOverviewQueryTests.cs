@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Usage;
 
-// Biểu đồ "Tokens per month" chia mỗi cột thành bốn vế chi phí (cache read / cache write / uncached input /
+// Biểu đồ "Monthly cost" chia mỗi cột thành bốn vế chi phí (cache read / cache write / uncached input /
 // output) cùng bốn phần với thanh Total Tokens. Bốn vế phải cộng đúng bằng Cost — con số tính bằng CostFor
 // như mọi chỗ khác — để chiều cao cột, nhãn $ trên cột và tổng chi phí năm khớp nhau.
 public class GetUsageOverviewQueryTests : IDisposable
