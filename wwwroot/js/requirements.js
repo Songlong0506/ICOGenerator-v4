@@ -239,7 +239,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     function setComposerOpenEnded(openEnded) {
         if (!messageInput) return;
         messageInput.placeholder = openEnded
-            ? "Anh/chị kể tự do giúp mình, càng chi tiết càng tốt…"
+            ? "Anh/chị kể tự do giúp mình…"
             : COMPOSER_PLACEHOLDER_DEFAULT;
     }
 

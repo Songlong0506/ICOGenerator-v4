@@ -1555,7 +1555,7 @@ Cần làm rõ</value>
     <value>Không gửi được ghi chú.</value>
   </data>
   <data name="RequirementScreenText.OpenAnswerPlaceholder" xml:space="preserve">
-    <value>Anh/chị kể giúp mình, càng chi tiết càng tốt…</value>
+    <value>Anh/chị kể giúp mình…</value>
   </data>
   <data name="RequirementScreenText.OtherAnswerLabel" xml:space="preserve">
     <value>Ý khác — câu trả lời anh/chị tự nhập</value>
