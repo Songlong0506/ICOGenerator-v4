@@ -65,8 +65,10 @@ public class NotificationsController : Controller
     public async Task<IActionResult> Open(Guid id)
     {
         var link = await _markRead.ExecuteAsync(id, User.Identity?.Name ?? string.Empty, HttpContext.RequestAborted);
+        // Link lưu trong DB là đường dẫn tính từ gốc APP ("/AgentDashboard?…"), không chứa PathBase. Redirect()
+        // không tự ghép, nên dưới virtual directory IIS phải đổi "/x" thành "~/x" để Url.Content thêm PathBase.
         if (!string.IsNullOrWhiteSpace(link) && Url.IsLocalUrl(link))
-            return Redirect(link);
+            return Redirect(link.StartsWith('/') ? Url.Content("~" + link) : link);
         return RedirectToAction(nameof(Index));
     }
 

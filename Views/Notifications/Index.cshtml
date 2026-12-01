@@ -57,7 +57,7 @@
             foreach (var n in Model.Items)
             {
                 var meta = TypeMeta(n.Type);
-                <a class="notif-item @(n.IsRead ? "read" : "unread")" href="/Notifications/Open/@n.Id">
+                <a class="notif-item @(n.IsRead ? "read" : "unread")" href="~/Notifications/Open/@n.Id">
                     <span class="notif-ico @meta.cls"><i class="bi @meta.icon"></i></span>
                     <span class="notif-body">
                         <span class="notif-title">@n.Title</span>
@@ -83,7 +83,7 @@
             if (!btn) return;
             btn.addEventListener("click", function () {
                 var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-                fetch("/Notifications/MarkAllRead", {
+                fetch(appUrl("/Notifications/MarkAllRead"), {
                     method: "POST",
                     headers: { "RequestVerificationToken": tokenEl ? tokenEl.value : "" },
                     credentials: "same-origin"

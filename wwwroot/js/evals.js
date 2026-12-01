@@ -129,7 +129,7 @@
 
         await Promise.all(liveRows.map(async function (row) {
             try {
-                const response = await fetch('/Evals/RunStatus?id=' + encodeURIComponent(row.dataset.runId));
+                const response = await fetch(appUrl('/Evals/RunStatus?id=') + encodeURIComponent(row.dataset.runId));
                 if (!response.ok) return;
                 const s = await response.json();
 
@@ -196,7 +196,7 @@
         body.innerHTML = '<p class="muted">Loading…</p>';
 
         try {
-            const response = await fetch('/Evals/RunDetail?id=' + encodeURIComponent(runId));
+            const response = await fetch(appUrl('/Evals/RunDetail?id=') + encodeURIComponent(runId));
             if (!response.ok) throw new Error('detail failed');
             const run = await response.json();
 
@@ -278,7 +278,7 @@
                 })
                 .sort(function (a, b) { return a.createdAt - b.createdAt; });
 
-            const response = await fetch('/Evals/Compare?runA=' + encodeURIComponent(picked[0].id) +
+            const response = await fetch(appUrl('/Evals/Compare?runA=') + encodeURIComponent(picked[0].id) +
                 '&runB=' + encodeURIComponent(picked[1].id));
             if (!response.ok) throw new Error('compare failed');
             const cmp = await response.json();

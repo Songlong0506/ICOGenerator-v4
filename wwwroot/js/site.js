@@ -1,6 +1,16 @@
 function openModal(id){document.getElementById(id)?.classList.remove('hidden')}
 function closeModal(id){document.getElementById(id)?.classList.add('hidden')}
 
+// Ghép base path của app vào một đường dẫn tuyệt đối kiểu "/Controller/Action". Trên server app chạy
+// dưới virtual directory của IIS (vd. https://host/hcp-idea-app/), nên gọi thẳng fetch("/Notifications/Feed")
+// sẽ rơi ra gốc site (https://host/Notifications/Feed) ⇒ 404; ở local app chạy ở "/" nên không lộ lỗi.
+// Base path do _Layout/_GuestLayout đổ ra qua <html data-app-base="@Url.Content("~/")"> (luôn kết thúc
+// bằng "/"). MỌI URL nội bộ trong JS phải đi qua hàm này — PathBaseUrlTests fail build nếu lọt.
+function appUrl(path) {
+    const base = (document.documentElement.dataset.appBase || "/").replace(/\/+$/, "");
+    return base + (path.startsWith("/") ? path : "/" + path);
+}
+
 // Escape HTML dùng chung cho mọi trang (site.js được nạp ở mọi view qua _Layout).
 // Escape cả dấu nháy nên an toàn cho cả nội dung phần tử lẫn giá trị attribute.
 function escapeHtml(value) {
