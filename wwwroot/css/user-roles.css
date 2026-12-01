@@ -83,7 +83,7 @@
     flex-direction: column;
     overflow: hidden;
 }
-.roles-modal .roles-search { margin: 14px 0 10px; }
+.roles-modal .roles-form { margin-top: 14px; }
 .roles-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .roles-body { overflow: auto; flex: 1; min-height: 120px; }
 .roles-form .modal-actions { margin-top: 16px; }
