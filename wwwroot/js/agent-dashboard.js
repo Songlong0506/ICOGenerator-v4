@@ -241,8 +241,8 @@ async function loadAgentLogsPage(page) {
 
         const hasActiveFilter = Object.values(getLogFilters()).some(v => v !== '');
         tbody.innerHTML = hasActiveFilter
-            ? '<tr><td colspan="8">No AI call logs match the current filters.</td></tr>'
-            : '<tr><td colspan="8">No AI call logs found for this agent.</td></tr>';
+            ? emptyTableRow(8, 'No AI call logs match the current filters.')
+            : emptyTableRow(8);
 
         renderLogsPager(result);
         return;

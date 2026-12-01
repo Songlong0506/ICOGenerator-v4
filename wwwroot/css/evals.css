@@ -17,7 +17,6 @@
 
 .eval-card-head h3 { margin: 0; font-size: 15px; }
 
-.eval-empty { color: var(--muted); text-align: center; padding: 22px 12px !important; }
 
 .eval-prompt-key {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

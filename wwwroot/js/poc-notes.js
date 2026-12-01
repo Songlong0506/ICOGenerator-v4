@@ -219,9 +219,7 @@
             if (shown.length) {
                 bodyEl.innerHTML = shown.map(rowHtml).join("");
             } else {
-                const msg = all.length ? "No notes match the filter." : "No items to display.";
-                const cols = bodyEl.closest("table").querySelectorAll("thead th").length;
-                bodyEl.innerHTML = `<tr class="poc-notes-empty-row"><td colspan="${cols}" class="poc-notes-empty">${msg}</td></tr>`;
+                bodyEl.innerHTML = emptyTableRow(bodyEl, all.length ? "No notes match the filter." : "");
             }
         }
 

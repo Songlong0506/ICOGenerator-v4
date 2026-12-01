@@ -140,7 +140,7 @@
             <tbody>
                 @if (!Model.Cases.Any())
                 {
-                    <tr><td colspan="@(run.IsReplay ? 5 : 4)" class="eval-empty">No disagreeing calls.</td></tr>
+                    <partial name="_EmptyTableRow" model="@(run.IsReplay ? 5 : 4)" />
                 }
                 @foreach (var c in Model.Cases)
                 {

@@ -407,6 +407,18 @@ tbody tr:hover { background: var(--table-hover); }
 [data-paginate] tbody tr.pgr-stripe { background: var(--table-stripe); }
 [data-paginate] tbody tr:hover { background: var(--table-hover); }
 
+/* Trạng thái rỗng dùng chung của MỌI bảng: một dòng trải hết các cột, chữ "No items to display."
+   (partial _EmptyTableRow / helper emptyTableRow() ở site.js). Nền xám cố định, không đổi khi hover,
+   để không trông như một dòng dữ liệu bấm được. */
+tbody tr.table-empty-row,
+tbody tr.table-empty-row:hover { background: var(--table-stripe); }
+td.table-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 16px 12px;
+}
+
 /* ---------- Buttons ---------- */
 .btn {
     display: inline-flex;

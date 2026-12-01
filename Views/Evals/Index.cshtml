@@ -118,7 +118,7 @@
             <tbody>
                 @if (!Model.Scenarios.Any())
                 {
-                    <tr data-cbar-skip><td colspan="@scenarioColumnCount" class="eval-empty">No scenarios yet. Add the first scenario to start measuring prompt quality.</td></tr>
+                    <partial name="_EmptyTableRow" model="scenarioColumnCount" />
                 }
                 @foreach (var s in Model.Scenarios)
                 {
@@ -223,7 +223,14 @@
             <tbody>
                 @if (!Model.Runs.Any())
                 {
-                    <tr><td colspan="11" class="eval-empty">@(Model.HasRunFilter ? "No runs match the filter." : "No runs yet.")</td></tr>
+                    if (Model.HasRunFilter)
+                    {
+                        <tr class="table-empty-row" data-cbar-skip><td colspan="11" class="table-empty">No runs match the filter.</td></tr>
+                    }
+                    else
+                    {
+                        <partial name="_EmptyTableRow" model="11" />
+                    }
                 }
                 @foreach (var r in Model.Runs)
                 {

@@ -121,6 +121,22 @@ thu gọn sidebar, nút đóng modal, bút chì sửa tại chỗ (`Views/Projec
 chỉ-có-icon biến thành ô trống không ai bấm. Cùng lý do, chevron của `PocTemplate` giữ SVG vì animation
 xoay bám `.nav-chevron`.
 
+### Bảng rỗng: một câu chung "No items to display."
+
+Bảng chưa có dữ liệu vẫn hiện đủ header; thân bảng là **một** dòng trải hết các cột, chữ
+`No items to display.`, nền xám (`tr.table-empty-row` / `td.table-empty` ở `site.css`). Đừng thay cả bảng
+bằng một `<div>` thông báo, và đừng viết câu riêng cho từng màn.
+
+- Bảng render ở server: `<partial name="_EmptyTableRow" model="<số cột>" />` trong `<tbody>`.
+- Bảng render bằng JS: `emptyTableRow(<số cột | table | tbody>)` ở `site.js` (hằng `EMPTY_TABLE_TEXT`).
+  Câu chữ ở partial và hằng JS phải trùng nhau.
+- Lưới an toàn: `site.js` tự chèn dòng này vào mọi bảng có `<thead>` mà `<tbody>` không còn dòng nào
+  (theo dõi bằng `MutationObserver`). Bảng không phải danh sách dữ liệu — bảng nhập liệu, bảng so sánh,
+  và mọi bảng của màn Requirements (màn đó giữ tiếng Việt) — gắn `data-no-empty-row` để tắt.
+- Ngoại lệ duy nhất: đã có dữ liệu nhưng **bộ lọc** ra rỗng thì màn tự nói câu "… match the filter"
+  (`emptyTableRow(n, "…")` hoặc tự viết dòng cùng class) — người dùng cần biết là do lọc chứ không phải
+  chưa có gì. Ô tìm kiếm của command bar có dòng "No results found." riêng của nó.
+
 ### Ô nhập: dùng field tích hợp của `site.css`, đừng khai lại
 
 Mọi ô nhập trong app là một **field tích hợp kiểu Bosch**: nền xám đặc, một gạch chân, và khi có

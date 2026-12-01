@@ -267,167 +267,158 @@
     </div>
 
     <div class="usage-panel" role="tabpanel" id="usage-panel-model" aria-labelledby="usage-tab-model" data-usage-panel="model">
-        @if (Model.ModelUsage.Count == 0)
-        {
-            <div class="empty-state">No token usage recorded yet.</div>
-        }
-        else
-        {
-            <div data-paginate data-page-size="10" data-noun="models">
-            <table>
-                <thead>
+        <div data-paginate data-page-size="10" data-noun="models">
+        <table>
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Endpoint</th>
+                    <th>Unit price (in / cached / out, $/1M)</th>
+                    <th class="usage-tok-col">Total Tokens</th>
+                    <th>Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ModelUsage.Count == 0)
+                {
+                    <partial name="_EmptyTableRow" model="5" />
+                }
+                @foreach (var m in Model.ModelUsage)
+                {
                     <tr>
-                        <th>Model</th>
-                        <th>Endpoint</th>
-                        <th>Unit price (in / cached / out, $/1M)</th>
-                        <th class="usage-tok-col">Total Tokens</th>
-                        <th>Cost</th>
+                        <td>
+                            <b>@m.ModelId</b>
+                        </td>
+                        <td class="usage-endpoint">
+                            @if (m.Endpoints.Count == 0)
+                            {
+                                <span class="muted" title="This model is no longer configured on the AI Models screen.">–</span>
+                            }
+                            else
+                            {
+                                @* Log chỉ lưu ModelId: cùng ModelId khai trên nhiều endpoint thì liệt kê đủ — bản đầu
+                                   là bản khai trước, cũng là bản quyết định đơn giá (ModelPriceBook). *@
+                                foreach (var ep in m.Endpoints)
+                                {
+                                    <div title="@ep">@ICOGenerator.Domain.AiModel.ShortEndpoint(ep)</div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (m.HasPrice)
+                            {
+                                @* Giá cache để 0 = CHƯA KHAI BÁO ở màn hình AI Models; khi đó token cache
+                                   vẫn được tính theo giá input đầy đủ (xem LlmPrice), nên chi phí ở cột
+                                   Cost là chặn TRÊN của hóa đơn thật chứ không phải con số đã giảm giá. *@
+                                <span>
+                                    @Unit(m.InputPricePerMillionTokens) /
+                                    @(m.CachedInputPricePerMillionTokens > 0 ? Unit(m.CachedInputPricePerMillionTokens) : "—") /
+                                    @Unit(m.OutputPricePerMillionTokens)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="muted">no price set</span>
+                            }
+                        </td>
+                        <td class="usage-tok-col">@TokenCell(m)</td>
+                        <td class="cost-cell">@(m.HasPrice ? Money(m.Cost) : "–")</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var m in Model.ModelUsage)
-                    {
-                        <tr>
-                            <td>
-                                <b>@m.ModelId</b>
-                            </td>
-                            <td class="usage-endpoint">
-                                @if (m.Endpoints.Count == 0)
-                                {
-                                    <span class="muted" title="This model is no longer configured on the AI Models screen.">–</span>
-                                }
-                                else
-                                {
-                                    @* Log chỉ lưu ModelId: cùng ModelId khai trên nhiều endpoint thì liệt kê đủ — bản đầu
-                                       là bản khai trước, cũng là bản quyết định đơn giá (ModelPriceBook). *@
-                                    foreach (var ep in m.Endpoints)
-                                    {
-                                        <div title="@ep">@ICOGenerator.Domain.AiModel.ShortEndpoint(ep)</div>
-                                    }
-                                }
-                            </td>
-                            <td>
-                                @if (m.HasPrice)
-                                {
-                                    @* Giá cache để 0 = CHƯA KHAI BÁO ở màn hình AI Models; khi đó token cache
-                                       vẫn được tính theo giá input đầy đủ (xem LlmPrice), nên chi phí ở cột
-                                       Cost là chặn TRÊN của hóa đơn thật chứ không phải con số đã giảm giá. *@
-                                    <span>
-                                        @Unit(m.InputPricePerMillionTokens) /
-                                        @(m.CachedInputPricePerMillionTokens > 0 ? Unit(m.CachedInputPricePerMillionTokens) : "—") /
-                                        @Unit(m.OutputPricePerMillionTokens)
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="muted">no price set</span>
-                                }
-                            </td>
-                            <td class="usage-tok-col">@TokenCell(m)</td>
-                            <td class="cost-cell">@(m.HasPrice ? Money(m.Cost) : "–")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            </div>
-        }
+                }
+            </tbody>
+        </table>
+        </div>
     </div>
 
     <div class="usage-panel" role="tabpanel" id="usage-panel-department" aria-labelledby="usage-tab-department" data-usage-panel="department" hidden>
         @* Chỉ có nghĩa khi có ít nhất một project đã gắn đơn vị — toàn bộ rơi vào "(Chưa gắn đơn vị)" thì bảng không nói lên điều gì. *@
-        @if (!hasOrgUnitData)
-        {
-            <div class="empty-state">No project is assigned to an org unit yet.</div>
-        }
-        else
-        {
-            @* Bảng cây Department → Org Unit → Project (xem UsageTreeNode). Mọi dòng render sẵn; dòng con ẩn cho tới
-               khi mở dòng cha (usage.js). data-pager-child: bộ phân trang chỉ đếm dòng gốc, dòng con đi theo gốc
-               của nó nên một trang không bị cắt giữa nhánh đang mở. *@
-            <div data-paginate data-page-size="10" data-noun="departments" data-usage-tree>
-                <table class="usage-tree">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Projects</th>
-                            <th>Total Tokens</th>
-                            <th>Cost</th>
-                            <th>Type</th>
+        @* Bảng cây Department → Org Unit → Project (xem UsageTreeNode). Mọi dòng render sẵn; dòng con ẩn cho tới
+           khi mở dòng cha (usage.js). data-pager-child: bộ phân trang chỉ đếm dòng gốc, dòng con đi theo gốc
+           của nó nên một trang không bị cắt giữa nhánh đang mở. *@
+        <div data-paginate data-page-size="10" data-noun="departments" data-usage-tree>
+            <table class="usage-tree">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Projects</th>
+                        <th>Total Tokens</th>
+                        <th>Cost</th>
+                        <th>Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!hasOrgUnitData)
+                    {
+                        <partial name="_EmptyTableRow" model="5" />
+                    }
+                    @foreach (var (node, level, id, parentId) in FlattenTree(hasOrgUnitData ? Model.DepartmentTree : []))
+                    {
+                        var hasChildren = node.Children.Count > 0;
+                        <tr data-tree-id="@id" data-tree-parent="@parentId" hidden="@(level > 1)" @(level > 1 ? Html.Raw("data-pager-child") : null)>
+                            <td>
+                                <div class="tree-name" style="--tree-level:@(level - 1)">
+                                    @if (hasChildren)
+                                    {
+                                        <button type="button" class="tree-toggle" aria-expanded="false" aria-label="Expand @node.Name" data-tree-toggle>
+                                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="tree-toggle-spacer" aria-hidden="true"></span>
+                                    }
+                                    <i class="bi @(node.Kind == UsageTreeNodeKind.Project ? "bi-file-earmark-text" : "bi-folder2") tree-icon" aria-hidden="true"></i>
+                                    @if (level == 1)
+                                    {
+                                        <b>@node.Name</b>
+                                    }
+                                    else
+                                    {
+                                        <span>@node.Name</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>@(node.Kind == UsageTreeNodeKind.Project ? "–" : node.ProjectCount.ToString("N0"))</td>
+                            <td>@node.TotalTokens.ToString("N0")</td>
+                            <td class="cost-cell">@Money(node.Cost)</td>
+                            <td>@TypeBadge(node.Kind)</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var (node, level, id, parentId) in FlattenTree(Model.DepartmentTree))
-                        {
-                            var hasChildren = node.Children.Count > 0;
-                            <tr data-tree-id="@id" data-tree-parent="@parentId" hidden="@(level > 1)" @(level > 1 ? Html.Raw("data-pager-child") : null)>
-                                <td>
-                                    <div class="tree-name" style="--tree-level:@(level - 1)">
-                                        @if (hasChildren)
-                                        {
-                                            <button type="button" class="tree-toggle" aria-expanded="false" aria-label="Expand @node.Name" data-tree-toggle>
-                                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <span class="tree-toggle-spacer" aria-hidden="true"></span>
-                                        }
-                                        <i class="bi @(node.Kind == UsageTreeNodeKind.Project ? "bi-file-earmark-text" : "bi-folder2") tree-icon" aria-hidden="true"></i>
-                                        @if (level == 1)
-                                        {
-                                            <b>@node.Name</b>
-                                        }
-                                        else
-                                        {
-                                            <span>@node.Name</span>
-                                        }
-                                    </div>
-                                </td>
-                                <td>@(node.Kind == UsageTreeNodeKind.Project ? "–" : node.ProjectCount.ToString("N0"))</td>
-                                <td>@node.TotalTokens.ToString("N0")</td>
-                                <td class="cost-cell">@Money(node.Cost)</td>
-                                <td>@TypeBadge(node.Kind)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="usage-panel" role="tabpanel" id="usage-panel-project" aria-labelledby="usage-tab-project" data-usage-panel="project" hidden>
-        @if (Model.ProjectUsage.Count == 0)
-        {
-            <div class="empty-state">No token usage recorded yet.</div>
-        }
-        else
-        {
-            <div data-paginate data-page-size="10" data-noun="projects">
-                <table>
-                    <thead>
+        <div data-paginate data-page-size="10" data-noun="projects">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th>Org Unit</th>
+                        <th class="usage-tok-col">Total Tokens</th>
+                        <th>Cost</th>
+                        <th>Last Activity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ProjectUsage.Count == 0)
+                    {
+                        <partial name="_EmptyTableRow" model="5" />
+                    }
+                    @foreach (var p in Model.ProjectUsage)
+                    {
                         <tr>
-                            <th>Project</th>
-                            <th>Org Unit</th>
-                            <th class="usage-tok-col">Total Tokens</th>
-                            <th>Cost</th>
-                            <th>Last Activity</th>
+                            <td><b>@p.ProjectName</b></td>
+                            <td class="muted">@p.OrgUnitName</td>
+                            <td class="usage-tok-col">@TokenCell(p)</td>
+                            <td class="cost-cell">@Money(p.Cost)</td>
+                            <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in Model.ProjectUsage)
-                        {
-                            <tr>
-                                <td><b>@p.ProjectName</b></td>
-                                <td class="muted">@p.OrgUnitName</td>
-                                <td class="usage-tok-col">@TokenCell(p)</td>
-                                <td class="cost-cell">@Money(p.Cost)</td>
-                                <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 

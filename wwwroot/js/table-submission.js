@@ -160,7 +160,7 @@
         return frame("🔐", "Bảng phân quyền đã chốt", meta, `
             <div class="tsub-legend"><span>Phạm vi:</span>${legend}</div>
             <div class="tsub-mx-wrap">
-                <table class="tsub-table tsub-mx">
+                <table class="tsub-table tsub-mx" data-no-empty-row>
                     <thead><tr><th scope="col">Chức năng</th>${roles.map(r =>
                         `<th scope="col" class="tsub-mx-role">${esc(r)}</th>`).join("")}</tr></thead>
                     ${sections}
@@ -206,7 +206,7 @@
             </tr>`).join("");
 
         const body = (data.kept.length ? `
-            <table class="tsub-table">
+            <table class="tsub-table" data-no-empty-row>
                 <thead><tr><th>#</th><th>Báo cáo · trả lời câu hỏi</th><th>Lấy số từ</th><th>Gộp / lọc theo</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table>` : `<p class="tsub-note">Ứng dụng không cần báo cáo nào trong danh sách BA đề xuất.</p>`)
@@ -266,7 +266,7 @@
             </tr>`).join("");
 
         const body = `
-            <table class="tsub-table">
+            <table class="tsub-table" data-no-empty-row>
                 <thead><tr><th>#</th><th>Màn hình</th><th>Chức năng</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table>`
@@ -321,7 +321,7 @@
         if (data.typed) rows.push(`<span class="tsub-badge">Ý khác</span> ${esc(data.typed)}`);
 
         const body = `
-            <table class="tsub-table">
+            <table class="tsub-table" data-no-empty-row>
                 <thead><tr><th>#</th><th>Lựa chọn · để làm gì</th></tr></thead>
                 <tbody>${rows.map((cell, i) => `
                     <tr><td class="tsub-idx">${i + 1}</td><td>${cell}</td></tr>`).join("")}</tbody>
