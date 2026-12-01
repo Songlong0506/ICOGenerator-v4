@@ -57,7 +57,7 @@ public class IdentityServerService
     private IConfigurationSection Section => _config.GetSection("IdentityServer");
     private string Endpoint(string key) => Section.GetValue<string>(key) ?? string.Empty;
 
-    /// <summary>Tên API resource (vd HCP_CBO_API) — role được gắn theo resource này khi assign/withdraw.</summary>
+    /// <summary>Tên API resource (vd HCP_IDEAAPP_API) — role được gắn theo resource này khi assign/withdraw.</summary>
     public string ApiName => Section.GetValue<string>("APIName") ?? string.Empty;
 
     /// <summary>

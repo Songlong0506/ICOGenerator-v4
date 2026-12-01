@@ -14,12 +14,12 @@ namespace ICOGenerator.Domain.Enums;
 public enum UserRole
 {
     [Description("Administrator")]
-    [SsoRoleClaim("HCP_CBO_API.CBO.ADMIN")]
+    [SsoRoleClaim("HCP_IDEAAPP_API.ITA.ADMIN")]
     Admin = 0,
-    [Description("Team Developer")]
-    [SsoRoleClaim("HCP_CBO_API.CBO.TEAMDEV")]
+    [Description("Developer")]
+    [SsoRoleClaim("HCP_IDEAAPP_API.ITA.DEV")]
     TeamDev = 1,
-    [Description("User")]
-    [SsoRoleClaim("HCP_CBO_API.CBO.USER")]
+    [Description("Normal User")]
+    [SsoRoleClaim("HCP_IDEAAPP_API.ITA.NORMALUSER")]
     User = 2
 }

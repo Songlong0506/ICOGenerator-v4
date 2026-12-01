@@ -3,12 +3,12 @@ using System.Reflection;
 namespace ICOGenerator.Domain.Enums;
 
 /// <summary>
-/// Gắn chuỗi role claim của IdentityServer (vd "HCP_CBO_API.CBO.ADMIN") vào từng <see cref="UserRole"/>
+/// Gắn chuỗi role claim của IdentityServer (vd "HCP_IDEAAPP_API.ITA.ADMIN") vào từng <see cref="UserRole"/>
 /// dựng sẵn. Phân quyền KHÔNG đi qua enum này — bảng RolePermission khóa theo đúng tên role IS4 (xem
 /// <see cref="Security.RoleNames"/>), nên role mới tạo bên IS4 cấu hình quyền được ngay. Attribute chỉ còn
 /// dùng ở ba chỗ cần một role cố định khi chưa có/không có IS4: chế độ đăng nhập cục bộ (phát claim của
 /// vai trò <c>LocalRole</c>), ô khóa của Admin, và seed quyền mặc định.
-/// Lưu ý: chuỗi claim gắn theo APIName của IdP (Bosch: HCP_CBO_API); nếu triển khai ở IdP có prefix khác
+/// Lưu ý: chuỗi claim gắn theo APIName của IdP (Bosch: HCP_IDEAAPP_API); nếu triển khai ở IdP có prefix khác
 /// thì phải sửa ngay tại đây và build lại.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
