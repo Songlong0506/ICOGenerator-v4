@@ -101,7 +101,7 @@ xUnit, chạy trên Sqlite — không cần SQL Server hay LLM. Test nằm ở `
 
 ## Chromium cho tầng kiểm POC
 
-Bước POC không chỉ quét chuỗi: `PlaywrightPocRuntimeChecker` **mở poc-demo.html trong Chromium headless** để chạy self-test business rule, lái kịch bản nghiệm thu bằng click thật, và chụp ảnh từng màn hình cho Visual QA (xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo)). Package NuGet `Microsoft.Playwright` đã có sẵn trong `.csproj`, nhưng **binary Chromium thì không nằm trong repo** — nó ~300MB mỗi nền tảng, vượt trần 100MB/file của GitHub và sẽ nằm vĩnh viễn trong git history.
+Bước POC không chỉ quét chuỗi: `PlaywrightPocRuntimeChecker` **mở poc-demo.html trong Chromium headless** để chạy self-test business rule, lái kịch bản nghiệm thu bằng click thật, và chụp ảnh từng màn hình cho Visual QA (xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo)). Package NuGet `Microsoft.Playwright` đã có sẵn trong `.csproj`. Binary Chromium cho máy dev **không** nằm trong repo (tự tải, xem dưới); repo chỉ mang **một** bộ: Chromium headless shell Windows x64 để đóng gói vào gói deploy (mục *Server không ra được internet*).
 
 **Máy mới chỉ cần clone rồi chạy.** Khoảng 15 giây sau khi app khởi động (`PocBrowserWarmup`; tắt bằng `Poc:RuntimeCheck:WarmUpOnStartup=false`), nếu chưa có binary, app **tự tải một lần** vào cache dùng chung của máy (`%LOCALAPPDATA%\ms-playwright` trên Windows, `~/.cache/ms-playwright` trên Linux/macOS) rồi chạy tiếp — mất khoảng một phút, và mọi project Playwright khác trên máy dùng chung bộ đó.
 
@@ -114,16 +114,25 @@ dotnet build
 pwsh bin/Debug/net8.0/playwright.ps1 install chromium   # cần PowerShell 7: winget install Microsoft.PowerShell
 ```
 
-**Server không ra được internet — đóng gói Chromium vào gói deploy.** Binary không vào git, nhưng CI (build agent ra được mạng) tải nó vào thư mục publish; app thấy `<thư mục app>\ms-playwright` thì dùng luôn, server khỏi tải. Bước CI đặt **sau** `dotnet publish`, trước khi đóng artifact (Azure DevOps, task PowerShell inline):
+**Server không ra được internet — Chromium đã đóng gói sẵn trong repo.** Thư mục `PlaywrightBrowsers/` chứa Chromium headless shell Windows x64 đúng revision mà package `Microsoft.Playwright` đòi (thuộc tính `PlaywrightBrowserBundleRevision` trong `.csproj`). Bản zip ~131MB vượt trần 100MB/file của GitHub nên lưu thành các phần `chromium_headless_shell-<revision>-win64.zip.001…` (mỗi phần dưới 50MB) kèm file `.sha256`. Target MSBuild `BundlePlaywrightBrowsers` chạy sau `dotnet publish`: ghép các phần → so SHA-256 → giải nén vào `<thư mục publish>/ms-playwright`; app thấy thư mục đó thì dùng luôn, server và build agent đều khỏi ra CDN Playwright. Pipeline **không** cần bước tải browser nào.
 
-```powershell
-$publish = "$(Build.ArtifactStagingDirectory)\publish"          # thư mục output của dotnet publish
-$env:PLAYWRIGHT_BROWSERS_PATH = "$publish\ms-playwright"
-& "$publish\playwright.ps1" install chromium --only-shell        # chỉ headless shell (~100MB) — đúng cái audit POC dùng
-if ($LASTEXITCODE -ne 0) { throw "Playwright install failed ($LASTEXITCODE)" }
+Target chỉ chạy khi publish cho Windows (máy build Windows không chỉ định RID, hoặc RID `win-*`); tắt bằng `-p:BundlePlaywrightBrowsers=false`. Dev build (`dotnet build`/`dotnet run`) không giải nén gì — máy dev vẫn tự tải như trên.
+
+**Nâng `Microsoft.Playwright` là phải thay bộ này** — Playwright chỉ nhận đúng thư mục `chromium_headless_shell-<revision>`; lệch thì server offline lặng lẽ mất tầng kiểm POC. `PlaywrightBrowserBundleTests` fail build nếu revision trong `.csproj` khác `browsers.json` của package, hoặc các phần không ghép ra đúng hash. Cách tạo bộ mới (chạy được cả trên Linux nhờ ghi đè nền tảng):
+
+```bash
+dotnet build
+PW=bin/Debug/net8.0/.playwright
+PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=win64 PLAYWRIGHT_BROWSERS_PATH=/tmp/pw/ms-playwright \
+  $PW/node/linux-x64/node $PW/package/cli.js install chromium --only-shell
+(cd /tmp/pw/ms-playwright && zip -qr -9 ../bundle.zip .)
+REV=<revision mới>
+rm PlaywrightBrowsers/*
+split -b 45M -d -a 3 --numeric-suffixes=1 /tmp/pw/bundle.zip PlaywrightBrowsers/chromium_headless_shell-$REV-win64.zip.
+sha256sum /tmp/pw/bundle.zip | cut -d' ' -f1 > PlaywrightBrowsers/chromium_headless_shell-$REV-win64.zip.sha256
 ```
 
-Lấy `playwright.ps1` từ chính thư mục publish (không phải `bin\Debug\…`) để bản browser luôn khớp bản package đã đóng gói. Agent cần PowerShell 7 hoặc Windows PowerShell 5.1. Publish dạng zip/Web Deploy thì đặt bước này trước bước nén.
+rồi sửa `PlaywrightBrowserBundleRevision`. Mỗi lần thay là git history nặng thêm ~130MB — chỉ nâng package khi có lý do.
 
 **Máy không tải được** (mạng công ty chặn CDN Playwright): trỏ thẳng vào Chrome/Edge sẵn có bằng `Poc:RuntimeCheck:BrowserPath` hoặc biến môi trường `POC_BROWSER_PATH`. Có đường dẫn chỉ định sẵn thì app **không** tự tải nữa — đã chỉ đường mà sai thì tải về cũng không dùng tới.
 

@@ -19,7 +19,7 @@
 		<PackageReference Include="Microsoft.ML.Tokenizers" Version="2.0.0" />
 		<PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="2.0.0" />
 		
-		<PackageReference Include="Microsoft.Playwright" Version="1.61.0" />
+		<PackageReference Include="Microsoft.Playwright" Version="1.65.1" />
 		<PackageReference Include="PdfPig" Version="0.1.15" />
 		<!-- Logging tập trung (structured): Serilog thay logging Console mặc định; AspNetCore meta-package
 		     kéo theo sink Console/File + Settings.Configuration + formatter Compact. Enrichers thêm
@@ -82,6 +82,66 @@
 		<Compile Remove="tools/**/*.cs" />
 		<Content Remove="tools/**/*" />
 		<None Remove="tools/**/*" />
+		<None Remove="PlaywrightBrowsers/**/*" />
 	</ItemGroup>
+
+	<!-- Chromium headless shell (Windows x64) đóng gói sẵn cho tầng kiểm POC, để server không ra được CDN
+	     Playwright vẫn có browser. Bản zip vượt trần 100MB/file của GitHub nên lưu thành nhiều phần trong
+	     PlaywrightBrowsers/. Lúc publish: ghép lại → so SHA-256 → giải nén vào <publish>/ms-playwright, chỗ
+	     PlaywrightBrowserCache tìm bản đóng gói. Revision PHẢI khớp chromium-headless-shell trong browsers.json
+	     của package Microsoft.Playwright (PlaywrightBrowserBundleTests kiểm) — nâng package là phải thay bộ này.
+	     Chỉ đóng gói khi publish cho Windows; tắt bằng -p:BundlePlaywrightBrowsers=false. -->
+	<PropertyGroup>
+		<PlaywrightBrowserBundleRevision>1255</PlaywrightBrowserBundleRevision>
+		<PlaywrightBrowserBundleName>chromium_headless_shell-$(PlaywrightBrowserBundleRevision)-win64.zip</PlaywrightBrowserBundleName>
+		<PlaywrightBrowserBundleDir>$(MSBuildProjectDirectory)/PlaywrightBrowsers/</PlaywrightBrowserBundleDir>
+		<BundlePlaywrightBrowsers Condition="'$(BundlePlaywrightBrowsers)' == '' AND '$(RuntimeIdentifier)' == '' AND '$(OS)' == 'Windows_NT'">true</BundlePlaywrightBrowsers>
+		<BundlePlaywrightBrowsers Condition="'$(BundlePlaywrightBrowsers)' == '' AND $(RuntimeIdentifier.StartsWith('win'))">true</BundlePlaywrightBrowsers>
+	</PropertyGroup>
+
+	<UsingTask TaskName="JoinFileParts" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Parts ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<Destination ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var ordered = Parts.Select(p => p.GetMetadata("FullPath")).OrderBy(p => p, StringComparer.Ordinal).ToList();
+				Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Destination)));
+				using (var output = File.Create(Destination))
+				{
+					foreach (var part in ordered)
+					{
+						using (var input = File.OpenRead(part))
+							input.CopyTo(output);
+					}
+				}
+				Log.LogMessage(MessageImportance.Normal, "Joined " + ordered.Count + " parts into " + Destination);
+			]]></Code>
+		</Task>
+	</UsingTask>
+
+	<Target Name="BundlePlaywrightBrowsers" AfterTargets="Publish" Condition="'$(BundlePlaywrightBrowsers)' == 'true'">
+		<PropertyGroup>
+			<_PwJoinedZip>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', '$(PlaywrightBrowserBundleName)'))</_PwJoinedZip>
+			<_PwTargetDir>$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))ms-playwright</_PwTargetDir>
+			<_PwExpectedHash>$([System.IO.File]::ReadAllText('$(PlaywrightBrowserBundleDir)$(PlaywrightBrowserBundleName).sha256').Trim())</_PwExpectedHash>
+		</PropertyGroup>
+		<ItemGroup>
+			<_PwBundlePart Include="$(PlaywrightBrowserBundleDir)$(PlaywrightBrowserBundleName).0*" />
+		</ItemGroup>
+		<Error Condition="'@(_PwBundlePart)' == ''" Text="Missing Playwright browser bundle parts: $(PlaywrightBrowserBundleDir)$(PlaywrightBrowserBundleName).0*" />
+
+		<JoinFileParts Parts="@(_PwBundlePart)" Destination="$(_PwJoinedZip)" />
+		<GetFileHash Files="$(_PwJoinedZip)" Algorithm="SHA256">
+			<Output TaskParameter="Hash" PropertyName="_PwActualHash" />
+		</GetFileHash>
+		<Error Condition="'$(_PwActualHash.ToLowerInvariant())' != '$(_PwExpectedHash.ToLowerInvariant())'" Text="Playwright browser bundle SHA-256 mismatch: expected $(_PwExpectedHash), got $(_PwActualHash)." />
+
+		<RemoveDir Directories="$(_PwTargetDir)" />
+		<Unzip SourceFiles="$(_PwJoinedZip)" DestinationFolder="$(_PwTargetDir)" OverwriteReadOnlyFiles="true" />
+		<Delete Files="$(_PwJoinedZip)" />
+		<Message Importance="high" Text="Playwright Chromium headless shell r$(PlaywrightBrowserBundleRevision) bundled into $(_PwTargetDir)" />
+	</Target>
 
 </Project>
