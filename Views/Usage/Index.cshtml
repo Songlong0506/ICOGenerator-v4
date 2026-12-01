@@ -14,9 +14,6 @@
     private static string MonthLabel(int year, int month) =>
         new DateTime(year, month, 1).ToString("MM/yyyy");
 
-    private static double Percent(long part, long total) =>
-        total == 0 ? 0 : Math.Round(part * 100d / total, 1);
-
     // Số tiền nhỏ (< 1 cent) hiển thị thêm chữ số để không bị làm tròn về $0.00.
     private static string Money(decimal v) =>
         v <= 0 ? "$0.00"
@@ -330,18 +327,12 @@
                     </div>
                 </div>
 
-                @{
-                    var maxOrgUnitTokens = Math.Max(Model.OrgUnitUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
-                    var maxDeptTokens = Math.Max(Model.DepartmentUsage.DefaultIfEmpty().Max(x => x?.TotalTokens ?? 0), 1);
-                }
-
                 @* Bảng theo Org Unit — hiển thị mặc định. *@
                 <div data-paginate data-page-size="10" data-noun="org units" data-dept-panel="orgunit">
                     <table>
                         <thead>
                             <tr>
                                 <th>Org Unit</th>
-                                <th style="width:25%">Share</th>
                                 <th>Projects</th>
                                 <th>Total Tokens</th>
                                 <th>Calls</th>
@@ -351,16 +342,9 @@
                         <tbody>
                             @foreach (var d in Model.OrgUnitUsage)
                             {
-                                var width = d.TotalTokens * 100d / maxOrgUnitTokens;
                                 <tr>
                                     <td>
                                         <b>@d.OrgUnitName</b>
-                                    </td>
-                                    <td>
-                                        <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
-                                            <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                        </div>
-                                        <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
                                     </td>
                                     <td>@d.ProjectCount.ToString("N0")</td>
                                     <td><b>@d.TotalTokens.ToString("N0")</b></td>
@@ -378,7 +362,6 @@
                         <thead>
                             <tr>
                                 <th>Department</th>
-                                <th style="width:25%">Share</th>
                                 <th>Projects</th>
                                 <th>Total Tokens</th>
                                 <th>Calls</th>
@@ -388,16 +371,9 @@
                         <tbody>
                             @foreach (var d in Model.DepartmentUsage)
                             {
-                                var width = d.TotalTokens * 100d / maxDeptTokens;
                                 <tr>
                                     <td>
                                         <b>@d.DepartmentName</b>
-                                    </td>
-                                    <td>
-                                        <div class="project-bar-track" title="@Percent(d.TotalTokens, Model.TotalTokens)% of all tokens">
-                                            <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                        </div>
-                                        <small class="muted">@Percent(d.TotalTokens, Model.TotalTokens)%</small>
                                     </td>
                                     <td>@d.ProjectCount.ToString("N0")</td>
                                     <td><b>@d.TotalTokens.ToString("N0")</b></td>
@@ -419,14 +395,12 @@
         }
         else
         {
-            var maxProjectTokens = Math.Max(Model.ProjectUsage.Max(x => x.TotalTokens), 1);
             <div data-paginate data-page-size="10" data-noun="projects">
                 <table>
                     <thead>
                         <tr>
                             <th>Project</th>
                             <th>Org Unit</th>
-                            <th style="width:25%">Share</th>
                             <th class="usage-tok-col">Total Tokens</th>
                             <th>Calls</th>
                             <th>Cost</th>
@@ -436,16 +410,9 @@
                     <tbody>
                         @foreach (var p in Model.ProjectUsage)
                         {
-                            var width = p.TotalTokens * 100d / maxProjectTokens;
                             <tr>
                                 <td><b>@p.ProjectName</b></td>
                                 <td class="muted">@p.OrgUnitName</td>
-                                <td>
-                                    <div class="project-bar-track" title="@Percent(p.TotalTokens, Model.TotalTokens)% of all tokens">
-                                        <div class="project-bar-fill" style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                                    </div>
-                                    <small class="muted">@Percent(p.TotalTokens, Model.TotalTokens)%</small>
-                                </td>
                                 <td class="usage-tok-col">@TokenCell(p)</td>
                                 <td>@p.CallCount.ToString("N0")</td>
                                 <td class="cost-cell">@Money(p.Cost)</td>
