@@ -80,6 +80,32 @@
         return new Microsoft.AspNetCore.Html.HtmlString(sb.ToString());
     }
 
+    // Trải cây tab "By Department" thành danh sách dòng theo thứ tự hiển thị (cha rồi tới các con). Id chỉ
+    // cần duy nhất trong trang — usage.js dùng nó để mở/đóng nhánh.
+    private static IEnumerable<(UsageTreeNode Node, int Level, string Id, string? ParentId)> FlattenTree(IReadOnlyList<UsageTreeNode> roots)
+    {
+        var rows = new List<(UsageTreeNode, int, string, string?)>();
+        void Walk(IReadOnlyList<UsageTreeNode> nodes, int level, string? parentId)
+        {
+            foreach (var node in nodes)
+            {
+                var id = "ut" + rows.Count;
+                rows.Add((node, level, id, parentId));
+                Walk(node.Children, level + 1, id);
+            }
+        }
+        Walk(roots, 1, null);
+        return rows;
+    }
+
+    private static Microsoft.AspNetCore.Html.IHtmlContent TypeBadge(UsageTreeNodeKind kind) => new Microsoft.AspNetCore.Html.HtmlString(kind switch
+    {
+        UsageTreeNodeKind.Department => "<span class=\"badge orange\">Department</span>",
+        UsageTreeNodeKind.OrgUnit => "<span class=\"badge blue\">Org Unit</span>",
+        UsageTreeNodeKind.Project => "<span class=\"badge gray\">Project</span>",
+        _ => "<span class=\"badge gray\">Unassigned</span>"
+    });
+
     private static string Unit(decimal v) => "$" + v.ToString("0.######", CultureInfo.InvariantCulture);
 
     // Trục $ của biểu đồ theo tháng: chọn bước "đẹp" (1/2/5 × 10^n) phủ hết giá trị lớn nhất và chia
@@ -231,7 +257,7 @@
    cũng phải quét lại đúng bảng đó, không nhanh hơn. Tab đang chọn được usage.js nhớ lại (đổi Year là submit
    lại cả trang). *@
 @{
-    var hasOrgUnitData = Model.OrgUnitUsage.Any(d => d.OrgUnitCode != null) || Model.DepartmentUsage.Any(d => d.DepartmentCode != null);
+    var hasOrgUnitData = Model.DepartmentTree.Any(n => n.Kind != UsageTreeNodeKind.Unassigned);
 }
 <div class="card table-card usage-section" data-usage-tabs>
     <div class="usage-tabs" role="tablist" aria-label="Usage breakdown">
@@ -255,7 +281,6 @@
                         <th>Endpoint</th>
                         <th>Unit price (in / cached / out, $/1M)</th>
                         <th class="usage-tok-col">Total Tokens</th>
-                        <th>Calls</th>
                         <th>Cost</th>
                     </tr>
                 </thead>
@@ -299,7 +324,6 @@
                                 }
                             </td>
                             <td class="usage-tok-col">@TokenCell(m)</td>
-                            <td>@m.CallCount.ToString("N0")</td>
                             <td class="cost-cell">@(m.HasPrice ? Money(m.Cost) : "–")</td>
                         </tr>
                     }
@@ -317,73 +341,56 @@
         }
         else
         {
-            <div data-dept-usage>
-                @* Gom theo Org Unit (mặc định, đơn vị gắn trực tiếp) hoặc Department (roll-up lên phòng ban). *@
-                <div class="usage-panel-bar">
-                    <span class="muted">Group by</span>
-                    <div class="tool-filter-chips" role="group" aria-label="Group by">
-                        <button type="button" class="chip active" aria-pressed="true" data-dept-mode="orgunit">Org Unit</button>
-                        <button type="button" class="chip" aria-pressed="false" data-dept-mode="department">Department</button>
-                    </div>
-                </div>
-
-                @* Bảng theo Org Unit — hiển thị mặc định. *@
-                <div data-paginate data-page-size="10" data-noun="org units" data-dept-panel="orgunit">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Org Unit</th>
-                                <th>Projects</th>
-                                <th>Total Tokens</th>
-                                <th>Calls</th>
-                                <th>Cost</th>
+            @* Bảng cây Department → Org Unit → Project (xem UsageTreeNode). Mọi dòng render sẵn; dòng con ẩn cho tới
+               khi mở dòng cha (usage.js). data-pager-child: bộ phân trang chỉ đếm dòng gốc, dòng con đi theo gốc
+               của nó nên một trang không bị cắt giữa nhánh đang mở. *@
+            <div data-paginate data-page-size="10" data-noun="departments" data-usage-tree>
+                <table class="usage-tree">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Projects</th>
+                            <th>Total Tokens</th>
+                            <th>Cost</th>
+                            <th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (node, level, id, parentId) in FlattenTree(Model.DepartmentTree))
+                        {
+                            var hasChildren = node.Children.Count > 0;
+                            <tr data-tree-id="@id" data-tree-parent="@parentId" hidden="@(level > 1)" @(level > 1 ? Html.Raw("data-pager-child") : null)>
+                                <td>
+                                    <div class="tree-name" style="--tree-level:@(level - 1)">
+                                        @if (hasChildren)
+                                        {
+                                            <button type="button" class="tree-toggle" aria-expanded="false" aria-label="Expand @node.Name" data-tree-toggle>
+                                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="tree-toggle-spacer" aria-hidden="true"></span>
+                                        }
+                                        <i class="bi @(node.Kind == UsageTreeNodeKind.Project ? "bi-file-earmark-text" : "bi-folder2") tree-icon" aria-hidden="true"></i>
+                                        @if (level == 1)
+                                        {
+                                            <b>@node.Name</b>
+                                        }
+                                        else
+                                        {
+                                            <span>@node.Name</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@(node.Kind == UsageTreeNodeKind.Project ? "–" : node.ProjectCount.ToString("N0"))</td>
+                                <td>@node.TotalTokens.ToString("N0")</td>
+                                <td class="cost-cell">@Money(node.Cost)</td>
+                                <td>@TypeBadge(node.Kind)</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var d in Model.OrgUnitUsage)
-                            {
-                                <tr>
-                                    <td>
-                                        <b>@d.OrgUnitName</b>
-                                    </td>
-                                    <td>@d.ProjectCount.ToString("N0")</td>
-                                    <td><b>@d.TotalTokens.ToString("N0")</b></td>
-                                    <td>@d.CallCount.ToString("N0")</td>
-                                    <td class="cost-cell">@Money(d.Cost)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-
-                @* Bảng theo Department — ẩn cho tới khi chọn "Department". *@
-                <div data-paginate data-page-size="10" data-noun="departments" data-dept-panel="department" hidden>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Department</th>
-                                <th>Projects</th>
-                                <th>Total Tokens</th>
-                                <th>Calls</th>
-                                <th>Cost</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var d in Model.DepartmentUsage)
-                            {
-                                <tr>
-                                    <td>
-                                        <b>@d.DepartmentName</b>
-                                    </td>
-                                    <td>@d.ProjectCount.ToString("N0")</td>
-                                    <td><b>@d.TotalTokens.ToString("N0")</b></td>
-                                    <td>@d.CallCount.ToString("N0")</td>
-                                    <td class="cost-cell">@Money(d.Cost)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                        }
+                    </tbody>
+                </table>
             </div>
         }
     </div>
@@ -402,7 +409,6 @@
                             <th>Project</th>
                             <th>Org Unit</th>
                             <th class="usage-tok-col">Total Tokens</th>
-                            <th>Calls</th>
                             <th>Cost</th>
                             <th>Last Activity</th>
                         </tr>
@@ -414,7 +420,6 @@
                                 <td><b>@p.ProjectName</b></td>
                                 <td class="muted">@p.OrgUnitName</td>
                                 <td class="usage-tok-col">@TokenCell(p)</td>
-                                <td>@p.CallCount.ToString("N0")</td>
                                 <td class="cost-cell">@Money(p.Cost)</td>
                                 <td class="muted">@(p.LastCallAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "–")</td>
                             </tr>
