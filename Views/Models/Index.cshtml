@@ -115,7 +115,7 @@
                 <th>Vision</th>
                 <th>Structured Output</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th class="actions-col">Actions</th>
             </tr>
         </thead>
 
@@ -173,11 +173,12 @@
                             @(m.IsActive ? "Active" : "Inactive")
                         </span>
                     </td>
-                    <td class="actions">
+                    <td class="actions-col">
+                      <div class="row-actions">
                         <button class="icon-btn"
                                 type="button"
                                 aria-label="Edit model"
-                                title="Edit model"
+                                data-tip="Edit"
                                 onclick="openEditModel(
                                         '@m.Id',
                                         '@JavaScriptEncoder.Default.Encode(m.ModelId)',
@@ -194,16 +195,17 @@
                                         '@m.StickySessionRouting.ToString().ToLower()',
                                         '@m.ReasoningEffort'
                                     )">
-                            <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
                         </button>
 
                         <button class="icon-btn danger"
                                 type="button"
                                 aria-label="Delete model"
-                                title="Delete model"
+                                data-tip="Delete"
                                 onclick="openDeleteModel('@m.Id', '@JavaScriptEncoder.Default.Encode(m.ModelId)')">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
+                      </div>
                     </td>
                 </tr>
             }

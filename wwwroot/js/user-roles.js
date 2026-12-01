@@ -114,11 +114,11 @@
             var name = escapeHtml(r.name);
             return '<tr class="ur-role-row" data-role="' + name + '">' +
                 "<td>" + name + "</td>" +
-                '<td class="ur-action-col">' +
+                '<td class="actions-col"><div class="row-actions">' +
                 '<button type="button" class="icon-btn icon-btn--accent ur-open-role" data-role="' + name + '"' +
-                ' title="Users of role ' + name + '" aria-label="Users of role ' + name + '"' +
+                ' data-tip="Users of role" aria-label="Users of role ' + name + '"' +
                 ' aria-haspopup="dialog"><i class="bi bi-person-gear" aria-hidden="true"></i></button>' +
-                "</td></tr>";
+                "</div></td></tr>";
         }).join("");
     }
 
@@ -149,11 +149,11 @@
         userRows.innerHTML = users.map(function (u) {
             var action = "";
             if (canManage) {
-                action = '<td class="ur-action-col">' +
+                action = '<td class="actions-col"><div class="row-actions">' +
                     '<button class="icon-btn danger ur-row-withdraw" type="button"' +
                     ' data-user="' + escapeHtml(u.userName) + '"' +
-                    ' title="Remove ' + escapeHtml(u.userName) + ' from role" aria-label="Remove ' + escapeHtml(u.userName) + ' from role">' +
-                    '<i class="bi bi-trash" aria-hidden="true"></i></button></td>';
+                    ' data-tip="Remove from role" aria-label="Remove ' + escapeHtml(u.userName) + ' from role">' +
+                    '<i class="bi bi-trash" aria-hidden="true"></i></button></div></td>';
             }
             return "<tr>" +
                 "<td><b>" + escapeHtml(u.displayName) + "</b><br><small class=\"ur-muted\">" + escapeHtml(u.userName) + "</small></td>" +

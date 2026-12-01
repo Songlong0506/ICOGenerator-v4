@@ -111,7 +111,7 @@
                     <th>Created At</th>
                     @if (canManage)
                     {
-                        <th>Actions</th>
+                        <th class="actions-col">Actions</th>
                     }
                 </tr>
             </thead>
@@ -150,19 +150,21 @@
                         <td><span class="eval-time" data-utc="@s.CreatedAt.ToString("o")"></span></td>
                         @if (canManage)
                         {
-                            <td class="actions">
-                                <button class="icon-btn" type="button" aria-label="Edit scenario" title="Edit scenario"
+                            <td class="actions-col">
+                              <div class="row-actions">
+                                <button class="icon-btn" type="button" aria-label="Edit scenario" data-tip="Edit"
                                         onclick="openEditScenario('@s.Id')">
-                                    <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
                                 </button>
-                                <form asp-action="DeleteScenario" method="post" class="inline-form"
+                                <form asp-action="DeleteScenario" method="post"
                                       onsubmit="return confirm('Delete this scenario? Results of past runs are kept.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@s.Id" />
-                                    <button class="icon-btn danger" type="submit" aria-label="Delete scenario" title="Delete scenario">
+                                    <button class="icon-btn danger" type="submit" aria-label="Delete scenario" data-tip="Delete">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </form>
+                              </div>
                             </td>
                         }
                     </tr>
@@ -217,7 +219,7 @@
                     <th>Avg score</th>
                     <th title="Total USD cost (target + judge) at the model prices at run time">Cost</th>
                     <th>Status</th>
-                    <th></th>
+                    <th class="actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -264,36 +266,41 @@
                                 <span class="eval-cell-sub">@Duration(r.Duration)</span>
                             }
                         </td>
-                        <td class="actions">
-                            <button class="btn outline small" type="button" onclick="openRunDetail('@r.Id')">Details</button>
+                        <td class="actions-col">
+                          <div class="row-actions">
+                            <button class="icon-btn icon-btn--accent" type="button" aria-label="View run details" data-tip="Details"
+                                    onclick="openRunDetail('@r.Id')">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
                             @if (canManage && isLive)
                             {
-                                <form asp-action="CancelRun" method="post" class="inline-form"
+                                <form asp-action="CancelRun" method="post"
                                       onsubmit="return confirm('Cancel this run? Scenarios already finished are kept.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
                                     <input type="hidden" name="runPromptKey" value="@Model.RunPromptKeyFilter" />
                                     <input type="hidden" name="runStatus" value="@Model.RunStatusFilter" />
                                     <input type="hidden" name="page" value="@Model.Page" />
-                                    <button class="icon-btn danger" type="submit" aria-label="Cancel run" title="Cancel run (stops after the scenario in progress)">
+                                    <button class="icon-btn danger" type="submit" aria-label="Cancel run" data-tip="Cancel run">
                                         <i class="bi bi-stop-circle" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             }
                             else if (canManage)
                             {
-                                <form asp-action="DeleteRun" method="post" class="inline-form"
+                                <form asp-action="DeleteRun" method="post"
                                       onsubmit="return confirm('Delete this run and all of its results?');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
                                     <input type="hidden" name="runPromptKey" value="@Model.RunPromptKeyFilter" />
                                     <input type="hidden" name="runStatus" value="@Model.RunStatusFilter" />
                                     <input type="hidden" name="page" value="@Model.Page" />
-                                    <button class="icon-btn danger" type="submit" aria-label="Delete run" title="Delete the run and all of its results">
+                                    <button class="icon-btn danger" type="submit" aria-label="Delete run" data-tip="Delete">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             }
+                          </div>
                         </td>
                     </tr>
                 }

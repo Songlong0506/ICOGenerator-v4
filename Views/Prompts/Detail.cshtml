@@ -149,7 +149,7 @@
                     <th>Diff</th>
                     @if (canManage)
                     {
-                        <th>Actions</th>
+                        <th class="actions-col">Actions</th>
                     }
                 </tr>
             </thead>
@@ -184,19 +184,21 @@
                         </td>
                         @if (canManage)
                         {
-                            <td class="actions">
+                            <td class="actions-col">
+                              <div class="row-actions">
                                 @if (!v.IsActive)
                                 {
-                                    <form asp-action="Activate" method="post" class="inline-form">
+                                    <form asp-action="Activate" method="post">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@v.Id" />
-                                        <button class="btn outline small" type="submit"
-                                                title="Use this version again (rollback)"
+                                        <button class="icon-btn icon-btn--accent" type="submit"
+                                                aria-label="Activate v@(v.VersionNumber)" data-tip="Activate (rollback)"
                                                 onclick="return confirm('Activate v@(v.VersionNumber)? Every subsequent AI call will use this version.');">
-                                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Activate
+                                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 }
+                              </div>
                             </td>
                         }
                     </tr>

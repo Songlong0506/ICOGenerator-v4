@@ -157,7 +157,7 @@
             <thead>
                 <tr>
                     <th>Created</th><th>Judge</th><th>Mode</th><th>Arbiter</th>
-                    <th>Progress</th><th>Disagreements</th><th>Cost</th><th>Status</th><th></th>
+                    <th>Progress</th><th>Disagreements</th><th>Cost</th><th>Status</th><th class="actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -204,17 +204,24 @@
                                 <div class="eval-cell-sub">@r.Error</div>
                             }
                         </td>
-                        <td class="actions">
-                            <a class="btn outline small" asp-action="JudgeAudit" asp-route-id="@r.Id">Xem</a>
+                        <td class="actions-col">
+                          <div class="row-actions">
+                            <a class="icon-btn icon-btn--accent" aria-label="View audit" data-tip="View"
+                               asp-action="JudgeAudit" asp-route-id="@r.Id">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
                             @if (canManage && r.Status is EvalRunStatus.Queued or EvalRunStatus.Running)
                             {
-                                <form asp-action="CancelJudgeAudit" method="post" class="inline-form"
+                                <form asp-action="CancelJudgeAudit" method="post"
                                       onsubmit="return confirm('Cancel this audit? Calls already scored are kept.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
-                                    <button class="btn outline small" type="submit">Cancel</button>
+                                    <button class="icon-btn danger" type="submit" aria-label="Cancel audit" data-tip="Cancel audit">
+                                        <i class="bi bi-stop-circle" aria-hidden="true"></i>
+                                    </button>
                                 </form>
                             }
+                          </div>
                         </td>
                     </tr>
                 }

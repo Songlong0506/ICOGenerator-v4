@@ -239,14 +239,7 @@
 /* Tên đăng nhập là một từ: bẻ giữa chữ ("superadm|in") khó đọc hơn để cột rộng thêm vài px. */
 .poc-note-user { white-space: nowrap; }
 
-.poc-note-actions { white-space: nowrap; }
-
-    .poc-note-actions .btn { width: auto; padding: 3px 8px; font-size: 12px; }
-
-    .poc-note-actions .btn + .btn { margin-left: 4px; }
-
-    /* Nút xoá chỉ có icon (nhãn nằm ở title/aria-label) — vuông, gọn trong cột Action. */
-    .poc-note-actions .poc-note-del { padding: 3px 7px; }
+/* Cột Actions dùng .actions-col / .row-actions / .icon-btn chung ở site.css. */
 
 /* Bảng luôn hiện; danh sách rỗng (hoặc lọc không còn dòng nào) là MỘT dòng trải hết các cột. */
 .poc-notes-table td.poc-notes-empty { font-size: 13px; padding: 14px 8px; text-align: center; color: var(--muted); }

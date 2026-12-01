@@ -9,8 +9,8 @@
 
 .ur-muted { color: var(--muted); }
 
-/* ---- Bảng role: cả hàng bấm được để mở popup người dùng ---- */
-.ur-action-col { width: 90px; text-align: right; }
+/* ---- Bảng role: cả hàng bấm được để mở popup người dùng ----
+   Cột Actions dùng .actions-col / .row-actions / .icon-btn chung ở site.css. */
 .ur-roles-table tbody tr.ur-role-row { cursor: pointer; }
 .ur-roles-table tbody tr.ur-role-row:hover td { background: var(--bosch-blue-tint); }
 
