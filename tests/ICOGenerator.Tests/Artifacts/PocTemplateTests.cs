@@ -29,51 +29,6 @@ public class PocTemplateTests
     }
 
     [Fact]
-    public void StripDeveloperGuide_DropsHeadInstructionComment_KeepsDoctypeAndDocument()
-    {
-        var doc =
-            "<!DOCTYPE html>\n" +
-            "<!--\n  Developer agent rules: (POC_SCRIPT_START/END) holds ONE <script> written via SetPocScript.\n-->\n" +
-            "<html lang=\"en\"><head><title>POC</title></head><body>hi</body></html>";
-
-        var stripped = PocTemplate.StripDeveloperGuide(doc);
-
-        Assert.StartsWith("<!DOCTYPE html>", stripped);
-        Assert.Contains("<html lang=\"en\">", stripped);
-        Assert.Contains("<body>hi</body>", stripped);
-        // The instruction block — and the exact text that leaked onto the page — is gone.
-        Assert.DoesNotContain("POC_SCRIPT_START/END", stripped);
-        Assert.DoesNotContain("Developer agent rules", stripped);
-    }
-
-    [Fact]
-    public void StripDeveloperGuide_RemovesBlock_EvenWhenCommentIsMalformed()
-    {
-        // A stray early "-->" reopens the parser mid-comment (the real-world cause of the leaked text);
-        // stripping by DOCTYPE→<html> anchors removes the whole block regardless of the broken comment.
-        var doc =
-            "<!DOCTYPE html>\n" +
-            "<!-- intro --> leaked instructions (POC_SCRIPT_START/END) holds ONE\n" +
-            "<html><body>ok</body></html>";
-
-        var stripped = PocTemplate.StripDeveloperGuide(doc);
-
-        Assert.Equal("<!DOCTYPE html>\n<html><body>ok</body></html>", stripped);
-        Assert.DoesNotContain("leaked instructions", stripped);
-    }
-
-    [Fact]
-    public void StripDeveloperGuide_IsIdempotent_AndNoOp_WhenNothingToStrip()
-    {
-        var clean = "<!DOCTYPE html>\n<html><body>ok</body></html>";
-        Assert.Equal(clean, PocTemplate.StripDeveloperGuide(clean));
-
-        // No <html> to anchor on, or the document already starts with it: left untouched.
-        Assert.Equal("<html><body>ok</body></html>", PocTemplate.StripDeveloperGuide("<html><body>ok</body></html>"));
-        Assert.Equal("no html here", PocTemplate.StripDeveloperGuide("no html here"));
-    }
-
-    [Fact]
     public void ReplaceContent_SwapsRegion_AndKeepsMarkersAndShell()
     {
         var seeded = PocTemplate.SeedFromTemplate(TemplateWith("anything"))!;
@@ -396,29 +351,11 @@ public class PocTemplateTests
     }
 
     [Fact]
-    public void ReplaceScript_GraftsRegionBeforeBody_WhenRegionMissing()
+    public void ReplaceAndAppendScript_ReturnNull_WhenRegionMissing()
     {
-        // Workspace seeded from an older template (no script region): the region is grafted in
-        // before </body> so SetPocScript keeps working, and later calls replace instead of stacking.
-        var legacy = TemplateWith("<p>old</p>");
-
-        var updated = PocTemplate.ReplaceScript(legacy, "var z = 3;");
-
-        Assert.NotNull(updated);
-        Assert.Contains(PocTemplate.ScriptStartMarker, updated);
-        Assert.Contains("var z = 3;", updated);
-        Assert.True(updated!.IndexOf("var z = 3;", System.StringComparison.Ordinal)
-                    < updated.IndexOf("</body>", System.StringComparison.Ordinal));
-
-        var again = PocTemplate.ReplaceScript(updated, "var w = 4;")!;
-        Assert.Contains("var w = 4;", again);
-        Assert.DoesNotContain("var z = 3;", again);
-    }
-
-    [Fact]
-    public void ReplaceScript_ReturnsNull_WhenNoRegionAndNoBody()
-    {
-        Assert.Null(PocTemplate.ReplaceScript("<html>nothing</html>", "var x = 1;"));
+        var noRegion = TemplateWith("<p>x</p>");
+        Assert.Null(PocTemplate.ReplaceScript(noRegion, "var z = 3;"));
+        Assert.Null(PocTemplate.AppendScript(noRegion, "var z = 3;"));
     }
 
     [Fact]

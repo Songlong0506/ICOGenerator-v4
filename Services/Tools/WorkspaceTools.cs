@@ -174,7 +174,8 @@ public class WorkspaceTools
 
     private const int MaxFullReadBytes = 200 * 1024;
 
-    [Description("Read a file from the current workspace. Files under 200 KB are returned in full. Only larger files are paginated: pass offset (a line number) to read the next chunk, and the response will end with '[truncated: use offset=N to continue reading]' telling you the exact next line.")]
+    [Description("Read a file from the current workspace. Files under 200 KB are returned in full. Only larger files are paginated: pass offset (a line number) to read the next chunk, and the response will end with '[truncated: use offset=N to continue reading]' telling you the exact next line. " +
+        "A POC file (04_Implementation/poc-demo.html) is always returned with real line numbers and the template's own <style> and shell <script> folded into one line each — they are read-only, so only the menu/topbar, the POC_CONTENT region and the POC_SCRIPT region are shown.")]
     public async Task<string> ReadFile(string relativePath, int offset = 0)
     {
         EnsureWorkspace();
@@ -182,28 +183,58 @@ public class WorkspaceTools
         if (!File.Exists(fullPath)) return $"File not found: {relativePath}";
 
         var fileSize = new FileInfo(fullPath).Length;
-        if (fileSize <= MaxFullReadBytes)
-            return await File.ReadAllTextAsync(fullPath);
+        var text = await File.ReadAllTextAsync(fullPath);
+        // Bản POC: gập CSS + script của shell (~165 KB) — xem PocTemplate.ShellLineRanges. Không gập thì một
+        // lượt đọc từ đầu phải lội qua ~2.300 dòng CSS mới tới nội dung, và bản demo nhỏ (< 200 KB) bị đổ
+        // nguyên cả file (~50k token, phần lớn là shell agent không được sửa) vào context.
+        var shell = IsHtml(fullPath) ? PocTemplate.ShellLineRanges(text) : Array.Empty<PocShellBlock>();
+        if (shell.Count == 0 && fileSize <= MaxFullReadBytes)
+            return text;
 
-        var lines = await File.ReadAllLinesAsync(fullPath);
+        var lines = SplitLines(text);
         if (offset < 0) offset = 0;
-        if (offset >= lines.Length) return $"Offset {offset} exceeds file length ({lines.Length} lines).";
+        if (offset >= lines.Count) return $"Offset {offset} exceeds file length ({lines.Count} lines).";
 
         const int maxChars = 16000;
         var sb = new System.Text.StringBuilder();
+        if (shell.Count > 0 && offset == 0)
+            sb.Append("[POC file: the template's shell CSS/script are folded (read-only — edit only the menu, POC_CONTENT and POC_SCRIPT); line numbers are the real ones]\n");
         var i = offset;
-        while (i < lines.Length)
+        while (i < lines.Count)
         {
-            var line = $"{i + 1}: {lines[i]}\n";
-            if (sb.Length + line.Length > maxChars) break;
+            var block = shell.FirstOrDefault(b => b.Contains(i + 1));
+            var line = block is null
+                ? $"{i + 1}: {lines[i]}\n"
+                : $"{block.StartLine}-{block.EndLine}: [{block.What} — {block.EndLine - block.StartLine + 1} lines folded, read-only]\n";
+            if (sb.Length + line.Length > maxChars)
+            {
+                // Một dòng dài hơn cả trang (file minify) thì vẫn trả phần đầu của nó — không thì offset
+                // không bao giờ tiến và model gọi lại mãi cùng một chỗ.
+                if (i == offset) { sb.Append($"{i + 1}: {lines[i][..Math.Min(lines[i].Length, maxChars)]}…\n"); i++; }
+                break;
+            }
             sb.Append(line);
-            i++;
+            i = block is null ? i + 1 : block.EndLine;
         }
 
-        if (i < lines.Length)
+        if (i < lines.Count)
             sb.Append($"\n...[truncated: use offset={i} to continue reading]");
 
         return sb.ToString();
+    }
+
+    private static bool IsHtml(string path) =>
+        path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
+
+    // Cùng cách tách dòng với File.ReadAllLines (\n, \r\n; không sinh dòng rỗng sau ký tự xuống dòng cuối) để số
+    // dòng khớp với PocTemplate.ShellLineRanges, vốn đếm '\n'.
+    private static List<string> SplitLines(string text)
+    {
+        var lines = new List<string>();
+        using var reader = new StringReader(text);
+        while (reader.ReadLine() is { } line)
+            lines.Add(line);
+        return lines;
     }
 
     [Description("List all files in the current workspace.")]
@@ -239,7 +270,7 @@ public class WorkspaceTools
     private const int MaxMatchesPerFile = 10;
     private const int MaxMatchLineChars = 240;
 
-    [Description("Search the CONTENT of files in the workspace for a keyword (plain substring, case-insensitive) and return matching lines as 'path:line: text'. This is how you LOCATE code before changing it — SearchFiles only matches file paths, so it cannot find where a class, endpoint or setting is actually used. Pass pathFilter to search one sub-tree only (e.g. \"04_Implementation/src/backend\") or ONE file (e.g. \"04_Implementation/poc-demo.html\"), and maxResults to cap how many matching lines come back (default 50, max 200).")]
+    [Description("Search the CONTENT of files in the workspace for a keyword (plain substring, case-insensitive) and return matching lines as 'path:line: text'. This is how you LOCATE code before changing it — SearchFiles only matches file paths, so it cannot find where a class, endpoint or setting is actually used. Pass pathFilter to search one sub-tree only (e.g. \"04_Implementation/src/backend\") or ONE file (e.g. \"04_Implementation/poc-demo.html\"), and maxResults to cap how many matching lines come back (default 50, max 200). In a POC file, matches inside the template's read-only shell CSS/script are left out (only their count is reported).")]
     public string SearchInFiles(string keyword, string pathFilter = "", int maxResults = 50)
     {
         EnsureWorkspace();
@@ -272,6 +303,7 @@ public class WorkspaceTools
         var lines = new List<string>();
         var filesScanned = 0;
         var truncated = false;
+        var shellMatches = 0;
 
         var files = singleFile ? new[] { root } : Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories);
         foreach (var file in files)
@@ -290,10 +322,27 @@ public class WorkspaceTools
 
             try
             {
-                foreach (var line in File.ReadLines(file))
+                // Bản POC: dòng khớp nằm trong CSS/script của shell không trả về — agent không được sửa chúng,
+                // và một từ khoá phổ biến ("modal", "pocNavigate") khớp hàng chục dòng shell sẽ đẩy chính dòng
+                // của bản demo ra khỏi trần kết quả. Chỉ đếm để báo lại (xem PocTemplate.ShellLineRanges).
+                IEnumerable<string> fileLines;
+                IReadOnlyList<PocShellBlock> shell = Array.Empty<PocShellBlock>();
+                if (IsHtml(file))
+                {
+                    var text = File.ReadAllText(file);
+                    shell = PocTemplate.ShellLineRanges(text);
+                    fileLines = SplitLines(text);
+                }
+                else
+                {
+                    fileLines = File.ReadLines(file);
+                }
+
+                foreach (var line in fileLines)
                 {
                     lineNo++;
                     if (line.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (shell.Count > 0 && shell.Any(b => b.Contains(lineNo))) { shellMatches++; continue; }
 
                     var text = line.Trim();
                     if (text.Length > MaxMatchLineChars) text = text[..MaxMatchLineChars] + "…";
@@ -308,13 +357,17 @@ public class WorkspaceTools
             if (lines.Count >= maxResults) break;
         }
 
+        var shellNote = shellMatches > 0
+            ? $"({shellMatches} more match(es) in the POC template's read-only shell CSS/script were left out.)"
+            : null;
+
         if (lines.Count == 0)
-            return $"No match for '{keyword}'.";
+            return shellNote is null ? $"No match for '{keyword}'." : $"No match for '{keyword}' outside the POC shell. {shellNote}";
 
         var result = string.Join(Environment.NewLine, lines);
-        return truncated
-            ? result + Environment.NewLine + "…[truncated: narrow the keyword or pass pathFilter to see the rest]"
-            : result;
+        if (truncated)
+            result += Environment.NewLine + "…[truncated: narrow the keyword or pass pathFilter to see the rest]";
+        return shellNote is null ? result : result + Environment.NewLine + shellNote;
     }
 
     // Heuristic grep chuẩn: một byte NUL trong khối đầu ⇒ file nhị phân, bỏ qua. Rẻ hơn nhiều so với
@@ -381,7 +434,7 @@ public class WorkspaceTools
         "'appName': the application/product name, shown in the sidebar header and the browser tab — never leave it as the template default \"App Name\". " +
         "'breadcrumb': the top-bar breadcrumb text, e.g. \"Home > Orders\". " +
         "'navItems': the left sidebar menu — a real JSON ARRAY (not a JSON-encoded string) of objects { \"label\": string, \"icon\"?: string, \"children\"?: (string | { \"label\": string, \"icon\"?: string })[] }. 'icon' is an optional Bootstrap Icons name shown before the label (e.g. \"house\", \"cart3\", \"people\", \"bag\", \"gear\"; full list at https://icons.getbootstrap.com — the leading \"bi-\" is optional); set one for every item, and if omitted a neutral default icon is used. 'children' is optional and turns the entry into an expandable group, and \"roles\" (array of role names) limits the entry to those personas. Set these to the real screens, not the template's Overview/Module A/Module B/Settings. " +
-        "GROUP THE BULK SCREENS: from THREE screens of the same batch upwards, the catalog screens (names ending in \"Catalog\") go under ONE expandable entry and the report/statistics screens under ONE other — never flat at the top level, or the sidebar buries the real business flow under a run of identical CRUD screens. Label the GROUP in the spec's UI language (\"Danh mục\"/\"Catalogs\", \"Báo cáo\"/\"Reports\"); keep each CHILD label the screen name verbatim so it still matches its section's data-view, and do NOT create a section for the group header. The audit reports a missing grouping as an issue. " +
+        "GROUP THE BULK SCREENS: from THREE screens of the same batch upwards, the catalog screens (names ending in \"Catalog\") go under ONE expandable entry and the report/statistics screens under ONE other — never flat at the top level, or the sidebar buries the real business flow under a run of identical CRUD screens. Label the GROUP in English (\"Catalogs\", \"Reports\") like every other UI label; keep each CHILD label the screen name verbatim so it still matches its section's data-view, and do NOT create a section for the group header. The audit reports a missing grouping as an issue. " +
         "'roles': the ROLES of the spec's Permission Matrix (section 6b; a role named only under Target Users / Actors is fine too), as a JSON ARRAY of strings (e.g. [\"Employee\", \"Manager\", \"HR\"]). Role names ONLY — NEVER a person's name, even when the spec lists demo users: the demo is shown to other people and must not display real employee names, and the audit rejects any entry that is not a spec role. A screen that shows \"my\" data uses a fixed sample record for the current role, without naming anyone in the switcher. They become the VIEW AS switcher pinned at the bottom of the sidebar, so the reviewer changes persona in ONE CLICK — do NOT build a login screen for this (a POC has no backend, so a login form only hides the business behaviour everyone opened the demo to see). The FIRST role is the one the demo opens with. Restrict a menu entry to some of them with \"roles\" on that navItems entry, and a screen with data-roles=\"Manager,HR\" on its <section class=\"page-view\">; anything untagged is visible to every role. Employee is the BASE role (everyone — Manager, HOD, HR — is also an Employee): an entry or screen tagged with Employee is open to every role, so never list other roles next to it. Omit 'roles' only when the spec has a single actor. " +
         "The rest of the shell (style/script, topbar, popups) is kept untouched. Use this instead of ReplaceInFile for the POC.")]
     public async Task<string> SetPocContent(string content, string? appName = null, string? breadcrumb = null, JsonElement? navItems = null, JsonElement? roles = null)
@@ -489,7 +542,7 @@ public class WorkspaceTools
         var current = await File.ReadAllTextAsync(fullPath);
         var updated = PocTemplate.ReplaceScript(current, script);
         if (updated == null)
-            return $"POC script region not found (and no </body> to graft it into): {PocTemplate.MockupRelativePath}";
+            return $"POC script region not found: {PocTemplate.MockupRelativePath}";
 
         await File.WriteAllTextAsync(fullPath, updated);
         return await WithOptionalAuditAsync($"POC script updated: {PocTemplate.MockupRelativePath}", audit);
@@ -508,7 +561,7 @@ public class WorkspaceTools
         var current = await File.ReadAllTextAsync(fullPath);
         var updated = PocTemplate.AppendScript(current, script);
         if (updated == null)
-            return $"POC script region not found (and no </body> to graft it into): {PocTemplate.MockupRelativePath}";
+            return $"POC script region not found: {PocTemplate.MockupRelativePath}";
 
         await File.WriteAllTextAsync(fullPath, updated);
         return await WithOptionalAuditAsync($"POC script appended: {PocTemplate.MockupRelativePath}", audit);

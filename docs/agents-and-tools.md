@@ -132,7 +132,7 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
 | Nhóm | Tool | Chức năng |
 |---|---|---|
 | `WorkspaceTools` | `ListFiles` | Liệt kê file trong workspace |
-| | `ReadFile(relativePath, offset)` | Đọc file (<200KB trả full; lớn hơn phân trang theo `offset`) |
+| | `ReadFile(relativePath, offset)` | Đọc file (<200KB trả full; lớn hơn phân trang theo `offset`). File POC thì luôn đánh số dòng và gập CSS/script của shell — xem [ghi chú bên dưới](#file-poc-gập-cssscript-của-shell-khi-đọctìm) |
 | | `WriteFile(relativePath, content)` | Ghi một file |
 | | `WriteFiles(files[])` | Ghi **nhiều file một lần** — quan trọng cho bước Implementation để không đốt hết budget từng file lẻ |
 | | `SearchFiles(keyword)` | Tìm file theo **đường dẫn** chứa keyword |
@@ -195,6 +195,23 @@ nuôi một danh sách đuôi file — danh sách đó luôn thiếu đúng đu�
 thư mục **hoặc một file** — "tìm X trong `04_Implementation/poc-demo.html`" là cách model hỏi tự nhiên nhất;
 từ chối nó thì vòng nào cũng mất một lời gọi model để thử lại với thư mục cha. Tìm trong một file thì trần
 "10 dòng mỗi file" không áp (không có bề rộng nào để giữ), chỉ còn `maxResults`.
+
+### File POC: gập CSS/script của shell khi đọc/tìm
+
+`poc-demo.html` mang theo nguyên shell của template (~175 KB, trong đó ~165 KB là `<style>` và `<script>`
+của shell) mà agent không được sửa — `FixPocAndAudit` chỉ chạm hai vùng `POC_CONTENT`/`POC_SCRIPT`. Ở lượt
+dựng mới điều đó vô hại vì agent không có tool đọc; nhưng ở vòng tự sửa UAT và vòng revision thì có, và khi
+đó shell là nhiễu: tìm `modal` hay `pocNavigate` trả về hàng chục dòng shell chiếm hết `maxResults`, còn đọc
+từ đầu file thì phải lội ~2.300 dòng CSS mới tới nội dung (bản demo nhỏ dưới 200 KB còn bị đổ nguyên file,
+~50k token, vào context).
+
+Vì vậy với mọi file `.html` có marker `POC_CONTENT` (bản demo, ảnh chụp `poc-history/`, workspace biến thể):
+`PocTemplate.ShellLineRanges` tìm hai khối — `<style>` đầu tiên **mở dòng** trước vùng nội dung và `<script>`
+không thuộc tính đầu tiên mở dòng sau vùng nội dung mà chưa tới `POC_SCRIPT` (luật "mở dòng" để câu chữ
+nhắc tới thẻ trong comment không bị nhận nhầm). `ReadFile` luôn trả bản đánh số dòng THẬT, mỗi khối gập
+thành một dòng `a-b: [shell <style> — n lines folded, read-only]`; `SearchInFiles` bỏ dòng khớp trong hai
+khối và chỉ báo số lượng. Sidebar/menu, topbar và popup vẫn hiện — revision có thể đổi menu bằng
+`ReplaceInFile`. Không tìm thấy khối nào (file không phải POC) thì hành vi như file thường.
 
 ### `ReplaceInFile`: khớp nhiều chỗ là TỪ CHỐI, không phải thay hết
 
