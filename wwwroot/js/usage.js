@@ -1,5 +1,5 @@
 // Phân trang phía client cho các bảng Usage do site.js (BoschPager) đảm nhiệm qua [data-paginate];
-// file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và nút gom Org Unit / Department.
+// file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và mở/đóng bảng cây của tab By Department.
 
 // Tooltip chi tiết cho biểu đồ "Tokens per month". Một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu
 // từ các data-* mà server đã định dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
@@ -108,32 +108,45 @@
     if (saved && saved !== 'model') { select(saved); }
 })();
 
-// Tab By Department: gom theo Org Unit (mặc định) hoặc Department. Cả hai bảng đã render sẵn; nút chỉ đổi
-// bảng nào hiển thị và nạp lại phân trang cho bảng vừa hiện.
+// Bảng cây tab By Department (Department → Org Unit → Project). Mọi dòng đã render sẵn, dòng con mang
+// [hidden] và data-tree-parent trỏ về id dòng cha. Mở một dòng chỉ hiện con TRỰC TIẾP; đóng thì ẩn cả nhánh
+// và đóng luôn các dòng con đang mở, để lần mở sau không bật ra cả cây cũ. [hidden] độc lập với style.display
+// mà bộ phân trang (site.js) dùng, nên hai bên không giẫm lên nhau.
 (function () {
-    var section = document.querySelector('[data-dept-usage]');
-    if (!section) { return; }
+    var table = document.querySelector('[data-usage-tree] table');
+    if (!table) { return; }
 
-    var buttons = Array.prototype.slice.call(section.querySelectorAll('[data-dept-mode]'));
-    var panels = {
-        orgunit: section.querySelector('[data-dept-panel="orgunit"]'),
-        department: section.querySelector('[data-dept-panel="department"]')
-    };
-    if (!panels.orgunit || !panels.department) { return; }
-
-    function show(mode) {
-        var next = mode === 'department' ? 'department' : 'orgunit';
-        panels.orgunit.hidden = next !== 'orgunit';
-        panels.department.hidden = next !== 'department';
-        buttons.forEach(function (b) {
-            var on = b.getAttribute('data-dept-mode') === next;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-        if (window.BoschPager) { window.BoschPager.refresh(panels[next]); }
+    function childrenOf(row) {
+        return Array.prototype.slice.call(
+            table.querySelectorAll('tr[data-tree-parent="' + row.getAttribute('data-tree-id') + '"]'));
     }
 
-    buttons.forEach(function (b) {
-        b.addEventListener('click', function () { show(b.getAttribute('data-dept-mode')); });
+    function setExpanded(row, on) {
+        var toggle = row.querySelector('[data-tree-toggle]');
+        if (!toggle) { return; }
+        var name = toggle.getAttribute('aria-label').replace(/^(Expand|Collapse) /, '');
+        toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+        toggle.setAttribute('aria-label', (on ? 'Collapse ' : 'Expand ') + name);
+        row.classList.toggle('is-expanded', on);
+    }
+
+    function collapse(row) {
+        setExpanded(row, false);
+        childrenOf(row).forEach(function (child) {
+            child.hidden = true;
+            collapse(child);
+        });
+    }
+
+    function expand(row) {
+        setExpanded(row, true);
+        childrenOf(row).forEach(function (child) { child.hidden = false; });
+    }
+
+    table.addEventListener('click', function (e) {
+        var toggle = e.target.closest('[data-tree-toggle]');
+        if (!toggle) { return; }
+        var row = toggle.closest('tr');
+        if (toggle.getAttribute('aria-expanded') === 'true') { collapse(row); } else { expand(row); }
     });
 })();

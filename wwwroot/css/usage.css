@@ -327,14 +327,40 @@
 
     .usage-tab:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
 
-/* Dòng "Group by Org Unit | Department" trong tab By Department. */
-.usage-panel-bar {
+/* Bảng cây tab By Department: cột Name thụt theo cấp (--tree-level do view gán), nút mũi tên xoay khi mở.
+   Dòng không có con giữ một ô trống cùng cỡ nút để biểu tượng các cấp thẳng hàng. */
+.usage-tree .tree-name {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 16px 28px 4px;
-    font-size: 13px;
-    font-weight: 600;
+    gap: 8px;
+    padding-left: calc(var(--tree-level, 0) * 24px);
+}
+
+.usage-tree .tree-toggle,
+.usage-tree .tree-toggle-spacer {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.usage-tree .tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+    .usage-tree .tree-toggle:hover { color: var(--ink); background: rgba(0, 0, 0, .05); }
+    .usage-tree .tree-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .usage-tree .tree-toggle i { transition: transform .15s; }
+    .usage-tree .tree-toggle[aria-expanded="true"] i { transform: rotate(90deg); }
+
+.usage-tree .tree-icon {
+    color: var(--muted);
 }
 
 .cost-cell {

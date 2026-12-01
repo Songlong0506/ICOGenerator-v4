@@ -86,6 +86,11 @@ function eventIconHtml(kind) {
    search/sort (which reorder or hide rows) keep working. site.js is loaded on
    every view, so tagging a table with [data-paginate] is all a screen needs.
 
+   Tree tables: rows marked [data-pager-child] are not counted as rows of their
+   own; they follow the nearest counted row above them (their branch root), so
+   a page never cuts an open branch in half. Their [hidden] state (expand /
+   collapse) is owned by the screen's script, not by the pager.
+
    Integration: command-bar.js marks filter-hidden rows with .cbar-filtered and
    calls window.BoschPager.refresh(target) after search/sort so the visible page
    is recomputed from the rows that currently pass the filter.
@@ -155,7 +160,8 @@ function eventIconHtml(kind) {
         return Array.prototype.filter.call(this.tbody.querySelectorAll(':scope > tr'), function (tr) {
             return !tr.classList.contains('cbar-empty-row')
                 && !tr.classList.contains('cbar-filtered')
-                && !tr.hasAttribute('data-cbar-skip');
+                && !tr.hasAttribute('data-cbar-skip')
+                && !tr.hasAttribute('data-pager-child');
         });
     };
 
@@ -215,6 +221,16 @@ function eventIconHtml(kind) {
             var visible = i >= start && i < end;
             row.style.display = visible ? '' : 'none';
             row.classList.toggle('pgr-stripe', visible && ((i - start) % 2 === 0));
+        });
+
+        // Child rows of a tree table share the page of their branch root.
+        var rootShown = false;
+        Array.prototype.forEach.call(this.tbody.querySelectorAll(':scope > tr'), function (tr) {
+            if (tr.hasAttribute('data-pager-child')) {
+                tr.style.display = rootShown ? '' : 'none';
+            } else {
+                rootShown = tr.style.display !== 'none' && !tr.classList.contains('cbar-filtered');
+            }
         });
 
         // Numbered strip (hidden when everything fits on one page).

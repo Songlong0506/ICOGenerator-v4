@@ -15,19 +15,23 @@ public record MonthlyUsageItem(int Year, int Month, long PromptTokens, long Cach
 // OrgUnitName: đơn vị (orgUnit) mà project gắn trực tiếp — KHÔNG roll-up lên phòng ban.
 // Project chưa gắn đơn vị → "(Chưa gắn đơn vị)".
 // CachedPromptTokens / CacheWritePromptTokens: như ModelUsageItem — dựng thanh xếp chồng ở cột Total Tokens.
-public record ProjectUsageItem(Guid ProjectId, string ProjectName, string OrgUnitName, long PromptTokens, long CachedPromptTokens, long CacheWritePromptTokens, long CompletionTokens, long TotalTokens, int CallCount, DateTime? LastCallAt, decimal Cost)
+public record ProjectUsageItem(Guid ProjectId, string ProjectName, string OrgUnitName, long PromptTokens, long CachedPromptTokens, long CacheWritePromptTokens, long CompletionTokens, long TotalTokens, DateTime? LastCallAt, decimal Cost)
 {
     public double CacheHitPercent => PromptTokens <= 0 ? 0 : Math.Round(CachedPromptTokens * 100d / PromptTokens, 1);
 }
 
-// Một dòng tab "By Department": project gắn orgUnit con được ROLL-UP về department gần nhất (đi ngược
-// TargetResponsible trên bảng OrgUnits). DepartmentCode null = nhóm project chưa gắn đơn vị.
-public record DepartmentUsageItem(string? DepartmentCode, string DepartmentName, int ProjectCount, long TotalTokens, int CallCount, decimal Cost);
+// Loại một dòng trong bảng cây tab "By Department" — quyết định badge ở cột Type và dòng có mở ra được không.
+// Unassigned = nhóm project chưa gắn đơn vị (hoặc mã đơn vị không còn trong dữ liệu HR). Không lưu DB.
+public enum UsageTreeNodeKind { Department, OrgUnit, Project, Unassigned }
 
-// Một dòng tab "By Department" khi xem theo Org Unit: project gộp theo đơn vị gắn TRỰC TIẾP (không
-// roll-up lên phòng ban). Code null = nhóm project chưa gắn đơn vị. Cùng shape với DepartmentUsageItem để
-// view render chung một bảng, chỉ khác cách gom nhóm.
-public record OrgUnitUsageItem(string? OrgUnitCode, string OrgUnitName, int ProjectCount, long TotalTokens, int CallCount, decimal Cost);
+// Một dòng của bảng cây tab "By Department", tối đa ba cấp: Department → Org Unit → Project.
+// - Gốc là department gần nhất chứa đơn vị của project (OrgChart.FindDepartment), số liệu đã ROLL-UP.
+// - Cấp giữa là đơn vị project gắn TRỰC TIẾP; đơn vị lồng nhiều tầng dưới department vẫn đứng ngay dưới
+//   department (cây chỉ có ba cấp). Project gắn thẳng vào department thì đứng ngay dưới department.
+// - Đơn vị mà chuỗi cấp trên không dẫn tới department nào thì tự làm gốc (Kind = OrgUnit) — bảng phải cộng
+//   ĐỦ chi phí, thà hiện một nhóm lẻ còn hơn giấu đi.
+// Bất biến: TotalTokens/Cost của một dòng = tổng của các con; ProjectCount = số project trong nhánh.
+public record UsageTreeNode(UsageTreeNodeKind Kind, string? Code, string Name, int ProjectCount, long TotalTokens, decimal Cost, IReadOnlyList<UsageTreeNode> Children);
 
 // CachedPromptTokens: phần PromptTokens được provider đọc lại từ cache (đã NẰM TRONG PromptTokens).
 // CacheWritePromptTokens: phần PromptTokens vừa GHI vào cache — cũng nằm trong PromptTokens, rời với phần đọc;
@@ -44,7 +48,6 @@ public record ModelUsageItem(
     long CacheWritePromptTokens,
     long CompletionTokens,
     long TotalTokens,
-    int CallCount,
     IReadOnlyList<string> Endpoints,
     decimal InputPricePerMillionTokens,
     decimal CachedInputPricePerMillionTokens,
@@ -56,17 +59,15 @@ public record ModelUsageItem(
 }
 
 // TotalTokens: chỉ dùng làm mẫu số cho các % ở bảng project/department. Các tổng khác (prompt/completion/
-// calls/cost, token & chi phí tháng hiện tại) từng có ở đây nhưng không section nào của view đọc tới — bỏ đi.
+// cost, token & chi phí tháng hiện tại) từng có ở đây nhưng không section nào của view đọc tới — bỏ đi.
 public record UsageOverviewVm(
     long TotalTokens,
     bool HasAnyPricing,
     IReadOnlyList<MonthlyUsageItem> MonthlyUsage,
     IReadOnlyList<ModelUsageItem> ModelUsage,
     IReadOnlyList<ProjectUsageItem> ProjectUsage,
-    IReadOnlyList<DepartmentUsageItem> DepartmentUsage,
-    // Cùng dữ liệu tab "By Department" nhưng gom theo đơn vị gắn trực tiếp (không roll-up). View hiện
-    // OrgUnitUsage làm mặc định và cho toggle sang DepartmentUsage.
-    IReadOnlyList<OrgUnitUsageItem> OrgUnitUsage,
+    // Bảng cây tab "By Department" (Department → Org Unit → Project), xem UsageTreeNode.
+    IReadOnlyList<UsageTreeNode> DepartmentTree,
     // Bộ lọc năm cho biểu đồ "Tokens per month". Dropdown chỉ cho chọn năm (không còn "12 tháng gần nhất"),
     // nên SelectedYear luôn có giá trị và biểu đồ hiện trọn 12 tháng (01–12) của năm đó.
     // SelectedYearTokens / SelectedYearCost: tổng token & chi phí của năm đang chọn (gộp vào card biểu đồ).
@@ -178,7 +179,6 @@ public class GetUsageOverviewQuery
                 var cacheWritePromptTokens = g.Sum(x => x.CacheWritePromptTokens);
                 var completionTokens = g.Sum(x => x.CompletionTokens);
                 var totalTokens = g.Sum(x => x.TotalTokens);
-                var callCount = g.Sum(x => x.CallCount);
                 var price = prices.PriceFor(modelId);
                 return new ModelUsageItem(
                     string.IsNullOrWhiteSpace(modelId) ? "(unknown)" : modelId,
@@ -187,7 +187,6 @@ public class GetUsageOverviewQuery
                     cacheWritePromptTokens,
                     completionTokens,
                     totalTokens,
-                    callCount,
                     endpointsByModel.TryGetValue(modelId ?? string.Empty, out var endpoints) ? endpoints : Array.Empty<string>(),
                     price.Input,
                     price.CachedInput,
@@ -249,41 +248,42 @@ public class GetUsageOverviewQuery
         var selectedYearTokens = monthly.Sum(x => x.TotalTokens);
         var selectedYearCost = monthly.Sum(x => x.Cost);
 
-        // Nạp bảng OrgUnits một lần rồi dựng hai bộ giải: (1) roll-up về phòng ban gần nhất, (2) giải trực
-        // tiếp orgUnit của project (không roll-up). Dùng chung cho bảng project và bảng tab "By Department".
+        // Nạp cây OrgUnits một lần: giải tên đơn vị cho bảng project và dựng bảng cây tab "By Department".
         var chart = await _orgChart.GetAsync();
-        var resolveDepartment = BuildDepartmentResolver(chart);
         var resolveOrgUnit = BuildOrgUnitResolver(chart);
 
         // ----- Theo project (gộp lại từ logRaw) -----
         // Mỗi project chỉ gắn một OrgUnitCode nên lấy bản đầu của nhóm là đủ để giải ra đơn vị.
-        var projects = logRaw
+        var projectGroups = logRaw
             .GroupBy(x => new { x.ProjectId, x.ProjectName })
-            .Select(g => new ProjectUsageItem(
+            .Select(g => new
+            {
                 g.Key.ProjectId,
                 g.Key.ProjectName,
-                resolveOrgUnit(g.First().ProjectOrgUnitCode).Name,
-                g.Sum(x => x.PromptTokens),
-                g.Sum(x => x.CachedPromptTokens),
-                g.Sum(x => x.CacheWritePromptTokens),
-                g.Sum(x => x.CompletionTokens),
-                g.Sum(x => x.TotalTokens),
-                g.Sum(x => x.CallCount),
-                g.Max(x => x.LastCalledAt),
-                g.Sum(x => CostFor(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens))))
+                g.First().ProjectOrgUnitCode,
+                Item = new ProjectUsageItem(
+                    g.Key.ProjectId,
+                    g.Key.ProjectName,
+                    resolveOrgUnit(g.First().ProjectOrgUnitCode).Name,
+                    g.Sum(x => x.PromptTokens),
+                    g.Sum(x => x.CachedPromptTokens),
+                    g.Sum(x => x.CacheWritePromptTokens),
+                    g.Sum(x => x.CompletionTokens),
+                    g.Sum(x => x.TotalTokens),
+                    g.Max(x => x.LastCalledAt),
+                    g.Sum(x => CostFor(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens)))
+            })
+            .ToList();
+
+        var projects = projectGroups
+            .Select(x => x.Item)
             .OrderByDescending(x => x.TotalTokens)
             .ToList();
 
-        // Chi phí đã quy đổi ở mức project + orgUnit — chung cho cả hai cách gom nhóm (phòng ban / đơn vị).
-        var costRows = logRaw
-            .Select(x => (x.ProjectId, x.ProjectOrgUnitCode, x.TotalTokens, x.CallCount, Cost: CostFor(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens)))
-            .ToList();
-
-        // ----- Theo phòng ban: roll-up orgUnit con của project về department gần nhất -----
-        var departments = BuildDepartmentUsage(costRows, resolveDepartment);
-
-        // ----- Theo đơn vị: gom theo orgUnit gắn trực tiếp (mặc định của bảng tab "By Department") -----
-        var orgUnits = BuildOrgUnitUsage(costRows, resolveOrgUnit);
+        // ----- Bảng cây Department → Org Unit → Project -----
+        var departmentTree = BuildDepartmentTree(
+            projectGroups.Select(x => (x.ProjectName, x.ProjectOrgUnitCode, x.Item.TotalTokens, x.Item.Cost)).ToList(),
+            chart);
 
         var hasAnyPricing = prices.HasAnyPricing;
 
@@ -293,31 +293,11 @@ public class GetUsageOverviewQuery
             monthly,
             models,
             projects,
-            departments,
-            orgUnits,
+            departmentTree,
             selectedYear,
             selectedYearTokens,
             selectedYearCost,
             availableYears);
-    }
-
-    // Một dòng OrgUnits đã nạp vào RAM (dựng map cha-con để giải phòng ban / đơn vị).
-    // Dựng hàm giải ĐƠN VỊ CẤP PHÒNG BAN: project thường gắn một orgUnit con (line/nhóm), nên roll-up về
-    // department gần nhất (OrgChart.FindDepartment). Không tìm được department trên đường đi (chuỗi cấp
-    // trên trỏ ra ngoài dữ liệu) thì giữ chính orgUnit đó làm nhóm — bảng Usage phải cộng ĐỦ chi phí, thà
-    // hiện một nhóm lẻ còn hơn giấu nó đi; mã không còn tồn tại hoặc project chưa gắn đơn vị rơi vào nhóm
-    // "(Chưa gắn đơn vị)".
-    private static Func<string?, (string? Code, string Name)> BuildDepartmentResolver(OrgChart chart)
-    {
-        return orgUnitCode =>
-        {
-            var unit = chart.Find(orgUnitCode);
-            if (unit == null)
-                return (null, Loc.T("GetUsageOverviewQuery.BuildDepartmentResolver"));
-
-            var resolved = chart.FindDepartment(orgUnitCode) ?? unit;
-            return (resolved.Code, resolved.DisplayName);
-        };
     }
 
     // Dựng hàm giải ĐƠN VỊ TRỰC TIẾP: lấy chính orgUnit mà project gắn (không roll-up lên phòng ban).
@@ -331,46 +311,67 @@ public class GetUsageOverviewQuery
         };
     }
 
-    // Gom chi phí theo đơn vị gắn trực tiếp (không roll-up) — dùng cho bảng tab "By Department" khi
-    // xem theo Org Unit.
-    private static IReadOnlyList<OrgUnitUsageItem> BuildOrgUnitUsage(
-        IReadOnlyList<(Guid ProjectId, string? OrgUnitCode, long TotalTokens, int CallCount, decimal Cost)> rows,
-        Func<string?, (string? Code, string Name)> resolveOrgUnit)
-    {
-        if (rows.Count == 0)
-            return Array.Empty<OrgUnitUsageItem>();
+    // Dựng bảng cây tab "By Department" từ các project đã cộng dồn (mỗi project một dòng). Xếp chỗ từng project
+    // theo luật ở UsageTreeNode rồi cộng ngược lên — tổng của dòng cha luôn bằng tổng các con vì cùng cộng từ
+    // một danh sách project. Mỗi cấp: nhóm (Org Unit) đứng trước, project gắn thẳng đứng sau, cùng xếp theo
+    // Cost rồi Total Tokens giảm dần (như danh sách thư mục: thư mục trước, tệp sau). Nhóm chưa gắn đơn vị luôn
+    // đứng cuối.
+    // Chỗ của một project trong cây: gốc (department / đơn vị lẻ / nhóm chưa gắn) + đơn vị cấp giữa (null = đứng
+    // thẳng dưới gốc) + dòng project.
+    private sealed record TreePlacement(UsageTreeNodeKind RootKind, string? RootCode, string RootName, OrgUnitNode? Mid, UsageTreeNode Leaf);
 
-        return rows
-            .GroupBy(r => resolveOrgUnit(r.OrgUnitCode))
-            .Select(g => new OrgUnitUsageItem(
-                g.Key.Code,
-                g.Key.Name,
-                g.Select(r => r.ProjectId).Distinct().Count(),
-                g.Sum(r => r.TotalTokens),
-                g.Sum(r => r.CallCount),
-                g.Sum(r => r.Cost)))
-            .OrderByDescending(x => x.TotalTokens)
+    internal static IReadOnlyList<UsageTreeNode> BuildDepartmentTree(
+        IReadOnlyList<(string ProjectName, string? OrgUnitCode, long TotalTokens, decimal Cost)> projects,
+        OrgChart chart)
+    {
+        var placed = projects.Select(p =>
+        {
+            var leaf = new UsageTreeNode(UsageTreeNodeKind.Project, null, p.ProjectName, 1, p.TotalTokens, p.Cost, Array.Empty<UsageTreeNode>());
+            var unit = chart.Find(p.OrgUnitCode);
+            if (unit == null)
+                return new TreePlacement(UsageTreeNodeKind.Unassigned, null, Loc.T("GetUsageOverviewQuery.BuildDepartmentResolver"), null, leaf);
+
+            var department = chart.FindDepartment(unit.Code);
+            if (department == null)
+                return new TreePlacement(UsageTreeNodeKind.OrgUnit, unit.Code, unit.DisplayName, null, leaf);
+
+            var mid = string.Equals(department.Code, unit.Code, StringComparison.OrdinalIgnoreCase) ? null : unit;
+            return new TreePlacement(UsageTreeNodeKind.Department, department.Code, department.DisplayName, mid, leaf);
+        }).ToList();
+
+        static IReadOnlyList<UsageTreeNode> Ordered(IEnumerable<UsageTreeNode> nodes) => nodes
+            .OrderBy(n => n.Kind == UsageTreeNodeKind.Project ? 1 : 0)
+            .ThenByDescending(n => n.Cost)
+            .ThenByDescending(n => n.TotalTokens)
+            .ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
 
-    // Gom chi phí về phòng ban dùng hàm giải đã dựng sẵn (chia sẻ với bảng project).
-    private static IReadOnlyList<DepartmentUsageItem> BuildDepartmentUsage(
-        IReadOnlyList<(Guid ProjectId, string? OrgUnitCode, long TotalTokens, int CallCount, decimal Cost)> rows,
-        Func<string?, (string? Code, string Name)> resolveDepartment)
-    {
-        if (rows.Count == 0)
-            return Array.Empty<DepartmentUsageItem>();
+        static UsageTreeNode Group(UsageTreeNodeKind kind, string? code, string name, IReadOnlyList<UsageTreeNode> children) =>
+            new(kind, code, name,
+                children.Sum(c => c.ProjectCount),
+                children.Sum(c => c.TotalTokens),
+                children.Sum(c => c.Cost),
+                Ordered(children));
 
-        return rows
-            .GroupBy(r => resolveDepartment(r.OrgUnitCode))
-            .Select(g => new DepartmentUsageItem(
-                g.Key.Code,
-                g.Key.Name,
-                g.Select(r => r.ProjectId).Distinct().Count(),
-                g.Sum(r => r.TotalTokens),
-                g.Sum(r => r.CallCount),
-                g.Sum(r => r.Cost)))
-            .OrderByDescending(x => x.TotalTokens)
+        var roots = placed
+            .GroupBy(x => x.RootCode ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .Select(rootGroup =>
+            {
+                var root = rootGroup.First();
+                var orgUnits = rootGroup
+                    .Where(x => x.Mid != null)
+                    .GroupBy(x => x.Mid!.Code, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => Group(UsageTreeNodeKind.OrgUnit, g.First().Mid!.Code, g.First().Mid!.DisplayName, g.Select(x => x.Leaf).ToList()));
+                var direct = rootGroup.Where(x => x.Mid == null).Select(x => x.Leaf);
+                return Group(root.RootKind, root.RootCode, root.RootName, orgUnits.Concat(direct).ToList());
+            })
+            .ToList();
+
+        return roots
+            .OrderBy(n => n.Kind == UsageTreeNodeKind.Unassigned ? 1 : 0)
+            .ThenByDescending(n => n.Cost)
+            .ThenByDescending(n => n.TotalTokens)
+            .ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 }
