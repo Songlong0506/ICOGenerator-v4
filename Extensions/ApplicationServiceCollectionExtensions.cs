@@ -304,7 +304,8 @@ public static class ApplicationServiceCollectionExtensions
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger("ICOGenerator.Sso");
         logger.LogWarning(context.Failure, "IdentityServer SSO sign-in failed.");
-        context.Response.Redirect("/Account/AccessDenied");
+        // Ghép PathBase: Response.Redirect KHÔNG tự thêm, mà trên server app nằm dưới virtual directory IIS.
+        context.Response.Redirect(context.Request.PathBase + "/Account/AccessDenied");
         context.HandleResponse();
         return Task.CompletedTask;
     }

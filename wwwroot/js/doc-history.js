@@ -125,7 +125,7 @@
         clearInputs();
 
         try {
-            const response = await fetch('/Requirements/DocumentRevisionDiff?id=' + encodeURIComponent(revisionId));
+            const response = await fetch(appUrl('/Requirements/DocumentRevisionDiff?id=') + encodeURIComponent(revisionId));
             if (!response.ok) throw new Error('diff failed');
             const data = await response.json();
 
@@ -164,7 +164,7 @@
         clearInputs();
 
         try {
-            const response = await fetch('/Requirements/DocumentRevisions?id=' + encodeURIComponent(docId));
+            const response = await fetch(appUrl('/Requirements/DocumentRevisions?id=') + encodeURIComponent(docId));
             if (!response.ok) throw new Error('history failed');
             const data = await response.json();
             if (currentDocId !== docId) return; // user đã mở doc khác trong lúc chờ

@@ -81,8 +81,8 @@ async function showDoc(id) {
         // DB documents resolve by Id; disk-only files (meta.path set) resolve by
         // projectId + relative path, since their Id is a throwaway per-request Guid.
         const url = (meta && meta.path)
-            ? '/AgentDashboard/DocumentPreview?projectId=' + encodeURIComponent(PROJECT_ID) + '&path=' + encodeURIComponent(meta.path)
-            : '/AgentDashboard/DocumentPreview?id=' + encodeURIComponent(id);
+            ? appUrl('/AgentDashboard/DocumentPreview?projectId=') + encodeURIComponent(PROJECT_ID) + '&path=' + encodeURIComponent(meta.path)
+            : appUrl('/AgentDashboard/DocumentPreview?id=') + encodeURIComponent(id);
         const response = await fetch(url);
         if (!response.ok) throw new Error('Preview request failed');
         const data = await response.json();
@@ -167,7 +167,7 @@ function buildLogsUrl(page) {
     if (f.purpose) params.set('purpose', f.purpose);
     if (f.status) params.set('status', f.status);
 
-    return `/AgentDashboard/AgentCallLogs?${params.toString()}`;
+    return appUrl(`/AgentDashboard/AgentCallLogs?${params.toString()}`);
 }
 
 // Rebuild the Purpose dropdown from the server's distinct list, preserving the current
@@ -392,7 +392,7 @@ function closeLogsModal() {
 
 // Tải một lời gọi ra file .md. Server trả Content-Disposition: attachment nên gán location không rời trang.
 function downloadCallLog(id) {
-    window.location.href = `/AgentDashboard/CallLogExport?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`/AgentDashboard/CallLogExport?id=${encodeURIComponent(id)}`);
 }
 
 async function toggleLogDetail(button, id) {
@@ -416,7 +416,7 @@ async function toggleLogDetail(button, id) {
 
     let log;
     try {
-        const response = await fetch(`/AgentDashboard/CallLogDetail?id=${encodeURIComponent(id)}`);
+        const response = await fetch(appUrl(`/AgentDashboard/CallLogDetail?id=${encodeURIComponent(id)}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         log = await response.json();
     } catch (err) {
@@ -614,7 +614,7 @@ async function loadRevisePocComments() {
 
     let comments = [];
     try {
-        const response = await fetch(`/Projects/PocComments?projectId=${PROJECT_ID}`);
+        const response = await fetch(appUrl(`/Projects/PocComments?projectId=${PROJECT_ID}`));
         if (response.ok) comments = await response.json();
     } catch { /* lỗi mạng: coi như không có ghi chú, chỉ mất tiện ích phụ */ }
 
@@ -825,7 +825,7 @@ function renderLogAttachments(panel, logId, requestJson) {
     }
 
     const cards = images.map(img => {
-        const url = `/AgentDashboard/CallLogImage?id=${encodeURIComponent(logId)}&index=${img.index}`;
+        const url = appUrl(`/AgentDashboard/CallLogImage?id=${encodeURIComponent(logId)}&index=${img.index}`);
         const label = escapeHtml(img.name || `image-${img.index}`);
         const meta = `${escapeHtml(img.mediaType || '')} · ${formatBytes(img.bytes)}`;
         // Log cũ (trước tính năng này) và workspace đã xóa ⇒ file không còn: onerror đổi sang ô báo thiếu
@@ -1110,7 +1110,7 @@ document.querySelectorAll('#logs-filters .logs-filter-input').forEach(function (
 async function pollActiveAgents() {
     let active = [];
     try {
-        const response = await fetch(`/AgentDashboard/ActiveAgents?projectId=${PROJECT_ID}`);
+        const response = await fetch(appUrl(`/AgentDashboard/ActiveAgents?projectId=${PROJECT_ID}`));
         if (response.ok) active = await response.json();
     } catch { /* transient: keep last state, try again next tick */ }
 
@@ -1135,7 +1135,7 @@ async function pollActiveAgents() {
 async function pollAgentStats() {
     let data;
     try {
-        const response = await fetch(`/AgentDashboard/AgentStats?projectId=${PROJECT_ID}`);
+        const response = await fetch(appUrl(`/AgentDashboard/AgentStats?projectId=${PROJECT_ID}`));
         if (response.ok) data = await response.json();
     } catch { /* transient: keep last values, retry next tick */ }
 
@@ -1236,7 +1236,7 @@ async function loadAgentActivity() {
 
     let data;
     try {
-        const url = `/AgentDashboard/AgentActivity?projectId=${PROJECT_ID}&agentId=${agentId}&afterSeq=${activityAfterSeq}`;
+        const url = appUrl(`/AgentDashboard/AgentActivity?projectId=${PROJECT_ID}&agentId=${agentId}&afterSeq=${activityAfterSeq}`);
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         data = await response.json();
@@ -1438,7 +1438,7 @@ pollAgentStats();
     async function poll() {
         let data;
         try {
-            const response = await fetch(`/AgentDashboard/WorkflowStatus?projectId=${PROJECT_ID}`);
+            const response = await fetch(appUrl(`/AgentDashboard/WorkflowStatus?projectId=${PROJECT_ID}`));
             data = await response.json();
         } catch {
             setTimeout(poll, 4000);
@@ -1491,7 +1491,7 @@ pollAgentStats();
                 retryBtn.textContent = kept > 0 ? `↻ Continue from step ${kept + 1}` : '↻ Retry this step';
             if (restartBtn) restartBtn.style.display = kept > 0 ? '' : 'none';
         } else if (data.isCompleted) {
-            bannerEl.innerHTML = `<div class="dg-msg ok">✓ All steps completed. <a href="/Projects/DownloadSource?projectId=${PROJECT_ID}">⬇ Download source code</a></div>`;
+            bannerEl.innerHTML = `<div class="dg-msg ok">✓ All steps completed. <a href="${appUrl('/Projects/DownloadSource')}?projectId=${PROJECT_ID}">⬇ Download source code</a></div>`;
             setReviseRounds(0, 0, false);
             setForms(false, false, false, false);
         } else if (data.runStatus === 'Canceled') {

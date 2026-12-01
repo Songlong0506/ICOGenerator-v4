@@ -63,7 +63,7 @@
             var meta = TYPE_META[n.type] || { icon: "bi-bell", cls: "" };
             var project = n.projectName ? '<span class="notif-project">' + escapeHtml(n.projectName) + "</span>" : "";
             return (
-                '<a class="notif-item ' + (n.isRead ? "read" : "unread") + '" href="/Notifications/Open/' + encodeURIComponent(n.id) + '">' +
+                '<a class="notif-item ' + (n.isRead ? "read" : "unread") + '" href="' + appUrl("/Notifications/Open/") + encodeURIComponent(n.id) + '">' +
                 '<span class="notif-ico ' + meta.cls + '"><i class="bi ' + meta.icon + '"></i></span>' +
                 '<span class="notif-body">' +
                 '<span class="notif-title">' + escapeHtml(n.title) + "</span>" +
@@ -75,7 +75,7 @@
     }
 
     function refresh() {
-        fetch("/Notifications/Feed", { headers: { "Accept": "application/json" }, credentials: "same-origin" })
+        fetch(appUrl("/Notifications/Feed"), { headers: { "Accept": "application/json" }, credentials: "same-origin" })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data) return;
@@ -103,7 +103,7 @@
 
     markAllBtn.addEventListener("click", function (e) {
         e.stopPropagation();
-        fetch("/Notifications/MarkAllRead", {
+        fetch(appUrl("/Notifications/MarkAllRead"), {
             method: "POST",
             headers: { "RequestVerificationToken": antiForgeryToken() },
             credentials: "same-origin"

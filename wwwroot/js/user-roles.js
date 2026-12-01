@@ -63,7 +63,7 @@
         if (!reauthTriggered) {
             reauthTriggered = true;
             showFlash(data.message || "Your session has expired. Signing in again…", "info");
-            window.location.assign(data.loginUrl || "/Account/Login");
+            window.location.assign(data.loginUrl || appUrl("/Account/Login"));
         }
         return new Promise(function () { });
     }
@@ -123,7 +123,7 @@
     }
 
     function loadRoles() {
-        getJson("/UserRoles/Roles").then(function (data) {
+        getJson(appUrl("/UserRoles/Roles")).then(function (data) {
             if (!data.ok) { renderRoleMessage(data.message || "Could not load the role list."); return; }
             renderRoles(data.items || []);
         });
@@ -168,7 +168,7 @@
         var seq = ++loadSeq;
         var role = currentRole;
         renderUserMessage("Loading…");
-        getJson("/UserRoles/UsersByRole?roleName=" + encodeURIComponent(role)).then(function (data) {
+        getJson(appUrl("/UserRoles/UsersByRole?roleName=") + encodeURIComponent(role)).then(function (data) {
             if (seq !== loadSeq) return;
             if (!data.ok) { renderUserMessage(data.message || "Could not load the user list."); return; }
             renderUsers(data.items || []);
@@ -194,7 +194,7 @@
         var role = currentRole;
         if (!confirm('Remove ' + user + ' from role "' + role + '"?')) return;
         btn.disabled = true;
-        postForm("/UserRoles/Withdraw", { roleName: role, userName: user }).then(function (data) {
+        postForm(appUrl("/UserRoles/Withdraw"), { roleName: role, userName: user }).then(function (data) {
             showFlash(data.message, data.ok ? "success" : "error");
             if (data.ok) { if (role === currentRole) loadUsers(); } else btn.disabled = false;
         });
@@ -252,7 +252,7 @@
             if (searchTimer) clearTimeout(searchTimer);
             if (key.length < 2) { hideSuggest(); return; }
             searchTimer = setTimeout(function () {
-                getJson("/UserRoles/SearchUsers?searchKey=" + encodeURIComponent(key)).then(function (data) {
+                getJson(appUrl("/UserRoles/SearchUsers?searchKey=") + encodeURIComponent(key)).then(function (data) {
                     if (!data.ok) { hideSuggest(); showFlash(data.message || "Could not look up users.", "error"); return; }
                     renderSuggest(data.items || []);
                 });
@@ -267,7 +267,7 @@
             if (!user) { showFlash("Please select a user from the suggestions.", "error"); return; }
 
             assignBtn.disabled = true;
-            postForm("/UserRoles/Assign", { roleName: role, userName: user }).then(function (data) {
+            postForm(appUrl("/UserRoles/Assign"), { roleName: role, userName: user }).then(function (data) {
                 assignBtn.disabled = false;
                 showFlash(data.message, data.ok ? "success" : "error");
                 if (data.ok) {

@@ -76,7 +76,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // mang bản chốt (reply + suggestions + cờ mời Write Requirement) để render tại chỗ — KHÔNG reload.
     // Đây là đường ghi DUY NHẤT của khung chat — stream hỏng kiểu gì cũng reload, không gửi lại (gửi
     // lại sẽ nhân đôi lượt vì server vẫn chạy trọn lượt đã nhận).
-    const STREAM_URL = "/Requirements/ChatStream";
+    const STREAM_URL = appUrl("/Requirements/ChatStream");
     // Ngưỡng coi stream là ĐÃ CHẾT: server gửi frame "ping" mỗi 10s trong suốt lượt (xem
     // HeartbeatInterval ở RequirementsController), nên im lặng quá lâu nghĩa là kết nối đứt chứ không
     // phải BA đang nghĩ lâu. Bắt buộc phải có: khi mạng rớt giữa chừng, fetch/ReadableStream có thể KHÔNG
@@ -2796,7 +2796,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             pendingAttempts++;
             try {
                 const res = await fetch(
-                    `/Requirements/ChatReplyStatus?projectId=${encodeURIComponent(pendingProjectId)}`,
+                    appUrl(`/Requirements/ChatReplyStatus?projectId=${encodeURIComponent(pendingProjectId)}`),
                     { headers: { Accept: "application/json" } });
                 if (res.ok) {
                     const data = await res.json();
@@ -3076,7 +3076,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             stagedImages.forEach(item => fd.append("files", item.file, item.file.name || "anh-dan.png"));
 
             try {
-                const resp = await fetch("/Requirements/UploadSource", { method: "POST", body: fd });
+                const resp = await fetch(appUrl("/Requirements/UploadSource"), { method: "POST", body: fd });
                 // Endpoint trả về redirect→trang Index; reload để hiện tài liệu mới + lượt tóm tắt của BA.
                 if (resp.ok || resp.redirected) {
                     clearStaged();
@@ -3252,7 +3252,7 @@ async function loadDocPreview(previewEl) {
     const id = render.dataset.docId;
 
     try {
-        const response = await fetch("/Requirements/DocumentPreview?id=" + encodeURIComponent(id));
+        const response = await fetch(appUrl("/Requirements/DocumentPreview?id=") + encodeURIComponent(id));
         if (!response.ok) throw new Error("Preview request failed");
         const data = await response.json();
         render.innerHTML = data.html;
@@ -3501,7 +3501,7 @@ async function loadDocPreview(previewEl) {
         sendBtn.disabled = true;
         sendBtn.textContent = "Đang gửi…";
         try {
-            const resp = await fetch("/Requirements/ReviseBrief", { method: "POST", body: fd });
+            const resp = await fetch(appUrl("/Requirements/ReviseBrief"), { method: "POST", body: fd });
             const data = await resp.json();
             if (data.ok) {
                 // Brief đang được soạn lại (workflow nền) — reload để thấy tiến độ + bản mới.
@@ -3630,7 +3630,7 @@ function openLatestProductBrief() {
             if (token) fd.append("__RequestVerificationToken", token.value);
 
             try {
-                const resp = await fetch("/Requirements/DeleteSource", { method: "POST", body: fd });
+                const resp = await fetch(appUrl("/Requirements/DeleteSource"), { method: "POST", body: fd });
                 if (!resp.ok && !resp.redirected) throw new Error("delete failed");
                 row.remove();
                 syncCount();

@@ -10,7 +10,7 @@
     // Cổng "Duyệt & tiếp tục"/Retry đã chuyển sang Agent Dashboard. Trang này chỉ hiển thị tiến độ;
     // chỉ người có quyền DeliveryAdvance (TeamDev/Admin) mới được dẫn sang dashboard để thao tác.
     const CAN_ADVANCE = window.REQUIREMENTS_CAN_ADVANCE === true || window.REQUIREMENTS_CAN_ADVANCE === 'true';
-    const DASHBOARD_URL = `/AgentDashboard/Index?projectId=${PID}`;
+    const DASHBOARD_URL = appUrl(`/AgentDashboard/Index?projectId=${PID}`);
 
     // escapeHtml dùng chung ở site.js (nạp qua _Layout trước file này).
 
@@ -182,7 +182,7 @@
         if (tokenEl) fd.append('__RequestVerificationToken', tokenEl.value);
 
         try {
-            const resp = await fetch('/Requirements/RetryWorkflow', { method: 'POST', body: fd });
+            const resp = await fetch(appUrl('/Requirements/RetryWorkflow'), { method: 'POST', body: fd });
             const data = await resp.json();
             if (data.ok) {
                 location.reload();
@@ -259,7 +259,7 @@
                     panel._reloadTimer = setTimeout(() => location.reload(), 1200);
                 }
             } else {
-                slot.innerHTML = `<div class="wf-banner wf-ok">✓ Hoàn tất tất cả các bước. <a href="/Projects/PocReview?projectId=${PID}" target="_blank">Xem demo POC</a> · <a href="/Projects/DownloadSource?projectId=${PID}">⬇ Tải source code</a></div>`;
+                slot.innerHTML = `<div class="wf-banner wf-ok">✓ Hoàn tất tất cả các bước. <a href="${appUrl('/Projects/PocReview')}?projectId=${PID}" target="_blank">Xem demo POC</a> · <a href="${appUrl('/Projects/DownloadSource')}?projectId=${PID}">⬇ Tải source code</a></div>`;
             }
         } else if (data.runStatus === 'WaitingForHuman') {
             // Tránh dựng lại banner mỗi nhịp poll: chỉ render lại khi sang cổng mới.
@@ -269,7 +269,7 @@
             // Dẫn sang trang review (xem POC + ghim ghi chú lên phần tử) thay vì trang Mockup trần —
             // ghi chú ghim ở đây sẽ được gom vào "Yêu cầu chỉnh sửa" tại cổng POC.
             const pocLink = data.pocReady
-                ? ` <a href="/Projects/PocReview?projectId=${PID}" target="_blank">Xem POC</a>`
+                ? ` <a href="${appUrl('/Projects/PocReview')}?projectId=${PID}" target="_blank">Xem POC</a>`
                 : '';
 
             if (data.currentStage === 'PocPreview') {
@@ -338,7 +338,7 @@
         let data;
 
         try {
-            const response = await fetch(`/Requirements/WorkflowStatus?projectId=${PID}&runId=${runId}&afterSeq=999999999`);
+            const response = await fetch(appUrl(`/Requirements/WorkflowStatus?projectId=${PID}&runId=${runId}&afterSeq=999999999`));
             data = await response.json();
         } catch (e) {
             return null;
@@ -452,7 +452,7 @@
 
         let es;
         try {
-            es = new EventSource(`/Requirements/WorkflowStream?projectId=${PID}&runId=${runId}&afterSeq=0`);
+            es = new EventSource(appUrl(`/Requirements/WorkflowStream?projectId=${PID}&runId=${runId}&afterSeq=0`));
         } catch (e) {
             pollRun(panel, runId);
             return;
@@ -493,7 +493,7 @@
             let data;
 
             try {
-                const response = await fetch(`/Requirements/WorkflowStatus?projectId=${PID}&runId=${runId}&afterSeq=${afterSeq}`);
+                const response = await fetch(appUrl(`/Requirements/WorkflowStatus?projectId=${PID}&runId=${runId}&afterSeq=${afterSeq}`));
                 data = await response.json();
             } catch (e) {
                 setTimeout(load, 3000);
