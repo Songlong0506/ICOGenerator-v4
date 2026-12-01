@@ -14,8 +14,8 @@ public class IdentityServerSettingsTests
     public void MapRoles_KeepsUnknownRoles_Normalized()
     {
         Assert.Equal(
-            new[] { "HCP_CBO_API.CBO.OPERATOR" },
-            new IdentityServerSettings().MapRoles(new[] { "  hcp_cbo_api.cbo.Operator " }).ToArray());
+            new[] { "HCP_IDEAAPP_API.ITA.OPERATOR" },
+            new IdentityServerSettings().MapRoles(new[] { "  hcp_ideaapp_api.ita.Operator " }).ToArray());
     }
 
     [Fact]
@@ -23,10 +23,10 @@ public class IdentityServerSettingsTests
     {
         var roles = new IdentityServerSettings().MapRoles(new[]
         {
-            "HCP_CBO_API.CBO.USER", "HCP_CBO_API.CBO.ADMIN", "hcp_cbo_api.cbo.admin", "", "   "
+            "HCP_IDEAAPP_API.ITA.NORMALUSER", "HCP_IDEAAPP_API.ITA.ADMIN", "hcp_ideaapp_api.ita.admin", "", "   "
         });
 
-        Assert.Equal(new[] { "HCP_CBO_API.CBO.ADMIN", "HCP_CBO_API.CBO.USER" },
+        Assert.Equal(new[] { "HCP_IDEAAPP_API.ITA.ADMIN", "HCP_IDEAAPP_API.ITA.NORMALUSER" },
             roles.OrderBy(r => r, StringComparer.Ordinal).ToArray());
     }
 
@@ -40,7 +40,7 @@ public class IdentityServerSettingsTests
     [Fact]
     public void BuiltInRoles_MapToNormalizedIdentityServerNames()
     {
-        Assert.Equal("HCP_CBO_API.CBO.ADMIN", UserRole.Admin.GetSsoRoleName());
+        Assert.Equal("HCP_IDEAAPP_API.ITA.ADMIN", UserRole.Admin.GetSsoRoleName());
         Assert.Equal(RoleNames.Admin, UserRole.Admin.GetSsoRoleName());
         foreach (var role in Enum.GetValues<UserRole>())
             Assert.Equal(RoleNames.Normalize(role.GetSsoRoleName()), role.GetSsoRoleName());

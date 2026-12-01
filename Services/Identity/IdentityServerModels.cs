@@ -38,7 +38,7 @@ public class UserByRoleRequest
 /// <summary>Payload gán (<c>RoleForUser</c>) / thu hồi (<c>WithdrawalRole</c>) role cho một user.</summary>
 public class AssignRoleRequest
 {
-    /// <summary>Tên API resource sở hữu role (vd HCP_CBO_API) — lấy từ cấu hình IdentityServer:APIName.</summary>
+    /// <summary>Tên API resource sở hữu role (vd HCP_IDEAAPP_API) — lấy từ cấu hình IdentityServer:APIName.</summary>
     public string ApiResource { get; set; } = string.Empty;
     public string UserName { get; set; } = string.Empty;
     public string[] RoleNames { get; set; } = Array.Empty<string>();

@@ -71,7 +71,7 @@ public class UpdateRolePermissionsUseCase
             cancellationToken: cancellationToken);
     }
 
-    // Đưa quyền về dạng { "HCP_CBO_API.CBO.ADMIN": ["ProjectsView", ...], ... } đã sắp xếp để before/after dễ
+    // Đưa quyền về dạng { "HCP_IDEAAPP_API.ITA.ADMIN": ["ProjectsView", ...], ... } đã sắp xếp để before/after dễ
     // so sánh bằng mắt.
     private static SortedDictionary<string, List<string>> SnapshotPermissions(
         IEnumerable<string> roles, IReadOnlyDictionary<string, IEnumerable<AppPermission>> byRole) =>
@@ -82,7 +82,7 @@ public class UpdateRolePermissionsUseCase
                 .OrderBy(p => p)
                 .ToList()), StringComparer.Ordinal);
 
-    // "HCP_CBO_API.CBO.TEAMDEV:ProjectsView" -> (HCP_CBO_API.CBO.TEAMDEV, ProjectsView). Tách ở dấu ':' CUỐI
+    // "HCP_IDEAAPP_API.ITA.DEV:ProjectsView" -> (HCP_IDEAAPP_API.ITA.DEV, ProjectsView). Tách ở dấu ':' CUỐI
     // (tên quyền không chứa ':'). Bỏ qua chuỗi sai định dạng, role không có trên popup, và quyền trùng.
     private static Dictionary<string, HashSet<AppPermission>> ParseSelections(
         IEnumerable<string>? granted, IReadOnlySet<string> editableRoles)

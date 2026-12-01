@@ -4,7 +4,7 @@ namespace ICOGenerator.Domain.Security;
 
 /// <summary>
 /// Quy ước tên role dùng cho phân quyền: chính là tên role của API resource trên IdentityServer (vd
-/// "HCP_CBO_API.CBO.ADMIN"), không qua bảng ánh xạ nào. Claim Role của phiên, cột <c>RolePermission.Role</c>
+/// "HCP_IDEAAPP_API.ITA.ADMIN"), không qua bảng ánh xạ nào. Claim Role của phiên, cột <c>RolePermission.Role</c>
 /// và cột của ma trận Roles &amp; Permissions đều dùng chung dạng đã chuẩn hoá ở đây (bỏ khoảng trắng, viết
 /// HOA) — IdP có thể phát claim ở nhiều kiểu chữ, còn so khớp claim (<c>IsInRole</c>) và SQL Server/Sqlite
 /// lại khác nhau về phân biệt hoa/thường, nên chuẩn hoá MỘT lần ở cửa vào thay vì so khớp lỏng ở mọi nơi.
@@ -21,7 +21,7 @@ public static class RoleNames
     public static string Normalize(string? role) => role?.Trim().ToUpperInvariant() ?? string.Empty;
 
     /// <summary>
-    /// Nhãn ngắn cho UI: đoạn sau dấu chấm cuối ("HCP_CBO_API.CBO.ADMIN" ⇒ "ADMIN"). Tên đầy đủ vẫn hiện ở
+    /// Nhãn ngắn cho UI: đoạn sau dấu chấm cuối ("HCP_IDEAAPP_API.ITA.ADMIN" ⇒ "ADMIN"). Tên đầy đủ vẫn hiện ở
     /// tooltip — tiền tố API giống nhau ở mọi role nên chỉ làm cột ma trận rộng ra.
     /// </summary>
     public static string ShortLabel(string role)

@@ -104,7 +104,7 @@ public class PermissionServiceTests : IDisposable
 
         var service = new PermissionService(NewDb(), NewCache());
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
-            new[] { new Claim(ClaimTypes.Role, "SuperAdmin"), new Claim(ClaimTypes.Role, "hcp_cbo_api.cbo.user") }, "test"));
+            new[] { new Claim(ClaimTypes.Role, "SuperAdmin"), new Claim(ClaimTypes.Role, "hcp_ideaapp_api.ita.normaluser") }, "test"));
 
         Assert.True(await service.HasPermissionAsync(principal, AppPermission.ProjectsView));
         Assert.Empty(await service.GetGrantedAsync("SuperAdmin"));

@@ -19,8 +19,8 @@ namespace ICOGenerator.Tests.Security;
 // bên IS4 bị xoá, và lưu chỉ thay quyền của những role đang hiện trên popup.
 public class RolePermissionMatrixTests : IDisposable
 {
-    private const string Operator = "HCP_CBO_API.CBO.OPERATOR";
-    private const string Engineer = "HCP_CBO_API.CBO.ENGINEER";
+    private const string Operator = "HCP_IDEAAPP_API.ITA.OPERATOR";
+    private const string Engineer = "HCP_IDEAAPP_API.ITA.ENGINEER";
 
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _options;
@@ -39,13 +39,13 @@ public class RolePermissionMatrixTests : IDisposable
     public void Columns_FollowIdentityServerRoles_InOrder_WithShortLabels()
     {
         var columns = GetRolePermissionMatrixQuery.BuildColumns(
-            new[] { "HCP_CBO_API.SUPERADMIN", "HCP_CBO_API.CBO.ADMIN", "hcp_cbo_api.cbo.operator", Engineer },
+            new[] { "HCP_IDEAAPP_API.SUPERADMIN", "HCP_IDEAAPP_API.ITA.ADMIN", "hcp_ideaapp_api.ita.operator", Engineer },
             new Dictionary<string, HashSet<AppPermission>>
             {
                 [Operator] = new() { AppPermission.ProjectsView }
             });
 
-        Assert.Equal(new[] { "HCP_CBO_API.SUPERADMIN", RoleNames.Admin, Operator, Engineer }, columns.Select(c => c.Role));
+        Assert.Equal(new[] { "HCP_IDEAAPP_API.SUPERADMIN", RoleNames.Admin, Operator, Engineer }, columns.Select(c => c.Role));
         Assert.Equal(new[] { "SUPERADMIN", "ADMIN", "OPERATOR", "ENGINEER" }, columns.Select(c => c.Title));
         Assert.True(columns[2].Has(AppPermission.ProjectsView));
         Assert.False(columns[3].Has(AppPermission.ProjectsView));
@@ -58,14 +58,14 @@ public class RolePermissionMatrixTests : IDisposable
     {
         var granted = new Dictionary<string, HashSet<AppPermission>>
         {
-            ["HCP_CBO_API.CBO.TEAMDEV"] = new() { AppPermission.UsageView }
+            ["HCP_IDEAAPP_API.ITA.DEV"] = new() { AppPermission.UsageView }
         };
 
         var withIs4 = GetRolePermissionMatrixQuery.BuildColumns(new[] { Operator }, granted);
         Assert.Equal(new[] { Operator, RoleNames.Admin }, withIs4.Select(c => c.Role));
 
         var withoutIs4 = GetRolePermissionMatrixQuery.BuildColumns(null, granted);
-        Assert.Equal(new[] { "HCP_CBO_API.CBO.TEAMDEV", RoleNames.Admin }, withoutIs4.Select(c => c.Role));
+        Assert.Equal(new[] { "HCP_IDEAAPP_API.ITA.DEV", RoleNames.Admin }, withoutIs4.Select(c => c.Role));
         Assert.True(withoutIs4.Single(c => c.Role == RoleNames.Admin).IsLocked(PermissionService.AdminLockedPermission));
     }
 
@@ -77,7 +77,7 @@ public class RolePermissionMatrixTests : IDisposable
         await SeedAsync();
 
         await using (var db = NewDb())
-            await NewSync(db).PruneAsync(new[] { "hcp_cbo_api.cbo.operator", Engineer });
+            await NewSync(db).PruneAsync(new[] { "hcp_ideaapp_api.ita.operator", Engineer });
 
         await using var check = NewDb();
         var roles = await check.RolePermissions.Select(x => x.Role).Distinct().OrderBy(x => x).ToListAsync();
@@ -103,7 +103,7 @@ public class RolePermissionMatrixTests : IDisposable
         db.RolePermissions.AddRange(
             new RolePermission { Role = RoleNames.Admin, Permission = AppPermission.ProjectsView },
             new RolePermission { Role = Operator, Permission = AppPermission.ProjectsView },
-            new RolePermission { Role = "HCP_CBO_API.CBO.TEAMDEV", Permission = AppPermission.UsageView });
+            new RolePermission { Role = "HCP_IDEAAPP_API.ITA.DEV", Permission = AppPermission.UsageView });
         await db.SaveChangesAsync();
     }
 
@@ -123,7 +123,7 @@ public class RolePermissionMatrixTests : IDisposable
         {
             db.RolePermissions.AddRange(
                 new RolePermission { Role = Engineer, Permission = AppPermission.ProjectsView },
-                new RolePermission { Role = "HCP_CBO_API.CBO.TEAMDEV", Permission = AppPermission.UsageView });
+                new RolePermission { Role = "HCP_IDEAAPP_API.ITA.DEV", Permission = AppPermission.UsageView });
             await db.SaveChangesAsync();
         }
 
@@ -134,10 +134,10 @@ public class RolePermissionMatrixTests : IDisposable
                 roles: new[] { Operator, Engineer },
                 granted: new[]
                 {
-                    "hcp_cbo_api.cbo.operator:ProjectsView",
+                    "hcp_ideaapp_api.ita.operator:ProjectsView",
                     $"{Operator}:ProjectsCreate",
                     $"{Operator}:NotAPermission",
-                    "HCP_CBO_API.CBO.TEAMDEV:SettingsManage", // role không có trên popup ⇒ bỏ qua
+                    "HCP_IDEAAPP_API.ITA.DEV:SettingsManage", // role không có trên popup ⇒ bỏ qua
                     "garbage"
                 });
         }
@@ -150,7 +150,7 @@ public class RolePermissionMatrixTests : IDisposable
             rows.Where(r => r.Role == Operator).Select(r => (r.Role, r.Permission)).OrderBy(r => r.Permission.ToString()));
         Assert.DoesNotContain(rows, r => r.Role == Engineer); // bỏ tick hết ⇒ không còn dòng nào
         Assert.Equal(new[] { AppPermission.UsageView },
-            rows.Where(r => r.Role == "HCP_CBO_API.CBO.TEAMDEV").Select(r => r.Permission)); // không bị đụng
+            rows.Where(r => r.Role == "HCP_IDEAAPP_API.ITA.DEV").Select(r => r.Permission)); // không bị đụng
 
         var service = new PermissionService(check, NewCache());
         Assert.Contains(AppPermission.ProjectsCreate, await service.GetGrantedAsync(Operator));
