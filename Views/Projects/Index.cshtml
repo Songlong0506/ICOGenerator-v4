@@ -106,11 +106,14 @@
         <tbody>
             @if (Model.Items.Count == 0)
             {
-                <tr>
-                    <td colspan="7" style="text-align:center; color:var(--muted); padding:24px;">
-                        @(hasFilter ? "No projects match the filter." : "No projects yet.")
-                    </td>
-                </tr>
+                if (hasFilter)
+                {
+                    <tr class="table-empty-row" data-cbar-skip><td colspan="7" class="table-empty">No projects match the filter.</td></tr>
+                }
+                else
+                {
+                    <partial name="_EmptyTableRow" model="7" />
+                }
             }
             @foreach (var item in Model.Items)
             {

@@ -51,7 +51,7 @@
             <tbody>
                 @if (!Model.Availability.Any())
                 {
-                    <tr><td colspan="5" class="eval-empty">No judge calls in AI Call Logs yet.</td></tr>
+                    <partial name="_EmptyTableRow" model="5" />
                 }
                 @foreach (var a in Model.Availability)
                 {
@@ -163,7 +163,7 @@
             <tbody>
                 @if (!Model.Runs.Any())
                 {
-                    <tr><td colspan="9" class="eval-empty">No audits yet.</td></tr>
+                    <partial name="_EmptyTableRow" model="9" />
                 }
                 @foreach (var r in Model.Runs)
                 {

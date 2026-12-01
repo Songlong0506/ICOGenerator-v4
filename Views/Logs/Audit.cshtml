@@ -56,74 +56,76 @@
 }
 @await Html.PartialAsync("_CommandBar", auditBar)
 
-@if (Model.Items.Count == 0)
-{
-    <div class="card audit-empty">
-        No configuration changes recorded yet@(Model.CategoryFilter != null ? " for the selected category" : "").
-    </div>
-}
-else
-{
-    <div class="card table-card">
-        <table id="auditTable" class="audit-table">
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Action</th>
-                    <th>Summary</th>
-                    <th>Performed By</th>
-                    <th>Time</th>
-                    <th class="actions-col">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
+<div class="card table-card">
+    <table id="auditTable" class="audit-table">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Action</th>
+                <th>Summary</th>
+                <th>Performed By</th>
+                <th>Time</th>
+                <th class="actions-col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                if (Model.CategoryFilter != null)
                 {
-                    <tr>
-                        <td><span class="badge @CategoryBadge(item.Category)">@item.Category.GetTitle()</span></td>
-                        <td><span class="badge @ActionBadge(item.Action)">@item.Action.GetTitle()</span></td>
-                        <td class="audit-summary">@item.Summary</td>
-                        <td>@ActorDisplay(item.ActorUsername)</td>
-                        <td class="audit-time">@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
-                        @* Cột Actions dùng dải nút biểu tượng chung của app (site.css) — cùng một
-                           kiểu với Projects và Agent Dashboard. Nhãn "Chi tiết" chuyển vào tooltip
-                           + aria-label. *@
-                        <td class="actions-col">
-                          <div class="row-actions">
-                            <button class="icon-btn icon-btn--accent"
-                                    type="button"
-                                    data-tip="View details"
-                                    aria-label="View details"
-                                    data-category="@item.Category.GetTitle()"
-                                    data-category-class="@CategoryBadge(item.Category)"
-                                    data-action="@item.Action.GetTitle()"
-                                    data-action-class="@ActionBadge(item.Action)"
-                                    data-summary="@item.Summary"
-                                    data-actor="@ActorDisplay(item.ActorUsername)"
-                                    data-time="@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")"
-                                    data-entity="@item.EntityId"
-                                    data-before="@(item.BeforeJson ?? "")"
-                                    data-after="@(item.AfterJson ?? "")"
-                                    onclick="openAuditDetail(this)">
-                                <i class="bi bi-eye" aria-hidden="true"></i>
-                            </button>
-                          </div>
-                        </td>
-                    </tr>
+                    <tr class="table-empty-row" data-cbar-skip><td colspan="6" class="table-empty">No configuration changes match the selected category.</td></tr>
                 }
-            </tbody>
-        </table>
+                else
+                {
+                    <partial name="_EmptyTableRow" model="6" />
+                }
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td><span class="badge @CategoryBadge(item.Category)">@item.Category.GetTitle()</span></td>
+                    <td><span class="badge @ActionBadge(item.Action)">@item.Action.GetTitle()</span></td>
+                    <td class="audit-summary">@item.Summary</td>
+                    <td>@ActorDisplay(item.ActorUsername)</td>
+                    <td class="audit-time">@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    @* Cột Actions dùng dải nút biểu tượng chung của app (site.css) — cùng một
+                       kiểu với Projects và Agent Dashboard. Nhãn "Chi tiết" chuyển vào tooltip
+                       + aria-label. *@
+                    <td class="actions-col">
+                      <div class="row-actions">
+                        <button class="icon-btn icon-btn--accent"
+                                type="button"
+                                data-tip="View details"
+                                aria-label="View details"
+                                data-category="@item.Category.GetTitle()"
+                                data-category-class="@CategoryBadge(item.Category)"
+                                data-action="@item.Action.GetTitle()"
+                                data-action-class="@ActionBadge(item.Action)"
+                                data-summary="@item.Summary"
+                                data-actor="@ActorDisplay(item.ActorUsername)"
+                                data-time="@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")"
+                                data-entity="@item.EntityId"
+                                data-before="@(item.BeforeJson ?? "")"
+                                data-after="@(item.AfterJson ?? "")"
+                                onclick="openAuditDetail(this)">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 
-        @await Html.PartialAsync("_Pager", new ICOGenerator.Application.Shared.PagerModel
-        {
-            Page = Model.Page,
-            TotalPages = Model.TotalPages,
-            PageSize = Model.PageSize,
-            PageUrl = p => Url.Action("Audit", new { category = Model.CategoryFilter, page = p, pageSize = Model.PageSize })!,
-            PageSizeUrl = s => Url.Action("Audit", new { category = Model.CategoryFilter, page = 1, pageSize = s })!
-        })
-    </div>
-}
+    @await Html.PartialAsync("_Pager", new ICOGenerator.Application.Shared.PagerModel
+    {
+        Page = Model.Page,
+        TotalPages = Model.TotalPages,
+        PageSize = Model.PageSize,
+        PageUrl = p => Url.Action("Audit", new { category = Model.CategoryFilter, page = p, pageSize = Model.PageSize })!,
+        PageSizeUrl = s => Url.Action("Audit", new { category = Model.CategoryFilter, page = 1, pageSize = s })!
+    })
+</div>
 
 <div id="auditDetail" class="modal-backdrop hidden">
     <div class="modal audit-detail-modal">

@@ -664,7 +664,7 @@
                                     Cột <b>không tích</b> mình coi là dữ liệu của hệ thống cũ. Thấy chỗ nào lệch thì anh/chị sửa
                                     rồi bấm lưu — không cần thì cứ bỏ qua bảng này.
                                 </div>
-                                <table class="colmap-table">
+                                <table class="colmap-table" data-no-empty-row>
                                     <thead>
                                         <tr>
                                             <th class="colmap-th-col">Cột trong file</th>
@@ -833,7 +833,7 @@
                                     <span class="flowmap-role">· khi @flow.Trigger</span>
                                 }
                             </div>
-                            <table class="permmap-table flowmap-table" data-flow="@flow.Name" data-kind="@flow.Kind"
+                            <table class="permmap-table flowmap-table" data-no-empty-row data-flow="@flow.Name" data-kind="@flow.Kind"
                                    data-role="@flow.Role" data-trigger="@flow.Trigger">
                                 <thead>
                                     <tr>
@@ -1160,7 +1160,7 @@
                 </div>
             }
 
-            <table class="source-table" id="sourceTable" @(sourceFiles.Any() ? "" : "hidden")>
+            <table class="source-table" id="sourceTable" data-no-empty-row @(sourceFiles.Any() ? "" : "hidden")>
                 <thead>
                     <tr>
                         <th class="source-col-name">Tên file</th>

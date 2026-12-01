@@ -1,0 +1,4 @@
+@model int
+@* Dòng "bảng rỗng" dùng chung cho mọi bảng render ở server: Model = số cột (colspan). Câu chữ phải
+   trùng EMPTY_TABLE_TEXT ở wwwroot/js/site.js — bảng render bằng JS dùng helper emptyTableRow() ở đó. *@
+<tr class="table-empty-row" data-cbar-skip><td colspan="@Model" class="table-empty">No items to display.</td></tr>

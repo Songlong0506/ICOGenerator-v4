@@ -895,7 +895,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
                 ${renderPermissionRoles(cols)}
             </div>
             <div class="permmap-body">
-                <table class="data-table permmatrix-table">
+                <table class="data-table permmatrix-table" data-no-empty-row>
                     <thead>
                         <tr>
                             <th class="permmap-th-fn">Chức năng</th>
@@ -1345,7 +1345,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
 
     function flowTable(name, kind, role, trigger, body) {
         return `
-                <table class="permmap-table flowmap-table" data-flow="${escapeHtml(name)}" data-kind="${escapeHtml(kind)}"
+                <table class="permmap-table flowmap-table" data-no-empty-row data-flow="${escapeHtml(name)}" data-kind="${escapeHtml(kind)}"
                        data-role="${escapeHtml(role)}" data-trigger="${escapeHtml(trigger)}">
                     <thead>
                         <tr>

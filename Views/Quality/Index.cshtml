@@ -205,82 +205,76 @@ else
 
     <div class="q-section-title">Project-based quality</div>
     <div class="card table-card">
-        @if (Model.Projects.Count == 0)
-        {
-            <div class="empty-state">No project data yet.</div>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="data-table" data-paginate data-page-size="10">
-                    <thead>
+        <div class="table-wrap">
+            <table class="data-table" data-paginate data-page-size="10">
+                <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th class="num-col">Runs</th>
+                        <th class="num-col">Completed</th>
+                        <th class="num-col">Failed</th>
+                        <th class="num-col">Revisions</th>
+                        <th class="num-col">Bugfix</th>
+                        <th class="num-col">Avg time</th>
+                        <th class="num-col">Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Projects.Count == 0)
+                    {
+                        <partial name="_EmptyTableRow" model="8" />
+                    }
+                    @foreach (var p in Model.Projects)
+                    {
                         <tr>
-                            <th>Project</th>
-                            <th class="num-col">Runs</th>
-                            <th class="num-col">Completed</th>
-                            <th class="num-col">Failed</th>
-                            <th class="num-col">Revisions</th>
-                            <th class="num-col">Bugfix</th>
-                            <th class="num-col">Avg time</th>
-                            <th class="num-col">Cost</th>
+                            <td><b>@p.ProjectName</b></td>
+                            <td class="num-col">@p.Runs</td>
+                            <td class="num-col">@p.Completed</td>
+                            <td class="num-col">@(p.Failed > 0 ? p.Failed.ToString() : "–")</td>
+                            <td class="num-col">@(p.RevisionRequests > 0 ? p.RevisionRequests.ToString() : "–")</td>
+                            <td class="num-col">@(p.BugFixRounds > 0 ? p.BugFixRounds.ToString() : "–")</td>
+                            <td class="num-col">@Duration(p.AvgDurationMinutes)</td>
+                            <td class="num-col">@Money(p.Cost)</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in Model.Projects)
-                        {
-                            <tr>
-                                <td><b>@p.ProjectName</b></td>
-                                <td class="num-col">@p.Runs</td>
-                                <td class="num-col">@p.Completed</td>
-                                <td class="num-col">@(p.Failed > 0 ? p.Failed.ToString() : "–")</td>
-                                <td class="num-col">@(p.RevisionRequests > 0 ? p.RevisionRequests.ToString() : "–")</td>
-                                <td class="num-col">@(p.BugFixRounds > 0 ? p.BugFixRounds.ToString() : "–")</td>
-                                <td class="num-col">@Duration(p.AvgDurationMinutes)</td>
-                                <td class="num-col">@Money(p.Cost)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="q-section-title">Model reliability</div>
     <div class="card table-card">
-        @if (Model.Models.Count == 0)
-        {
-            <div class="empty-state">No model calls in @Model.SelectedYear yet.</div>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="data-table" data-paginate data-page-size="10">
-                    <thead>
+        <div class="table-wrap">
+            <table class="data-table" data-paginate data-page-size="10">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th class="num-col">Calls</th>
+                        <th class="num-col">Success rate</th>
+                        <th class="num-col">Avg latency</th>
+                        <th class="num-col">Tokens</th>
+                        <th class="num-col">Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Models.Count == 0)
+                    {
+                        <partial name="_EmptyTableRow" model="6" />
+                    }
+                    @foreach (var m in Model.Models)
+                    {
                         <tr>
-                            <th>Model</th>
-                            <th class="num-col">Calls</th>
-                            <th class="num-col">Success rate</th>
-                            <th class="num-col">Avg latency</th>
-                            <th class="num-col">Tokens</th>
-                            <th class="num-col">Cost</th>
+                            <td><b>@m.ModelId</b></td>
+                            <td class="num-col">@m.Calls.ToString("N0")</td>
+                            <td class="num-col"><span class="q-rate-pill @GoodHighClass(m.SuccessRate)">@Pct(m.SuccessRate)</span></td>
+                            <td class="num-col">@(m.AvgLatencyMs >= 1000 ? (m.AvgLatencyMs / 1000d).ToString("0.#", CultureInfo.InvariantCulture) + "s" : m.AvgLatencyMs.ToString("0") + "ms")</td>
+                            <td class="num-col">@m.TotalTokens.ToString("N0")</td>
+                            <td class="num-col">@(m.HasPrice ? Money(m.Cost) : "–")</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var m in Model.Models)
-                        {
-                            <tr>
-                                <td><b>@m.ModelId</b></td>
-                                <td class="num-col">@m.Calls.ToString("N0")</td>
-                                <td class="num-col"><span class="q-rate-pill @GoodHighClass(m.SuccessRate)">@Pct(m.SuccessRate)</span></td>
-                                <td class="num-col">@(m.AvgLatencyMs >= 1000 ? (m.AvgLatencyMs / 1000d).ToString("0.#", CultureInfo.InvariantCulture) + "s" : m.AvgLatencyMs.ToString("0") + "ms")</td>
-                                <td class="num-col">@m.TotalTokens.ToString("N0")</td>
-                                <td class="num-col">@(m.HasPrice ? Money(m.Cost) : "–")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }
 

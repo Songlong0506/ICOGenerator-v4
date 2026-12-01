@@ -369,13 +369,6 @@
     white-space: nowrap;
 }
 
-.empty-state {
-    padding: 48px;
-    text-align: center;
-    color: var(--muted);
-    font-weight: 700;
-}
-
 /* ---------- Pager (same style as Projects) ---------- */
 .pager {
     display: flex;

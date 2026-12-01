@@ -65,80 +65,82 @@
     }
 </p>
 
-@if (Model.Items.Count == 0)
-{
-    <div class="card syslog-empty">
-        No log entries@(Model.HasFilter ? " match the filter" : "").
-    </div>
-}
-else
-{
-    <div class="card table-card">
-        <table id="systemLogTable" class="syslog-table">
-            <thead>
-                <tr>
-                    <th>Time</th>
-                    <th>Level</th>
-                    <th>Message</th>
-                    <th>Source</th>
-                    <th class="actions-col">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
+<div class="card table-card">
+    <table id="systemLogTable" class="syslog-table">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Level</th>
+                <th>Message</th>
+                <th>Source</th>
+                <th class="actions-col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                if (Model.HasFilter)
                 {
-                    <tr>
-                        <td class="syslog-time">@Time(item.Timestamp)</td>
-                        <td><span class="badge @LevelBadge(item.Level)">@item.Level</span></td>
-                        <td class="syslog-message">
-                            <div class="syslog-message-text">@item.Message</div>
-                            @if (item.Exception != null)
-                            {
-                                <div class="syslog-exception-head">@item.Exception.Split('\n', 2)[0]</div>
-                            }
-                        </td>
-                        <td class="syslog-source">
-                            <div>@(item.SourceContext ?? "—")</div>
-                            @if (item.RequestPath != null)
-                            {
-                                <div class="syslog-path">@item.RequestPath</div>
-                            }
-                        </td>
-                        <td class="actions-col">
-                          <div class="row-actions">
-                            <button class="icon-btn icon-btn--accent"
-                                    type="button"
-                                    data-tip="View details"
-                                    aria-label="View details"
-                                    data-id="@item.Id"
-                                    data-level="@item.Level"
-                                    data-level-class="@LevelBadge(item.Level)"
-                                    data-time="@Time(item.Timestamp)"
-                                    data-source="@(item.SourceContext ?? "")"
-                                    data-path="@(item.RequestPath ?? "")"
-                                    data-message="@item.Message"
-                                    data-exception="@(item.Exception ?? "")"
-                                    data-properties="@(item.Properties ?? "")"
-                                    onclick="openSystemLogDetail(this)">
-                                <i class="bi bi-eye" aria-hidden="true"></i>
-                            </button>
-                          </div>
-                        </td>
-                    </tr>
+                    <tr class="table-empty-row" data-cbar-skip><td colspan="5" class="table-empty">No log entries match the filter.</td></tr>
                 }
-            </tbody>
-        </table>
+                else
+                {
+                    <partial name="_EmptyTableRow" model="5" />
+                }
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td class="syslog-time">@Time(item.Timestamp)</td>
+                    <td><span class="badge @LevelBadge(item.Level)">@item.Level</span></td>
+                    <td class="syslog-message">
+                        <div class="syslog-message-text">@item.Message</div>
+                        @if (item.Exception != null)
+                        {
+                            <div class="syslog-exception-head">@item.Exception.Split('\n', 2)[0]</div>
+                        }
+                    </td>
+                    <td class="syslog-source">
+                        <div>@(item.SourceContext ?? "—")</div>
+                        @if (item.RequestPath != null)
+                        {
+                            <div class="syslog-path">@item.RequestPath</div>
+                        }
+                    </td>
+                    <td class="actions-col">
+                      <div class="row-actions">
+                        <button class="icon-btn icon-btn--accent"
+                                type="button"
+                                data-tip="View details"
+                                aria-label="View details"
+                                data-id="@item.Id"
+                                data-level="@item.Level"
+                                data-level-class="@LevelBadge(item.Level)"
+                                data-time="@Time(item.Timestamp)"
+                                data-source="@(item.SourceContext ?? "")"
+                                data-path="@(item.RequestPath ?? "")"
+                                data-message="@item.Message"
+                                data-exception="@(item.Exception ?? "")"
+                                data-properties="@(item.Properties ?? "")"
+                                onclick="openSystemLogDetail(this)">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 
-        @await Html.PartialAsync("_Pager", new ICOGenerator.Application.Shared.PagerModel
-        {
-            Page = Model.Page,
-            TotalPages = Model.TotalPages,
-            PageSize = Model.PageSize,
-            PageUrl = p => Url.Action("SystemLogs", new { level = Model.MinimumLevelFilter, q = Model.Search, page = p, pageSize = Model.PageSize })!,
-            PageSizeUrl = s => Url.Action("SystemLogs", new { level = Model.MinimumLevelFilter, q = Model.Search, page = 1, pageSize = s })!
-        })
-    </div>
-}
+    @await Html.PartialAsync("_Pager", new ICOGenerator.Application.Shared.PagerModel
+    {
+        Page = Model.Page,
+        TotalPages = Model.TotalPages,
+        PageSize = Model.PageSize,
+        PageUrl = p => Url.Action("SystemLogs", new { level = Model.MinimumLevelFilter, q = Model.Search, page = p, pageSize = Model.PageSize })!,
+        PageSizeUrl = s => Url.Action("SystemLogs", new { level = Model.MinimumLevelFilter, q = Model.Search, page = 1, pageSize = s })!
+    })
+</div>
 
 <div id="systemLogDetail" class="modal-backdrop hidden">
     <div class="modal syslog-detail-modal">

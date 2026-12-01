@@ -156,7 +156,7 @@
             <tbody>
                 @if (!Model.Versions.Any())
                 {
-                    <tr><td colspan="6" class="prompt-empty">No versions yet — the template still uses the file content from the repo. Edit and Save to start a history.</td></tr>
+                    <partial name="_EmptyTableRow" model="6" />
                 }
                 @foreach (var v in Model.Versions)
                 {

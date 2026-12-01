@@ -84,7 +84,6 @@
 
 /* ----- Lịch sử & diff ----- */
 .prompt-note { max-width: 340px; }
-.prompt-empty { color: var(--muted); text-align: center; padding: 18px 10px; }
 .prompt-diff-link { white-space: nowrap; }
 
 .prompt-diff-card { padding: 14px 16px; }

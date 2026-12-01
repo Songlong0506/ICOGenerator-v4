@@ -107,7 +107,7 @@
 
     function renderRoles(roles) {
         if (!roles || roles.length === 0) {
-            renderRoleMessage("IdentityServer returned no roles for this API resource.");
+            roleRows.innerHTML = emptyTableRow(2);
             return;
         }
         roleRows.innerHTML = roles.map(function (r) {
@@ -143,7 +143,7 @@
     function renderUsers(users) {
         countEl.textContent = users.length;
         if (users.length === 0) {
-            renderUserMessage("No users are assigned to this role yet.");
+            userRows.innerHTML = emptyTableRow(userColumnCount);
             return;
         }
         userRows.innerHTML = users.map(function (u) {

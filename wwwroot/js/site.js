@@ -22,6 +22,55 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
+// ===== Trạng thái rỗng dùng chung của MỌI bảng =====
+// Bảng chưa có dữ liệu vẫn hiện đủ header, thân bảng là MỘT dòng trải hết các cột với đúng một câu
+// EMPTY_TABLE_TEXT (style td.table-empty ở site.css). Bản server-render là partial _EmptyTableRow —
+// hai chỗ phải giữ cùng câu chữ. Dòng gắn data-cbar-skip để command bar / pager không đếm nó là dữ liệu.
+// Riêng câu "không có gì khớp bộ lọc" (đã có dữ liệu nhưng lọc ra rỗng) vẫn do từng màn tự nói.
+const EMPTY_TABLE_TEXT = "No items to display.";
+
+function tableColumnCount(table) {
+    const head = table && table.tHead && table.tHead.rows.length
+        ? table.tHead.rows[table.tHead.rows.length - 1] : null;
+    if (!head) return 1;
+    return Array.prototype.reduce.call(head.cells, (n, c) => n + (c.colSpan || 1), 0) || 1;
+}
+
+// HTML của dòng rỗng. `colspan` là số hoặc chính <table>/<tbody> (đếm cột từ header); `text` tuỳ chọn
+// chỉ dành cho trạng thái lọc/lỗi — trạng thái "chưa có dữ liệu" luôn để mặc định.
+function emptyTableRow(colspan, text) {
+    const node = colspan && colspan.nodeType === 1 ? colspan.closest("table") : null;
+    const cols = node ? tableColumnCount(node) : (parseInt(colspan, 10) || 1);
+    return '<tr class="table-empty-row" data-cbar-skip><td colspan="' + cols + '" class="table-empty">'
+        + escapeHtml(text || EMPTY_TABLE_TEXT) + "</td></tr>";
+}
+
+// Lưới an toàn: bảng nào có <thead> mà <tbody> không còn dòng nào (server không render gì, hoặc JS vừa
+// xoá sạch) thì tự chèn dòng rỗng. Bảng không phải danh sách dữ liệu (bảng nhập liệu, bảng so sánh…)
+// tắt bằng data-no-empty-row trên chính bảng hoặc một phần tử bọc ngoài.
+(function () {
+    function fill(root) {
+        (root || document).querySelectorAll("table").forEach(function (table) {
+            if (!table.tHead || table.closest("[data-no-empty-row]")) return;
+            const tbody = table.tBodies[0];
+            if (!tbody || tbody.rows.length > 0) return;
+            tbody.innerHTML = emptyTableRow(table);
+        });
+    }
+    let queued = false;
+    function schedule() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; fill(); });
+    }
+    function start() {
+        fill();
+        new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
+})();
+
 // Bản đồ icon dùng chung cho feed hoạt động agent/workflow. Dùng Bootstrap Icons (font đã nạp ở
 // _Layout) thay cho emoji để đồng bộ với phần Views và cho phép chỉnh màu/kích thước theo CSS
 // (emoji render theo font hệ điều hành nên không kiểm soát được). site.js nạp ở mọi view nên cả
