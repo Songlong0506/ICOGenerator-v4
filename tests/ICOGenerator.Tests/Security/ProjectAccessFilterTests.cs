@@ -36,6 +36,9 @@ public class ProjectAccessFilterTests
         public Task<bool> CanAccessProjectAsync(ClaimsPrincipal u, Guid id, CancellationToken ct = default) =>
             Record(nameof(CanAccessProjectAsync), id);
 
+        public Task<bool> IsProjectOwnerAsync(ClaimsPrincipal u, Guid id, CancellationToken ct = default) =>
+            Record(nameof(IsProjectOwnerAsync), id);
+
         public Task<bool> CanAccessDocumentAsync(ClaimsPrincipal u, Guid id, CancellationToken ct = default) =>
             Record(nameof(CanAccessDocumentAsync), id);
 
