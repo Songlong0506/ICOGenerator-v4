@@ -634,6 +634,13 @@ td.table-empty {
     gap: 2px;
 }
 
+/* Thao tác POST (xoá, huỷ, kích hoạt…) cần một <form> bọc nút: form "biến mất" khỏi layout để nút
+   bên trong xếp vào dải như mọi icon khác, không đẩy dòng hay lệch khoảng cách. */
+.row-actions > form,
+.act-group > form {
+    display: contents;
+}
+
 .act-group {
     display: inline-flex;
     align-items: center;

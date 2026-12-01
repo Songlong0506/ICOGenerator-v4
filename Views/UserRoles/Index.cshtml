@@ -45,13 +45,13 @@
 else
 {
 @* Bảng role lấy từ IS4 (RolesByAPIName) do user-roles.js nạp khi vào trang. Bấm vào một hàng (hoặc
-   icon ở cột Action) ⇒ popup người dùng của role đó (IdentityServerUser), nơi gán / thu hồi. *@
+   icon ở cột Actions) ⇒ popup người dùng của role đó (IdentityServerUser), nơi gán / thu hồi. *@
 <div class="card table-card">
     <table id="urRolesTable" class="data-table ur-roles-table">
         <thead>
             <tr>
                 <th>Role name</th>
-                <th class="ur-action-col">Action</th>
+                <th class="actions-col">Actions</th>
             </tr>
         </thead>
         <tbody id="urRoleRows">
@@ -92,7 +92,7 @@ else
                         <th>Department</th>
                         @if (canManage)
                         {
-                            <th class="ur-action-col">Action</th>
+                            <th class="actions-col">Actions</th>
                         }
                     </tr>
                 </thead>

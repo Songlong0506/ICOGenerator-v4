@@ -180,14 +180,15 @@
             const buttons = [];
             // 🗑 chỉ ở dòng chưa tới tay agent nào (server tính CanWithdraw: Draft, hoặc Waiting còn hoãn).
             if (c.canWithdraw) {
-                buttons.push(`<button type="button" class="btn outline small danger poc-note-del" data-id="${c.id}"
-                    title="Delete this note" aria-label="Delete note"><i class="bi bi-trash" aria-hidden="true"></i></button>`);
+                buttons.push(`<button type="button" class="icon-btn danger poc-note-del" data-id="${c.id}"
+                    data-tip="Delete" aria-label="Delete note"><i class="bi bi-trash" aria-hidden="true"></i></button>`);
             }
             // "Vẫn chưa đạt": đường duy nhất để nói một ghi chú đã áp mà chưa đúng ý — đưa nó về Draft để
             // lượt gửi sau mang đi, thay vì gõ lại một ghi chú trùng nội dung.
             if (!guest && c.target !== "Brief" && c.status === "Addressed") {
-                buttons.push(`<button type="button" class="btn outline small poc-note-reopen" data-id="${c.id}"
-                    title="The demo is still wrong here — move the note back to Draft to resend it">✗ Still not right</button>`);
+                buttons.push(`<button type="button" class="icon-btn poc-note-reopen" data-id="${c.id}"
+                    data-tip="Still not right — back to Draft"
+                    aria-label="Still not right — move the note back to Draft to resend it"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>`);
             }
             return buttons.join("");
         }
@@ -204,7 +205,7 @@
                     <td class="poc-note-date">${escapeHtml(formatTime(c.createdAt))}</td>
                     <td class="poc-note-user">${escapeHtml(c.createdBy || "?")}</td>
                     <td class="poc-note-status"><span class="poc-status ${(c.displayStatus || "").toLowerCase()}" title="${escapeHtml(statusDetail(c, guest))}">${escapeHtml(c.displayStatus || "")}</span></td>
-                    <td class="poc-note-actions">${actionCell(c)}</td>
+                    <td class="actions-col"><div class="row-actions">${actionCell(c)}</div></td>
                 </tr>`;
         }
 

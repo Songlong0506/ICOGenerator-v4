@@ -137,6 +137,32 @@ bằng một `<div>` thông báo, và đừng viết câu riêng cho từng màn
   (`emptyTableRow(n, "…")` hoặc tự viết dòng cùng class) — người dùng cần biết là do lọc chứ không phải
   chưa có gì. Ô tìm kiếm của command bar có dòng "No results found." riêng của nó.
 
+### Cột Actions: một dải nút biểu tượng, cùng một component cho mọi bảng
+
+Mọi bảng có thao tác theo dòng dùng **cùng một** khuôn ở `site.css`, không tự chế nút chữ hay class riêng:
+
+```html
+<th class="actions-col">Actions</th>
+…
+<td class="actions-col">
+  <div class="row-actions">
+    <a class="icon-btn icon-btn--accent" data-tip="Details" aria-label="View details of X" …><i class="bi bi-eye" aria-hidden="true"></i></a>
+    <form method="post" …><button class="icon-btn danger" data-tip="Delete" aria-label="Delete X">…</button></form>
+  </div>
+</td>
+```
+
+- Tiêu đề cột luôn là **`Actions`** (không `Action`, không để trống) — trừ bảng `table-layout:fixed` đã
+  ghim bề rộng cột (bảng log của Agent Dashboard).
+- Mỗi thao tác là `.icon-btn` 32×32; nhãn nằm ở `data-tip` (tooltip vẽ bên trái, không bị khung cuộn
+  ngang xén) + `aria-label` — **không** dùng `title` (hai tooltip chồng nhau). Thao tác chính của dòng
+  thêm `.icon-btn--accent`, thao tác phá huỷ (xoá, huỷ, thu hồi) thêm `.danger`, thao tác chưa làm được
+  dùng `<span class="icon-btn is-disabled">` để giữ chỗ cho dải khỏi so le.
+- Thao tác POST cứ bọc `<form>` ngay trong `.row-actions` — `site.css` cho form `display: contents` nên
+  nút vẫn xếp vào dải. Nhóm "đi tới màn khác" tách khỏi nhóm "thao tác trên dòng" bằng `.act-group`.
+- Ngoại lệ: màn Requirements (bảng nhập liệu, tiếng Việt) và bảng so sánh dạng chuyển vị (POC Variants,
+  mỗi cột là một bản) — ở đó nút nằm trong ô dữ liệu, không phải cột Actions.
+
 ### Ô nhập: dùng field tích hợp của `site.css`, đừng khai lại
 
 Mọi ô nhập trong app là một **field tích hợp kiểu Bosch**: nền xám đặc, một gạch chân, và khi có
