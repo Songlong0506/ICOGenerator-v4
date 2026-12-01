@@ -481,21 +481,20 @@
                 </div>
 
                 <label>Backend Git</label>
-                <input name="BackendGitUrl" value="@Model.BackendGitUrl" placeholder="https://your-org.com/backend-repo.git" />
+                <input name="BackendGitUrl" value="@Model.BackendGitUrl" placeholder="https://sourcecode.socialcoding.bosch.com/scm/be.git" />
 
                 <label>Frontend Git</label>
-                <input name="FrontendGitUrl" value="@Model.FrontendGitUrl" placeholder="https://your-org.com/frontend-repo.git" />
+                <input name="FrontendGitUrl" value="@Model.FrontendGitUrl" placeholder="https://sourcecode.socialcoding.bosch.com/scm/fe.git" />
 
                 <label>Target branch (Pull Request)</label>
                 <input name="GitBaseBranch" value="@Model.GitBaseBranch" placeholder="main" />
 
                 <label>Git user name</label>
-                <input name="GitUsername" value="@Model.GitUsername" placeholder="Leave empty = use the server's credentials" autocomplete="off" />
+                <input name="GitUsername" value="@Model.GitUsername" autocomplete="off" />
 
                 @* Ô CHỈ-GHI: không bao giờ đổ token đã lưu vào value. Trống khi lưu = giữ nguyên token cũ. *@
                 <label>Git token (Password / Token Key)</label>
                 <input type="password" name="GitAccessToken" value=""
-                       placeholder="@(string.IsNullOrWhiteSpace(Model.GitAccessToken) ? "No token" : "Saved — leave empty to keep")"
                        autocomplete="new-password" />
                 @if (!string.IsNullOrWhiteSpace(Model.GitAccessToken))
                 {
