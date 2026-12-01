@@ -33,4 +33,12 @@ public interface IProjectAccessGuard
 
     /// <summary>Truy cập theo id một dòng log lời gọi model (AgentModelCallLog) — popup AI Call Logs.</summary>
     Task<bool> CanAccessCallLogAsync(ClaimsPrincipal user, Guid callLogId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// User có phải CHỦ project (người tạo) không — KHÔNG xét <see cref="Domain.Enums.AppPermission.ProjectsViewAll"/>
+    /// hay bất kỳ quyền nào khác. Dùng cho thao tác chỉ chủ project được làm dù người khác có full quyền
+    /// (ghi vào hội thoại BA ở trang Requirements: người xem chéo chỉ đọc). Project không chủ
+    /// (CreatedByUsername null) hoặc không tồn tại ⇒ false.
+    /// </summary>
+    Task<bool> IsProjectOwnerAsync(ClaimsPrincipal user, Guid projectId, CancellationToken cancellationToken = default);
 }

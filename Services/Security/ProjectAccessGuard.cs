@@ -54,6 +54,17 @@ public class ProjectAccessGuard : IProjectAccessGuard
                 .AnyAsync(l => l.Id == callLogId && l.Project!.CreatedByUsername == username, cancellationToken),
             cancellationToken);
 
+    public Task<bool> IsProjectOwnerAsync(ClaimsPrincipal user, Guid projectId, CancellationToken cancellationToken = default)
+    {
+        // Cố ý KHÔNG đi qua CheckAsync: ProjectsViewAll cho XEM chéo, không cho làm chủ.
+        var username = user.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(username))
+            return Task.FromResult(false);
+
+        return _db.Projects.AsNoTracking()
+            .AnyAsync(p => p.Id == projectId && p.CreatedByUsername == username, cancellationToken);
+    }
+
     // Lõi chung: ProjectsViewAll pass ngay; còn lại chạy query "tài nguyên thuộc project do username
     // tạo" do từng overload cung cấp. Username trống (không đăng nhập / claim hỏng) không bao giờ pass
     // — và cũng không khớp được CreatedByUsername null vì username truyền vào luôn non-null ở nhánh đó.

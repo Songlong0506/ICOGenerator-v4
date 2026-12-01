@@ -1641,6 +1641,9 @@ Cần làm rõ</value>
   <data name="RequirementsController.ReviseBrief.3" xml:space="preserve">
     <value>Chưa cấu hình agent BA.</value>
   </data>
+  <data name="RequirementsController.ChatOwnerOnly" xml:space="preserve">
+    <value>Chỉ người tạo dự án mới được trao đổi với BA. Bạn đang xem hội thoại ở chế độ chỉ đọc.</value>
+  </data>
   <data name="RequirementsController.UploadSource" xml:space="preserve">
     <value>Chưa chọn file nào để upload.</value>
   </data>

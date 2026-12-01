@@ -21,6 +21,11 @@
     // cho tới khi họ bấm "Withdraw Approve". Server chặn thật ở PocAcceptanceGate; phần dưới đây chỉ để
     // người dùng thấy TẠI SAO ô nhập không gõ được, thay vì gõ xong mới nhận lỗi.
     var pocLocked = Model.PocAcceptedAtUtc.HasValue;
+    // CHỈ CHỦ PROJECT CHAT ĐƯỢC: người xem chéo (ProjectsViewAll — Admin/TeamDev…) chỉ đọc hội thoại, dù được
+    // gán đủ quyền. Server chặn thật ở RequirementsController.IsChatOwnerAsync; ở đây chỉ để ô nhập và các nút
+    // ghi vào hội thoại hiện rõ là không dùng được. chatLocked = mọi lý do khiến hội thoại không nhận thay đổi.
+    var readOnlyChat = !(ViewBag.CanChat as bool? ?? false);
+    var chatLocked = pocLocked || readOnlyChat;
     var conversations = Model.Conversations
         .OrderBy(x => x.CreatedAt)
         .ToList();
@@ -303,8 +308,8 @@
                        name="projectId"
                        value="@Model.Id" />
 
-                <button class="side-action" type="submit" disabled="@pocLocked"
-                        title="@(pocLocked ? "Bản demo đã được nghiệm thu — rút nghiệm thu ở trang POC Review để chat lại" : null)">
+                <button class="side-action" type="submit" disabled="@chatLocked"
+                        title="@(readOnlyChat ? "Chỉ người tạo dự án mới được mở hội thoại mới" : pocLocked ? "Bản demo đã được nghiệm thu — rút nghiệm thu ở trang POC Review để chat lại" : null)">
                     <i class="bi bi-plus-lg side-action-ico" aria-hidden="true"></i>
                     <span class="side-action-label">New Chat</span>
                 </button>
@@ -510,7 +515,7 @@
                     var attachments = ParseAttachments(group.Conversation.Attachments);
                     // Hàng nút "↻ thử lại / ✎ sửa" nổi NGAY DƯỚI bong bóng, nên bong bóng mang nó phải chừa
                     // sẵn chỗ (class has-actions) — không thì hàng nút đè lên nhãn "BA" của lượt kế tiếp.
-                    var showTurnActions = group.Conversation.Id == lastUserTurnId && !pocLocked
+                    var showTurnActions = group.Conversation.Id == lastUserTurnId && !chatLocked
                         && !string.IsNullOrWhiteSpace(group.Conversation.Message);
                     // Lượt trả lời một câu hỏi CHỌN NHIỀU: chở theo bộ chip của lượt BA ngay trước để
                     // table-submission.js tách tin nhắn thành bảng "các lựa chọn đã tích" (chip tự chứa
@@ -1013,7 +1018,16 @@
             @* Biển báo khoá: đứng NGAY TRÊN ô nhập vì đó là chỗ người dùng phát hiện mình không gõ được.
                Nói luôn chỗ mở khoá — nút "Withdraw Approve" nằm ở màn hình khác (POC Review), nên không
                dẫn đường thì người dùng chỉ biết là "hỏng". *@
-            @if (pocLocked)
+            @if (readOnlyChat)
+            {
+                <div class="composer-locked">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                    <span>
+                        Bạn đang xem hội thoại ở chế độ chỉ đọc. Chỉ người tạo dự án@(string.IsNullOrWhiteSpace(Model.CreatedByUsername) ? "" : $" ({Model.CreatedByUsername})") mới được trao đổi với BA.
+                    </span>
+                </div>
+            }
+            else if (pocLocked)
             {
                 <div class="composer-locked">
                     <i class="bi bi-lock" aria-hidden="true"></i>
@@ -1053,7 +1067,7 @@
                   asp-action="ChatStream"
                   method="post"
                   class="req-chatbox"
-                  data-poc-locked="@(pocLocked ? "true" : "false")">
+                  data-poc-locked="@(chatLocked ? "true" : "false")">
 
                 @Html.AntiForgeryToken()
 
@@ -1063,9 +1077,9 @@
 
               <textarea id="messageInput"
                           rows="1"
-                          placeholder="@(pocLocked ? "Hội thoại đang khoá vì bản demo đã được nghiệm thu" : "Type your message...")"
+                          placeholder="@(readOnlyChat ? "Chế độ chỉ đọc — chỉ người tạo dự án được chat" : pocLocked ? "Hội thoại đang khoá vì bản demo đã được nghiệm thu" : "Type your message...")"
                           autocomplete="off"
-                          disabled="@pocLocked"></textarea>
+                          disabled="@chatLocked"></textarea>
 
                 <!-- Đính kèm tài liệu: mở hộp chọn file rồi upload qua đúng endpoint UploadSource (BA đọc &
                      tóm tắt). Dùng chung luồng với dán (Ctrl+V) / kéo-thả — chỉ thêm điểm bấm rõ ràng cho
@@ -1080,7 +1094,7 @@
                 <button class="btn outline attach-btn"
                         type="button"
                         id="attachImageBtn"
-                        disabled="@pocLocked"
+                        disabled="@chatLocked"
                         aria-label="Đính kèm tài liệu"
                         title="Đính kèm tài liệu để BA đọc: ảnh/chụp màn hình, PDF (kể cả bản scan), Word (.docx), Excel (.xlsx), CSV hoặc trang HTML (mockup giao diện)">
                     <i class="bi bi-paperclip" aria-hidden="true"></i>
@@ -1102,7 +1116,7 @@
 
                 <button class="btn primary"
                         type="submit"
-                        disabled="@pocLocked"
+                        disabled="@chatLocked"
                         aria-label="Send message">
                     ➤
                 </button>
@@ -1282,7 +1296,7 @@
                     <div class="doc-render"
                          data-doc-id="@doc.Id"
                          data-loaded="false"
-                         data-annotatable="@(doc.VersionName == "draft" && !pocLocked ? "true" : "false")">
+                         data-annotatable="@(doc.VersionName == "draft" && !chatLocked ? "true" : "false")">
                         <p class="doc-loading">Loading…</p>
                     </div>
                 </div>
