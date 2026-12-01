@@ -20,7 +20,6 @@ public sealed class SecretsCheck : IEnvironmentCheck
     private static readonly string[] SecretKeys =
     [
         "Encryption:ApiKeyKey",
-        "EmployeeApi:ClientCredential:ClientSecret",
         "IdentityServer:ClientSecret",
         "Notifications:BoschEmail:ApiKey",
         "Notifications:Email:Password",

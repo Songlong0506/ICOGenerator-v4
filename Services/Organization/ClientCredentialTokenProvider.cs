@@ -5,7 +5,9 @@ using ICOGenerator.Configuration;
 namespace ICOGenerator.Services.Organization;
 
 /// <summary>
-/// Lấy access token OAuth2 <c>client_credentials</c> cho employee-api và giữ lại tới gần lúc hết hạn.
+/// Lấy access token OAuth2 <c>client_credentials</c> cho employee-api và giữ lại tới gần lúc hết hạn. Dùng
+/// CHUNG client với SSO: token endpoint là <c>{IdentityServer:BaseURL}connect/token</c>, client là
+/// <c>IdentityServer:Client_Id</c> / <c>IdentityServer:ClientSecret</c>.
 /// Singleton: một lần đồng bộ gọi API hàng trăm lần (mỗi người nghỉ việc một lời gọi leaving-info), xin
 /// token mới cho từng lời gọi là dội IdentityServer vô ích.
 /// </summary>
@@ -18,19 +20,24 @@ public sealed class ClientCredentialTokenProvider
     private static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(1);
 
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly EmployeeApiClientCredentialSettings _settings;
+    private readonly IdentityServerSettings _settings;
     private readonly TimeProvider _time;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     private string? _accessToken;
     private DateTimeOffset _expiresAt;
 
-    public ClientCredentialTokenProvider(IHttpClientFactory httpClientFactory, EmployeeApiSettings settings, TimeProvider? time = null)
+    public ClientCredentialTokenProvider(IHttpClientFactory httpClientFactory, IdentityServerSettings settings, TimeProvider? time = null)
     {
         _httpClientFactory = httpClientFactory;
-        _settings = settings.ClientCredential;
+        _settings = settings;
         _time = time ?? TimeProvider.System;
     }
+
+    /// <summary>URL tuyệt đối của token endpoint, suy từ <c>IdentityServer:BaseURL</c>; trống nếu chưa cấu hình.</summary>
+    public string TokenUrl => string.IsNullOrWhiteSpace(_settings.BaseURL)
+        ? string.Empty
+        : _settings.BaseURL.TrimEnd('/') + "/connect/token";
 
     public async Task<string> GetTokenAsync(CancellationToken ct = default)
     {
@@ -66,24 +73,25 @@ public sealed class ClientCredentialTokenProvider
 
     private async Task<TokenResponse> RequestTokenAsync(CancellationToken ct)
     {
-        const string section = $"{EmployeeApiSettings.SectionName}:ClientCredential";
-        if (string.IsNullOrWhiteSpace(_settings.TokenUrl))
-            throw new InvalidOperationException($"Thiếu cấu hình {section}:TokenUrl.");
-        if (string.IsNullOrWhiteSpace(_settings.ClientId))
-            throw new InvalidOperationException($"Thiếu cấu hình {section}:ClientId.");
+        const string section = IdentityServerSettings.SectionName;
+        var tokenUrl = TokenUrl;
+        if (string.IsNullOrWhiteSpace(tokenUrl))
+            throw new InvalidOperationException($"Thiếu cấu hình {section}:BaseURL.");
+        if (string.IsNullOrWhiteSpace(_settings.Client_Id))
+            throw new InvalidOperationException($"Thiếu cấu hình {section}:Client_Id.");
         if (string.IsNullOrWhiteSpace(_settings.ClientSecret))
             throw new InvalidOperationException(
-                $"Thiếu {section}:ClientSecret cho client '{_settings.ClientId}' — nạp qua biến môi trường EmployeeApi__ClientCredential__ClientSecret.");
+                $"Thiếu {section}:ClientSecret cho client '{_settings.Client_Id}' — nạp qua biến môi trường IdentityServer__ClientSecret.");
 
         var form = new Dictionary<string, string>
         {
             ["grant_type"] = "client_credentials",
-            ["client_id"] = _settings.ClientId,
+            ["client_id"] = _settings.Client_Id,
             ["client_secret"] = _settings.ClientSecret,
         };
 
         var http = _httpClientFactory.CreateClient(HttpClientName);
-        using var request = new HttpRequestMessage(HttpMethod.Post, _settings.TokenUrl)
+        using var request = new HttpRequestMessage(HttpMethod.Post, tokenUrl)
         {
             Content = new FormUrlEncodedContent(form),
         };
@@ -93,12 +101,12 @@ public sealed class ClientCredentialTokenProvider
         {
             var body = await response.Content.ReadAsStringAsync(ct);
             throw new HttpRequestException(
-                $"Xin token cho client '{_settings.ClientId}' thất bại. Status: {(int)response.StatusCode}. Response: {body}");
+                $"Xin token cho client '{_settings.Client_Id}' thất bại. Status: {(int)response.StatusCode}. Response: {body}");
         }
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>(ct);
         if (token is null || string.IsNullOrWhiteSpace(token.AccessToken))
-            throw new InvalidOperationException($"Token endpoint trả về response không hợp lệ cho client '{_settings.ClientId}'.");
+            throw new InvalidOperationException($"Token endpoint trả về response không hợp lệ cho client '{_settings.Client_Id}'.");
 
         return token;
     }

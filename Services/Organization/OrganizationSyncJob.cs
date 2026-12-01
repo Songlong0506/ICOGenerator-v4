@@ -66,7 +66,7 @@ public sealed class OrganizationSyncJob
             RecurringJobId,
             job => job.RunAsync(CancellationToken.None),
             settings.SyncCron,
-            new RecurringJobOptions { TimeZone = ResolveTimeZone(settings.SyncTimeZone) });
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -76,23 +76,5 @@ public sealed class OrganizationSyncJob
         services.GetRequiredService<IBackgroundJobClient>()
             .Enqueue<OrganizationSyncJob>(job => job.RunAsync(CancellationToken.None));
         logger.LogInformation("OrgUnits/Associates is empty — queued an immediate organization sync");
-    }
-
-    /// <summary>
-    /// Nhận cả ID IANA lẫn ID Windows: máy Windows thiếu ICU chỉ biết ID Windows, Linux chỉ biết IANA, nên
-    /// thử nguyên văn rồi thử bản quy đổi. Sai cả hai ⇒ ném lỗi lúc khởi động, không lặng lẽ chạy theo UTC.
-    /// </summary>
-    internal static TimeZoneInfo ResolveTimeZone(string id)
-    {
-        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
-            return zone;
-        if (TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var windowsId)
-            && TimeZoneInfo.TryFindSystemTimeZoneById(windowsId, out zone))
-            return zone;
-        if (TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out var ianaId)
-            && TimeZoneInfo.TryFindSystemTimeZoneById(ianaId, out zone))
-            return zone;
-
-        throw new InvalidOperationException($"{EmployeeApiSettings.SectionName}:SyncTimeZone '{id}' không phải múi giờ hợp lệ.");
     }
 }
