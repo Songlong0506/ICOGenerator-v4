@@ -26,28 +26,9 @@ public class EmployeeApiSettings
     /// <summary>Danh sách toàn bộ orgUnit.</summary>
     public string OrgUnitsPath { get; set; } = string.Empty;
 
-    /// <summary>Lịch chạy (cron 5 trường) theo múi giờ <see cref="SyncTimeZone"/>. Mặc định 11:00 mỗi ngày.</summary>
-    public string SyncCron { get; set; } = "0 11 * * *";
-
     /// <summary>
-    /// Múi giờ của <see cref="SyncCron"/>. Nhận ID IANA (<c>Asia/Ho_Chi_Minh</c>) lẫn ID Windows
-    /// (<c>SE Asia Standard Time</c>) — tự quy đổi khi hệ điều hành chỉ biết một loại.
+    /// Lịch chạy (cron 5 trường) theo giờ địa phương của máy chủ. Mặc định 11:00 mỗi ngày. Token gọi API
+    /// lấy bằng chính client SSO ở section <c>IdentityServer</c> — xem <c>ClientCredentialTokenProvider</c>.
     /// </summary>
-    public string SyncTimeZone { get; set; } = "Asia/Ho_Chi_Minh";
-
-    /// <summary>Lấy access token (OAuth2 client_credentials) để gọi employee-api.</summary>
-    public EmployeeApiClientCredentialSettings ClientCredential { get; set; } = new();
-}
-
-/// <summary>Client đăng ký ở IdentityServer cho lời gọi máy-tới-máy tới employee-api.</summary>
-public class EmployeeApiClientCredentialSettings
-{
-    /// <summary>URL tuyệt đối của token endpoint.</summary>
-    public string TokenUrl { get; set; } = string.Empty;
-
-    public string ClientId { get; set; } = string.Empty;
-
-    /// <summary>Có sẵn trong appsettings; môi trường nào cần secret khác thì đè bằng biến môi trường
-    /// <c>EmployeeApi__ClientCredential__ClientSecret</c>.</summary>
-    public string ClientSecret { get; set; } = string.Empty;
+    public string SyncCron { get; set; } = "0 11 * * *";
 }

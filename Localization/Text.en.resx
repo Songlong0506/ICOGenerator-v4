@@ -1236,7 +1236,7 @@
     <value>Could not get a token for employee-api.</value>
   </data>
   <data name="EnvCheck.EmployeeApi.Token.Fix" xml:space="preserve">
-    <value>Check EmployeeApi:ClientCredential (TokenUrl/ClientId/ClientSecret) and network access from the server to IdentityServer. Without access to the Bosch network set EmployeeApi:Enabled=false.</value>
+    <value>Check IdentityServer:BaseURL/Client_Id/ClientSecret (the SSO client is also used to call employee-api) and network access from the server to IdentityServer. Without access to the Bosch network set EmployeeApi:Enabled=false.</value>
   </data>
   <data name="EnvCheck.EmployeeApi.Token.Ok" xml:space="preserve">
     <value>Got a token from {0}.</value>

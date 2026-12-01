@@ -2020,7 +2020,7 @@ Cần làm rõ</value>
     <value>Không xin được token cho employee-api.</value>
   </data>
   <data name="EnvCheck.EmployeeApi.Token.Fix" xml:space="preserve">
-    <value>Kiểm tra EmployeeApi:ClientCredential (TokenUrl/ClientId/ClientSecret) và đường mạng từ máy chủ tới IdentityServer. Không vào được mạng Bosch thì đặt EmployeeApi:Enabled=false.</value>
+    <value>Kiểm tra IdentityServer:BaseURL/Client_Id/ClientSecret (client SSO cũng dùng để gọi employee-api) và đường mạng từ máy chủ tới IdentityServer. Không vào được mạng Bosch thì đặt EmployeeApi:Enabled=false.</value>
   </data>
   <data name="EnvCheck.EmployeeApi.Token.Ok" xml:space="preserve">
     <value>Xin được token tại {0}.</value>

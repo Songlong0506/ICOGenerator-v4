@@ -40,7 +40,7 @@ public sealed class EmployeeApiCheck : IEnvironmentCheck
             try
             {
                 await _tokens.GetTokenAsync(cancellationToken);
-                results.Add(new(Group, sync, EnvironmentCheckStatus.Pass, Loc.T("EnvCheck.EmployeeApi.Token.Ok", _settings.ClientCredential.TokenUrl)));
+                results.Add(new(Group, sync, EnvironmentCheckStatus.Pass, Loc.T("EnvCheck.EmployeeApi.Token.Ok", _tokens.TokenUrl)));
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException
                                            or TaskCanceledException && !cancellationToken.IsCancellationRequested)
