@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
@@ -16,7 +15,7 @@ namespace ICOGenerator.Tests.Llm;
 /// <summary>
 /// The other LlmClient tests stub out <see cref="IChatClient"/>, so they pin our own branching but say nothing
 /// about the bytes that leave the process — and "which response_format did we actually send" is the entire
-/// question behind <see cref="StructuredOutputMode"/> (DeepSeek 400s on one spelling and not the other).
+/// question behind <see cref="ResponseFormatLevel"/> (DeepSeek 400s on one spelling and not the other).
 /// These drive the REAL OpenAI SDK client against a loopback stub and read the request body off the wire.
 /// </summary>
 public class StructuredOutputWireFormatTests : IAsyncLifetime
@@ -127,8 +126,14 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
             NullLogger<LlmClient>.Instance);
     }
 
-    private AiModel Model(StructuredOutputMode mode) =>
-        new() { ModelId = "stub-model", Endpoint = _endpoint, ApiKey = "sk-stub", StructuredOutputMode = mode };
+    // Endpoint là cổng ngẫu nhiên của từng instance test, nên mức đã nhớ (ResponseFormatLevels) không lan sang test khác.
+    private AiModel Model(ResponseFormatLevel start = ResponseFormatLevel.JsonSchema)
+    {
+        var model = new AiModel { ModelId = "stub-model", Endpoint = _endpoint, ApiKey = "sk-stub" };
+        if (start != ResponseFormatLevel.JsonSchema)
+            ResponseFormatLevels.Remember(model, start);
+        return model;
+    }
 
     private static List<ChatMessage> Messages() => new() { new(ChatRole.User, "trả lời bằng json") };
 
@@ -149,18 +154,18 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
     [Fact]
     public async Task None_SendsNoResponseFormat()
     {
-        var (result, _) = await Client().ChatStructuredAsync<Reply>(Model(StructuredOutputMode.None), Messages(), Ctx());
+        var (result, _) = await Client().ChatStructuredAsync<Reply>(Model(ResponseFormatLevel.None), Messages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.False(Request(0).ContainsKey("response_format"));
     }
 
-    // The claim this whole change rests on: JsonObject must reach the wire as the json_object spelling
-    // DeepSeek accepts, on a streaming request.
+    // Mức DeepSeek dừng lại sau khi từ chối json_schema: phải lên dây đúng cách viết json_object mà DeepSeek
+    // nhận, trên một request stream.
     [Fact]
     public async Task JsonObject_SendsJsonObjectResponseFormat_OnAStreamingRequest()
     {
-        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(StructuredOutputMode.JsonObject), Messages(), Ctx());
+        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(ResponseFormatLevel.JsonObject), Messages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
@@ -176,7 +181,7 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
     [Fact]
     public async Task JsonSchema_SendsJsonSchemaResponseFormat_OnAStreamingRequest()
     {
-        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(StructuredOutputMode.JsonSchema), Messages(), Ctx());
+        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(), Messages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
@@ -200,7 +205,7 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
             new(ChatRole.User, "trả lời bằng json"),
         };
 
-        var (result, _) = await Client().ChatStructuredAsync<Reply>(Model(StructuredOutputMode.JsonSchema), messages, Ctx());
+        var (result, _) = await Client().ChatStructuredAsync<Reply>(Model(), messages, Ctx());
 
         Assert.True(result.IsSuccess);
         var raw = Request(0).ToJsonString();
@@ -211,10 +216,10 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
     // App không gửi temperature ở bất kỳ mức nào: model reasoning (gpt-5, gpt-6-luna, …) 400
     // unsupported_value với mọi giá trị khác mặc định, nên để model tự dùng mặc định của nó.
     [Theory]
-    [InlineData(StructuredOutputMode.None)]
-    [InlineData(StructuredOutputMode.JsonObject)]
-    [InlineData(StructuredOutputMode.JsonSchema)]
-    public async Task NeverSendsTemperature(StructuredOutputMode mode)
+    [InlineData(ResponseFormatLevel.None)]
+    [InlineData(ResponseFormatLevel.JsonObject)]
+    [InlineData(ResponseFormatLevel.JsonSchema)]
+    public async Task NeverSendsTemperature(ResponseFormatLevel mode)
     {
         var (result, _) = await Client().ChatStructuredAsync<Reply>(Model(mode), Messages(), Ctx());
 
@@ -222,20 +227,42 @@ public class StructuredOutputWireFormatTests : IAsyncLifetime
         Assert.False(Request(0).ContainsKey("temperature"));
     }
 
-    // End to end over HTTP: the exact DeepSeek 400 must cost one wasted call and then be retried clean,
-    // instead of taking the caller's feature down with it.
+    // End to end over HTTP: the exact DeepSeek 400 must cost one wasted call and then be retried one level
+    // down, instead of taking the caller's feature down with it.
     [Fact]
     public async Task ResponseFormatRejected_IsRetriedWithoutResponseFormat()
     {
         _rejectWith = """{"error":{"message":"This response_format type is unavailable now","type":"invalid_request_error"}}""";
 
-        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(StructuredOutputMode.JsonObject), Messages(), Ctx());
+        var (result, value) = await Client().ChatStructuredAsync<Reply>(Model(ResponseFormatLevel.JsonObject), Messages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
         Assert.Equal(2, RequestCount());
         Assert.True(Request(0).ContainsKey("response_format"));
         Assert.False(Request(1).ContainsKey("response_format"));
+    }
+
+    // Đúng ca DeepSeek: mặc định gửi json_schema, bị 400 thì hạ xuống json_object (không phải bỏ hẳn
+    // response_format), và lượt sau gửi thẳng json_object — không đốt lại round-trip đã biết là hỏng.
+    [Fact]
+    public async Task JsonSchemaRejected_FallsToJsonObject_AndRemembersIt()
+    {
+        _rejectWith = """{"error":{"message":"This response_format type is unavailable now","type":"invalid_request_error"}}""";
+        var model = Model();
+
+        var (result, value) = await Client().ChatStructuredAsync<Reply>(model, Messages(), Ctx());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("ok", value?.Answer);
+        Assert.Equal(2, RequestCount());
+        Assert.Equal("json_schema", Request(0)["response_format"]!["type"]!.GetValue<string>());
+        Assert.Equal("json_object", Request(1)["response_format"]!["type"]!.GetValue<string>());
+
+        await Client().ChatStructuredAsync<Reply>(model, Messages(), Ctx());
+
+        Assert.Equal(3, RequestCount());
+        Assert.Equal("json_object", Request(2)["response_format"]!["type"]!.GetValue<string>());
     }
 
     public class Reply

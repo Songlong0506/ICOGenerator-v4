@@ -385,7 +385,7 @@ public sealed class ModelCallLoggingChatClient : DelegatingChatClient
     ///
     /// <para>
     /// Hai hình dạng, chỉ đường khác nhau. Cắt TRƯỚC khi có header: gateway giữ cả phản hồi tới khi model trả
-    /// lời xong, nên stream hay hạ mức Structured Output đều vô ích — đừng gợi ý chúng, vì gợi ý sai là thứ người
+    /// lời xong, nên stream hay bỏ response_format đều vô ích — đừng gợi ý chúng, vì gợi ý sai là thứ người
     /// ta làm theo đầu tiên. Cắt GIỮA luồng stream: gateway chặn theo tổng thời lượng lời gọi.
     /// </para>
     /// </summary>

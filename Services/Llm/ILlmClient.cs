@@ -30,17 +30,11 @@ public interface ILlmClient
 
     /// <summary>
     /// Like <see cref="ChatWithLogAsync"/> but asks the model for JSON and returns the deserialized value
-    /// alongside the raw result. How hard it asks depends on <see cref="AiModel.StructuredOutputMode"/>:
-    /// <list type="bullet">
-    ///   <item><b>None</b> — no <c>response_format</c> at all; identical to <see cref="ChatWithLogAsync"/> with a
-    ///         null value handed back, so the caller parses the text itself.</item>
-    ///   <item><b>JsonObject</b> — <c>response_format: json_object</c> on the streaming path, so
-    ///         <paramref name="onToken"/> keeps working and the reply is guaranteed to be syntactically valid JSON.</item>
-    ///   <item><b>JsonSchema</b> — a schema derived from <typeparamref name="T"/>. Non-streaming, so
-    ///         <paramref name="onToken"/> is NOT called at this level.</item>
-    /// </list>
-    /// An endpoint that rejects the requested <c>response_format</c> is retried once on the plain text path
-    /// rather than failing the turn.
+    /// alongside the raw result. There is no per-model setting: every call starts at <c>response_format:
+    /// json_schema</c> (derived from <typeparamref name="T"/>), and an endpoint that rejects it with a 400 naming
+    /// <c>response_format</c> is retried at <c>json_object</c>, then with no <c>response_format</c> at all. The
+    /// level an endpoint/model pair settled on is remembered for the life of the process. Every level streams,
+    /// so <paramref name="onToken"/> keeps working.
     /// </summary>
     /// <returns>
     /// The raw call result plus the deserialized value, or <c>null</c> value when structured output was not

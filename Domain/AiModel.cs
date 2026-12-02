@@ -18,11 +18,6 @@ public class AiModel
     // Model có nhận input ảnh (vision/multimodal) không. Chỉ khi true thì tài liệu nguồn dạng ảnh (và trang
     // PDF scan đã render) mới được gửi cho model; model text-only chỉ nhận phần text bóc từ PDF.
     public bool SupportsVision { get; set; } = false;
-    // Mức response_format mà endpoint của model này chấp nhận. OPT-IN theo từng model, MẶC ĐỊNH None vì nhiều
-    // server OpenAI-compatible/local từ chối tham số response_format. Không phải bool: DeepSeek nhận
-    // json_object nhưng 400 với json_schema, nên hai mức đó phải tách ra (xem StructuredOutputMode).
-    // Ở mọi mức, parser tay vẫn là fallback khi JSON không khớp kiểu mong đợi.
-    public StructuredOutputMode StructuredOutputMode { get; set; } = StructuredOutputMode.None;
     // Tắt việc XIN prompt cache (cache_control) cho model này. Chỉ có tác dụng với Claude trên Vertex AI — nơi
     // cache phải xin tường minh và mỗi token GHI vào cache bị tính 1,25× giá input. Gateway rải request qua nhiều
     // backend thì lượt sau không bao giờ đọc lại được (log "0 read, N written" ở mọi lời gọi) và xin cache chỉ

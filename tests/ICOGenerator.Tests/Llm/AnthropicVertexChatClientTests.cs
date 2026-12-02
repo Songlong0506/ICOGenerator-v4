@@ -142,12 +142,11 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
     }
 
     // Đúng dạng người dùng dán từ tài liệu BMF: có cả /models/… và method :generateContent của Gemini.
-    private AiModel Model(StructuredOutputMode mode = StructuredOutputMode.None) => new()
+    private AiModel Model() => new()
     {
         ModelId = "claude-haiku-5-5",
         Endpoint = $"{_root}/api/google/v1/publishers/anthropic/models/claude-haiku-5-5:generateContent",
         ApiKey = "bmf-key",
-        StructuredOutputMode = mode,
     };
 
     [Theory]
@@ -247,7 +246,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
         var tokens = new StringBuilder();
 
         var (result, value) = await client.ChatStructuredAsync<Reply>(
-            Model(StructuredOutputMode.JsonSchema), messages, new ModelCallLogContext(Guid.NewGuid(), new Agent(), "AnthropicTest"),
+            Model(), messages, new ModelCallLogContext(Guid.NewGuid(), new Agent(), "AnthropicTest"),
             onToken: t => tokens.Append(t));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
@@ -303,7 +302,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
         var tokens = new StringBuilder();
 
         var (result, value) = await client.ChatStructuredAsync<Reply>(
-            Model(StructuredOutputMode.JsonSchema), [new ChatMessage(ChatRole.User, "trả lời bằng json")],
+            Model(), [new ChatMessage(ChatRole.User, "trả lời bằng json")],
             new ModelCallLogContext(Guid.NewGuid(), new Agent(), "AnthropicTest"), onToken: t => tokens.Append(t));
 
         Assert.True(result.IsSuccess, result.ErrorMessage);
@@ -339,7 +338,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
             _replies.Enqueue((200, "text/event-stream", AutoReply()));
         }
 
-        var model = Model(StructuredOutputMode.JsonSchema);
+        var model = Model();
         Assert.True(AnthropicVertexChatClient.AcceptsForcedToolChoice(model));
         var client = new LlmClient(Factory(), new ICOGenerator.Services.Evals.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
             NullLogger<LlmClient>.Instance);

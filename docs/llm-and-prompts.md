@@ -18,7 +18,7 @@ LlmClient / AgentRunService
              • map lỗi API/timeout thành LlmCallResult • ghi AgentModelCallLogs • progress
 ```
 
-- **`ILlmClient.ChatAsync`** — đường chat thuần (BA). **`ChatStructuredAsync<T>`** — xin API ép JSON, opt-in theo từng model (xem [Structured output](#structured-output-cho-các-lời-gọi-ba-opt-in-3-mức)).
+- **`ILlmClient.ChatAsync`** — đường chat thuần (BA). **`ChatStructuredAsync<T>`** — xin API ép JSON, tự hạ mức khi endpoint không nhận (xem [Structured output](#structured-output-cho-các-lời-gọi-ba-tự-hạ-mức-không-cấu-hình)).
 - **`LlmCost`** tính chi phí = token × đơn giá model; **`ModelPriceBook`** là chỗ TRA đơn giá theo `ModelId`. Cặp này là nguồn duy nhất cho trang Usage, bảng chất lượng và Budget guard. Xem [Cached input](#cached-input-token-prompt-đọc-lại-từ-cache).
 - **Không gửi `temperature`** ở bất kỳ lời gọi nào (BA, agent, eval) — model dùng giá trị mặc định của nó. Model reasoning (`gpt-5`, `gpt-6-luna`, o-series…) trả 400 `unsupported_value` với mọi giá trị khác mặc định, nên agent cũng không có trường cấu hình này.
 - **`IBudgetGuard`** kiểm tra **trước mỗi lời gọi** (cả agent lẫn BA chat): chạm trần (`Budget:*`) ⇒ từ chối gọi, ném `BudgetExceededException` với lý do.
@@ -175,7 +175,6 @@ Claude trên BMF **chỉ** có ở endpoint Vertex AI gốc — không có bản
 | `ModelId` | tên model trên Vertex, vd. `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-4-5@20251101` |
 | `Endpoint` | `https://aoai-farm.bosch-temp.com/api/google/v1/publishers/anthropic` — dán nguyên URL có `/models/…:generateContent` từ tài liệu cũng được: mọi thứ sau `/publishers/anthropic` bị bỏ và dựng lại từ `ModelId` |
 | `ApiKey` | key của gateway — gửi dạng `Authorization: Bearer` |
-| Structured output | nên đặt `JsonSchema` — được ép bằng tool câu trả lời, xem dưới (`JsonObject` cũng ép, nhưng không kèm schema) |
 
 Cách client dịch lời gọi:
 
@@ -259,7 +258,6 @@ lời gọi model là một lần chạy `claude -p`, app không cầm credentia
 | `ModelId` | tên model hoặc alias mà `claude --model` nhận, vd. `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-opus-5-5` |
 | `Endpoint` | `claude-code://subscription` |
 | `ApiKey` | không dùng — form bắt buộc nhập nên gõ giá trị bất kỳ |
-| Structured output | nên đặt `JsonSchema` (đi bằng `--json-schema` của CLI) |
 | Đơn giá | 0 nếu không muốn tính vào Budget; điền giá API nếu muốn trang Usage hiện chi phí quy đổi |
 
 **Điều kiện & giới hạn.** Máy chạy app phải cài Claude Code và đã chạy `claude` một lần để đăng nhập (bản
@@ -413,20 +411,25 @@ Màn AI Models tự liệt kê mọi giá trị enum.
 
 `Llm:Proxy:BypassList` khai các host đi thẳng (host đầy đủ, hoặc hậu tố kiểu `.bosch.com`). Cần thiết vì proxy công ty thường từ chối chính các đích nội bộ: không khai thì bật proxy đồng nghĩa với việc mọi model tự host trong mạng nội bộ chết theo. Đây **không phải regex** dù `WebProxy.BypassList` nhận regex — `LlmProxy` escape rồi tự neo hai đầu, nếu không thì dấu chấm trong `.bosch.com` sẽ khớp cả `evil-bosch.com` và lỗi kiểu đó không ai phát hiện ra (lời gọi vẫn chạy, chỉ là đi sai đường).
 
-### Structured output cho các lời gọi BA (opt-in, 3 mức)
-Các lời gọi của BA trả JSON (soạn 5 tài liệu, cổng kiểm tra đầy đủ, gợi ý chat) có thể xin API ép định dạng
-JSON thay vì chỉ nhắc model trả JSON rồi parse văn xuôi. `ILlmClient.ChatStructuredAsync<T>` lo việc này.
+### Structured output cho các lời gọi BA (tự hạ mức, không cấu hình)
+Các lời gọi của BA trả JSON (soạn 5 tài liệu, cổng kiểm tra đầy đủ, gợi ý chat) xin API ép định dạng JSON
+thay vì chỉ nhắc model trả JSON rồi parse văn xuôi. `ILlmClient.ChatStructuredAsync<T>` lo việc này.
 
-Mức xin được chọn **theo từng model** qua `AiModel.StructuredOutputMode` (dropdown ở trang quản trị Models,
-lưu DB dạng chuỗi). Đây **không phải cờ bật/tắt** vì `response_format` có hai tầng năng lực khác nhau và có
-endpoint chỉ đỡ được tầng dưới — DeepSeek nhận `json_object` nhưng trả 400 *"This response_format type is
-unavailable now"* với `json_schema`:
+**Không có ô cấu hình nào** — màn AI Models không hỏi gì về structured output. Mọi model mở đầu ở mức chặt
+nhất, endpoint từ chối thì `LlmClient` tự hạ một bậc. Ba mức là ba **tầng năng lực khác nhau**, không phải cờ
+bật/tắt — DeepSeek nhận `json_object` nhưng trả 400 *"This response_format type is unavailable now"* với
+`json_schema`:
 
-| Mức | Gửi đi | Đường thực thi | Dành cho |
-|---|---|---|---|
-| `None` (mặc định) | không gửi `response_format` | streaming | server local/model lạ |
-| `JsonObject` | `{"type":"json_object"}` | streaming | DeepSeek, đa số server OpenAI-compatible |
-| `JsonSchema` | schema sinh từ `T` (`ChatResponseFormat.ForJsonSchema<T>()`) | streaming | endpoint OpenAI/Azure OpenAI thật |
+| Mức (`ResponseFormatLevel`) | Gửi đi | Ai dừng ở đây |
+|---|---|---|
+| `JsonSchema` (mở đầu) | schema sinh từ `T` (`ChatResponseFormat.ForJsonSchema<T>()`) | OpenAI/Azure OpenAI; Claude trên Vertex (dịch thành tool ép gọi, xem trên); Claude Code CLI (`--json-schema`) |
+| `JsonObject` | `{"type":"json_object"}` | DeepSeek, đa số server OpenAI-compatible |
+| `None` | không gửi `response_format` | server local/model lạ |
+
+Gặp 400 nêu `response_format` (`EndpointQuirks.RejectedResponseFormat`) ⇒ hạ một bậc, gửi lại ngay trong cùng
+lượt, và **nhớ** mức mới theo cặp (endpoint, model) trong process (`ResponseFormatLevels`, cùng khuôn với
+`AnthropicVertexChatClient.AcceptsForcedToolChoice`). Nên DeepSeek chỉ tốn thêm một round-trip ở lượt structured
+đầu tiên sau mỗi lần khởi động app; mức đã hạ không bao giờ tự nâng lại cho tới khi restart.
 
 **Mọi mức đều stream**, nên `onToken` ("BA đang gõ") chạy ở cả ba. `JsonSchema` cố ý **không** dùng round-trip
 `GetResponseAsync<T>` dù tiện hơn: lời gọi không stream giữ kết nối **im lặng — chưa có cả header** — suốt lúc
@@ -445,8 +448,8 @@ ty/px nhận cú đóng kết nối của upstream rồi trả **504/503 của c
 thứ hai — SDK thử lại trong im lặng và cộng dồn vào **một** dòng call log (ca thật 2026-11-26: Developer bước 1 ghi
 748s cho 22k token, ~29 token/s so với ~150 thường lệ — khớp hai lần thử ~300s bị nuốt). Cùng lỗi đó mà tới ngay
 (kết nối keep-alive cũ trong pool, 503 quá tải trả tức thì) thì vẫn được thử lại; `429` luôn để SDK lo
-(`Retry-After`). Thông báo lỗi tách hai ca: cắt **trước khi có header** (gateway giữ cả phản hồi — stream hay hạ
-Structured Output đều vô ích) và cắt **giữa luồng stream** (gateway chặn theo tổng thời lượng).
+(`Retry-After`). Thông báo lỗi tách hai ca: cắt **trước khi có header** (gateway giữ cả phản hồi — stream hay bỏ
+`response_format` đều vô ích) và cắt **giữa luồng stream** (gateway chặn theo tổng thời lượng).
 
 Khi chỉ có **một** lần thử (đúng ca cắt chậm ở trên), transport của System.ClientModel ném thẳng
 `ClientResultException` **không có response** (`Status` = 0) bọc lỗi mạng. `ModelCallLoggingChatClient.FailAsync`
@@ -465,18 +468,21 @@ Bốn lưới đỡ, để một cấu hình sai hay một model lơ là không 
   (`RequirementResponseParser`/`BAChatReplyParser`). Reply có JSON hợp lệ nhưng **không trùng field nào** với
   `T` cũng bị coi là không khớp — nếu không, `System.Text.Json` sẽ dựng ra một object toàn giá trị mặc định,
   trông như parse thành công và cướp mất lượt của parser tay.
-- **Endpoint từ chối chính `response_format`** — trả 400 nêu tên tham số, **hoặc** nhận request rồi đóng kết
-  nối giữa chừng (lỗi tầng truyền tải, không có mã HTTP) ⇒ gọi lại **một lần** bằng đường text thuần + ghi
-  cảnh báo chỉ đúng chỗ cần sửa (hạ mức ở trang Models). Không có nhánh này thì lỗi 400 bị middleware nuốt thành
-  `LlmCallResult` thất bại, và các caller `if (!callResult.IsSuccess) return empty` sẽ tắt cổng trong im lặng.
+- **Endpoint từ chối chính `response_format`** bằng 400 nêu tên tham số ⇒ hạ mức và nhớ (xem trên). Endpoint
+  **nhận request rồi đóng kết nối giữa chừng** (lỗi tầng truyền tải, không có mã HTTP — thường là decoding bị
+  ép theo schema kéo dài quá timeout của gateway) ⇒ gọi lại **một lần** không kèm `response_format`, nhưng
+  **không** hạ mức: đứt kết nối có thể chỉ là chuyện của một lượt dài. Không có hai nhánh này thì lỗi bị
+  middleware nuốt thành `LlmCallResult` thất bại, và các caller `if (!callResult.IsSuccess) return empty` sẽ tắt
+  cổng trong im lặng.
 - **Phản hồi thành công mà không có đối tượng JSON nào** (model bỏ qua chỉ dẫn, trả văn xuôi — mọi model, mọi
   mức, kể cả `None`) ⇒ đòi lại **một lần**: nối lượt hỏng (vai assistant) + lời đòi `LlmClient.JsonRetryDemand`
   vào cuối hội thoại, tiền tố giữ nguyên nên đọc được từ cache. Lần đòi lại **không stream** (frame token chỉ cộng
   chữ vào bong bóng, nối vào bản nháp hỏng chỉ ra rác — bản chốt vẫn thay bản xem trước ở cuối lượt). Không đòi
   lại khi phản hồi bị cắt do chạm trần token (lần hai cũng cụt), hay khi đã có JSON mà sai hình dạng (việc của
   parser tay). Lần đòi lại vẫn không có JSON ⇒ trả kết quả lần đầu như trước.
-- **Prompt không chứa chữ "json"** ⇒ bỏ `response_format` cho lượt đó (JSON mode bị cả DeepSeek lẫn OpenAI từ
-  chối nếu thiếu), khỏi tốn một vòng gọi chắc chắn 400.
+- **Prompt không chứa chữ "json"** khi đang ở mức `JsonObject` ⇒ bỏ `response_format` cho lượt đó (JSON mode bị
+  cả DeepSeek lẫn OpenAI từ chối nếu thiếu), khỏi tốn một vòng gọi chắc chắn 400. Không hạ mức đã nhớ — lỗi nằm
+  ở prompt, không ở endpoint.
 
 ### Giải phẫu `Services/Llm` (một trách nhiệm một file)
 Có **ba** đường gọi model — agent (`AgentRunService`), chat/structured của BA (`LlmClient`), eval
@@ -485,7 +491,7 @@ nhiệm để thêm một thứ mới chỉ phải sửa đúng một file:
 
 | File | Trách nhiệm | Sửa khi… |
 |---|---|---|
-| `ILlmClient` / `LlmClient` | Điều phối một lượt hỏi–đáp (không có vòng lặp tool): chọn mức structured output, thử lại khi endpoint từ chối | thêm một mức/chiến lược gọi mới |
+| `ILlmClient` / `LlmClient` | Điều phối một lượt hỏi–đáp (không có vòng lặp tool): chọn và tự hạ mức structured output (`ResponseFormatLevels`), thử lại khi endpoint từ chối | thêm một mức/chiến lược gọi mới |
 | `ModelCallPipeline` | Lắp `IChatClient` theo model + middleware, **giữ lại `LlmCallResult`** middleware dựng ra | (hiếm) |
 | `ModelCallLoggingChatClient` | Middleware cắt ngang: budget, deadline, trần token, dựng result, map lỗi, log DB, progress | thêm một mối quan tâm cắt ngang |
 | `ModelCallOptions` | Núm vặn của middleware theo từng đường gọi (record) | thêm một núm — **không phải sửa chỗ dựng nào cả** |

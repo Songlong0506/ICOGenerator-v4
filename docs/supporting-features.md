@@ -160,7 +160,7 @@ model BA khi model trọng tài lỗi hạ tầng). Điểm tính **lúc xem** t
 
 - **Lấy mẫu ngẫu nhiên** trong bộ lọc (mục đích, model nguồn, khoảng ngày UTC — "đến ngày X" gồm cả ngày X), chỉ
   lời gọi thành công. Xáo trong bộ nhớ với hạt giống theo id run; lọc ở SQL nhờ index `(Purpose, CreatedAt)`.
-- **Đi đúng đường của production**: một `LlmClient` thật (`ChatStructuredAsync`, cùng mức structured output, cùng
+- **Đi đúng đường của production**: một `LlmClient` thật (`ChatStructuredAsync`, cùng cơ chế tự hạ mức structured output, cùng
   lần đòi lại JSON) nhưng với logger no-op và không budget guard theo project — như Prompt Evals. Không ghi
   `AgentModelCallLogs`: dòng mới mang mục đích trọng tài sẽ lọt vào mẫu của lượt kiểm toán sau, và chi phí sẽ rơi
   vào project của người dùng. Chi phí nằm trên case/run.

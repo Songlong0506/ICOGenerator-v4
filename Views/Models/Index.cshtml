@@ -9,33 +9,11 @@
 }
 
 @functions {
-    // Ba mức response_format, xếp từ "không gửi gì" đến "chặt nhất" — cùng thứ tự khai báo enum nên
-    // dropdown luôn mở ra ở lựa chọn an toàn nhất.
-    private static readonly StructuredOutputMode[] StructuredModes = Enum.GetValues<StructuredOutputMode>();
-
     // Mức suy luận: Default (không gửi gì) đứng đầu để form mở ra ở lựa chọn giữ nguyên hành vi cũ.
     private static readonly ReasoningEffortSetting[] ReasoningLevels = Enum.GetValues<ReasoningEffortSetting>();
 
     // Dùng chung cho form Add và Edit — xem ReasoningEffortSetting.
    
-    // Badge ở bảng: chỉ None là "tắt", hai mức còn lại đều đang gửi response_format.
-    private static string StructuredBadgeClass(StructuredOutputMode mode) =>
-        mode == StructuredOutputMode.None ? "gray" : "green";
-
-    private static string StructuredBadgeText(StructuredOutputMode mode) => mode switch
-    {
-        StructuredOutputMode.JsonObject => "JSON mode",
-        StructuredOutputMode.JsonSchema => "JSON Schema",
-        _ => "None"
-    };
-
-    private static string StructuredBadgeTitle(StructuredOutputMode mode) => mode switch
-    {
-        StructuredOutputMode.JsonObject => "Sends response_format: json_object — the API guarantees syntactically valid JSON, tokens still stream",
-        StructuredOutputMode.JsonSchema => "Sends response_format: json_schema generated from the result type — only genuine OpenAI endpoints accept it, tokens do not stream",
-        _ => "No response_format sent — the JSON result is parsed from prose"
-    };
-
     // Dùng chung cho form Add và Edit. Chỉ Claude trên Vertex AI phải xin cache tường minh (và trả thêm 25% cho
     // phần ghi) — xem AiModel.DisablePromptCache.
     private const string PromptCacheHint =
@@ -111,7 +89,7 @@
                 <th>Cached input $/1M</th>
                 <th>Output $/1M</th>
                 <th>Vision</th>
-                <th>Structured Output</th>
+                <th>Reasoning effort</th>
                 <th>Status</th>
                 <th class="actions-col">Actions</th>
             </tr>
@@ -157,13 +135,13 @@
                         </span>
                     </td>
                     <td>
-                        <span class="badge @StructuredBadgeClass(m.StructuredOutputMode)"
-                              title="@StructuredBadgeTitle(m.StructuredOutputMode)">
-                            @StructuredBadgeText(m.StructuredOutputMode)
-                        </span>
                         @if (m.ReasoningEffort != ReasoningEffortSetting.Default)
                         {
-                            <span class="badge gray" title="Reasoning effort sent with every call: @m.ReasoningEffort.GetTitle()">effort: @m.ReasoningEffort.GetTitle()</span>
+                            <span class="badge gray" title="Reasoning effort sent with every call: @m.ReasoningEffort.GetTitle()">@m.ReasoningEffort.GetTitle()</span>
+                        }
+                        else
+                        {
+                            <span title="No reasoning effort sent — the model uses its own default">–</span>
                         }
                     </td>
                     <td>
@@ -187,7 +165,6 @@
                                         '@PriceValue(m.OutputPricePerMillionTokens)',
                                         '@m.IsActive.ToString().ToLower()',
                                         '@m.SupportsVision.ToString().ToLower()',
-                                        '@m.StructuredOutputMode',
                                         '@JavaScriptEncoder.Default.Encode(MaskApiKey(m.ApiKey))',
                                         '@m.DisablePromptCache.ToString().ToLower()',
                                         '@m.StickySessionRouting.ToString().ToLower()',
@@ -315,14 +292,6 @@
         </label>
         <small class="hint">@StickySessionHint</small>
 
-        <label>Structured output (response_format)</label>
-        <select name="StructuredOutputMode">
-            @foreach (var mode in StructuredModes)
-            {
-                <option value="@mode">@mode.GetTitle()</option>
-            }
-        </select>
-
         <label>Reasoning effort</label>
         <select name="ReasoningEffort">
             @foreach (var level in ReasoningLevels)
@@ -405,14 +374,6 @@
             Sticky session routing
         </label>
         <small class="hint">@StickySessionHint</small>
-
-        <label>Structured output (response_format)</label>
-        <select id="edit-structured-output-mode" name="StructuredOutputMode">
-            @foreach (var mode in StructuredModes)
-            {
-                <option value="@mode">@mode.GetTitle()</option>
-            }
-        </select>
 
         <label>Reasoning effort</label>
         <select id="edit-reasoning-effort" name="ReasoningEffort">
