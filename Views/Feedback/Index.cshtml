@@ -73,13 +73,14 @@
 }
 @await Html.PartialAsync("_CommandBar", feedbackBar)
 
-@* Bảng chỉ hiện đủ để quét/triage: tiêu đề + một dòng trích message, số file đính kèm. Message đầy đủ và
-   file (thumbnail ảnh, link tải) nằm trong popup chi tiết — bấm vào dòng hoặc nút mắt để mở. *@
+@* Bảng chỉ hiện đủ để quét/triage: tiêu đề + một dòng trích message, số file đính kèm, badge Status (chỉ
+   đọc). Message đầy đủ, file (thumbnail ảnh, link tải) và ô đổi Status (người có FeedbackManage) nằm trong
+   popup chi tiết — bấm vào dòng hoặc nút mắt để mở. *@
 <div class="card table-card">
     <table id="feedbackTable" class="fb-table">
         <thead>
             <tr>
-                <th>Type</th>
+                <th class="fb-col-type">Type</th>
                 <th>Title</th>
                 <th>Submitted by</th>
                 <th>Date</th>
@@ -101,7 +102,7 @@
             {
                 var canDelete = Model.CanManage || item.IsMine;
                 <tr class="fb-row" data-fb-id="@item.Id" tabindex="0" aria-label="View feedback: @item.Title">
-                    <td><span class="badge @TypeBadge(item.Type)">@item.Type.GetTitle()</span></td>
+                    <td class="fb-nowrap"><span class="badge fb-nowrap @TypeBadge(item.Type)">@item.Type.GetTitle()</span></td>
                     <td class="fb-title-cell">
                         <div class="fb-title">@item.Title</div>
                         <div class="fb-excerpt">@item.Message</div>
@@ -120,24 +121,7 @@
                             <span class="fb-muted">—</span>
                         }
                     </td>
-                    <td>
-                        @if (Model.CanManage)
-                        {
-                            <form class="fb-status-form" asp-action="UpdateStatus" method="post">
-                                <input type="hidden" name="id" value="@item.Id" />
-                                <select name="status" title="Change status" onchange="this.form.submit()">
-                                    @foreach (var s in Enum.GetValues<FeedbackStatus>())
-                                    {
-                                        <option value="@s" selected="@(item.Status == s)">@s.GetTitle()</option>
-                                    }
-                                </select>
-                            </form>
-                        }
-                        else
-                        {
-                            <span class="badge @StatusBadge(item.Status)">@item.Status.GetTitle()</span>
-                        }
-                    </td>
+                    <td><span class="badge @StatusBadge(item.Status)">@item.Status.GetTitle()</span></td>
                     <td class="actions-col">
                         <div class="row-actions">
                             <button type="button" class="icon-btn icon-btn--accent fb-view-btn"
@@ -173,6 +157,23 @@
         </div>
         <h2 class="fb-detail-title">@item.Title</h2>
         <p class="fb-meta">@item.SubmittedByName · @Time(item.CreatedAt)</p>
+
+        @if (Model.CanManage)
+        {
+            @* Status chỉ đổi được ở popup (bảng chỉ hiện badge) — tránh đổi nhầm khi quét danh sách. *@
+            <form class="fb-status-form" asp-action="UpdateStatus" method="post">
+                <input type="hidden" name="id" value="@item.Id" />
+                <div class="fb-status-row">
+                    <select id="fb-status-@item.Id" name="status" data-caption="Status" aria-label="Status">
+                        @foreach (var s in Enum.GetValues<FeedbackStatus>())
+                        {
+                            <option value="@s" selected="@(item.Status == s)">@s.GetTitle()</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn primary">Save status</button>
+                </div>
+            </form>
+        }
 
         <h4 class="fb-detail-label">Message</h4>
         <div class="fb-msg">@item.Message</div>
