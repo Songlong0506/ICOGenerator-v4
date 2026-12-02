@@ -1,5 +1,7 @@
 using System.ClientModel;
 using System.Net.Sockets;
+using System.Net;
+using System.Text.RegularExpressions;
 
 namespace ICOGenerator.Services.Llm;
 
@@ -71,6 +73,42 @@ internal static class LlmExceptionDetail
                 text = text[..^suffix.Length];
         }
         return text;
+    }
+
+    private static readonly Regex HtmlMarker = new(@"<\s*(!doctype\s+html|html|head|body)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex HtmlNoise = new(@"<\s*(style|script|head)\b[^>]*>.*?<\s*/\s*\1\s*>|<!--.*?-->", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex HtmlTitle = new(@"<\s*title\b[^>]*>(.*?)<\s*/\s*title\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex HtmlBlockBreak = new(@"<\s*(br|/p|/div|/h[1-6]|/li|/tr|/title)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex HtmlTag = new(@"<[^>]+>", RegexOptions.Compiled);
+    private static readonly Regex InlineSpaces = new(@"[ \t\f\v]+", RegexOptions.Compiled);
+    private static readonly Regex BlankLines = new(@"\s*\n\s*", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Biến thông điệp lỗi có dính TRANG HTML (gateway/proxy/WAF trả 403 dạng trang web thay vì JSON) thành chữ
+    /// đọc được: bỏ &lt;style&gt;/&lt;script&gt;/&lt;head&gt;, bỏ thẻ, giải mã entity, gom khoảng trắng — giữ
+    /// &lt;title&gt; lên đầu. Không làm vậy thì phần chi tiết bị cắt độ dài chỉ còn toàn CSS, câu báo lỗi thật
+    /// của gateway nằm phía sau không bao giờ tới mắt người dùng. Văn bản không phải HTML trả về nguyên vẹn.
+    /// </summary>
+    public static string ToReadableText(string text)
+    {
+        var match = HtmlMarker.Match(text);
+        if (!match.Success)
+            return text;
+
+        var prefix = text[..match.Index].Trim();
+        var html = text[match.Index..];
+        var title = HtmlTitle.Match(html) is { Success: true } t ? WebUtility.HtmlDecode(t.Groups[1].Value).Trim() : null;
+
+        var body = HtmlNoise.Replace(html, " ");
+        body = HtmlBlockBreak.Replace(body, "\n");
+        body = WebUtility.HtmlDecode(HtmlTag.Replace(body, " "));
+        body = BlankLines.Replace(InlineSpaces.Replace(body, " "), "\n").Trim();
+
+        var parts = new List<string>();
+        if (prefix.Length > 0) parts.Add(prefix);
+        if (!string.IsNullOrEmpty(title) && !body.StartsWith(title, StringComparison.Ordinal)) parts.Add(title);
+        if (body.Length > 0) parts.Add(body);
+        return string.Join("\n", parts);
     }
 
     /// <summary>

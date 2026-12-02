@@ -20,7 +20,9 @@ public sealed class ModelConnectionTester : IModelConnectionTester
     // quá thấp (từng là 16): model reasoning tiêu hết số đó vào suy nghĩ và OpenAI trả 400 "max_tokens or model
     // output limit was reached" — modal báo thất bại cho một cấu hình đang đúng.
     private const int MaxOutputTokens = 100;
-    private const int DetailMaxLength = 400;
+    // Đủ dài để chứa nguyên câu lỗi của gateway (thường nằm sau cả trang HTML); modal cuộn được nên không
+    // sợ vỡ layout. Từng là 400: với 403 dạng trang web thì 400 ký tự đầu chỉ toàn CSS.
+    private const int DetailMaxLength = 4000;
     private const string ProbePrompt = "ping";
 
     private readonly IChatClientFactory _chatClientFactory;
@@ -123,7 +125,7 @@ public sealed class ModelConnectionTester : IModelConnectionTester
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        text = text.Trim();
+        text = LlmExceptionDetail.ToReadableText(text).Trim();
         return text.Length <= DetailMaxLength ? text : text[..DetailMaxLength] + "…";
     }
 }

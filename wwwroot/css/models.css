@@ -22,8 +22,9 @@
 
     .test-result-detail {
         margin-top: 6px;
-        max-height: 120px;
+        max-height: 320px;
         overflow: auto;
+        resize: vertical;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 12px;
         font-weight: 400;
