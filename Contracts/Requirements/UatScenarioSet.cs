@@ -10,6 +10,13 @@ namespace ICOGenerator.Contracts.Requirements;
 public class UatScenarioSet
 {
     public List<UatScenario> Scenarios { get; set; } = new();
+
+    /// <summary>
+    /// Dấu vân tay của ĐẦU VÀO đã sinh ra bộ này (AI Design Spec + template prompt sinh UAT) — xem
+    /// <c>UatScenarioService.Fingerprint</c>. Khớp với spec của lượt dựng mới ⇒ dùng lại, khỏi sinh lại. Null
+    /// (file sinh trước khi có trường này) ⇒ luôn sinh lại.
+    /// </summary>
+    public string? SpecFingerprint { get; set; }
 }
 
 public class UatScenario
@@ -41,6 +48,19 @@ public class UatScenario
     /// <summary>Kế hoạch thao tác của bước <paramref name="index"/>; rỗng nếu bộ kịch bản không có kế hoạch.</summary>
     public IReadOnlyList<UatAction> ActionsOf(int index) =>
         HasActionPlan && index >= 0 && index < StepActions.Count ? StepActions[index] : Array.Empty<UatAction>();
+
+    /// <summary>
+    /// Bước làm NGOÀI phần mềm (ký giấy, gọi điện…): kịch bản có kế hoạch mà bước này kế hoạch rỗng — prompt
+    /// sinh UAT dặn đúng như vậy. Trên bản demo không có gì để bấm hay chỉ chỗ, nên lượt lái bỏ qua nó và cổng
+    /// neo không đòi neo cho nó.
+    /// <para>
+    /// Phải tách khỏi "bộ cũ không có kế hoạch": trước đây hai ca chung một nhánh, và lượt lái đoán điều khiển
+    /// từ câu bước — câu "Nhân viên, HoD phòng HR… ký lên bản in giấy" khớp trúng mục «HoD» ở VIEW AS, máy đổi
+    /// vai, bước sau báo thiếu nút; cổng UAT mở hai vòng tự sửa cho một lỗi POC không có.
+    /// </para>
+    /// </summary>
+    public bool IsOffAppStep(int index) =>
+        HasActionPlan && index >= 0 && index < StepActions.Count && StepActions[index].Count == 0;
 }
 
 /// <summary>Một thao tác của một bước kịch bản — xem <see cref="UatActionKind"/> cho nghĩa của từng loại.</summary>

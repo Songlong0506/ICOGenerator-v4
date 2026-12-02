@@ -151,6 +151,58 @@ public class BAChatRetryTests : IDisposable
         Assert.Equal("Quy trình duyệt hiện tại thế nào?", turns[3].Message);
     }
 
+    // Vòng soạn Brief gọi AnswerPendingUserTurnAsync trước khi soạn. Lượt cuối đã có trả lời ⇒ null
+    // (không có gì để trả lời), không lời gọi model nào.
+    [Fact]
+    public async Task AnswerPendingUserTurn_LastTurnIsAssistant_ReturnsNull_AndCallsNothing()
+    {
+        await SeedTurnsAsync(("user", "Tôi muốn app quản lý đơn nghỉ phép"), ("assistant", "Ai duyệt đơn?"));
+        var llm = new FakeLlm();
+
+        await using var db = NewDb();
+        var result = await NewSut(db, llm, new BAChatTurnTracker()).AnswerPendingUserTurnAsync(_projectId);
+
+        Assert.Null(result);
+        Assert.Equal(0, llm.ChatCalls);
+    }
+
+    // Lượt user đó đang được trả lời ở nơi khác (một cú "Thử lại" trong khung chat) ⇒ nhường, KHÔNG chạy
+    // lượt thứ hai — và báo NothingToRetry để vòng soạn dừng thay vì soạn chồng lên câu trả lời sắp tới.
+    [Fact]
+    public async Task AnswerPendingUserTurn_WhileAnotherTurnRuns_YieldsWithoutCallingTheModel()
+    {
+        await SeedTurnsAsync(("user", "Khi xem lại POC: mỗi đơn phải ghi rõ lý do nghỉ."));
+        var llm = new FakeLlm();
+        var tracker = new BAChatTurnTracker();
+        using var other = tracker.Begin(_projectId);
+
+        await using var db = NewDb();
+        var result = await NewSut(db, llm, tracker).AnswerPendingUserTurnAsync(_projectId);
+
+        Assert.NotNull(result);
+        Assert.Equal(ChatWithBAResult.NothingToRetry, result!.Status);
+        Assert.Equal(0, llm.ChatCalls);
+    }
+
+    // Đường chính: lượt user còn treo được trả lời đúng một lần, và sổ theo dõi được trả lại sau lượt.
+    [Fact]
+    public async Task AnswerPendingUserTurn_AnswersTheDanglingUserTurn_AndReleasesTheTracker()
+    {
+        await SeedTurnsAsync(("user", "Khi xem lại POC: mỗi đơn phải ghi rõ lý do nghỉ."));
+        var llm = new FakeLlm { ChatReply = new BAChatReply { Message = "Đơn cũ chưa có lý do thì sao?" } };
+        var tracker = new BAChatTurnTracker();
+
+        await using var db = NewDb();
+        var result = await NewSut(db, llm, tracker).AnswerPendingUserTurnAsync(_projectId);
+
+        Assert.Equal(ChatWithBAResult.Ok, result!.Status);
+        Assert.Equal(1, llm.ChatCalls);
+        Assert.False(tracker.IsRunning(_projectId));
+        await using var verify = NewDb();
+        Assert.Equal(1, await verify.AgentConversations.CountAsync(c => c.ProjectId == _projectId && c.Role == "user"));
+        Assert.Equal(1, await verify.AgentConversations.CountAsync(c => c.ProjectId == _projectId && c.Role == "assistant"));
+    }
+
     [Fact]
     public async Task Chat_WhenTurnBlowsUp_ClosesConversationWithFailureTurn()
     {

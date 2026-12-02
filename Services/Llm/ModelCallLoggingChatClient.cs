@@ -317,7 +317,10 @@ public sealed class ModelCallLoggingChatClient : DelegatingChatClient
         {
             // Non-2xx from the API (incl. OpenAI-compatible servers). Keep the short message in the
             // DB-persisted, UI-visible fields; the full exception is surfaced by the caller's logger.
-            case ClientResultException api:
+            // Status 0 = KHÔNG có response: transport của System.ClientModel bọc lỗi mạng vào chính kiểu này
+            // (lần thử duy nhất, vd. cắt chậm không thử lại). Ca đó phải rơi xuống nhánh lỗi truyền tải —
+            // bắt ở đây thì bong bóng ghi "API error: 0" như thể endpoint trả lỗi, và mất luôn câu chỉ đường.
+            case ClientResultException { Status: > 0 } api:
                 result.HttpStatusCode = api.Status;
                 result.ErrorMessage = $"API error: {api.Status} ({Target})";
                 result.Content = $"API error: {api.Status} ({Target})\n\n{api.Message}";

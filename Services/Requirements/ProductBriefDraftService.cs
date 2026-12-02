@@ -36,6 +36,7 @@ public class ProductBriefDraftService
     private readonly BAConversationLog _conversationLog;
     private readonly ConversationMemoryService _memory;
     private readonly DesignPreparationService _design;
+    private readonly BAChatService? _chat;
 
     public ProductBriefDraftService(
         AppDbContext db,
@@ -52,7 +53,8 @@ public class ProductBriefDraftService
         BAAgentResolver agentResolver,
         BAConversationLog conversationLog,
         ConversationMemoryService memory,
-        DesignPreparationService design)
+        DesignPreparationService design,
+        BAChatService? chat = null)
     {
         _db = db;
         _llm = llm;
@@ -69,6 +71,9 @@ public class ProductBriefDraftService
         _conversationLog = conversationLog;
         _memory = memory;
         _design = design;
+        // null (test không dựng lượt chat) ⇒ bỏ bước "BA trả lời lượt user còn treo" — vòng soạn chạy như
+        // trước. DI luôn có BAChatService nên app thật luôn đi bước đó.
+        _chat = chat;
     }
 
     /// <param name="onProgress">Callback (kind, message, detail) báo tiến độ live cho UI; có thể null khi gọi đồng bộ.</param>
@@ -112,9 +117,28 @@ public class ProductBriefDraftService
             return RequirementDraftOutcome.NeedsMoreInfo;
         }
 
+        // KHÔNG SOẠN CHỒNG LÊN MỘT LƯỢT USER CHƯA ĐƯỢC TRẢ LỜI. Đường POC-feedback và đường ghi chú trên bản
+        // xem trước ghi một lượt user (yêu cầu mới / đính chính) rồi gọi thẳng vào đây. Cho BA trả lời lượt
+        // đó TRƯỚC: còn chỗ hở thì BA hỏi ngay và vòng này dừng — Brief soạn đúng một lần, sau khi người dùng
+        // trả lời; đủ rồi thì BA mời, lượt mời mang dấu ReadinessVerified nên cổng readiness bên dưới bỏ qua
+        // lần xét lại. Lý do (và ca thật) ở BAChatService.AnswerPendingUserTurnAsync.
+        if (_chat != null && await _chat.AnswerPendingUserTurnAsync(projectId, cancellationToken) is { } reply)
+        {
+            if (reply.Status != ChatWithBAResult.Ok || !reply.InvitesWriteRequirement)
+            {
+                Report("final", Loc.T("ProductBriefDraftService.GenerateOrUpdateDraftAsync.18"), reply.Reply);
+                return RequirementDraftOutcome.NeedsMoreInfo;
+            }
+
+            // Lượt BA vừa lưu phải có trong project.Conversations (đã nạp ở đầu hàm): chính nó là thứ cổng
+            // readiness bên dưới đọc. Cùng DbContext nên EF đã gắn nó vào collection; nạp lại cho chắc —
+            // một query rẻ so với cái giá soạn lại.
+            await _db.Entry(project).Collection(x => x.Conversations).LoadAsync(cancellationToken);
+        }
+
         // BỘ NHỚ DÀI HẠN. Gọi cùng service mà khung chat đang dùng (summary gộp theo lô + cửa sổ lượt gần
-        // nhất) chứ không dựng đường nén riêng: đường ghi chú trên bản xem trước và đường POC-feedback ghi
-        // thêm lượt user rồi gọi thẳng vào đây, không qua lượt chat nào để summary kịp tiến. Thường là
+        // nhất) chứ không dựng đường nén riêng: một đường gọi vào đây có thể chưa qua lượt chat nào để
+        // summary kịp tiến (lượt BA trả lời lượt user còn treo ngay trên đã tự chạy bước này). Thường là
         // no-op đọc thuần (chỉ gọi LLM khi đã đủ một lô lượt cũ) và fail-open: tóm tắt lỗi ⇒ con trỏ đứng
         // yên ⇒ cửa sổ bên dưới không cắt gì, hội thoại đi nguyên văn như trước.
         await _memory.LoadAsync(project, ba, model, cancellationToken);
@@ -153,9 +177,8 @@ public class ProductBriefDraftService
         // [RÕ] trên bản đồ bao phủ thì hỏi lại NGAY (một lượt BA trong khung chat) và KHÔNG soạn tài
         // liệu — tránh sinh tài liệu rồi vứt đi/sinh lại (tốn token). Ready suy TẤT ĐỊNH từ bản đồ
         // (RequirementReadinessGate.Evaluate) — cùng nguồn chân lý với lời mời trong chat và panel tiến
-        // độ. Trước khi xét phải gộp nốt các lượt chưa distill vào bản đồ: đường POC-feedback/ghi chú
-        // duyệt (RoutePocFeedbackToRequirementUseCase, ReviseBriefFromNotesUseCase) thêm lượt user rồi
-        // gọi thẳng vào đây, không đi qua lượt chat nào để bản đồ kịp tươi.
+        // độ. Trước khi xét phải gộp nốt các lượt chưa distill vào bản đồ: một đường gọi vào đây có thể
+        // chưa đi qua lượt chat nào để bản đồ kịp tươi.
         //
         // NGOẠI LỆ: lượt cuối hội thoại mang dấu "cổng đã verify" (AgentConversation.ReadinessVerified)
         // ⇒ chính cổng tất định này đã pass trên bản đồ hiện hành ở lượt đó, và chưa có thông tin nào mới

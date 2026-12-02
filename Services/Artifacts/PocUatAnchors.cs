@@ -51,7 +51,8 @@ public static class PocUatAnchors
     }
 
     /// <summary>
-    /// Đối chiếu bộ kịch bản với các neo có thật trong POC.
+    /// Đối chiếu bộ kịch bản với các neo có thật trong POC. Bước ngoài phần mềm
+    /// (<see cref="UatScenario.IsOffAppStep"/>) không bắt buộc có neo.
     /// </summary>
     /// <param name="uat">Bộ kịch bản nghiệm thu (rỗng ⇒ không kiểm gì).</param>
     /// <param name="contentBody">Vùng <c>POC_CONTENT</c> của poc-demo.html — phần do agent viết.</param>
@@ -87,7 +88,11 @@ public static class PocUatAnchors
             for (var j = 0; j < scenario.Steps.Count; j++)
             {
                 var token = UatAnchor.Token(i, j);
+                // Vẫn là mã HỢP LỆ (agent lỡ gắn thì không phải neo lạc), chỉ không bắt buộc: bước ngoài phần
+                // mềm không có phần tử nào để chỉ — đòi neo là ép agent gắn nó lên một dòng chữ bất kỳ.
                 expected.Add(token);
+                if (scenario.IsOffAppStep(j))
+                    continue;
                 if (!present.Contains(token))
                     missing.Add($"{token} (\"{Shorten(scenario.Steps[j])}\")");
             }

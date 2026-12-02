@@ -55,6 +55,42 @@ public class PocUatAnchorsTests
         Assert.Contains("Kịch bản 1", issues[0]);
     }
 
+    // Bước ngoài phần mềm (kế hoạch rỗng trong một kịch bản có kế hoạch) không có gì để chỉ: không đòi neo —
+    // đòi thì agent gắn nó lên một dòng chữ bất kỳ cho đủ thủ tục. Lỡ gắn rồi cũng không phải neo lạc.
+    [Fact]
+    public void OffAppStep_NeedsNoAnchor_AndAnAnchorOnItIsNotStray()
+    {
+        var set = new UatScenarioSet
+        {
+            Scenarios =
+            [
+                new UatScenario
+                {
+                    Title = "In và ký",
+                    Steps = ["Bấm «In»", "Ký lên bản in giấy — ngoài phần mềm", "Bấm «Đã ký»"],
+                    StepActions =
+                    [
+                        [new UatAction { Kind = UatActionKind.Click, Target = "In" }],
+                        [],
+                        [new UatAction { Kind = UatActionKind.Click, Target = "Đã ký" }]
+                    ]
+                }
+            ]
+        };
+
+        Assert.Empty(PocUatAnchors.Check(set, """<button data-uat="1.1">In</button><button data-uat="1.3">Đã ký</button>"""));
+        Assert.Empty(PocUatAnchors.Check(set, """<button data-uat="1.1">In</button><p data-uat="1.2">Ký giấy</p><button data-uat="1.3">Đã ký</button>"""));
+    }
+
+    // Bộ cũ không có kế hoạch: không biết bước nào ngoài phần mềm, nên mọi bước vẫn cần neo như trước.
+    [Fact]
+    public void WithoutAnActionPlan_EveryStepStillNeedsAnAnchor()
+    {
+        var issues = PocUatAnchors.Check(Set(3), """<button data-uat="1.1">a</button><button data-uat="1.3">c</button>""");
+
+        Assert.Contains("1.2", Assert.Single(issues));
+    }
+
     // Một phần tử phục vụ nhiều bước: đúng ngữ nghĩa [data-uat~="..."] mà trang review và lượt lái dùng.
     [Fact]
     public void SpaceSeparatedTokens_CountForEveryStepListed()

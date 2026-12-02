@@ -107,7 +107,9 @@ public class RoutePocFeedbackToRequirementUseCase
         if (!callResult.IsSuccess || composed == null || string.IsNullOrWhiteSpace(composed.Message))
             return RoutePocFeedbackResult.ComposeFailed;
 
-        // Lượt user này đi vào transcript → workflow "Write Requirement" soạn lại Brief có tính tới nó.
+        // Lượt user này đi vào transcript → workflow "Write Requirement" cho BA trả lời nó TRƯỚC (còn chỗ hở
+        // thì BA hỏi trong khung chat và vòng soạn dừng), đủ rồi mới soạn lại Brief — xem
+        // ProductBriefDraftService / BAChatService.AnswerPendingUserTurnAsync.
         await _conversationLog.AppendAsync(projectId, ba.Id, "user", composed.Message.Trim(), cancellationToken: cancellationToken);
 
         // Chỉ ĐÚNG các ghi chú đã gửi mới đổi trạng thái — ghi chú Open còn lại vẫn chờ đường của chúng.

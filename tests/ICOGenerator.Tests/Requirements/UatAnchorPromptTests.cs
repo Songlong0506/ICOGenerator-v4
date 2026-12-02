@@ -53,6 +53,36 @@ public class UatAnchorPromptTests
         Assert.Empty(Services.Artifacts.PocUatAnchors.Check(set, html));
     }
 
+    // Bước ngoài phần mềm không in mã neo (cổng không đòi), nhưng các bước còn lại GIỮ đúng mã theo chỉ số gốc —
+    // đánh số lại sẽ lệch với data-anchor của trang POC Review.
+    [Fact]
+    public void PromptBlock_OffAppStep_HasNoAnchor_AndLaterStepsKeepTheirNumber()
+    {
+        var set = new UatScenarioSet
+        {
+            Scenarios =
+            [
+                new UatScenario
+                {
+                    Title = "In và ký",
+                    Steps = ["Bấm «In»", "Ký lên bản in giấy — ngoài phần mềm", "Bấm «Đã ký»"],
+                    StepActions =
+                    [
+                        [new UatAction { Kind = UatActionKind.Click, Target = "In" }],
+                        [],
+                        [new UatAction { Kind = UatActionKind.Click, Target = "Đã ký" }]
+                    ]
+                }
+            ]
+        };
+
+        var block = UatScenarioService.BuildPromptBlock(set);
+
+        Assert.DoesNotContain("data-uat=\"1.2\"", block);
+        Assert.Contains("(việc ngoài phần mềm, không neo) — Ký lên bản in giấy", block);
+        Assert.Contains("`data-uat=\"1.3\"` — Bấm «Đã ký»", block);
+    }
+
     [Fact]
     public void PromptBlock_EmptySet_IsEmpty_SoTheOldPromptIsUnchanged()
     {

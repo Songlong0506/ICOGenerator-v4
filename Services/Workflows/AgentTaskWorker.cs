@@ -349,11 +349,20 @@ public class AgentTaskWorker : BackgroundService
                 // Vòng CHỈNH SỬA dùng lại bộ kịch bản đã sinh (spec không đổi) — sinh lại chỉ tốn một lời
                 // gọi LLM và làm lệch đích giữa hai vòng. Fail-open: sinh lỗi ⇒ bộ rỗng, mọi tầng UAT tự bỏ qua.
                 // Lượt CHẠY TIẾP cũng dùng lại: hội thoại đã khôi phục được viết theo đúng bộ kịch bản cũ.
+                // Lượt DỰNG MỚI chỉ sinh lại khi spec đã đổi kể từ lần sinh trước (vd. Thử lại sau khi lần trước
+                // chết ngay lời gọi model đầu tiên — chưa có checkpoint nên đó là một lượt mới).
                 var uatService = scope.ServiceProvider.GetRequiredService<UatScenarioService>();
                 if (freshPocBuild)
                 {
-                    _progress.Report(task.WorkflowRunId, "tool", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.7"));
-                    await uatService.TryGenerateAsync(task.ProjectId, task.Input, task.WorkflowRunId, cancellationToken);
+                    if (await uatService.IsCurrentAsync(task.ProjectId, project.Name, task.Input, cancellationToken))
+                    {
+                        _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.19"));
+                    }
+                    else
+                    {
+                        _progress.Report(task.WorkflowRunId, "tool", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.7"));
+                        await uatService.TryGenerateAsync(task.ProjectId, task.Input, task.WorkflowRunId, cancellationToken);
+                    }
                 }
 
                 uatScenarios = await uatService.LoadAsync(task.ProjectId, project.Name, cancellationToken);

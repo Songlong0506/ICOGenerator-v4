@@ -275,6 +275,59 @@ public class BAChatService
     }
 
     /// <summary>
+    /// Cho BA trả lời lượt user đang nằm CUỐI hội thoại mà chưa có câu trả lời — dùng ở đầu vòng soạn
+    /// Product Brief (<see cref="ProductBriefDraftService"/>) cho các đường ghi một lượt user rồi gọi thẳng
+    /// vòng soạn mà không qua khung chat: ghi chú POC "hiểu sai yêu cầu" và ghi chú trên bản xem trước Brief.
+    /// Trả <c>null</c> khi không có lượt nào để trả lời (lượt cuối không phải lượt user) hoặc chưa trả lời
+    /// được vì thiếu project/BA — caller đi tiếp như cũ và tự báo lỗi cấu hình của nó. Lượt đó đang được trả
+    /// lời ở nơi khác (một cú "Thử lại" trong khung chat) ⇒ <see cref="ChatWithBAResult.NothingToRetry"/>:
+    /// câu trả lời sẽ tới từ đường kia, caller KHÔNG được soạn chồng lên.
+    /// <para>
+    /// Vì sao phải trả lời TRƯỚC khi soạn: cổng readiness của vòng soạn chấm theo NHÓM trên bản đồ bao phủ,
+    /// nên một yêu cầu mới rơi vào nhóm đã [RÕ] lọt qua dù còn chỗ hở; còn lượt user đứng trơ ở cuối hội
+    /// thoại thì khung chat coi là "câu trả lời đang soạn dở", rồi sau ngưỡng ân hạn mời "Thử lại" — và lượt
+    /// BA chạy lúc đó mới hỏi, SAU khi Brief đã viết xong. Người dùng trả lời xong là thêm một vòng soạn lại
+    /// (ca thật JD Library 2: ghi chú POC "≥5 trách nhiệm, tổng 100%" + "PC Level" — Brief viết trong ~2,5
+    /// phút, rồi BA hỏi JD nhập từ Excel thì sao). Chạy lượt BA ở đây thì BA hỏi trước; khi BA mời soạn,
+    /// lượt mời mang dấu <see cref="AgentConversation.ReadinessVerified"/> nên vòng soạn bỏ qua lần xét
+    /// lại — không tốn thêm lượt chắt lọc bản đồ nào so với đường cũ.
+    /// </para>
+    /// <para>
+    /// Ghi dấu vào sổ theo dõi lượt đang chạy để khung chat (đang chờ vì lượt cuối là user) thấy "BA đang
+    /// soạn" chứ không kết luận lượt đã chết. Dấu ĐỘC QUYỀN như đường "Thử lại": hai nơi cùng trả lời một
+    /// lượt user là hai câu trả lời cho cùng một câu hỏi.
+    /// </para>
+    /// </summary>
+    public async Task<BAChatTurnResult?> AnswerPendingUserTurnAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        var lastRole = await _db.AgentConversations
+            .Where(c => c.ProjectId == projectId)
+            .OrderByDescending(c => c.CreatedAt)
+            .ThenByDescending(c => c.Id)
+            .Select(c => c.Role)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (lastRole != "user")
+            return null;
+
+        var project = await _db.Projects.FirstOrDefaultAsync(x => x.Id == projectId, cancellationToken);
+        if (project == null)
+            return null;
+
+        var ba = await _agentResolver.FindConfiguredAsync(cancellationToken);
+        if (ba == null)
+            return null;
+
+        IDisposable? registration = null;
+        if (_turnTracker != null && !_turnTracker.TryBeginExclusive(projectId, out registration))
+            return new BAChatTurnResult { Status = ChatWithBAResult.NothingToRetry };
+
+        using (registration)
+        {
+            return await RunTurnGuaranteedAsync(project, ba, ba.AiModel!, null, null, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// SỬA lượt user vừa gửi rồi trả lời lại: ghi đè nội dung lượt user MỚI NHẤT bằng
     /// <paramref name="newMessage"/>, xóa lượt trả lời tương ứng (nếu đã có) và chạy lại lượt trên
     /// transcript đã sửa.

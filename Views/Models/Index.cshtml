@@ -17,9 +17,7 @@
     private static readonly ReasoningEffortSetting[] ReasoningLevels = Enum.GetValues<ReasoningEffortSetting>();
 
     // Dùng chung cho form Add và Edit — xem ReasoningEffortSetting.
-    private const string ReasoningHint =
-        "Thinking tokens count as output. Through the Claude Code CLI every call runs at effort \"high\" unless set here (sent as --effort; Off falls back to low). To give one agent less thinking than another, add a second row with the same Model ID and a different level, then assign it to that agent.";
-
+   
     // Badge ở bảng: chỉ None là "tắt", hai mức còn lại đều đang gửi response_format.
     private static string StructuredBadgeClass(StructuredOutputMode mode) =>
         mode == StructuredOutputMode.None ? "gray" : "green";
@@ -332,7 +330,6 @@
                 <option value="@level">@level.GetTitle()</option>
             }
         </select>
-        <small class="hint">@ReasoningHint</small>
 
         <div id="add-test-result" class="test-result hidden" role="status" aria-live="polite"></div>
 
@@ -424,7 +421,6 @@
                 <option value="@level">@level.GetTitle()</option>
             }
         </select>
-        <small class="hint">@ReasoningHint</small>
 
         <div id="edit-test-result" class="test-result hidden" role="status" aria-live="polite"></div>
 

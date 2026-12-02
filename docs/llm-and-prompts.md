@@ -448,6 +448,13 @@ thứ hai — SDK thử lại trong im lặng và cộng dồn vào **một** d�
 (`Retry-After`). Thông báo lỗi tách hai ca: cắt **trước khi có header** (gateway giữ cả phản hồi — stream hay hạ
 Structured Output đều vô ích) và cắt **giữa luồng stream** (gateway chặn theo tổng thời lượng).
 
+Khi chỉ có **một** lần thử (đúng ca cắt chậm ở trên), transport của System.ClientModel ném thẳng
+`ClientResultException` **không có response** (`Status` = 0) bọc lỗi mạng. `ModelCallLoggingChatClient.FailAsync`
+chỉ coi `ClientResultException { Status: > 0 }` là "endpoint trả lỗi HTTP"; Status 0 rơi xuống nhánh lỗi truyền
+tải để in chuỗi nguyên nhân thật và câu chỉ đường — trước đây bong bóng ghi `API error: 0`, trông như endpoint
+từ chối request (ca thật 2026-12-01: Developer bước 1, `claude-sonnet-5-5`, đứt sau 581s với `IOException:
+Received an unexpected EOF`).
+
 Mỗi lần thử hỏng ghi một dòng **Warning** (category `ICOGenerator.Services.Llm.LlmRetryPolicy`, lên màn System Logs):
 host, lần thử thứ mấy, chờ bao lâu, mã HTTP hoặc chuỗi nguyên nhân, có thử lại không. Thành công ở lần thử thứ hai
 trở đi, hoặc lời gọi stream có header sau ≥ 10s (upstream đang xếp hàng), ghi Information vào file log. Nhờ vậy

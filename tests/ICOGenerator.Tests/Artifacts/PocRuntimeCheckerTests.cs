@@ -1098,6 +1098,33 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         Assert.DoesNotContain("lưu ý", driven.Detail);
     }
 
+    // Ca thật (JD Library 2, 2026-12-01): bước "ký lên bản in giấy — ngoài phần mềm" có kế hoạch rỗng, đúng như
+    // prompt sinh UAT dặn. Lượt lái từng lùi về đoán theo câu chữ, khớp ngược trúng mục «HoD» ở VIEW AS, đổi vai,
+    // và bước sau báo thiếu nút — hai vòng tự sửa cho một POC không có lỗi. Bước đó phải được bỏ qua.
+    [Fact]
+    public async Task PlanDrive_SkipsAnOffAppStep_InsteadOfGuessingAControlFromItsSentence()
+    {
+        var html = RealShellPoc(
+            ["HR", "HoD"],
+            [new PocNavItem { Label = "Danh mục" }, new PocNavItem { Label = "Danh sách" }],
+            PlanPoc);
+        var report = await DriveAsync(html, Plan("Thêm một giá trị sau khi ký giấy",
+            ("Chọn vai \"HR\" ở VIEW AS", [Do(UatActionKind.Role, "HR")]),
+            ("Mở màn hình 'Danh mục' và bấm «Thêm»", [Do(UatActionKind.Open, "Danh mục"), Do(UatActionKind.Click, "Thêm")]),
+            ("Nhân viên và HoD ký lên bản in giấy — bước này làm ngoài phần mềm", []),
+            ("Nhập Tên là 'Chuyên viên tuyển dụng', bấm «Lưu»",
+                [Do(UatActionKind.Fill, "Tên", "Chuyên viên tuyển dụng"), Do(UatActionKind.Click, "Lưu")]),
+            ("Kiểm tra dòng 'Chuyên viên tuyển dụng' xuất hiện", [Do(UatActionKind.Check, "Chuyên viên tuyển dụng")])));
+        if (!RanWhenConfigured(report))
+            return;
+
+        var driven = Assert.Single(report.UatDriveResults);
+        Assert.True(driven.Pass, driven.Detail);
+        // Đúng 5 thao tác của kế hoạch — không thêm cú bấm «HoD» nào đoán ra từ câu bước ngoài phần mềm.
+        Assert.Contains("5 thao tác chạy được", driven.Detail);
+        Assert.DoesNotContain("không kết luận", driven.Detail);
+    }
+
     [Fact]
     public async Task PlanDrive_DoesEveryActionOfAStep_AndReachesAScreenThatIsNotInTheMenu()
     {

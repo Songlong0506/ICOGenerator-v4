@@ -32,9 +32,18 @@
                     @for (var j = 0; j < scenario.Steps.Count; j++)
                     {
                         <li>
-                            <span class="uat-step-text"
-                                  data-anchor="@ICOGenerator.Contracts.Requirements.UatAnchor.Token(i, j)"
-                                  title="Click to have the demo point to where this step happens">@scenario.Steps[j]</span>
+                            @if (scenario.IsOffAppStep(j))
+                            {
+                                @* Bước ngoài phần mềm: KHÔNG mang .uat-step-text — bấm vào sẽ chỉ nhận câu "demo chưa
+                                   đánh dấu chỗ này", trong khi đúng ra là chẳng có chỗ nào để đánh dấu. *@
+                                <span class="uat-step-offapp">@scenario.Steps[j]<span class="uat-step-offapp-tag">(outside the app)</span></span>
+                            }
+                            else
+                            {
+                                <span class="uat-step-text"
+                                      data-anchor="@ICOGenerator.Contracts.Requirements.UatAnchor.Token(i, j)"
+                                      title="Click to have the demo point to where this step happens">@scenario.Steps[j]</span>
+                            }
                         </li>
                     }
                 </ol>

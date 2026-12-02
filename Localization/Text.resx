@@ -96,6 +96,9 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.18" xml:space="preserve">
     <value>Chạy tiếp lần thử trước: giữ nguyên {0} bước đã xong, tiếp tục từ bước {1}.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.19" xml:space="preserve">
+    <value>Dùng lại bộ kịch bản nghiệm thu (UAT) đã sinh — AI Design Spec không đổi kể từ lần sinh trước.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (lần thử {0})</value>
   </data>
@@ -1040,6 +1043,9 @@
   <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.17" xml:space="preserve">
     <value>Đã tạo/cập nhật tài liệu.</value>
   </data>
+  <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.18" xml:space="preserve">
+    <value>BA cần làm rõ yêu cầu vừa gửi trước khi soạn tài liệu — xem câu hỏi trong khung chat.</value>
+  </data>
   <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.2" xml:space="preserve">
     <value>Còn {0} chờ anh/chị chốt — xem lời nhắn của BA trong khung chat.</value>
   </data>
@@ -1164,7 +1170,7 @@
     <value>Đã gửi {0} ghi chú cho đội Dev chỉnh bản demo — theo dõi tiến độ ở trang Requirements, xong sẽ có bản mới để xem lại.</value>
   </data>
   <data name="ProjectsController.DispatchOkMessage.2" xml:space="preserve">
-    <value>Đã gửi {0} điểm về BA để cập nhật tài liệu / thiết kế màn hình — hệ thống đang soạn lại bản mô tả, sau đó anh/chị duyệt lại để dựng bản demo mới.</value>
+    <value>Đã gửi {0} điểm về BA để cập nhật tài liệu / thiết kế màn hình — BA xem trước: còn chỗ chưa rõ thì BA hỏi trong khung chat màn Requirements, đủ rồi thì hệ thống soạn lại bản mô tả; sau đó anh/chị duyệt lại để dựng bản demo mới.</value>
   </data>
   <data name="ProjectsController.DispatchOkMessage.3" xml:space="preserve">
     <value> {0} ghi chú chỉnh trình bày được HOÃN: bản demo sắp dựng lại từ đầu nên chưa vá bây giờ — khi anh/chị duyệt lại requirement, chúng tự được áp dụng ngay trong bản demo mới.</value>

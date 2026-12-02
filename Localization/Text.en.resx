@@ -96,6 +96,9 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.18" xml:space="preserve">
     <value>Resuming the previous attempt: keeping {0} completed step(s), continuing from step {1}.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.19" xml:space="preserve">
+    <value>Reusing the acceptance (UAT) scenarios generated earlier — the AI Design Spec has not changed since then.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (attempt {0})</value>
   </data>
@@ -810,7 +813,7 @@
     <value>Sent {0} note(s) to the Dev team to fix the demo — track progress on the Requirements page; a new version will be ready to review when done.</value>
   </data>
   <data name="ProjectsController.DispatchOkMessage.2" xml:space="preserve">
-    <value>Sent {0} item(s) back to the BA to update the documents / screen design — the system is redrafting the brief; then re-approve it to build a new demo.</value>
+    <value>Sent {0} item(s) back to the BA to update the documents / screen design — the BA reviews them first: if anything is unclear it asks in the Requirements chat, otherwise the system redrafts the brief; then re-approve it to build a new demo.</value>
   </data>
   <data name="ProjectsController.DispatchOkMessage.3" xml:space="preserve">
     <value> {0} presentation note(s) were DEFERRED: the demo is about to be rebuilt from scratch, so they are not patched now — when you re-approve the requirement, they are applied automatically in the new demo.</value>

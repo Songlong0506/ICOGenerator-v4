@@ -53,18 +53,6 @@
 }
 @await Html.PartialAsync("_CommandBar", bar)
 
-<p class="syslog-note">
-    @if (Model.CaptureEnabled)
-    {
-        <text>Copying logs at level <b>@Model.CaptureMinimumLevel</b> and above into the DB@(Model.RetentionDays > 0 ? $", kept for {Model.RetentionDays} days" : "").
-        Full logs (all levels) remain in <code>Logs/ico-*.log</code> on the server.</text>
-    }
-    else
-    {
-        <text>Copying logs into the DB is <b>off</b> (<code>DatabaseLog:Enabled = false</code>) — the table below only has older data.</text>
-    }
-</p>
-
 <div class="card table-card">
     <table id="systemLogTable" class="syslog-table">
         <thead>

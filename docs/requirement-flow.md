@@ -2044,7 +2044,8 @@ Hai dạng chỉ khác nhau ở `Quote`: `ReviseBriefFromNotesUseCase` dựng d�
 trích dẫn và `- <note>` khi không, nên **thêm lối vào không cần đổi gì phía server**. Bấm "Gửi ghi chú
 cho BA sửa" ⇒ `POST /Requirements/ReviseBrief` gom tối đa 30 ghi chú thành **một lượt user** trong
 transcript rồi chạy lại vòng "Write Requirement" — Brief luôn sinh từ transcript, ghi chú không sửa
-thẳng file.
+thẳng file. Vòng đó cho BA trả lời lượt ghi chú TRƯỚC: còn chỗ hở thì BA hỏi trong khung chat và không soạn
+gì — xem [Ngữ cảnh gửi lên model ở vòng soạn Brief](#ngữ-cảnh-gửi-lên-model-ở-vòng-soạn-brief).
 
 **Khay ghi chú đọc như một danh sách, không phải một dòng chữ.** Mỗi ghi chú là MỘT thẻ hai dòng: dòng
 trên nói nó gắn vào đâu (đoạn trích in nghiêng, cắt ở 2 dòng — hoặc nhãn "GHI CHÚ CHUNG" khi `Quote`
@@ -2819,9 +2820,8 @@ nên đếm lượt một mình không chặn được token), và **mốc duy�
 `Project.ConversationSummary`** — không bao giờ cắt quá `SummarizedTurnCount`, và luôn chừa lại ít nhất một
 lượt nguyên văn. Cắt xa hơn là làm thông tin bốc hơi: phần bị bỏ không có trong tóm tắt, không có trong
 transcript, và vòng tự soát mất luôn thứ nó phải đối chiếu. Vì vậy vòng soạn gọi thẳng
-`ConversationMemoryService` (cùng service khung chat dùng) thay vì dựng đường nén riêng: đường ghi chú trên
-bản xem trước và đường POC-feedback ghi thêm lượt user rồi gọi vào đây, không qua lượt chat nào để summary
-kịp tiến. Fail-open toàn tuyến: tóm tắt lỗi ⇒ con trỏ đứng yên ⇒ không cắt gì, hội thoại đi nguyên văn.
+`ConversationMemoryService` (cùng service khung chat dùng) thay vì dựng đường nén riêng: một đường gọi vào
+đây có thể chưa qua lượt chat nào để summary kịp tiến. Fail-open toàn tuyến: tóm tắt lỗi ⇒ con trỏ đứng yên ⇒ không cắt gì, hội thoại đi nguyên văn.
 
 **Brief ĐÃ DUYỆT là mốc nén hợp lệ; bản draft thì không.** Sau `Approve`, chính dòng draft được đổi tên
 thành `V{n}`, nên trước đây lượt soạn kế tiếp tra `"draft"` nhận về chuỗi rỗng và **transcript là thứ duy
@@ -2858,6 +2858,25 @@ Trước khi xét cổng, bước soạn kiểm tra **cờ `AgentConversation.Re
 có cờ ⇒ cổng đã pass ở đúng lượt đó và chưa có gì mới kể từ đấy, đi thẳng vào soạn tài liệu (tiết kiệm một
 lượt distill). Cờ do lượt chat đóng khi cổng cho lời mời đi qua, và được đường chốt mâu thuẫn chép sang lượt
 của nó — xem [Cổng chất lượng phía yêu cầu](#cổng-chất-lượng-phía-yêu-cầu-đủ).
+
+**Không soạn chồng lên một lượt user chưa được trả lời — BA trả lời TRƯỚC.** Hai đường ghi chú (Brief và
+POC) ghi một lượt user rồi khởi động vòng soạn, nên lúc vòng soạn bắt đầu thì lượt cuối hội thoại là một yêu
+cầu mới chưa ai trả lời. Ngay sau [lưới bảng chốt đang chờ](#các-bảng-của-buổi-phỏng-vấn-một-bảng-người-dùng-chốt-ba-bảng-ba-tự-soạn),
+`ProductBriefDraftService` gọi `BAChatService.AnswerPendingUserTurnAsync`: một lượt chat bình thường trên
+đúng lượt user đó (cùng lõi `RunTurnGuaranteedAsync`, ghi dấu độc quyền vào `BAChatTurnTracker`). BA còn
+hỏi ⇒ vòng soạn dừng `NeedsMoreInfo`, không lời gọi soạn Brief nào; người dùng trả lời trong khung chat rồi
+bấm "Write Requirement" khi BA mời. BA mời ⇒ lượt mời mang dấu `ReadinessVerified`, vòng soạn đi tiếp ngay và
+bỏ qua lần xét lại cổng (không tốn thêm lượt distill nào). Lượt đó đang được trả lời ở nơi khác (cú "Thử lại"
+trong khung chat) ⇒ nhường và dừng, không soạn chồng lên câu trả lời sắp tới.
+
+Vì sao cổng readiness không đủ: nó chấm theo **nhóm** trên bản đồ bao phủ, nên một yêu cầu mới rơi vào nhóm
+đã `[RÕ]` lọt qua dù còn chỗ hở mà BA chat (chấm theo từng câu) nhìn ra ngay. Trước đây lượt user đứng trơ ở
+cuối hội thoại, khung chat coi là "câu trả lời đang soạn dở" rồi sau `ReplyStaleAfter` mời "Thử lại" — và lượt
+BA chạy lúc đó mới hỏi, SAU khi Brief đã viết xong, trả lời xong lại thêm một vòng soạn. Ca thật: ghi chú POC
+"≥ 5 trách nhiệm, tổng 100%" + "PC Level" — Brief viết xong trong ~2,5 phút rồi BA mới hỏi JD nhập từ Excel
+chưa đủ điều kiện thì sao. Đây không phải đường thứ tư khởi động vòng soạn: lượt chat chạy BÊN TRONG một vòng
+soạn đã được một cú submit có chủ ý khởi động. Test: `RequirementReadinessGateTests`
+(`GenerateOrUpdateDraft_UnansweredUserTurn_*`), `BAChatRetryTests` (`AnswerPendingUserTurn_*`).
 
 ### Approve requirement và sinh AI Design Spec
 

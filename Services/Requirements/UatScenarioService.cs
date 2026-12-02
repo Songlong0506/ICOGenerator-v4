@@ -60,6 +60,33 @@ public class UatScenarioService
         _logger = logger;
     }
 
+    private const string PromptPath = "BusinessAnalyst/uat-scenarios.v1.md";
+
+    /// <summary>
+    /// Dấu vân tay của đầu vào một lượt sinh: spec + template prompt (đổi prompt ở Prompt Studio thì bộ cũ
+    /// không còn là thứ prompt mới sẽ sinh ra). Ngoài hai thứ đó lượt sinh không đọc gì khác.
+    /// </summary>
+    internal static string Fingerprint(string aiDesignSpec, string promptTemplate) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            Encoding.UTF8.GetBytes(promptTemplate + "\n\u0000\n" + aiDesignSpec)));
+
+    /// <summary>
+    /// File kịch bản đang có được sinh từ ĐÚNG spec này (và đúng prompt hiện hành) không. Dùng cho lượt dựng
+    /// mới của POC: spec là nguồn duy nhất của bộ UAT, nên spec không đổi thì sinh lại chỉ tốn một lời gọi LLM
+    /// dài (~1,5 phút, ~15k token output) và có thể cho ra một bộ KHÁC — lệch đích với các vòng trước. Ca điển
+    /// hình: lần dựng trước chết ngay lời gọi model đầu tiên (chưa có checkpoint), bấm Thử lại thành lượt mới.
+    /// Lỗi đọc ⇒ false (sinh lại, như trước).
+    /// </summary>
+    public async Task<bool> IsCurrentAsync(Guid projectId, string projectName, string aiDesignSpec, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(aiDesignSpec))
+            return false;
+
+        var existing = await LoadAsync(projectId, projectName, cancellationToken);
+        return existing.Scenarios.Count > 0
+            && existing.SpecFingerprint == Fingerprint(aiDesignSpec, _prompts.Get(PromptPath));
+    }
+
     /// <summary>
     /// Sinh và ghi file kịch bản cho project (ghi đè bản cũ — spec là nguồn duy nhất nên chạy lại là
     /// làm tươi). Mọi lỗi đều được nuốt + log: đây là bước phụ trợ, không được làm fail task POC.
@@ -81,8 +108,8 @@ public class UatScenarioService
             if (project == null)
                 return;
 
-            var prompt = _prompts.Get("BusinessAnalyst/uat-scenarios.v1.md")
-                .Replace("{{input}}", aiDesignSpec);
+            var template = _prompts.Get(PromptPath);
+            var prompt = template.Replace("{{input}}", aiDesignSpec);
 
             var messages = new List<ChatMessage> { new(ChatRole.User, prompt) };
 
@@ -99,6 +126,7 @@ public class UatScenarioService
             var set = Sanitize(structured is { Scenarios.Count: > 0 } ? FromDraft(structured) : ParseFallback(callResult.Content));
             if (set.Scenarios.Count == 0)
                 return;
+            set.SpecFingerprint = Fingerprint(aiDesignSpec, template);
 
             var path = GetScenarioPath(project.Id, project.Name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -154,6 +182,7 @@ public class UatScenarioService
         sb.AppendLine("- Bước THAO TÁC ⇒ chính nút / ô nhập / mục menu người dùng bấm. Bước nhập cả cụm trường (\"nhập đầy đủ thông tin…\") ⇒ thẻ `<form>` hoặc khối bao quanh cụm ô đó.");
         sb.AppendLine("- Bước KIỂM TRA ⇒ phần tử HIỂN THỊ kết quả cần đối chiếu (ô trạng thái, badge, dòng bảng, chỗ in mã tự sinh) — không bỏ trống vì \"bước này không bấm gì\".");
         sb.AppendLine($"- Một phần tử phục vụ nhiều bước thì ghi nhiều mã cách nhau bằng dấu cách: `{UatAnchor.Attribute}=\"1.4 3.2\"`.");
+        sb.AppendLine("- Bước ghi \"việc ngoài phần mềm\" thì KHÔNG có mã neo và máy không làm gì ở bước đó — đừng gắn neo hay thêm nút cho nó.");
         sb.AppendLine("- Vì sao bắt buộc: trang POC Review cho người nghiệm thu bấm vào một bước rồi TÔ SÁNG đúng phần tử mang mã neo đó, và lượt lái tự động click theo mã neo thay vì đoán theo nhãn chữ. Thiếu mã nào thì AuditPocContent báo đúng bước đó còn thiếu.");
         sb.AppendLine();
 
@@ -165,6 +194,12 @@ public class UatScenarioService
                 + (s.RuleRefs.Count > 0 ? $" — kiểm rule: {string.Join(", ", s.RuleRefs)}" : ""));
             for (var j = 0; j < s.Steps.Count; j++)
             {
+                if (s.IsOffAppStep(j))
+                {
+                    sb.AppendLine($"   - (việc ngoài phần mềm, không neo) — {s.Steps[j]}");
+                    continue;
+                }
+
                 sb.AppendLine($"   - `{UatAnchor.Markup(i, j)}` — {s.Steps[j]}");
                 var actions = s.ActionsOf(j);
                 if (actions.Count > 0)

@@ -180,6 +180,29 @@ public class ResponseCutOffTests
         Assert.Equal(1, server.Connections);
     }
 
+    // Cắt chậm ⇒ đúng MỘT lần thử, và khi đó transport của System.ClientModel ném thẳng ClientResultException
+    // KHÔNG có response (Status 0) bọc lỗi mạng. Nhánh "lỗi HTTP" từng bắt luôn nó, nên bong bóng lỗi ghi
+    // "API error: 0" — trông như endpoint trả lỗi — thay vì nói lời gọi bị cắt trước khi có header. Ca thật
+    // 2026-12-01: Developer bước 1, claude-sonnet-5-5, đứt sau 581s.
+    [Fact]
+    public async Task ASlowCutOff_IsExplainedAsACutOff_NotAsAnApiError()
+    {
+        using var server = new CuttingServer(Cut.BeforeHeaders, TimeSpan.FromMilliseconds(600));
+        LlmCallResult? result = null;
+        var client = new ModelCallLoggingChatClient(SlowCutOffClient(server.Endpoint), Model(server.Endpoint),
+            new NullModelCallLogger(), new ModelCallLogContext(Guid.NewGuid(), new Agent(), "CutOffTest"),
+            new ModelCallOptions(RequestTimeoutSeconds: 600, ThrowOnFailure: false) { OnCompleted = r => result = r });
+
+        await foreach (var _ in client.GetStreamingResponseAsync("hi")) { }
+
+        Assert.NotNull(result);
+        Assert.False(result!.IsSuccess);
+        Assert.DoesNotContain("API error", result.ErrorMessage);
+        Assert.True(result.TransportFailure);
+        Assert.Contains("WITHOUT returning even the response headers", result.ErrorMessage);
+        Assert.Equal(1, server.Connections);
+    }
+
     // Ngưỡng 300ms để ca "chậm" (server chờ 600ms) khỏi phải chờ thật lâu; ca "nhanh" truyền ngưỡng rộng hơn vì
     // khi cả bộ test chạy song song, một lần thử lẽ ra tức thì vẫn có thể vượt 300ms.
     private static IChatClient SlowCutOffClient(string endpoint, ILoggerFactory? loggers = null, int slowCutOffMs = 300) =>

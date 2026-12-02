@@ -276,7 +276,7 @@ bị, và kết quả đó quyết định cả lượt:
 | Đầu vào của agent | prompt của bước | hội thoại đã khôi phục (mang sẵn prompt gốc) |
 | Ngân sách bước | `MaxSteps` | `MaxSteps` **trừ** số bước đã tiêu — ngân sách là của task, không phải của mỗi lần thử |
 | Bước POC: ghi đè `poc-demo.html` về template | có | **không** — các màn hình đã dựng nằm trong file đó |
-| Bước POC: sinh lại bộ UAT | có | **không** — dùng lại bộ cũ, hội thoại được viết theo nó |
+| Bước POC: sinh lại bộ UAT | chỉ khi spec đã đổi (xem dưới) | **không** — dùng lại bộ cũ, hội thoại được viết theo nó |
 
 Dòng tiến độ đầu tiên của lượt chạy tiếp nói rõ: *"Chạy tiếp lần thử trước: giữ nguyên N bước đã xong,
 tiếp tục từ bước N+1."*
@@ -291,6 +291,15 @@ tiếp tục từ bước N+1."*
 - Task **chỉnh sửa** ("Request revision") là một `AgentTask` mới ⇒ không bao giờ thừa hưởng checkpoint
   của vòng trước.
 - Checkpoint không đọc lại được ⇒ bị xoá, chạy lại từ đầu.
+
+**Lượt mới vẫn dùng lại bộ UAT nếu spec không đổi.** `uat-scenarios.json` mang `SpecFingerprint` — SHA-256
+của AI Design Spec + template `uat-scenarios.v1.md` đã sinh ra nó. Lượt dựng mới gọi
+`UatScenarioService.IsCurrentAsync` trước: khớp thì bỏ qua lượt sinh (feed: *"Reusing the acceptance (UAT)
+scenarios generated earlier…"*), lệch — spec mới, prompt đổi ở Prompt Studio, hoặc file cũ chưa có trường này —
+thì sinh lại như trước. Vì sao: spec là đầu vào duy nhất của bộ UAT, và ca điển hình của "lượt mới trên đúng
+spec cũ" là Thử lại sau khi lần trước chết ngay lời gọi model đầu tiên — sinh lại tốn ~1,5 phút và có thể ra
+một bộ khác. Hệ quả: **Run from scratch** dựng lại POC nhưng giữ nguyên bộ UAT; muốn bộ UAT mới thì phải đổi
+spec (hoặc prompt sinh UAT).
 
 Checkpoint bị xoá khi task `Completed` (sau khi trạng thái đó đã lưu) và xoá theo task (cascade).
 
@@ -330,6 +339,14 @@ nó là **cổng**:
   máy tìm. Lưu: `Steps` giữ là mảng chuỗi (mọi chỗ đọc cũ dùng nó), `StepActions` song song theo chỉ số —
   `UatScenarioService.Sanitize` lọc theo CẶP và bỏ hẳn kế hoạch nếu số lượng lệch (kế hoạch lệch bước nguy
   hiểm hơn không có kế hoạch). Bộ kịch bản cũ không có kế hoạch vẫn đọc được — lượt lái lùi về đoán theo câu.
+- **Bước ngoài phần mềm** (ký giấy, gọi điện…): prompt sinh UAT cho nó `actions: []`, và trong một kịch bản
+  có kế hoạch, kế hoạch rỗng nghĩa đúng là thế (`UatScenario.IsOffAppStep`) — **không** phải "bộ cũ". Lượt lái
+  bỏ qua bước đó (trang không đổi gì), `PocUatAnchors` không đòi neo cho nó, khối prompt in nó kèm chữ
+  "việc ngoài phần mềm, không neo", và hướng dẫn sử dụng ở POC Review hiện nó là dòng không bấm được
+  "(outside the app)". Vì sao: trước đây kế hoạch rỗng rơi về đoán theo câu, và đoán khớp NGƯỢC — câu "Nhân
+  viên, HoD phòng HR… ký lên bản in giấy" khớp trúng mục «HoD» ở VIEW AS, máy đổi vai, bước sau báo thiếu
+  nút «Mark Signed» (đúng spec chỉ HR thấy). Ca thật JD Library 2: cổng mở hai vòng tự sửa (17 lời gọi
+  model, ~9 phút) cho một POC không có lỗi, agent còn phải gắn neo lên một dòng ghi chú cho đủ thủ tục.
 - `PocUatCoverage` đối chiếu máy móc: mỗi kịch bản phải có một mục cùng tiêu đề trong
   `window.pocScenarios()` và mục đó phải PASS. Lý do tồn tại: mọi assertion runtime khác đều do
   CHÍNH agent dựng POC viết ra, nên nó pass đúng những gì nó đã hiểu — kể cả khi hiểu sai.

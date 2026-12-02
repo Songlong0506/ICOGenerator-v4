@@ -91,7 +91,9 @@ public class ReviseBriefFromNotesUseCase
         }
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Lượt user này đi vào transcript → workflow "Write Requirement" soạn lại Brief có tính tới nó.
+        // Lượt user này đi vào transcript → workflow "Write Requirement" cho BA trả lời nó TRƯỚC (còn chỗ hở
+        // thì BA hỏi trong khung chat và vòng soạn dừng), đủ rồi mới soạn lại Brief — xem
+        // BAChatService.AnswerPendingUserTurnAsync.
         // ProjectNotFound: BAConversationLog ghi thẳng với ProjectId; project không tồn tại sẽ ném FK khi
         // SaveChanges. Kiểm tra rẻ hơn: để orchestrator/worker xử lý, nhưng ở đây coi ghi thành công là Ok.
         await _conversationLog.AppendAsync(projectId, ba.Id, "user", sb.ToString().TrimEnd(), cancellationToken: cancellationToken);

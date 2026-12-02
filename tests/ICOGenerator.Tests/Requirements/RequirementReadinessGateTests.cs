@@ -520,6 +520,86 @@ public class RequirementReadinessGateTests : IDisposable
         Assert.Equal(RequirementDraftOutcome.NeedsMoreInfo, outcome);
     }
 
+    // KHÔNG SOẠN CHỒNG LÊN LƯỢT USER CHƯA ĐƯỢC TRẢ LỜI. Đường ghi chú POC / ghi chú Brief ghi một lượt user
+    // rồi gọi thẳng vòng soạn. Bản đồ đã [RÕ] theo NHÓM nên cổng tất định cho qua, trong khi yêu cầu mới vẫn
+    // còn chỗ hở BA phải hỏi (ca thật JD Library 2: Brief viết xong rồi BA mới hỏi, trả lời xong lại soạn
+    // lại). BA trả lời TRƯỚC: hỏi ⇒ dừng, không lời gọi soạn Brief nào; hội thoại kết thúc bằng câu hỏi.
+    [Fact]
+    public async Task GenerateOrUpdateDraft_UnansweredUserTurn_BaAsksFirst_AndNothingIsDrafted()
+    {
+        await SetCoverageMapAsync(BulletsAllClear);
+        await SeedTurnsAsync(verifiedLastTurn: false,
+            ("user", "Tôi muốn app quản lý đơn nghỉ phép"),
+            ("assistant", InviteMessage),
+            ("user", "Khi xem lại POC: mỗi đơn phải ghi rõ lý do nghỉ."));
+        var llm = new FakeLlm
+        {
+            ChatReply = new BAChatReply
+            {
+                Message = "Đơn nghỉ phép cũ chưa có lý do thì xử lý thế nào?",
+                Suggestions = new List<string> { "Vẫn giữ", "Bắt bổ sung" }
+            }
+        };
+
+        await using var db = NewDb();
+        var outcome = await NewDraftSut(db, llm, withChat: true).GenerateOrUpdateDraftAsync(_projectId);
+
+        Assert.Equal(RequirementDraftOutcome.NeedsMoreInfo, outcome);
+        Assert.Equal(0, llm.ProductBriefCalls);
+        var last = await LastTurnAsync();
+        Assert.Equal("assistant", last.Role);
+        Assert.Contains("chưa có lý do", last.Message, StringComparison.Ordinal);
+        Assert.False(last.ReadinessVerified);
+    }
+
+    // BA thấy đủ ⇒ lượt mời mang dấu verify, vòng soạn đi tiếp NGAY (người dùng không phải bấm lại) và KHÔNG
+    // xét lại cổng: số lần gộp bản đồ đúng bằng của riêng lượt chat (distill lỗi + thử lại = 2), không nhân đôi.
+    [Fact]
+    public async Task GenerateOrUpdateDraft_UnansweredUserTurn_BaInvites_DraftsOnce_WithoutReEvaluatingTheGate()
+    {
+        await SetCoverageMapAsync(BulletsAllClear);
+        await SeedTurnsAsync(verifiedLastTurn: false,
+            ("user", "Tôi muốn app quản lý đơn nghỉ phép"),
+            ("assistant", InviteMessage),
+            ("user", "Khi xem lại POC: đổi tên nút Gửi thành Nộp đơn."));
+        var llm = new FakeLlm
+        {
+            ChatReply = new BAChatReply { Message = InviteMessage, Ready = true },
+            // Dừng trước khi ghi file (van "không giả định") — đủ để đếm lời gọi soạn.
+            ProductBrief = new BAProductBriefResult { NeedsClarification = true, ClarifyingQuestion = "Còn thiếu một điểm?" }
+        };
+
+        await using var db = NewDb();
+        await NewDraftSut(db, llm, withChat: true).GenerateOrUpdateDraftAsync(_projectId);
+
+        Assert.Equal(1, llm.ProductBriefCalls);
+        Assert.Equal(2, llm.CoverageCalls);
+        await using var verify = NewDb();
+        var turns = await verify.AgentConversations
+            .Where(c => c.ProjectId == _projectId)
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+            .ToListAsync();
+        Assert.Equal("assistant", turns[3].Role);
+        Assert.True(turns[3].ReadinessVerified);
+    }
+
+    // Lượt cuối đã là của BA ⇒ không có gì để trả lời: không lời gọi BAChat nào, vòng soạn chạy như trước.
+    [Fact]
+    public async Task GenerateOrUpdateDraft_LastTurnIsAnsweredInvite_DoesNotRunAChatTurn()
+    {
+        await SeedTurnsAsync(verifiedLastTurn: true, ("user", "Tôi muốn app quản lý đơn nghỉ phép"), ("assistant", InviteMessage));
+        var llm = new FakeLlm
+        {
+            ProductBrief = new BAProductBriefResult { NeedsClarification = true, ClarifyingQuestion = "Còn thiếu một điểm?" }
+        };
+
+        await using var db = NewDb();
+        await NewDraftSut(db, llm, withChat: true).GenerateOrUpdateDraftAsync(_projectId);
+
+        Assert.Equal(0, llm.ChatCalls);
+        Assert.Equal(1, llm.ProductBriefCalls);
+    }
+
     // Ghi CẢ HAI cột: cổng đọc bản đồ để biết đủ chưa và đọc danh sách câu hỏi để biết hỏi gì, nên một
     // fixture chỉ ghi một cột là dựng ra một trạng thái không bao giờ tồn tại trong production.
     private async Task SetCoverageMapAsync(string bullets)
@@ -536,6 +616,15 @@ public class RequirementReadinessGateTests : IDisposable
         await using var db = NewDb();
         return await db.AgentConversations
             .Where(c => c.ProjectId == _projectId && c.Role == "assistant")
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+            .LastAsync();
+    }
+
+    private async Task<AgentConversation> LastTurnAsync()
+    {
+        await using var db = NewDb();
+        return await db.AgentConversations
+            .Where(c => c.ProjectId == _projectId)
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .LastAsync();
     }
@@ -585,7 +674,9 @@ public class RequirementReadinessGateTests : IDisposable
             new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)));
     }
 
-    private static ProductBriefDraftService NewDraftSut(AppDbContext db, ILlmClient llm)
+    // withChat: nối BAChatService như DI thật — bật bước "BA trả lời lượt user còn treo" ở đầu vòng soạn.
+    // Các test cũ để false: chúng chốt riêng cổng readiness của vòng soạn.
+    private static ProductBriefDraftService NewDraftSut(AppDbContext db, ILlmClient llm, bool withChat = false)
     {
         var config = new ConfigurationBuilder().Build();
         var prompts = new StubPrompts();
@@ -606,7 +697,8 @@ public class RequirementReadinessGateTests : IDisposable
             new BAAgentResolver(db),
             new BAConversationLog(db),
             new ConversationMemoryService(db, llm, prompts),
-            DesignCallFixture.NewService(db, llm, prompts));
+            DesignCallFixture.NewService(db, llm, prompts),
+            withChat ? NewChatSut(db, llm) : null);
     }
 
     // OrgUnits trống trong các test này ⇒ service trả null (fail-open), không thêm system message nào.
@@ -628,6 +720,7 @@ public class RequirementReadinessGateTests : IDisposable
         public BAProductBriefResult? ProductBrief;
         public int ProductBriefCalls;
         public int CoverageCalls;
+        public int ChatCalls;
 
         public Task<LlmCallResult> ChatWithLogAsync(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken = null, CancellationToken cancellationToken = default)
         {
@@ -656,6 +749,8 @@ public class RequirementReadinessGateTests : IDisposable
 
             if (logContext.Purpose == "BAProductBrief")
                 ProductBriefCalls++;
+            if (logContext.Purpose == "BAChat")
+                ChatCalls++;
 
             return Task.FromResult((new LlmCallResult { IsSuccess = true, Content = "{}" }, (T?)value));
         }

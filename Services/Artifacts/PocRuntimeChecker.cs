@@ -592,6 +592,11 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
                     var anchor = UatAnchor.Token(index, i);
                     var actions = scenario.ActionsOf(i);
 
+                    // Bước ngoài phần mềm: không có gì để làm trên trang, và trang cũng không đổi — không
+                    // đoán theo câu chữ (đường đó dành cho bộ cũ, và từng bấm nhầm một vai được nhắc trong câu).
+                    if (scenario.IsOffAppStep(i))
+                        continue;
+
                     if (actions.Count == 0)
                     {
                         drive.RecordLegacyStep(i, step, await RunLegacyStepAsync(page, step, anchor));
