@@ -1,5 +1,4 @@
 using ICOGenerator.Domain;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Budget;
 using Microsoft.Extensions.AI;
 
@@ -50,8 +49,8 @@ public class LlmClient : ILlmClient
     /// Một lượt structured, cộng MỘT lần đòi lại khi model trả về không có đối tượng JSON nào.
     ///
     /// <para>
-    /// Lưới đỡ chung cho mọi model và mọi mức <see cref="StructuredOutputMode"/>: ở mức <c>None</c> (model
-    /// local), ở DeepSeek (chỉ <c>json_object</c>), hay ở lượt mà endpoint từ chối <c>response_format</c>, chỉ
+    /// Lưới đỡ chung cho mọi model và mọi mức <see cref="ResponseFormatLevel"/>: ở DeepSeek (chỉ
+    /// <c>json_object</c>), ở Claude không nhận ép tool, hay ở lượt mà endpoint từ chối <c>response_format</c>, chỉ
     /// dẫn "trả JSON" chỉ là lời nhắc và model có thể bỏ qua. Không đòi lại thì parser của caller fallback về
     /// văn xuôi — lượt "thành công" nhưng mất hết chip, cờ <c>ready</c>, bảng.
     /// </para>
@@ -71,9 +70,9 @@ public class LlmClient : ILlmClient
             return first;
 
         _logger.LogWarning(
-            "Call {Purpose} to {ModelId} (structured output level {Mode}) returned no JSON object — "
+            "Call {Purpose} to {ModelId} (response_format {Level}) returned no JSON object — "
             + "retrying once. Response head: {Head}",
-            logContext.Purpose, model.ModelId, model.StructuredOutputMode,
+            logContext.Purpose, model.ModelId, ResponseFormatLevels.For(model),
             first.Result.Content.Length > 200 ? first.Result.Content[..200] : first.Result.Content);
 
         var retryMessages = new List<ChatMessage>(messages);
@@ -90,19 +89,73 @@ public class LlmClient : ILlmClient
     private static bool LacksJsonObject(LlmCallResult result) =>
         result.IsSuccess && result.ErrorMessage is null && LlmJson.ExtractObject(result.Content).Length == 0;
 
+    /// <summary>
+    /// Một lời gọi structured ở mức <c>response_format</c> cao nhất mà endpoint đã chứng tỏ nhận được (xem
+    /// <see cref="ResponseFormatLevels"/>): mở đầu ở <c>json_schema</c>, endpoint trả 400 nêu
+    /// <c>response_format</c> thì hạ một bậc, NHỚ lại, rồi gửi lại ngay. Ở mọi mức, parser của caller vẫn là
+    /// lưới đỡ khi JSON không khớp kiểu mong đợi.
+    /// </summary>
     private async Task<(LlmCallResult Result, T? Value)> ChatStructuredOnceAsync<T>(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken, CancellationToken cancellationToken) where T : class
     {
-        // response_format is opt-in per model via the Structured Output dropdown on the Models admin screen,
-        // defaulting to None because many weak / local OpenAI-compatible servers reject the parameter. At every
-        // level the caller keeps its own parser as a fallback, so a model returning JSON that misses the
-        // expected shape still degrades gracefully instead of failing the turn.
-        return model.StructuredOutputMode switch
+        var level = ResponseFormatLevels.For(model);
+        while (true)
         {
-            StructuredOutputMode.JsonSchema => await ChatWithJsonSchemaAsync<T>(model, messages, logContext, onToken, cancellationToken).ConfigureAwait(false),
-            StructuredOutputMode.JsonObject => await ChatWithJsonModeAsync<T>(model, messages, logContext, onToken, cancellationToken).ConfigureAwait(false),
-            _ => (await ChatWithLogAsync(model, messages, logContext, onToken, cancellationToken).ConfigureAwait(false), null)
-        };
+            var sent = level;
+            // DeepSeek (và json_object của chính OpenAI) từ chối request nếu prompt không có chữ "json". Mọi prompt
+            // sau một lời gọi structured hiện đều có, nhưng prompt được sửa tay: bỏ tham số cho lượt này thay vì
+            // đốt một round-trip vào một cú 400 chắc chắn. Không nhớ — lỗi nằm ở prompt, không ở endpoint.
+            if (sent == ResponseFormatLevel.JsonObject && !EndpointQuirks.MentionsJson(messages))
+            {
+                _logger.LogWarning(
+                    "Call {Purpose} to {ModelId} would use JSON mode but its prompt does not contain the word \"json\" — "
+                    + "skipping response_format for this call. Mention \"return JSON\" in the prompt to re-enable it.",
+                    logContext.Purpose, model.ModelId);
+                sent = ResponseFormatLevel.None;
+            }
+
+            var result = await StreamWithRetryAsync(model, messages, logContext, onToken, ResponseFormatFor<T>(sent), cancellationToken).ConfigureAwait(false);
+            if (sent == ResponseFormatLevel.None)
+                return (result, Deserialize<T>(result));
+
+            if (EndpointQuirks.RejectedResponseFormat(result))
+            {
+                level = ResponseFormatLevels.Below(sent);
+                ResponseFormatLevels.Remember(model, level);
+                LogResponseFormatRejected(model, sent, level, result);
+                continue;
+            }
+
+            // Endpoint nhận request rồi ĐỨT GIỮA CHỪNG, không mã HTTP nào (HttpIOException: The response ended
+            // prematurely) — thường do decoding bị ép theo schema kéo dài quá timeout của gateway đứng trước, hoặc
+            // server tự chết vì chính lượt sinh đó. Cứu lượt này bằng một lần gửi lại không kèm response_format,
+            // nhưng KHÔNG hạ mức: đứt kết nối có thể chỉ là chuyện của một lượt dài.
+            if (EndpointQuirks.RequestNeverReachedModel(result))
+            {
+                _logger.LogWarning(
+                    "Call {Purpose} to {ModelId} with response_format {Level} was cut off midway (the endpoint accepted "
+                    + "the request then closed the connection, no HTTP status) — retrying WITHOUT response_format, over "
+                    + "streaming. Error: {Error}",
+                    logContext.Purpose, model.ModelId, sent, result.ErrorMessage);
+                result = await StreamWithRetryAsync(model, messages, logContext, onToken, responseFormat: null, cancellationToken).ConfigureAwait(false);
+            }
+
+            // 200 mà JSON không khớp T → value null → caller tự parse result.Content.
+            return (result, Deserialize<T>(result));
+        }
     }
+
+    /// <summary>
+    /// <c>json_schema</c> sinh từ <typeparamref name="T"/> — đúng schema mà <c>GetResponseAsync&lt;T&gt;</c> của
+    /// Microsoft.Extensions.AI vẫn gửi, chỉ khác là đi đường STREAM. Không dùng round-trip đó dù tiện hơn: lời
+    /// gọi không stream giữ kết nối IM LẶNG — chưa có cả header — suốt lúc model sinh, và gateway/proxy đứng
+    /// trước endpoint cắt nó sau ~30s (<c>HttpIOException: The response ended prematurely</c>).
+    /// </summary>
+    private static ChatResponseFormat? ResponseFormatFor<T>(ResponseFormatLevel level) => level switch
+    {
+        ResponseFormatLevel.JsonSchema => ChatResponseFormat.ForJsonSchema<T>(),
+        ResponseFormatLevel.JsonObject => ChatResponseFormat.Json,
+        _ => null
+    };
 
     // ── Đường stream (mọi mức đều đi đường này) ─────────────────────────────────────────────────────────
 
@@ -128,62 +181,6 @@ public class LlmClient : ILlmClient
             onToken,
             cancellationToken);
 
-    /// <summary>
-    /// JSON mode: asks for <c>response_format: {"type":"json_object"}</c>, which guarantees syntactically valid
-    /// JSON but says nothing about the shape — so the text is deserialized into <typeparamref name="T"/>
-    /// leniently and a mismatch just yields a null value for the caller's own parser.
-    /// </summary>
-    private async Task<(LlmCallResult Result, T? Value)> ChatWithJsonModeAsync<T>(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken, CancellationToken cancellationToken) where T : class
-    {
-        // DeepSeek (and OpenAI's own json_object mode) reject the request unless the word "json" appears in the
-        // prompt. Every prompt behind a structured call says it today, but prompts are edited by hand: skip the
-        // parameter rather than spend a round trip on a guaranteed 400.
-        if (!EndpointQuirks.MentionsJson(messages))
-        {
-            _logger.LogWarning(
-                "Model {ModelId} is set to JSON mode but the prompt of call {Purpose} does not contain the word \"json\" — "
-                + "skipping response_format for this call. Mention \"return JSON\" in the prompt to re-enable it.",
-                model.ModelId, logContext.Purpose);
-            var plain = await ChatWithLogAsync(model, messages, logContext, onToken, cancellationToken).ConfigureAwait(false);
-            return (plain, Deserialize<T>(plain));
-        }
-
-        return await StreamStructuredAsync<T>(model, StructuredOutputMode.JsonObject, ChatResponseFormat.Json, messages, logContext, onToken, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// json_schema: schema sinh từ <typeparamref name="T"/> — đúng schema mà <c>GetResponseAsync&lt;T&gt;</c>
-    /// của Microsoft.Extensions.AI vẫn gửi, chỉ khác là đi đường STREAM.
-    ///
-    /// <para>
-    /// Không dùng round-trip <c>GetResponseAsync&lt;T&gt;</c>, dù nó tiện hơn: một lời gọi không stream giữ kết
-    /// nối IM LẶNG — chưa có cả header phản hồi — suốt thời gian model suy nghĩ và sinh, mà gateway/proxy đứng
-    /// trước endpoint (Azure OpenAI farm, APIM, proxy công ty) cắt kết nối chờ quá ~30s. Kết quả là
-    /// <c>HttpIOException: The response ended prematurely</c>, SDK tự thử lại 4 lần ra 4 lần chờ y hệt (hơn
-    /// 2 phút cho một lượt hỏng) trong khi "Test Connection" vẫn xanh vì request "ping" xong trước ngưỡng cắt.
-    /// Stream thì header về ngay và token chảy đều — và <paramref name="onToken"/> chạy được ở mức này như mọi
-    /// mức khác.
-    /// </para>
-    /// </summary>
-    private Task<(LlmCallResult Result, T? Value)> ChatWithJsonSchemaAsync<T>(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken, CancellationToken cancellationToken) where T : class =>
-        StreamStructuredAsync<T>(model, StructuredOutputMode.JsonSchema, ChatResponseFormat.ForJsonSchema<T>(), messages, logContext, onToken, cancellationToken);
-
-    // Phần chung của hai mức JSON: stream với response_format đang xin, endpoint không kham nổi mức đó thì
-    // gọi lại một lần không kèm response_format (rồi để parser của caller lo), cuối cùng đọc text thành T.
-    private async Task<(LlmCallResult Result, T? Value)> StreamStructuredAsync<T>(AiModel model, StructuredOutputMode mode, ChatResponseFormat responseFormat, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken, CancellationToken cancellationToken) where T : class
-    {
-        var result = await StreamWithRetryAsync(model, messages, logContext, onToken, responseFormat, cancellationToken).ConfigureAwait(false);
-
-        // Endpoint turned out not to accept response_format at all (DeepSeek answers 400 "This response_format
-        // type is unavailable now" to json_schema): retry once on the plain text path so a wrong Models-page
-        // setting costs a round trip instead of the whole feature.
-        if (ShouldRetryWithoutResponseFormat(model, mode, result, logContext.Purpose))
-            result = await StreamWithRetryAsync(model, messages, logContext, onToken, responseFormat: null, cancellationToken).ConfigureAwait(false);
-
-        // A 200 whose JSON doesn't fit T → null value → caller parses result.Content with its own parser.
-        return (result, Deserialize<T>(result));
-    }
-
     // ── Gửi lại KHÔNG kèm ảnh ────────────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -205,41 +202,6 @@ public class LlmClient : ILlmClient
         if (EndpointQuirks.RejectedImageContent(result))
             return "vision";
         return EndpointQuirks.RequestNeverReachedModel(result) ? "transport" : null;
-    }
-
-    /// <summary>
-    /// Có nên gọi lại mà BỎ <c>response_format</c> không. Hai hình dạng của cùng một chuyện "endpoint không
-    /// kham nổi mức structured output đang xin":
-    /// <list type="bullet">
-    ///   <item>nó NÓI RA bằng 400 nêu đúng tên tham số (DeepSeek: "This response_format type is unavailable
-    ///         now") — nhánh đã có từ trước;</item>
-    ///   <item>nó ĐỨT GÁNH GIỮA CHỪNG: nhận request rồi đóng kết nối mà không trả xong phản hồi
-    ///         (<c>HttpIOException: The response ended prematurely</c>). Xảy ra khi decoding bị ép theo
-    ///         grammar/schema kéo dài quá timeout của gateway đứng trước endpoint, hoặc server tự chết vì
-    ///         chính lượt sinh đó. Không có mã HTTP nào để mà đọc lý do, nên nếu chỉ bắt theo 400 thì lượt
-    ///         này rơi thẳng thành bong bóng ⚠️.</item>
-    /// </list>
-    /// Cả hai đều chỉ còn một đường cứu: bỏ <c>response_format</c> gọi lại. (Ca gateway cắt kết nối IM LẶNG
-    /// quá lâu thì đã được chặn từ gốc: mọi mức đều stream — xem <see cref="ChatWithJsonSchemaAsync{T}"/>.)
-    /// </summary>
-    private bool ShouldRetryWithoutResponseFormat(AiModel model, StructuredOutputMode mode, LlmCallResult result, string logContextPurpose)
-    {
-        if (EndpointQuirks.RejectedResponseFormat(result))
-        {
-            LogStructuredOutputUnsupported(model, mode, result);
-            return true;
-        }
-
-        if (!EndpointQuirks.RequestNeverReachedModel(result))
-            return false;
-
-        _logger.LogWarning(
-            "Call {Purpose} to {ModelId} at structured output level {Mode} was cut off midway (the endpoint accepted "
-            + "the request then closed the connection, no HTTP status) — retrying WITHOUT response_format, over "
-            + "streaming. If this only happens on calls producing LONG answers, lower this model's Structured "
-            + "Output on the Models page. Error: {Error}",
-            logContextPurpose, model.ModelId, mode, result.ErrorMessage);
-        return true;
     }
 
     private bool ShouldRetryWithoutImages(AiModel model, IEnumerable<ChatMessage> messages, LlmCallResult result)
@@ -274,11 +236,11 @@ public class LlmClient : ILlmClient
     private static T? Deserialize<T>(LlmCallResult result) where T : class =>
         result.IsSuccess ? LlmJson.TryDeserialize<T>(result.Content, requireKnownProperty: true) : null;
 
-    private void LogStructuredOutputUnsupported(AiModel model, StructuredOutputMode mode, LlmCallResult result) =>
+    private void LogResponseFormatRejected(AiModel model, ResponseFormatLevel rejected, ResponseFormatLevel next, LlmCallResult result) =>
         _logger.LogWarning(
-            "Model {ModelId} rejected response_format at level {Mode} — retrying as plain text and parsing manually. "
-            + "Lower this model's Structured Output level on the Models page to avoid the extra round-trip. Error: {Error}",
-            model.ModelId, mode, result.ResponseText);
+            "Model {ModelId} rejected response_format {Rejected} — retrying at {Next} and remembering it for this "
+            + "endpoint until the app restarts. Error: {Error}",
+            model.ModelId, rejected, next, result.ResponseText);
 
     private void LogPayloadUndeliverable(AiModel model, LlmCallResult result) =>
         _logger.LogWarning(

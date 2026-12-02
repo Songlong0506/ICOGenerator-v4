@@ -31,7 +31,7 @@ public static class DbInitializer
         if (!await db.AiModels.AnyAsync())
         {
             db.AiModels.AddRange(
-                new AiModel { ModelId = "gpt-6-luna", Endpoint = "https://api.openai.com/v1", ApiKey = "", SupportsVision = true, ContextWindow = 1050000, InputPricePerMillionTokens = 0.2m, CachedInputPricePerMillionTokens = 0.02m, OutputPricePerMillionTokens = 1.2m, StructuredOutputMode = StructuredOutputMode.JsonSchema }
+                new AiModel { ModelId = "gpt-6-luna", Endpoint = "https://api.openai.com/v1", ApiKey = "", SupportsVision = true, ContextWindow = 1050000, InputPricePerMillionTokens = 0.2m, CachedInputPricePerMillionTokens = 0.02m, OutputPricePerMillionTokens = 1.2m }
             );
             await db.SaveChangesAsync();
         }

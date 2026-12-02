@@ -292,7 +292,6 @@ erDiagram
         decimal OutputPricePerMillionTokens
         bool IsActive
         bool SupportsVision
-        StructuredOutputMode StructuredOutputMode
         bool DisablePromptCache
         bool StickySessionRouting
         ReasoningEffortSetting ReasoningEffort

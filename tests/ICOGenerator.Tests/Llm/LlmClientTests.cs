@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using ICOGenerator.Domain;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
@@ -15,14 +14,21 @@ namespace ICOGenerator.Tests.Llm;
 // so the BA turn survives on the text context instead of surfacing an API-error turn.
 public class LlmClientTests
 {
-    private static AiModel Model(StructuredOutputMode structuredOutputMode = StructuredOutputMode.None) =>
-        new() { ModelId = "deepseek-v4-flash", Endpoint = "https://api.deepseek.com", StructuredOutputMode = structuredOutputMode };
+    // ModelId riêng cho từng lời gọi: mức response_format đã hạ được nhớ theo (endpoint, model) trong cả process
+    // (ResponseFormatLevels), nên dùng chung một cặp là để test này hạ mức cho test khác.
+    private static AiModel Model(ResponseFormatLevel start = ResponseFormatLevel.JsonSchema)
+    {
+        var model = new AiModel { ModelId = $"deepseek-v4-flash-{Guid.NewGuid():N}", Endpoint = "https://api.deepseek.com" };
+        if (start != ResponseFormatLevel.JsonSchema)
+            ResponseFormatLevels.Remember(model, start);
+        return model;
+    }
     private static ModelCallLogContext Ctx() => new(Guid.NewGuid(), new Agent(), "TestPurpose");
 
     private const string ImageRejectedError =
         "HTTP 400 (invalid_request_error: invalid_request_error)\r\n\r\nFailed to deserialize the JSON body into the target type: messages[22]: unknown variant `image_url`, expected `text` at line 1 column 185749";
 
-    // DeepSeek's answer to response_format: json_schema — the 400 that made the per-model bool a bad fit.
+    // DeepSeek's answer to response_format: json_schema — the 400 that makes the client step down a level.
     private const string ResponseFormatRejectedError =
         "HTTP 400 (invalid_request_error: invalid_request_error)\r\n\r\nThis response_format type is unavailable now";
 
@@ -120,7 +126,7 @@ public class LlmClientTests
         var client = Client(factory);
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(StructuredOutputMode.JsonSchema), MessagesWithImage(), Ctx());
+            Model(), MessagesWithImage(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
@@ -148,15 +154,16 @@ public class LlmClientTests
     // ("The response ended prematurely"), thường gặp khi decoding bị ép theo schema kéo dài quá timeout của
     // gateway. Không có mã HTTP để bắt, nên nếu chỉ nhìn 400 thì cả tính năng tắt ngóm.
     [Theory]
-    [InlineData(StructuredOutputMode.JsonSchema)]
-    [InlineData(StructuredOutputMode.JsonObject)]
-    public async Task ChatStructured_FallsBackToPlainText_WhenTheStructuredCallDiesMidResponse(StructuredOutputMode mode)
+    [InlineData(ResponseFormatLevel.JsonSchema)]
+    [InlineData(ResponseFormatLevel.JsonObject)]
+    public async Task ChatStructured_FallsBackToPlainText_WhenTheStructuredCallDiesMidResponse(ResponseFormatLevel level)
     {
         var factory = new FakeChatClientFactory(
             rejectResponseFormatWith: TransportFailure, replyText: """{"answer":"ok"}""");
         var client = Client(factory);
+        var model = Model(level);
 
-        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(Model(mode), TextMessages(), Ctx());
+        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(model, TextMessages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
@@ -165,6 +172,8 @@ public class LlmClientTests
         // Lượt cứu phải chạy trên đường STREAM: mức json_schema vốn là một round-trip câm, mà kết nối im
         // lặng suốt lượt sinh chính là thứ gateway cắt.
         Assert.Same(factory.Calls[1], factory.Streamed[^1]);
+        // Đứt kết nối có thể chỉ là chuyện của một lượt dài — không hạ mức của model.
+        Assert.Equal(level, ResponseFormatLevels.For(model));
     }
 
     [Fact]
@@ -185,7 +194,7 @@ public class LlmClientTests
         var factory = new FakeChatClientFactory(rejectImagesWith: ImageRejectedError, replyText: """{"answer":"ok"}""");
         var client = Client(factory);
 
-        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(Model(StructuredOutputMode.JsonSchema), MessagesWithImage(), Ctx());
+        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(Model(), MessagesWithImage(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(value);
@@ -205,7 +214,7 @@ public class LlmClientTests
         var streamed = new List<string>();
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(StructuredOutputMode.JsonObject), TextMessages(), Ctx(), streamed.Add);
+            Model(ResponseFormatLevel.JsonObject), TextMessages(), Ctx(), streamed.Add);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
@@ -227,7 +236,7 @@ public class LlmClientTests
         var client = Client(factory);
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(StructuredOutputMode.JsonObject), TextMessages(), Ctx());
+            Model(ResponseFormatLevel.JsonObject), TextMessages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Null(value);
@@ -242,7 +251,7 @@ public class LlmClientTests
         var client = Client(factory);
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(StructuredOutputMode.JsonObject), TextMessages("liệt kê các nhóm còn thiếu"), Ctx());
+            Model(ResponseFormatLevel.JsonObject), TextMessages("liệt kê các nhóm còn thiếu"), Ctx());
 
         Assert.True(result.IsSuccess);
         // Still parsed from the text — the fallback path, not a failure.
@@ -250,38 +259,76 @@ public class LlmClientTests
         Assert.Null(Assert.Single(factory.Options).ResponseFormat);
     }
 
-    // The reported bug: ticking structured output for DeepSeek turned every JSON gate dark, because the
-    // middleware swallows the 400 into a failed result and callers bail on !IsSuccess. One plain-text retry
-    // turns a wrong Models-page setting back into a working (if slower) turn.
-    [Theory]
-    [InlineData(StructuredOutputMode.JsonSchema)]
-    [InlineData(StructuredOutputMode.JsonObject)]
-    public async Task ChatStructured_FallsBackToPlainText_WhenEndpointRejectsResponseFormat(StructuredOutputMode mode)
+    // Endpoint từ chối MỌI response_format (server tự host): đi hết ba bậc trong một lượt, nhớ mức None, và từ
+    // lượt sau gửi thẳng không response_format — không đốt hai round-trip hỏng mỗi lượt.
+    [Fact]
+    public async Task ChatStructured_StepsDownEveryLevel_WhenEndpointRejectsResponseFormat_AndRemembers()
     {
         var factory = new FakeChatClientFactory(
             rejectResponseFormatWith: ResponseFormatRejectedError, replyText: """{"answer":"ok"}""");
         var client = Client(factory);
+        var model = Model();
 
-        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(Model(mode), TextMessages(), Ctx());
+        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(model, TextMessages(), Ctx());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("ok", value?.Answer);
-        // Second attempt carries no response_format at all.
+        Assert.Equal(3, factory.Options.Count);
+        Assert.NotNull(Assert.IsType<ChatResponseFormatJson>(factory.Options[0].ResponseFormat).Schema);
+        Assert.Null(Assert.IsType<ChatResponseFormatJson>(factory.Options[1].ResponseFormat).Schema);
+        Assert.Null(factory.Options[2].ResponseFormat);
+        Assert.Equal(ResponseFormatLevel.None, ResponseFormatLevels.For(model));
+
+        await client.ChatStructuredAsync<StructuredReply>(model, TextMessages(), Ctx());
+
+        Assert.Equal(4, factory.Options.Count);
+        Assert.Null(factory.Options[3].ResponseFormat);
+    }
+
+    // Ca DeepSeek: nhận json_object nhưng 400 với json_schema ⇒ dừng ở json_object, không rơi xuống văn xuôi.
+    [Fact]
+    public async Task ChatStructured_StopsAtJsonObject_WhenOnlyJsonSchemaIsRejected()
+    {
+        var factory = new FakeChatClientFactory(
+            rejectJsonSchemaWith: ResponseFormatRejectedError, replyText: """{"answer":"ok"}""");
+        var client = Client(factory);
+        var model = Model();
+
+        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(model, TextMessages(), Ctx());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("ok", value?.Answer);
         Assert.Equal(2, factory.Options.Count);
-        Assert.Null(factory.Options[1].ResponseFormat);
+        Assert.Null(Assert.IsType<ChatResponseFormatJson>(factory.Options[1].ResponseFormat).Schema);
+        Assert.Equal(ResponseFormatLevel.JsonObject, ResponseFormatLevels.For(model));
+    }
+
+    // Mặc định là json_schema sinh từ T, đi đường stream.
+    [Fact]
+    public async Task ChatStructured_DefaultsToJsonSchema()
+    {
+        var factory = new FakeChatClientFactory(replyText: """{"answer":"ok"}""");
+        var client = Client(factory);
+
+        var (result, value) = await client.ChatStructuredAsync<StructuredReply>(Model(), TextMessages(), Ctx());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("ok", value?.Answer);
+        Assert.NotNull(Assert.IsType<ChatResponseFormatJson>(Assert.Single(factory.Options).ResponseFormat).Schema);
+        Assert.Single(factory.Streamed);
     }
 
     [Fact]
-    public async Task ChatStructured_None_SendsNoResponseFormatAndLeavesParsingToTheCaller()
+    public async Task ChatStructured_None_SendsNoResponseFormatAndStillReadsTheJson()
     {
         var factory = new FakeChatClientFactory(replyText: """{"answer":"ok"}""");
         var client = Client(factory);
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(), TextMessages(), Ctx());
+            Model(ResponseFormatLevel.None), TextMessages(), Ctx());
 
         Assert.True(result.IsSuccess);
-        Assert.Null(value);
+        Assert.Equal("ok", value?.Answer);
         Assert.Null(Assert.Single(factory.Options).ResponseFormat);
     }
 
@@ -289,22 +336,21 @@ public class LlmClientTests
     // đỡ chung cho MỌI model: đòi lại một lần bằng cách nối lượt hỏng + lời đòi vào cuối, và lần đòi lại
     // không stream (frame token chỉ cộng chữ, nối vào bản nháp hỏng chỉ ra rác).
     [Theory]
-    [InlineData(StructuredOutputMode.None)]
-    [InlineData(StructuredOutputMode.JsonObject)]
-    [InlineData(StructuredOutputMode.JsonSchema)]
-    public async Task ChatStructured_AsksAgainOnce_WhenReplyHasNoJsonObject(StructuredOutputMode mode)
+    [InlineData(ResponseFormatLevel.None)]
+    [InlineData(ResponseFormatLevel.JsonObject)]
+    [InlineData(ResponseFormatLevel.JsonSchema)]
+    public async Task ChatStructured_AsksAgainOnce_WhenReplyHasNoJsonObject(ResponseFormatLevel level)
     {
         var factory = new FakeChatClientFactory().ThenReplies("Anh/chị kể giúp mình nhé?", """{"answer":"ok"}""");
         var client = Client(factory);
         var tokens = new List<string>();
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(mode), TextMessages(), Ctx(), onToken: tokens.Add);
+            Model(level), TextMessages(), Ctx(), onToken: tokens.Add);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("""{"answer":"ok"}""", result.Content);
-        if (mode != StructuredOutputMode.None)
-            Assert.Equal("ok", value?.Answer);
+        Assert.Equal("ok", value?.Answer);
         Assert.Equal(2, factory.Calls.Count);
 
         var retried = factory.Calls[1];
@@ -322,7 +368,7 @@ public class LlmClientTests
         var client = Client(factory);
 
         var (result, value) = await client.ChatStructuredAsync<StructuredReply>(
-            Model(StructuredOutputMode.JsonSchema), TextMessages(), Ctx());
+            Model(), TextMessages(), Ctx());
 
         Assert.Equal("lần một", result.Content);
         Assert.Null(value);
@@ -336,7 +382,7 @@ public class LlmClientTests
         var factory = new FakeChatClientFactory(replyText: """Đây: {"other":1}""");
         var client = Client(factory);
 
-        await client.ChatStructuredAsync<StructuredReply>(Model(StructuredOutputMode.JsonSchema), TextMessages(), Ctx());
+        await client.ChatStructuredAsync<StructuredReply>(Model(), TextMessages(), Ctx());
 
         Assert.Single(factory.Calls);
     }
@@ -352,6 +398,7 @@ public class LlmClientTests
     {
         private readonly string? _rejectImagesWith;
         private readonly string? _rejectResponseFormatWith;
+        private readonly string? _rejectJsonSchemaWith;
         private readonly string? _alwaysFailWith;
         private readonly string _replyText;
         // Phản hồi theo thứ tự lời gọi; hết hàng thì quay về _replyText.
@@ -364,8 +411,9 @@ public class LlmClientTests
         public List<List<ChatMessage>> Streamed { get; } = new();
         public List<List<ChatMessage>> NonStreamed { get; } = new();
 
-        public FakeChatClientFactory(string? rejectImagesWith = null, string? rejectResponseFormatWith = null, string? alwaysFailWith = null, string replyText = "ok")
+        public FakeChatClientFactory(string? rejectImagesWith = null, string? rejectResponseFormatWith = null, string? alwaysFailWith = null, string replyText = "ok", string? rejectJsonSchemaWith = null)
         {
+            _rejectJsonSchemaWith = rejectJsonSchemaWith;
             _rejectImagesWith = rejectImagesWith;
             _rejectResponseFormatWith = rejectResponseFormatWith;
             _alwaysFailWith = alwaysFailWith;
@@ -394,6 +442,7 @@ public class LlmClientTests
         {
             var failure = _alwaysFailWith
                 ?? (options?.ResponseFormat is not null ? _rejectResponseFormatWith : null)
+                ?? (options?.ResponseFormat is ChatResponseFormatJson { Schema: not null } ? _rejectJsonSchemaWith : null)
                 ?? (messages.Any(m => m.Contents.Any(c => c is DataContent)) ? _rejectImagesWith : null);
             return failure == null ? null : AsException(failure);
         }

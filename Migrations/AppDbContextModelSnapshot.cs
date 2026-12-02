@@ -438,11 +438,6 @@ namespace ICOGenerator.Migrations
                     b.Property<bool>("StickySessionRouting")
                         .HasColumnType("bit");
 
-                    b.Property<string>("StructuredOutputMode")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<bool>("SupportsVision")
                         .HasColumnType("bit");
 

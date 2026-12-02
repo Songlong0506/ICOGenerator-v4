@@ -43,7 +43,6 @@ public class CreateAiModelUseCase
         m.CachedInputPricePerMillionTokens,
         m.IsActive,
         m.SupportsVision,
-        m.StructuredOutputMode,
         m.DisablePromptCache,
         m.ReasoningEffort,
         m.StickySessionRouting,

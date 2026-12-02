@@ -282,9 +282,6 @@
   <data name="Enum.NotificationType.WorkflowFailed" xml:space="preserve">
     <value>Workflow failed</value>
   </data>
-  <data name="Enum.StructuredOutputMode.None" xml:space="preserve">
-    <value>None (parse prose)</value>
-  </data>
   <data name="EvalRunWorker.RecoverOrphanedRunsAsync" xml:space="preserve">
     <value>Cancelled on request after {0}/{1} scenario(s).</value>
   </data>

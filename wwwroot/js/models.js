@@ -14,7 +14,6 @@ function openEditModel(
     outputPrice,
     isActive,
     supportsVision,
-    structuredOutputMode,
     apiKeyMask,
     disablePromptCache,
     stickySessionRouting,
@@ -34,7 +33,6 @@ function openEditModel(
 
     document.getElementById('edit-is-active').checked = isActive === 'true';
     document.getElementById('edit-supports-vision').checked = supportsVision === 'true';
-    document.getElementById('edit-structured-output-mode').value = structuredOutputMode;
     document.getElementById('edit-disable-prompt-cache').checked = disablePromptCache === 'true';
     document.getElementById('edit-sticky-session').checked = stickySessionRouting === 'true';
     document.getElementById('edit-reasoning-effort').value = reasoningEffort || 'Default';

@@ -450,9 +450,6 @@
   <data name="Enum.NotificationType.WorkflowFailed" xml:space="preserve">
     <value>Workflow thất bại</value>
   </data>
-  <data name="Enum.StructuredOutputMode.None" xml:space="preserve">
-    <value>Không dùng (parse văn xuôi)</value>
-  </data>
   <data name="EvalRunWorker.RecoverOrphanedRunsAsync" xml:space="preserve">
     <value>Đã huỷ theo yêu cầu sau {0}/{1} scenario.</value>
   </data>
