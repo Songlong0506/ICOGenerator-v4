@@ -43,6 +43,7 @@ public class RequirementsController : Controller
     private readonly GetPermissionMatrixQuery _getPermissionMatrixQuery;
     private readonly BAChatTurnTracker _chatTurnTracker;
     private readonly PocAcceptanceGate _pocAcceptanceGate;
+    private readonly IProjectAccessGuard _projectAccessGuard;
     private readonly ILogger<RequirementsController> _logger;
 
     // SSE frames are hand-serialized, so match the camelCase the polling JSON (and client) already use.
@@ -76,6 +77,7 @@ public class RequirementsController : Controller
        GetPermissionMatrixQuery getPermissionMatrixQuery,
        BAChatTurnTracker chatTurnTracker,
        PocAcceptanceGate pocAcceptanceGate,
+       IProjectAccessGuard projectAccessGuard,
        ILogger<RequirementsController> logger)
     {
         _getRequirementWorkspaceQuery = getRequirementWorkspaceQuery;
@@ -100,8 +102,18 @@ public class RequirementsController : Controller
         _getPermissionMatrixQuery = getPermissionMatrixQuery;
         _chatTurnTracker = chatTurnTracker;
         _pocAcceptanceGate = pocAcceptanceGate;
+        _projectAccessGuard = projectAccessGuard;
         _logger = logger;
     }
+
+    // CHỈ CHỦ PROJECT GHI ĐƯỢC VÀO HỘI THOẠI BA. [RequireProjectAccess] cho người có ProjectsViewAll
+    // (Admin/TeamDev…) vào trang của project bất kỳ — họ vẫn XEM được hội thoại, nhưng dù được gán đủ mọi
+    // quyền cũng không chat thay chủ. Áp cho đúng bốn cửa ghi vào transcript — cùng phạm vi với khoá nghiệm
+    // thu: ChatStream (gửi/thử lại/sửa/soạn lại), UploadSource (📎), ReviseBrief (ghi chú trên Brief), NewChat.
+    private Task<bool> IsChatOwnerAsync(Guid projectId) =>
+        _projectAccessGuard.IsProjectOwnerAsync(User, projectId, HttpContext.RequestAborted);
+
+    private static string ChatOwnerOnlyMessage => Loc.T("RequirementsController.ChatOwnerOnly");
 
     // Mọi action của controller này đều thao tác trong phạm vi MỘT project/tài liệu nên đều mang
     // [RequireProjectAccess] — chặn truy cập chéo (user thường chỉ được đụng project mình tạo; xem
@@ -118,6 +130,8 @@ public class RequirementsController : Controller
         ViewBag.SelectedVersion = result.SelectedVersion;
         ViewBag.BaSupportsVision = result.BaModelSupportsVision;
         ViewBag.Coverage = result.Coverage;
+        // Người xem chéo (ProjectsViewAll) vào được trang nhưng chỉ ĐỌC hội thoại — xem IsChatOwnerAsync.
+        ViewBag.CanChat = await IsChatOwnerAsync(projectId);
         return View(result.Project);
     }
 
@@ -147,6 +161,16 @@ public class RequirementsController : Controller
         // Hai nút chạy lại một lượt ĐÃ NẰM trong hội thoại — chúng chia nhau mọi luật cấp controller bên
         // dưới, nên gọi tên nhóm đó một lần ở đây thay vì lặp `retry || regenerate` ở ba chỗ.
         var rerunsExistingTurn = retry || regenerate;
+
+        // CHỈ CHỦ PROJECT được chat — chặn trước khi mở stream (403 chứ không phải frame done, cùng lý do
+        // với khoá nghiệm thu ngay dưới).
+        if (!await IsChatOwnerAsync(projectId))
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            Response.ContentType = "text/plain; charset=utf-8";
+            await Response.WriteAsync(ChatOwnerOnlyMessage, HttpContext.RequestAborted);
+            return;
+        }
 
         // KHOÁ SAU NGHIỆM THU: bản demo đã được "Approve POC" thì hội thoại đứng yên cho tới khi người
         // dùng bấm "Withdraw Approve" (xem PocAcceptanceGate). Chặn TRƯỚC khi mở stream — trả 409 chứ
@@ -406,6 +430,12 @@ public class RequirementsController : Controller
     {
         // Đính kèm tài liệu là nút 📎 NGAY TRONG khung chat và kết thúc bằng một lượt BA đọc/tóm tắt
         // (AcknowledgeSourcesAsync) — cùng phạm vi khoá với ô nhập bên cạnh nó.
+        if (!await IsChatOwnerAsync(projectId))
+        {
+            TempData["Error"] = ChatOwnerOnlyMessage;
+            return RedirectToAction(nameof(Index), new { projectId });
+        }
+
         if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
         {
             TempData["Error"] = PocAcceptanceGate.LockedMessage;
@@ -556,6 +586,9 @@ public class RequirementsController : Controller
         // Ghi chú trên bản xem trước Brief đi vào ĐÚNG transcript mà khung chat ghi (một lượt user rồi
         // chạy lại vòng soạn draft), nên nó nằm trong cùng phạm vi khoá — bỏ sót là để hở một cửa ghi
         // ngay cạnh cửa vừa khoá.
+        if (!await IsChatOwnerAsync(projectId))
+            return Json(new { ok = false, error = ChatOwnerOnlyMessage });
+
         if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
             return Json(new { ok = false, error = PocAcceptanceGate.LockedMessage });
 
@@ -692,6 +725,12 @@ public class RequirementsController : Controller
     {
         // Mở hội thoại mới cũng là GHI vào hội thoại — khoá sau nghiệm thu chặn luôn, nếu không thì
         // "chat bị khoá" chỉ đúng với ô nhập còn nút này vẫn xoá sạch được ngữ cảnh đang khoá.
+        if (!await IsChatOwnerAsync(projectId))
+        {
+            TempData["Error"] = ChatOwnerOnlyMessage;
+            return RedirectToAction(nameof(Index), new { projectId });
+        }
+
         if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
         {
             TempData["Error"] = PocAcceptanceGate.LockedMessage;

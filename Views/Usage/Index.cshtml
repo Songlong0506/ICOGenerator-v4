@@ -98,14 +98,6 @@
         return rows;
     }
 
-    private static Microsoft.AspNetCore.Html.IHtmlContent TypeBadge(UsageTreeNodeKind kind) => new Microsoft.AspNetCore.Html.HtmlString(kind switch
-    {
-        UsageTreeNodeKind.Department => "<span class=\"badge orange\">Department</span>",
-        UsageTreeNodeKind.OrgUnit => "<span class=\"badge blue\">Org Unit</span>",
-        UsageTreeNodeKind.Project => "<span class=\"badge gray\">Project</span>",
-        _ => "<span class=\"badge gray\">Unassigned</span>"
-    });
-
     private static string Unit(decimal v) => "$" + v.ToString("0.######", CultureInfo.InvariantCulture);
 
     // Trục $ của biểu đồ theo tháng: chọn bước "đẹp" (1/2/5 × 10^n) phủ hết giá trị lớn nhất và chia
@@ -343,13 +335,12 @@
                         <th>Projects</th>
                         <th>Total Tokens</th>
                         <th>Cost</th>
-                        <th>Type</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!hasOrgUnitData)
                     {
-                        <partial name="_EmptyTableRow" model="5" />
+                        <partial name="_EmptyTableRow" model="4" />
                     }
                     @foreach (var (node, level, id, parentId) in FlattenTree(hasOrgUnitData ? Model.DepartmentTree : []))
                     {
@@ -381,7 +372,6 @@
                             <td>@(node.Kind == UsageTreeNodeKind.Project ? "–" : node.ProjectCount.ToString("N0"))</td>
                             <td>@node.TotalTokens.ToString("N0")</td>
                             <td class="cost-cell">@Money(node.Cost)</td>
-                            <td>@TypeBadge(node.Kind)</td>
                         </tr>
                     }
                 </tbody>

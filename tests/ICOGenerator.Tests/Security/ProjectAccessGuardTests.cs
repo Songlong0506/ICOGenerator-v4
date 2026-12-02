@@ -90,6 +90,23 @@ public class ProjectAccessGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task IsProjectOwner_IgnoresViewAllPermission()
+    {
+        var guard = NewGuard();
+        var alice = Principal("alice", UserRole.User);
+        var teamDev = Principal("teamdev", UserRole.TeamDev);
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+
+        Assert.True(await guard.IsProjectOwnerAsync(alice, _aliceProjectId));
+        Assert.False(await guard.IsProjectOwnerAsync(alice, _bobProjectId));
+        // ProjectsViewAll xem được mọi project nhưng KHÔNG thành chủ — chỉ đọc hội thoại BA.
+        Assert.True(await guard.CanAccessProjectAsync(teamDev, _aliceProjectId));
+        Assert.False(await guard.IsProjectOwnerAsync(teamDev, _aliceProjectId));
+        Assert.False(await guard.IsProjectOwnerAsync(teamDev, _orphanProjectId));
+        Assert.False(await guard.IsProjectOwnerAsync(anonymous, _aliceProjectId));
+    }
+
+    [Fact]
     public async Task NonexistentAndOrphanProjects_LookIdenticalToForeignOnes()
     {
         var guard = NewGuard();
