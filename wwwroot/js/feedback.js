@@ -9,10 +9,12 @@
         const tpl = document.getElementById("fb-detail-" + row.dataset.fbId);
         if (!tpl) return;
         body.replaceChildren(tpl.content.cloneNode(true));
+        // Select Status trong popup được clone sau khi trang tải — nâng cấp thành dropdown chung.
+        window.CsDropdown?.enhanceAll(body);
         openModal("fbDetailModal");
     }
 
-    // Bấm vào dropdown Status hay nút Xoá thì làm đúng việc của nó, không mở popup.
+    // Bấm vào nút Xoá thì làm đúng việc của nó, không mở popup.
     const isInteractive = (el) => el.closest("select, form, a, input, textarea") && !el.closest(".fb-view-btn");
 
     table.addEventListener("click", function (e) {
