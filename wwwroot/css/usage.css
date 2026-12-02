@@ -27,6 +27,13 @@
         font-size: 20px;
     }
 
+        .chart-head h2 small {
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
 .chart-title {
     display: flex;
     align-items: center;
@@ -49,8 +56,9 @@
         font-size: 13px;
     }
 
+    /* Màu chữ trung tính: xanh lá đã là màu của vế Cache read, dùng lại cho tổng tiền dễ đọc nhầm. */
     .year-cost b {
-        color: #047857;
+        color: var(--ink);
         font-size: 24px;
         margin-top: 2px;
     }
@@ -60,18 +68,13 @@
         margin-top: 2px;
     }
 
-.chart-tools {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-}
-
-/* Bộ chọn năm đã chuyển lên command bar đầu trang (Shared/_CommandBar) nên không còn style riêng
-   ở đây; .chart-tools giờ chỉ còn chú giải màu của biểu đồ. */
-
+/* Bộ chọn năm đã chuyển lên command bar đầu trang (Shared/_CommandBar). Chú giải nằm ngay trên vùng vẽ,
+   thụt trái bằng bề rộng trục tung để canh thẳng với cột. */
 .legend {
     display: flex;
-    gap: 18px;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding-left: 68px;
     color: var(--muted);
     font-weight: 700;
     font-size: 13px;
@@ -87,32 +90,21 @@
 
 /* Màu ô chú giải/tooltip lấy từ .seg-* của token-usage.css — cùng bốn màu với thanh Total Tokens. */
 
-/* ---------- Tokens per month: cột chi phí, trục tung $ / trục hoành Month ---------- */
-/* Grid: [tiêu đề trục Y | vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng + tiêu đề trục X,
-   đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các cột. */
+/* ---------- Monthly cost: cột chi phí theo tháng, trục tung $ ---------- */
+/* Grid: [vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các
+   cột. Không có tiêu đề trục — nhãn "$…" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view bỏ các
+   tháng trống ở đầu năm). */
 .month-chart {
     display: grid;
-    grid-template-columns: auto 56px 1fr;
-    grid-template-rows: 240px auto auto;
+    grid-template-columns: 56px 1fr;
+    grid-template-rows: 240px auto;
     column-gap: 12px;
     row-gap: 8px;
     padding-top: 12px;
 }
 
-.mc-ytitle {
-    grid-column: 1;
-    grid-row: 1;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    align-self: center;
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: .02em;
-}
-
 .mc-yaxis {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
     position: relative;
     color: var(--muted);
@@ -131,7 +123,7 @@
     }
 
 .mc-plot {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
     position: relative;
     overflow: visible;
@@ -149,7 +141,7 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(var(--mc-months, 12), 1fr);
     gap: 14px;
     align-items: end;
 }
@@ -167,7 +159,7 @@
 .mc-value {
     font-size: 11px;
     font-weight: 800;
-    color: #047857;
+    color: var(--ink);
     white-space: nowrap;
     margin-bottom: 4px;
     font-variant-numeric: tabular-nums;
@@ -199,10 +191,10 @@
 .mc-col:hover .mc-seg { filter: brightness(1.08); }
 
 .mc-xaxis {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(var(--mc-months, 12), 1fr);
     gap: 14px;
     color: var(--muted);
     font-weight: 700;
@@ -214,16 +206,6 @@
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
-
-.mc-xtitle {
-    grid-column: 3;
-    grid-row: 3;
-    text-align: center;
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: .02em;
-}
 
 /* ---------- Tooltip chi tiết khi hover một cột ---------- */
 .chart-tip {
@@ -365,7 +347,7 @@
 
 .cost-cell {
     font-weight: 800;
-    color: #047857;
+    color: var(--ink);
     white-space: nowrap;
 }
 

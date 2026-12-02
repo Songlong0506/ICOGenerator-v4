@@ -157,36 +157,43 @@
 }
 
 <div class="card usage-section">
+    @{
+        // Năm đang chạy thì tổng là "year to date" — tháng hiện tại chưa khép lại.
+        var isCurrentYear = Model.SelectedYear == DateTime.UtcNow.Year;
+    }
     <div class="chart-head">
         <div class="chart-title">
-            <h2>Tokens per month</h2>
+            <h2>Monthly cost <small>by token type</small></h2>
             <div class="year-cost">
-                <span>Total cost @Model.SelectedYear</span>
+                <span>@Model.SelectedYear @(isCurrentYear ? "year to date" : "total")</span>
                 <b>@Money(Model.SelectedYearCost)</b>
                 <small>@Compact(Model.SelectedYearTokens) tokens</small>
             </div>
         </div>
-        <div class="chart-tools">
-            @* Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token. *@
-            <div class="legend">
-                <span><i class="seg-cache-read"></i>Cache read</span>
-                <span><i class="seg-cache-write"></i>Cache write</span>
-                <span><i class="seg-input"></i>Uncached input</span>
-                <span><i class="seg-output"></i>Output</span>
-            </div>
-        </div>
+    </div>
+    @* Chú giải đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở đỉnh, Cache read ở đáy).
+       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token. *@
+    <div class="legend">
+        <span><i class="seg-output"></i>Output</span>
+        <span><i class="seg-input"></i>Uncached input</span>
+        <span><i class="seg-cache-write"></i>Cache write</span>
+        <span><i class="seg-cache-read"></i>Cache read</span>
     </div>
 
     @{
-        var maxMonthCost = (double)Model.MonthlyUsage.Max(x => x.Cost);
+        // Bỏ các tháng trống ở đầu năm để cột có dữ liệu không bị dồn về mép phải; luôn giữ tối thiểu 6 tháng
+        // (và đủ 12 tháng nếu cả năm chưa có lời gọi nào) để trục hoành không quá thưa.
+        var firstUsed = Model.MonthlyUsage.ToList().FindIndex(x => x.CallCount > 0);
+        var skip = firstUsed < 0 ? 0 : Math.Min(firstUsed, Math.Max(0, Model.MonthlyUsage.Count - 6));
+        var months = Model.MonthlyUsage.Skip(skip).ToList();
+        var maxMonthCost = (double)months.Max(x => x.Cost);
         var (axisMax, axisStep) = NiceScale(maxMonthCost);
         var tickCount = (int)Math.Round(axisMax / axisStep);
         // Vạch từ đỉnh (axisMax) xuống 0, để trục tung hiển thị theo thứ tự trên → dưới.
         var ticks = Enumerable.Range(0, tickCount + 1).Select(i => axisMax - i * axisStep).ToList();
         string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
     }
-    <div class="month-chart" data-month-chart>
-        <div class="mc-ytitle">Cost (USD)</div>
+    <div class="month-chart" data-month-chart style="--mc-months:@months.Count">
         <div class="mc-yaxis">
             @foreach (var t in ticks)
             {
@@ -199,7 +206,7 @@
                 <span class="mc-grid" style="bottom:@Pct(t / axisMax * 100)%"></span>
             }
             <div class="mc-cols">
-                @foreach (var m in Model.MonthlyUsage)
+                @foreach (var m in months)
                 {
                     var totalPct = axisMax > 0 ? (double)m.Cost / axisMax * 100 : 0;
                     // Bốn đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0 luôn
@@ -235,12 +242,11 @@
             </div>
         </div>
         <div class="mc-xaxis">
-            @foreach (var m in Model.MonthlyUsage)
+            @foreach (var m in months)
             {
                 <span>@MonthLabel(m.Year, m.Month)</span>
             }
         </div>
-        <div class="mc-xtitle">Month</div>
     </div>
 </div>
 

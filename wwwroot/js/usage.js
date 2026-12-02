@@ -1,7 +1,7 @@
 // Phân trang phía client cho các bảng Usage do site.js (BoschPager) đảm nhiệm qua [data-paginate];
 // file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và mở/đóng bảng cây của tab By Department.
 
-// Tooltip chi tiết cho biểu đồ "Tokens per month". Một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu
+// Tooltip chi tiết cho biểu đồ "Monthly cost". Một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu
 // từ các data-* mà server đã định dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
 (function () {
     var chart = document.querySelector('[data-month-chart]');
