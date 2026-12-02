@@ -72,4 +72,30 @@ public class LlmExceptionDetailTests
         Assert.False(LlmExceptionDetail.IsResponseCutOff(RetryWrapped(
             new SocketException(10061, "No connection could be made because the target machine actively refused it"))));
     }
+
+    // Gateway trả 403 dạng TRANG WEB: phần đầu là <style> dài, câu lỗi thật nằm sau. Phải bỏ CSS/thẻ để
+    // câu đó lên được modal Test Connection thay vì một khung chỉ toàn CSS bị cắt cụt.
+    [Fact]
+    public void ToReadableText_StripsStyleAndTagsFromHtmlErrorPage()
+    {
+        var message = "Service request failed.\nStatus: 403 (Forbidden)\n\n" +
+            "<!DOCTYPE html><html><head><title>Access Denied</title><style>body { height: 100%; color: #6a6a6a; }</style></head>" +
+            "<body><h1>Access Denied</h1><p>Your IP is not allowed &amp; was blocked.</p><script>var x = 1;</script></body></html>";
+
+        var text = LlmExceptionDetail.ToReadableText(message);
+
+        Assert.Contains("Status: 403 (Forbidden)", text);
+        Assert.Contains("Access Denied", text);
+        Assert.Contains("Your IP is not allowed & was blocked.", text);
+        Assert.DoesNotContain("height: 100%", text);
+        Assert.DoesNotContain("var x", text);
+        Assert.DoesNotContain("<", text);
+    }
+
+    [Fact]
+    public void ToReadableText_LeavesPlainTextUntouched()
+    {
+        const string message = "Status: 401 (Unauthorized) {\"error\":{\"message\":\"bad key <x>\"}}";
+        Assert.Equal(message, LlmExceptionDetail.ToReadableText(message));
+    }
 }
