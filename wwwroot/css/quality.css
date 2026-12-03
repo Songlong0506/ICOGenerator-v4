@@ -87,4 +87,19 @@
 .q-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
 
 /* Chân card "Prompt evals gần nhất": link sang trang Prompt Evals. */
-.q-eval-foot { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; }
+
+/* ---- Bảng theo project: header hai tầng (Requirements elicitation | Delivery) ----
+   Tầng trên là nhãn nhóm canh giữa; một đường dọc mảnh ở cột đầu mỗi nhóm (cả header lẫn thân bảng)
+   giữ hai nhóm tách bạch khi đọc ngang một hàng dài. */
+.q-grouped-table th.q-group {
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+.q-grouped-table .q-group,
+.q-grouped-table .q-group-start { border-left: 1px solid var(--line); }
+.q-grouped-table th[rowspan] { vertical-align: bottom; }
+
+/* Ghi chú NGAY DƯỚI một card bảng (q-note mặc định kéo sát lên khối tile phía trên). */
+.q-note.q-note-below { margin-top: 8px; }
