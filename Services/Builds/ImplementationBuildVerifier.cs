@@ -136,8 +136,7 @@ public class ImplementationBuildVerifier
         }
 
         // Lặp lại dòng kết luận ở CUỐI, không chỉ ở đầu. Lý do là ở phía ĐỌC: khối này được nối vào
-        // AgentTask.Output, và trang Delivery Quality thống kê bằng cách parse dòng đó — để nó nằm cuối
-        // thì người đọc báo cáo dài cũng thấy kết luận mà không phải cuộn ngược, đúng khuôn
+        // AgentTask.Output — để dòng kết luận nằm cuối thì người đọc báo cáo dài cũng thấy kết luận mà không phải cuộn ngược, đúng khuôn
         // "VERDICT: PASS/FAIL là DÒNG CUỐI" mà Tester đã dùng. Parser lấy lần khớp cuối nên hai lần
         // xuất hiện cùng giá trị là vô hại.
         if (steps.Any(x => !x.Succeeded))

@@ -9,8 +9,8 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Quality;
 
-// Tổng hợp chất lượng giao hàng trên AppDbContext thật (Sqlite): đếm kết quả run, rước việc (revision +
-// bugfix), và độ tin cậy model — với lọc theo năm. Chi phí/token không thuộc trang này (xem Usage).
+// Tổng hợp Delivery Quality trên AppDbContext thật (Sqlite): đếm run, bảng theo project, phễu khai thác yêu
+// cầu và độ tin cậy model — với lọc theo năm. Chi phí/token không thuộc trang này (xem Usage).
 public class GetDeliveryQualityQueryTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -29,7 +29,7 @@ public class GetDeliveryQualityQueryTests : IDisposable
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Aggregates_Outcomes_Rework_And_ModelReliability()
+    public async Task Aggregates_Runs_ProjectOrder_And_ModelReliability()
     {
         var p1 = Guid.NewGuid();
         var p2 = Guid.NewGuid();
@@ -58,15 +58,6 @@ public class GetDeliveryQualityQueryTests : IDisposable
                 new WorkflowRun { Id = runD, ProjectId = p2, Status = WorkflowRunStatus.Completed, CurrentStage = WorkflowStageKey.Completed, CreatedAt = Utc(2026, 3, 4), StartedAt = Utc(2026, 3, 4, 10, 0), FinishedAt = Utc(2026, 3, 4, 10, 20) },
                 new WorkflowRun { Id = runE, ProjectId = p1, Status = WorkflowRunStatus.Completed, CurrentStage = WorkflowStageKey.Completed, CreatedAt = Utc(2023, 5, 1) });
 
-            // Tasks: runA có 1 revision + 2 bugfix; runD có 1 revision.
-            db.AgentTasks.AddRange(
-                new AgentTask { WorkflowRunId = runA, ProjectId = p1, Type = AgentTaskType.Implementation, Status = AgentTaskStatus.Completed, CreatedAt = Utc(2026, 3, 1) },
-                new AgentTask { WorkflowRunId = runA, ProjectId = p1, Type = AgentTaskType.ArchitectureDesign, Status = AgentTaskStatus.Completed, RevisionFeedback = "thiếu ERD", CreatedAt = Utc(2026, 3, 1) },
-                new AgentTask { WorkflowRunId = runA, ProjectId = p1, Type = AgentTaskType.BugFix, Status = AgentTaskStatus.Completed, CreatedAt = Utc(2026, 3, 1) },
-                new AgentTask { WorkflowRunId = runA, ProjectId = p1, Type = AgentTaskType.BugFix, Status = AgentTaskStatus.Completed, CreatedAt = Utc(2026, 3, 1) },
-                new AgentTask { WorkflowRunId = runB, ProjectId = p1, Type = AgentTaskType.Implementation, Status = AgentTaskStatus.Failed, CreatedAt = Utc(2026, 3, 2) },
-                new AgentTask { WorkflowRunId = runD, ProjectId = p2, Type = AgentTaskType.CodeReview, Status = AgentTaskStatus.Completed, RevisionFeedback = "sửa tên biến", CreatedAt = Utc(2026, 3, 4) });
-
             // Call logs: 3 call thuộc run + 1 call chat BA (run null) — độ tin cậy model đếm cả bốn.
             db.AgentModelCallLogs.AddRange(
                 new AgentModelCallLog { ProjectId = p1, AgentId = agentId, WorkflowRunId = runA, ModelId = "m1", PromptTokens = 1_000_000, CompletionTokens = 500_000, TotalTokens = 1_500_000, IsSuccess = true, DurationMs = 1000, CreatedAt = Utc(2026, 3, 1) },
@@ -84,24 +75,8 @@ public class GetDeliveryQualityQueryTests : IDisposable
             // Run 2023 bị loại → tổng 4.
             Assert.Equal(4, vm.TotalRuns);
 
-            // Rework.
-            Assert.Equal(2, vm.TotalRevisionRequests);
-            Assert.Equal(2, vm.TotalBugFixRounds);
-            Assert.Equal(2, vm.RunsNeedingRevision);   // A, D
-            Assert.Equal(1, vm.RunsNeedingBugFix);      // A
-            Assert.Equal(50.0, vm.ReworkRate);          // 2 / 4
-
-            // Theo project.
-            Assert.Equal(2, vm.Projects.Count);
-            var alpha = vm.Projects.Single(p => p.ProjectName == "Alpha").Delivery!;
-            Assert.Equal(3, alpha.Runs);       // A, B, C
-            Assert.Equal(1, alpha.Completed);
-            Assert.Equal(1, alpha.Failed);
-            Assert.Equal(1, alpha.RevisionRequests);
-            Assert.Equal(2, alpha.BugFixRounds);
-            Assert.Equal("Alpha", vm.Projects[0].ProjectName); // sắp theo số run giảm dần
-            var beta = vm.Projects.Single(p => p.ProjectName == "Beta").Delivery!;
-            Assert.Equal(1, beta.RevisionRequests);
+            // Theo project: Alpha (3 run trong năm) xếp trước Beta (1 run).
+            Assert.Equal(new[] { "Alpha", "Beta" }, vm.Projects.Select(p => p.ProjectName));
 
             // Độ tin cậy model: 4 call (gồm chat BA), 3 thành công ⇒ 75%.
             var m = Assert.Single(vm.Models);
@@ -129,10 +104,10 @@ public class GetDeliveryQualityQueryTests : IDisposable
         Assert.Null(vm.AvgFunnelUserTurns);
     }
 
-    // Bảng theo project gộp khai thác yêu cầu + giao hàng: hàng là HỢP của project có run trong năm và
+    // Bảng theo project: hàng là HỢP của project có run trong năm và
     // project tạo trong năm đã có hoạt động khai thác; còn thẻ trung bình chỉ lấy project tạo trong năm.
     [Fact]
-    public async Task Project_Table_Merges_Elicitation_And_Delivery_Cohorts()
+    public async Task Project_Table_Merges_Run_And_Created_Cohorts()
     {
         var modelId = Guid.NewGuid();
         var agentId = Guid.NewGuid();
@@ -170,11 +145,9 @@ public class GetDeliveryQualityQueryTests : IDisposable
 
             var d = vm.Projects[0];
             Assert.Equal(4, d.Elicitation.UserTurns); // tạo năm trước vẫn hiện số khai thác của nó
-            Assert.Equal(1, d.Delivery!.Runs);
 
             var g = vm.Projects[1];
             Assert.Equal(3, g.Elicitation.UserTurns); // lượt assistant không tính
-            Assert.Null(g.Delivery);                  // chưa tới chặng giao hàng
 
             // Trung bình chỉ trên project tạo trong năm có hoạt động: Gamma.
             Assert.Equal(1, vm.FunnelProjectCount);

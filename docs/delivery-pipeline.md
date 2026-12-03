@@ -173,8 +173,7 @@ Ba đường ra của mỗi lượt chấm:
    `error CS`/`error TS`/`npm ERR!`…, không có thì lấy phần đuôi) vì `CommandTools` giữ tới 100.000 ký
    tự mỗi luồng mà 95% là dòng tiến độ.
 3. **Dòng `BUILD: PASS|FAIL|SKIPPED` nối vào `AgentTask.Output`** (`BuildVerdictParser`) — bước Tech Lead
-   review nhận nó trong phần bàn giao, và trang Delivery Quality thống kê "tỷ lệ biên dịch được ngay lần
-   đầu" từ đó mà không cần bảng mới. Khác `VERDICT:` của Tester ở một điểm quan trọng: dòng này do
+   review nhận nó trong phần bàn giao. Khác `VERDICT:` của Tester ở một điểm quan trọng: dòng này do
    **chính app ghi** sau một tiến trình build thật, không phải lời tự khai của model.
 
 **Bàn giao phải sống sót qua chu trình.** Cổng duyệt resolve input bằng *"output của task Completed mới
