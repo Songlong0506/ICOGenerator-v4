@@ -171,25 +171,33 @@
     }
     <div class="chart-head">
         <div class="chart-title">
-            <h2 data-mc-title>Monthly cost</h2>
+            @* Tiêu đề và số tổng năm có hai bản (Cost/Tokens) chồng lên cùng một ô (.mc-stack): ô rộng bằng bản
+               dài hơn, bản đang ẩn chỉ tàng hình chứ không rời bố cục — chuyển thước đo không xô lệch gì. *@
+            <h2 class="mc-stack">
+                <span data-mc-panel="cost">Monthly cost</span>
+                <span data-mc-panel="tokens" hidden>Monthly tokens</span>
+            </h2>
             <div class="year-cost">
                 <span>@Model.SelectedYear @(isCurrentYear ? "year to date" : "total")</span>
                 @* Số tổng của năm khớp thước đo đang xem: $ ở Cost, token ở Tokens (đại lượng còn lại vẫn có
                    trong tooltip từng tháng). *@
-                <b data-mc-panel="cost">@Money(Model.SelectedYearCost)</b>
-                <b data-mc-panel="tokens" hidden>@Compact(Model.SelectedYearTokens) tokens</b>
+                <b class="mc-stack">
+                    <span data-mc-panel="cost">@Money(Model.SelectedYearCost)</span>
+                    <span data-mc-panel="tokens" hidden>@Compact(Model.SelectedYearTokens) tokens</span>
+                </b>
             </div>
         </div>
         @* Nút chuyển thước đo của biểu đồ: Cost ($) hoặc Tokens. Mọi phần riêng của từng thước đo (biểu đồ, số
            tổng năm, chú giải) mang data-mc-panel và render sẵn; usage.js chỉ đổi cái nào hiển thị (và nhớ lựa
            chọn trong localStorage) — không vẽ hai đại lượng lên hai trục cùng lúc. *@
         <div class="mc-switch" role="group" aria-label="Chart metric">
-            <button type="button" data-mc-metric="cost" data-mc-title-text="Monthly cost" aria-pressed="true">Cost</button>
-            <button type="button" data-mc-metric="tokens" data-mc-title-text="Monthly tokens" aria-pressed="false">Tokens</button>
+            <button type="button" data-mc-metric="cost" aria-pressed="true">Cost</button>
+            <button type="button" data-mc-metric="tokens" aria-pressed="false">Tokens</button>
         </div>
     </div>
     @* Chú giải chỉ có ở thước đo Tokens — cột Cost một màu (chỉ trả lời "tháng này tốn bao nhiêu"), phần tách
-       chi phí theo vế nằm trong tooltip. Đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở
+       chi phí theo vế nằm trong tooltip. Ở Cost dòng chú giải tàng hình nhưng vẫn giữ chỗ (usage.css) để vùng
+       vẽ không nhảy lên xuống khi chuyển thước đo. Đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở
        đỉnh, Cache read ở đáy), cùng bốn màu với thanh ở cột Total Tokens (token-usage.css). *@
     <div class="legend" data-mc-panel="tokens" hidden>
         <span><i class="seg-output"></i>Output</span>

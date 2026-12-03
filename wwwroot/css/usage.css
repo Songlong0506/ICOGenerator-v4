@@ -50,7 +50,7 @@
     border-left: 1px solid var(--slate-200);
 }
 
-    .year-cost span {
+    .year-cost > span {
         color: var(--muted);
         font-weight: 700;
         font-size: 13px;
@@ -63,10 +63,6 @@
         margin-top: 2px;
     }
 
-    .year-cost small {
-        color: var(--muted);
-        margin-top: 2px;
-    }
 
 /* Bộ chọn năm đã chuyển lên command bar đầu trang (Shared/_CommandBar). Chú giải nằm ngay trên vùng vẽ,
    thụt trái bằng bề rộng trục tung để canh thẳng với cột. */
@@ -127,9 +123,26 @@
 /* Grid: [vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các
    cột. Không có tiêu đề trục — nhãn "$…" / "…M" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view
    bỏ các tháng trống ở đầu năm). Hai thước đo là hai .month-chart, chỉ một cái không [hidden]. */
-/* Phần riêng của từng thước đo (biểu đồ, số tổng năm, chú giải) — .legend/.month-chart tự đặt display nên
-   phải ép lại cho [hidden]. */
+/* Phần riêng của từng thước đo (biểu đồ, số tổng năm, chú giải) — .month-chart tự đặt display nên phải ép
+   lại cho [hidden]. Hai biểu đồ cao bằng nhau nên ẩn hẳn được; tiêu đề/số tổng/chú giải thì KHÔNG: chúng dài
+   ngắn khác nhau, gỡ khỏi bố cục là chuyển thước đo thấy khung giật — xem hai luật bên dưới. */
 [data-mc-panel][hidden] { display: none; }
+
+/* Hai bản chồng lên cùng một ô lưới: ô rộng/cao theo bản lớn hơn, bản đang ẩn chỉ tàng hình. */
+.mc-stack { display: grid; }
+
+    .mc-stack > * { grid-area: 1 / 1; }
+
+    .mc-stack > [data-mc-panel][hidden] {
+        display: block;
+        visibility: hidden;
+    }
+
+/* Chú giải ở thước đo Cost: tàng hình nhưng vẫn giữ chiều cao dòng. */
+.legend[data-mc-panel][hidden] {
+    display: flex;
+    visibility: hidden;
+}
 
 /* Cột Cost một màu (không chú giải). Xanh Bosch đậm, khác xanh của vế Uncached input ở thước đo Tokens. */
 .seg-cost { background: var(--bosch-blue-dark); }

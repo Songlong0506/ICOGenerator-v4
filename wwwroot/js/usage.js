@@ -2,7 +2,7 @@
 // file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và mở/đóng bảng cây của tab By Department.
 
 // Biểu đồ theo tháng: nút chuyển thước đo Cost / Tokens + tooltip chi tiết. Hai biểu đồ (data-mc-panel) đã
-// render sẵn, nút chỉ đổi cái nào hiển thị và tiêu đề; lựa chọn nhớ trong localStorage vì đổi Year là submit
+// render sẵn, nút chỉ đổi cái nào hiển thị (kể cả tiêu đề, số tổng năm, chú giải); lựa chọn nhớ trong localStorage vì đổi Year là submit
 // lại cả trang. Tooltip là một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu từ các data-* mà server đã định
 // dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
 (function () {
@@ -10,7 +10,6 @@
     if (!chart) { return; }
 
     var buttons = Array.prototype.slice.call(chart.querySelectorAll('[data-mc-metric]'));
-    var title = chart.querySelector('[data-mc-title]');
     var metricKey = 'usage.metric';
 
     function showMetric(name) {
@@ -18,11 +17,11 @@
         if (!target) { return; }
         var key = target.getAttribute('data-mc-metric');
         buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === target ? 'true' : 'false'); });
-        // Biểu đồ, số tổng năm và chú giải của từng thước đo đều mang data-mc-panel.
+        // Biểu đồ, tiêu đề, số tổng năm và chú giải của từng thước đo đều mang data-mc-panel; phần nào cần
+        // giữ chỗ khi ẩn (tiêu đề, số tổng, chú giải) thì usage.css lo, JS chỉ bật/tắt [hidden].
         Array.prototype.forEach.call(chart.querySelectorAll('[data-mc-panel]'), function (panel) {
             panel.hidden = panel.getAttribute('data-mc-panel') !== key;
         });
-        if (title) { title.textContent = target.getAttribute('data-mc-title-text'); }
         try { localStorage.setItem(metricKey, key); } catch (e) { /* bỏ qua */ }
     }
 
