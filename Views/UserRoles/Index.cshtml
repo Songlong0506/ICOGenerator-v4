@@ -101,6 +101,25 @@ else
         </div>
     </div>
 </div>
+
+@* Hộp xác nhận gỡ user khỏi role — thay cho confirm() của trình duyệt. Nằm SAU #roleUsersModal trong DOM nên
+   cùng z-index vẫn đè lên popup người dùng. user-roles.js điền tên user/role và gọi Withdraw khi bấm Remove. *@
+<div id="urRemoveConfirmModal" class="modal-backdrop hidden">
+    <div class="modal ur-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="urRemoveConfirmTitle">
+        <button type="button" class="x" id="urRemoveConfirmClose" aria-label="Close">×</button>
+        <h2 id="urRemoveConfirmTitle">Remove user from role?</h2>
+        <p class="modal-note warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span><b id="urRemoveConfirmUser"></b> will lose role <b id="urRemoveConfirmRole"></b> and every permission it grants.</span>
+        </p>
+        <div class="modal-actions">
+            <button type="button" class="btn outline small" id="urRemoveConfirmCancel">Cancel</button>
+            <button type="button" class="btn danger small" id="urRemoveConfirmOk">
+                <i class="bi bi-trash" aria-hidden="true"></i> Remove
+            </button>
+        </div>
+    </div>
+</div>
 }
 
 @if (matrix != null)

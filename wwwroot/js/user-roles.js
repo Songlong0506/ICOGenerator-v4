@@ -186,18 +186,53 @@
         if (userSearch) userSearch.focus();
     }
 
+    // ----- Hộp xác nhận gỡ user (#urRemoveConfirmModal) thay cho confirm() của trình duyệt -----
+    var confirmModal = document.getElementById("urRemoveConfirmModal");
+    var confirmOk = document.getElementById("urRemoveConfirmOk");
+    var pendingWithdraw = null; // { btn, user, role } của hàng đang chờ xác nhận
+
+    function openRemoveConfirm(btn, user, role) {
+        pendingWithdraw = { btn: btn, user: user, role: role };
+        document.getElementById("urRemoveConfirmUser").textContent = user;
+        document.getElementById("urRemoveConfirmRole").textContent = role;
+        confirmOk.disabled = false;
+        confirmModal.classList.remove("hidden");
+        confirmOk.focus();
+    }
+
+    function closeRemoveConfirm() {
+        confirmModal.classList.add("hidden");
+        var p = pendingWithdraw;
+        pendingWithdraw = null;
+        if (p && document.body.contains(p.btn)) p.btn.focus();
+    }
+
+    if (confirmModal) {
+        confirmOk.addEventListener("click", function () {
+            var p = pendingWithdraw;
+            if (!p) return;
+            confirmOk.disabled = true; // chống bấm đúp gửi hai lần Withdraw
+            pendingWithdraw = null;
+            confirmModal.classList.add("hidden");
+            p.btn.disabled = true;
+            postForm(appUrl("/UserRoles/Withdraw"), { roleName: p.role, userName: p.user }).then(function (data) {
+                showFlash(data.message, data.ok ? "success" : "error");
+                if (data.ok) { if (p.role === currentRole) loadUsers(); } else p.btn.disabled = false;
+            });
+        });
+        document.getElementById("urRemoveConfirmCancel").addEventListener("click", closeRemoveConfirm);
+        document.getElementById("urRemoveConfirmClose").addEventListener("click", closeRemoveConfirm);
+        confirmModal.addEventListener("click", function (e) { if (e.target === confirmModal) closeRemoveConfirm(); });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && !confirmModal.classList.contains("hidden")) closeRemoveConfirm();
+        });
+    }
+
     // Icon xóa trên từng hàng (event delegation vì hàng được render động).
     userRows.addEventListener("click", function (e) {
         var btn = e.target.closest(".ur-row-withdraw");
-        if (!btn) return;
-        var user = btn.getAttribute("data-user");
-        var role = currentRole;
-        if (!confirm('Remove ' + user + ' from role "' + role + '"?')) return;
-        btn.disabled = true;
-        postForm(appUrl("/UserRoles/Withdraw"), { roleName: role, userName: user }).then(function (data) {
-            showFlash(data.message, data.ok ? "success" : "error");
-            if (data.ok) { if (role === currentRole) loadUsers(); } else btn.disabled = false;
-        });
+        if (!btn || !confirmModal) return;
+        openRemoveConfirm(btn, btn.getAttribute("data-user"), currentRole);
     });
 
     // ----- Autocomplete + Assign (chỉ khi có quyền quản lý) -----
