@@ -17,8 +17,6 @@ public enum AppPermission
     ProjectsEdit,
     [Description("View all projects (not just own)")]
     ProjectsViewAll,
-    [Description("Show Requirements button on project list")]
-    ProjectsOpenRequirements,
     [Description("Show Agent Dashboard button on project list")]
     ProjectsOpenAgentDashboard,
     [Description("Show Mockup button on project list")]

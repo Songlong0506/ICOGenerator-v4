@@ -95,8 +95,10 @@
     // bản được project của chính mình.
     var canCloneProject = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsCreate);
     // Ba nút điều hướng cũng tra quyền MỘT LẦN cho cả trang (trước đây mỗi dòng tra lại ba lượt).
-    // Phân quyền theo ma trận Roles & Permissions, không hardcode vai trò.
-    var canOpenRequirements = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsOpenRequirements);
+    // Phân quyền theo ma trận Roles & Permissions, không hardcode vai trò. Nút Requirements đi theo
+    // chính quyền gác RequirementsController (RequirementsView) — không có cờ hiển thị riêng, để "thấy
+    // nút" và "vào được trang" không bao giờ lệch nhau.
+    var canOpenRequirements = await Permissions.HasPermissionAsync(User, AppPermission.RequirementsView);
     var canOpenAgentDashboard = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsOpenAgentDashboard);
     var canOpenMockup = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsOpenMockup);
 }
