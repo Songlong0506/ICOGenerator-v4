@@ -50,7 +50,7 @@
     border-left: 1px solid var(--slate-200);
 }
 
-    .year-cost span {
+    .year-cost > span {
         color: var(--muted);
         font-weight: 700;
         font-size: 13px;
@@ -63,10 +63,6 @@
         margin-top: 2px;
     }
 
-    .year-cost small {
-        color: var(--muted);
-        margin-top: 2px;
-    }
 
 /* Bộ chọn năm đã chuyển lên command bar đầu trang (Shared/_CommandBar). Chú giải nằm ngay trên vùng vẽ,
    thụt trái bằng bề rộng trục tung để canh thẳng với cột. */
@@ -90,10 +86,67 @@
 
 /* Màu ô chú giải/tooltip lấy từ .seg-* của token-usage.css — cùng bốn màu với thanh Total Tokens. */
 
-/* ---------- Monthly cost: cột chi phí theo tháng, trục tung $ ---------- */
+/* Nút chuyển thước đo Cost / Tokens ở góc phải tiêu đề biểu đồ (hai nút dính liền, nút đang chọn tô nền). */
+.mc-switch {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+    .mc-switch button {
+        border: 0;
+        background: var(--surface);
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 6px 16px;
+        cursor: pointer;
+    }
+
+        .mc-switch button + button { border-left: 1px solid var(--line); }
+
+        .mc-switch button:hover { color: var(--ink); }
+
+        .mc-switch button[aria-pressed="true"] {
+            background: var(--ink);
+            color: var(--surface);
+        }
+
+        .mc-switch button:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: -4px;
+        }
+
+/* ---------- Monthly cost / tokens: cột theo tháng, trục tung $ hoặc token ---------- */
 /* Grid: [vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các
-   cột. Không có tiêu đề trục — nhãn "$…" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view bỏ các
-   tháng trống ở đầu năm). */
+   cột. Không có tiêu đề trục — nhãn "$…" / "…M" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view
+   bỏ các tháng trống ở đầu năm). Hai thước đo là hai .month-chart, chỉ một cái không [hidden]. */
+/* Phần riêng của từng thước đo (biểu đồ, số tổng năm, chú giải) — .month-chart tự đặt display nên phải ép
+   lại cho [hidden]. Hai biểu đồ cao bằng nhau nên ẩn hẳn được; tiêu đề/số tổng/chú giải thì KHÔNG: chúng dài
+   ngắn khác nhau, gỡ khỏi bố cục là chuyển thước đo thấy khung giật — xem hai luật bên dưới. */
+[data-mc-panel][hidden] { display: none; }
+
+/* Hai bản chồng lên cùng một ô lưới: ô rộng/cao theo bản lớn hơn, bản đang ẩn chỉ tàng hình. */
+.mc-stack { display: grid; }
+
+    .mc-stack > * { grid-area: 1 / 1; }
+
+    .mc-stack > [data-mc-panel][hidden] {
+        display: block;
+        visibility: hidden;
+    }
+
+/* Chú giải ở thước đo Cost: tàng hình nhưng vẫn giữ chiều cao dòng. */
+.legend[data-mc-panel][hidden] {
+    display: flex;
+    visibility: hidden;
+}
+
+/* Cột Cost một màu (không chú giải). Xanh Bosch đậm, khác xanh của vế Uncached input ở thước đo Tokens. */
+.seg-cost { background: var(--bosch-blue-dark); }
+
 .month-chart {
     display: grid;
     grid-template-columns: 56px 1fr;
@@ -142,7 +195,6 @@
     inset: 0;
     display: grid;
     grid-template-columns: repeat(var(--mc-months, 12), 1fr);
-    gap: 14px;
     align-items: end;
 }
 
@@ -153,6 +205,9 @@
     align-items: center;
     justify-content: flex-end;
     height: 100%;
+    /* Khoảng cách giữa hai cột là padding (không phải gap của lưới) để tâm cột i nằm đúng (i + 0.5)/số cột —
+       đường Tokens (viewBox theo số tháng) và các chấm dựa vào đó. */
+    padding: 0 7px;
     cursor: default;
 }
 
@@ -195,7 +250,6 @@
     grid-row: 2;
     display: grid;
     grid-template-columns: repeat(var(--mc-months, 12), 1fr);
-    gap: 14px;
     color: var(--muted);
     font-weight: 700;
     font-size: 11px;
@@ -244,6 +298,9 @@
     }
 
     .chart-tip-row span { color: var(--slate-300); }
+
+    /* Tooltip cột Cost: cột một màu nên dòng tách vế không có ô màu. */
+    .chart-tip-row.is-plain { grid-template-columns: 1fr auto; }
 
     .chart-tip-row b,
     .chart-tip-total b {
