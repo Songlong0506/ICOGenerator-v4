@@ -87,7 +87,6 @@
 .q-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
 
 /* Chân card "Prompt evals gần nhất": link sang trang Prompt Evals. */
-.q-eval-foot { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; }
 
 /* ---- Bảng theo project: header hai tầng (Requirements elicitation | Delivery) ----
    Tầng trên là nhãn nhóm canh giữa; một đường dọc mảnh ở cột đầu mỗi nhóm (cả header lẫn thân bảng)

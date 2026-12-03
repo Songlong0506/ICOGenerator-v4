@@ -49,17 +49,6 @@ public record ModelReliabilityItem(
     double SuccessRate,
     double AvgLatencyMs);
 
-// Tóm tắt các run eval prompt gần nhất (trang Prompt Evals là nguồn chi tiết; đây chỉ là "nhiệt kế"
-// đặt cạnh các chỉ số delivery — chất lượng giao hàng và chất lượng prompt nên được nhìn cùng nhau).
-public record EvalRunSummaryItem(
-    Guid Id,
-    string? Note,
-    string TargetModelName,
-    string? PromptKey,
-    double? AverageScore,
-    EvalRunStatus Status,
-    DateTime CreatedAt);
-
 // Chất lượng CỦA CHÍNH CODE sinh ra, đo trên các run đã đi qua bước Implementation. Khác khối "rước
 // việc" ở trên: rework đếm số vòng người/máy phải quay lại, còn khối này trả lời câu hỏi thẳng hơn —
 // "thứ pipeline giao ra có biên dịch được không, có qua kiểm thử không, có tới được Pull Request không".
@@ -110,9 +99,7 @@ public record DeliveryQualityVm(
     double? AvgFunnelBriefRewrites,
     double? AvgFunnelPocComments,
     // ----- Chất lượng code sinh ra -----
-    CodeQualityVm CodeQuality,
-    // ----- Prompt eval (không lọc theo năm — chỉ là các run gần nhất) -----
-    IReadOnlyList<EvalRunSummaryItem> RecentEvalRuns);
+    CodeQualityVm CodeQuality);
 
 /// <summary>
 /// Tổng hợp "sức khỏe" quy trình giao hàng từ dữ liệu đã có (WorkflowRun + AgentTask + AgentModelCallLog):
@@ -294,13 +281,6 @@ public class GetDeliveryQualityQuery
 
         var codeQuality = BuildCodeQuality(codeTasks);
 
-        // ----- Prompt eval gần nhất (nhiệt kế; chi tiết ở trang Prompt Evals) -----
-        var recentEvalRuns = await _db.EvalRuns.AsNoTracking()
-            .OrderByDescending(x => x.CreatedAt)
-            .Take(5)
-            .Select(x => new EvalRunSummaryItem(x.Id, x.Note, x.TargetModelName, x.PromptKey, x.AverageScore, x.Status, x.CreatedAt))
-            .ToListAsync(cancellationToken);
-
         // ----- Theo project: một hàng gộp khai thác + giao hàng -----
         var deliveryByProject = runs
             .GroupBy(r => r.ProjectId)
@@ -360,8 +340,7 @@ public class GetDeliveryQualityQuery
             avgUserTurns,
             avgBriefRewrites,
             avgPocComments,
-            codeQuality,
-            recentEvalRuns);
+            codeQuality);
     }
 
     /// <summary>
