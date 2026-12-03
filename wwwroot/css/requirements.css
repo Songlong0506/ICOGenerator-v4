@@ -1245,7 +1245,6 @@
 .req-alert { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
 .req-alert.error { color: var(--danger-ink); background: var(--danger-tint); border: 1px solid var(--danger-border); }
 .req-alert.ok { color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; }
-.source-vision-warn { background: #fffbeb; border: 1px solid var(--warning-border); color: var(--warning-ink); padding: 8px 10px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
 
 /* ==== Hai hành động thường trực trên đầu sidebar (New Chat + Context) ====
    Xếp dọc, tách khỏi các panel tiến độ phía dưới bằng một đường kẻ để không trông như một mục của panel.
@@ -1300,18 +1299,14 @@
 .source-count-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--bosch-blue-tint-strong); color: var(--bosch-blue-dark); font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
 .source-count-badge[hidden] { display: none; }
 
-/* Popup "Context" (tài liệu nguồn): bảng các file đã đính kèm cho BA (xem lại / mở bản gốc / xoá). */
-.source-modal { width: 760px; }
-.source-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.source-table[hidden] { display: none; }
-.source-table th { text-align: left; font-weight: 600; color: #6b7280; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-.source-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-.source-table .source-col-num { text-align: right; white-space: nowrap; }
-.source-table .source-col-act { width: 40px; text-align: right; }
+/* Popup "Context" (tài liệu nguồn): khung .modal và bảng .data-table chuẩn của app (site.css) — ở đây chỉ
+   nới bề rộng hộp thoại và cắt tên file dài; không tự định nghĩa lại header/viền/nút của bảng. */
+.modal.source-modal { width: 760px; }
+.source-table-wrap { margin: 16px 0 0; max-height: 55vh; overflow-y: auto; }
 .source-table .source-col-name { max-width: 320px; }
+.source-table .source-col-date { white-space: nowrap; }
 .source-table .source-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
 .source-table .source-name:hover { text-decoration: underline; }
-.source-del { background: transparent; border: 0; color: #dc2626; cursor: pointer; padding: 2px 4px; width: auto; font-size: 15px; }
 .source-del:disabled { opacity: .5; cursor: default; }
 
 /* ==== Panel "Tiến độ khai thác" (bản đồ bao phủ) ở cột trái ==== */
