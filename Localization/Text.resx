@@ -1879,10 +1879,10 @@ Cần làm rõ</value>
     <value>Đang thiết kế màn hình và soạn bảng phân quyền…</value>
   </data>
   <data name="DesignPreparationService.DesignFailed" xml:space="preserve">
-    <value>Chưa dựng được bản thiết kế màn hình nên chưa soạn tài liệu. Anh/chị bấm "Write Requirement" lần nữa giúp mình nhé.</value>
+    <value>Chưa dựng được bản thiết kế màn hình nên chưa soạn tài liệu. Anh/chị bấm "Thử lại" ngay bên dưới giúp mình nhé.</value>
   </data>
   <data name="DesignPreparationService.RedesignFailed" xml:space="preserve">
-    <value>Chưa cập nhật được bản thiết kế màn hình theo phần anh/chị vừa kể thêm nên chưa soạn tài liệu. Anh/chị bấm "Write Requirement" lần nữa giúp mình nhé.</value>
+    <value>Chưa cập nhật được bản thiết kế màn hình theo phần anh/chị vừa kể thêm nên chưa soạn tài liệu. Anh/chị bấm "Thử lại" ngay bên dưới giúp mình nhé.</value>
   </data>
   <data name="DesignPreparationService.PermissionFailed" xml:space="preserve">
     <value>Chưa soạn được bảng phân quyền — tài liệu vẫn được soạn, bảng sẽ được soạn lại ở lần bấm sau.</value>

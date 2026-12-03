@@ -2006,11 +2006,12 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // cùng chỗ mắt đang nhìn (chat tự cuộn đáy).
     // Markup phải khớp bản server render trong Index.cshtml.
     //
-    // gateState — "waiting" | "table" | "ready" | "running" | "done". Suy từ cờ mời của lượt BA mới nhất
+    // gateState — "waiting" | "table" | "ready" | "running" | "failed" | "done". Suy từ cờ mời của lượt BA mới nhất
     // (frame done) + bảng còn treo trên màn hình,
     // chỉ được sửa qua setWriteReqInvited rồi gọi syncWriteReqGate(). Giá trị đầu lấy thẳng từ bản server
     // vừa render (data-state) chứ không đoán qua "khối đang ẩn hay hiện": server có những trạng thái mà JS
-    // không tự suy lại được ("done" — vừa soạn xong và hội thoại chưa có gì mới), và F5 phải giữ nguyên chúng.
+    // không tự suy lại được ("done" — vừa soạn xong và hội thoại chưa có gì mới; "failed" — vòng soạn vừa hỏng
+    // và hội thoại chưa có gì mới, nút "Thử lại" của banner lỗi là đường duy nhất), và F5 phải giữ nguyên chúng.
     const writeReqZone = document.getElementById("writeReqZone");
     let gateState = writeReqZone?.dataset.state || "waiting";
 
@@ -2058,7 +2059,8 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         if (gateState === "running") return;
 
         // Đã có lượt chat mới ⇒ hội thoại không còn "chưa có gì mới kể từ lần soạn gần nhất", nên cổng rời
-        // trạng thái "done" và đi theo lượt vừa rồi.
+        // trạng thái "done" (hay "failed" — vòng soạn vừa hỏng: có thông tin mới thì soạn từ đầu mới đúng, khớp
+        // WriteRequirementGate.Resolve) và đi theo lượt vừa rồi.
         //
         // Lời mời là đường mở cổng DUY NHẤT (khớp Index.cshtml) — không có vế "draft đã có + bản đồ đã đủ"
         // nào mở cổng ở lượt BA đang hỏi; lý do gỡ vế đó ở BAChatTurnResult.InvitesWriteRequirement.
