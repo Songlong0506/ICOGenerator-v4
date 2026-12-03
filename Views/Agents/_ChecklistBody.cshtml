@@ -10,33 +10,6 @@
     var returnAgentId = ViewBag.ReturnAgentId as Guid?;
 }
 
-@* Thân checklist học được của MỘT vai — dùng chung cho trang Agents/Checklist và popup trên màn Agents
-   (AgentsController.ChecklistModal). Nội dung vai này tự học được từ các dự án TRƯỚC. Nó được nạp vào
-   prompt của vai ở MỌI dự án sau — BA vào mỗi lượt chat phỏng vấn, các vai kỹ thuật vào mỗi bước delivery
-   họ chạy — tức là một bài học rút sai từ một dự án cá biệt sẽ âm thầm làm nhiễu mọi dự án sau đó. Đây là
-   chỗ duy nhất nhìn thấy, hiểu VÌ SAO nó được rút ra, và tắt được nó.
-
-   Tắt (bỏ tick) chứ không xóa: mục đã tắt được gửi cho vòng harvest sau như danh sách cấm, nên bài học
-   sai không quay lại — điều mà thời checklist còn là một ô text tự do không làm được. *@
-
-<p class="muted checklist-intro">
-    @if (isBa)
-    {
-        <text>
-            What the BA learned on its own from previous projects and asks about in later projects.
-        </text>
-    }
-    else
-    {
-        <text>
-            What @roleTitle learned on its own from <b>reviewer comments</b> on previous projects and
-            applies in later projects.
-        </text>
-    }
-    Each item comes with <b>why that lesson was learned</b> — read the reason and <b>untick</b> any item that is not
-    right: @roleTitle stops applying it and <b>will not re-learn</b> it in later projects.
-</p>
-
 @if (!Model.Any())
 {
     <div class="card">

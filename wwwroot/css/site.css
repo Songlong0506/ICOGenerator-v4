@@ -328,11 +328,9 @@ a:hover { color: var(--bosch-blue-hover); text-decoration: underline; }
 .topbar-spacer { flex: 1; }
 
 .bosch-logo {
-    font-family: Arial, Helvetica, sans-serif;
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: .5px;
-    color: var(--bosch-red);
+    display: block;
+    height: 22px;
+    width: auto;
 }
 
 .page {

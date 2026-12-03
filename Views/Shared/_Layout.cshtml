@@ -214,7 +214,8 @@
                         }
                     </div>
                     <div class="topbar-spacer"></div>
-                    <div class="notif" id="notifRoot">
+                    @* Tạm ẩn chuông Notifications — bỏ style="display:none" để hiện lại. *@
+                    <div class="notif" id="notifRoot" style="display:none">
                         <button class="notif-bell" id="notifBell" type="button" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
                             <i class="bi bi-bell"></i>
                             <span class="notif-badge" id="notifBadge" hidden>0</span>
@@ -233,7 +234,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bosch-logo">BOSCH</div>
+                    <img class="bosch-logo" src="~/img/bosch-logo-only.png" asp-append-version="true" alt="BOSCH" />
                 </header>
 
                 <main class="page">@RenderBody()</main>

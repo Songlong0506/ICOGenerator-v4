@@ -459,18 +459,6 @@
                     // Chỉ luồng NGOÀI bộ UAT: luồng khớp UAT đã có dòng "Kịch bản trong hướng dẫn sử dụng" riêng.
                     var outsideUat = verif.GetScenariosOutsideUat() ?? Array.Empty<string>();
                     var scenarioPass = outsideUat.Count(r => r.StartsWith("PASS", StringComparison.Ordinal));
-                    <p class="muted poc-panel-hint">
-                        Results of the last automated check round before handing over the POC (@verif.CheckedAtUtc.ToLocalTime().ToString("dd/MM HH:mm")) —
-                        ✓ items were confirmed working by the checker; ✗ items deserve a close look during review.
-                        @if (verif.OpenIssues.Any())
-                        {
-                            <b class="poc-verif-bad">@verif.OpenIssues.Count issue(s) still open.</b>
-                        }
-                        else
-                        {
-                            <b class="poc-verif-ok">The last check round is clean.</b>
-                        }
-                    </p>
 
                     <ul class="poc-verif-lines">
                         @if (verif.RuntimeRan)
@@ -585,8 +573,6 @@
                  id="pocTechPanelSpec" role="tabpanel" aria-labelledby="pocTechTabSpec" tabindex="0">
                 @if (hasSpecDetails)
                 {
-                    <p class="muted poc-panel-hint">Distilled from the (approved) AI Design Spec — what the POC should cover, and which UAT scenario checks each rule.</p>
-
                     @if (cov.Screens.Any())
                     {
                         <div class="poc-cov-group">
@@ -637,9 +623,6 @@
                 {
                     var m = uxBp.Metrics;
                     <div class="uxbp">
-                        <p class="muted poc-panel-hint">
-                            The BA built the screens from what users described: one workspace per object, each task a button in the right place, one menu per role.
-                        </p>
                         <p class="uxbp-metrics">
                             @m.Screens screen(s) (@m.NavScreens on the menu) for @m.Objects object(s) / @m.Tasks task(s) ·
                             on average @m.AvgScreenSwitchesPerFlow screen switch(es) per flow · longest menu @m.MaxTopLevelNavItems item(s)
@@ -742,12 +725,6 @@
                  data-demo-url="@Url.Action("Demo", "PocVariants", new { projectId = Model.ProjectId })"
                  data-baseline-url="@Url.Action("Mockup", "Projects", new { projectId = Model.ProjectId })"
                  data-project-id="@Model.ProjectId">
-                <p class="muted poc-panel-hint">
-                    Rebuild the demo <b>from scratch</b> with another model for the Developer agent — same AI Design Spec,
-                    same UAT scenarios, same self-check layer as the version under review. The variant runs in its own
-                    folder: the demo, notes, build rounds and approval gate <b>stay unchanged</b>, and the Developer agent
-                    keeps its model. Each run consumes real tokens and counts toward the project's cost.
-                </p>
 
                 <div class="poc-variants-form">
                     @Html.AntiForgeryToken()

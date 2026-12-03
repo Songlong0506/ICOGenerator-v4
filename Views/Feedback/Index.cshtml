@@ -238,7 +238,6 @@
         <label for="fbFiles">Attachments</label>
         <input id="fbFiles" class="fb-file" type="file" name="files" multiple
                accept="@string.Join(",", Model.AllowedExtensions)" />
-        <p class="fb-hint">Up to @Model.MaxFiles files, @(Model.MaxFileBytes / 1024 / 1024) MB each.</p>
 
         <div class="modal-actions">
             <button type="button" class="btn" onclick="closeModal('fbSubmitModal')">Cancel</button>

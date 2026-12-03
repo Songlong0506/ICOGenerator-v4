@@ -144,12 +144,7 @@
             renderItems(results, data.items || []);
             results.scrollTop = 0;
             const at = new Date(data.checkedAtUtc).toLocaleString();
-            status.textContent = 'Checked at ' + at + ' in ' + (data.durationMs / 1000).toFixed(1) + ' s. '
-                + (data.failed > 0
-                    ? 'Fix the failed items first — features that depend on them will not work.'
-                    : data.warnings > 0
-                        ? 'No blocking problems; warnings mean a feature is degraded or a setting is risky.'
-                        : 'Everything the app needs is in place.');
+            status.textContent = 'Checked at ' + at + ' in ' + (data.durationMs / 1000).toFixed(1) + ' s. ';
         } catch (e) {
             status.textContent = 'Could not reach the server: ' + e.message;
         } finally {

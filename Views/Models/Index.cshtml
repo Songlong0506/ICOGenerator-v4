@@ -11,14 +11,7 @@
 @functions {
     // Mức suy luận: Default (không gửi gì) đứng đầu để form mở ra ở lựa chọn giữ nguyên hành vi cũ.
     private static readonly ReasoningEffortSetting[] ReasoningLevels = Enum.GetValues<ReasoningEffortSetting>();
-
-    // Dùng chung cho form Add và Edit — xem ReasoningEffortSetting.
    
-    // Dùng chung cho form Add và Edit. Chỉ Claude trên Vertex AI phải xin cache tường minh (và trả thêm 25% cho
-    // phần ghi) — xem AiModel.DisablePromptCache.
-    private const string PromptCacheHint =
-        "Claude on Vertex AI only. Writing the prompt cache costs 1.25× the input price; turn it off when the server log keeps showing \"0 read, N written\" (the gateway never serves the cache back) and sticky session routing is not enabled.";
-
     // BMF chỉ có sticky session cho Claude trên Vertex; app tự chia project ra hai instance — xem
     // AnthropicVertexChatClient.StickySessionInstance.
     private const string StickySessionHint =
@@ -284,7 +277,6 @@
             <input name="DisablePromptCache" type="checkbox" value="true" />
             Disable prompt caching
         </label>
-        <small class="hint">@PromptCacheHint</small>
 
         <label class="checkbox-line">
             <input name="StickySessionRouting" type="checkbox" value="true" />
@@ -367,7 +359,6 @@
             <input id="edit-disable-prompt-cache" name="DisablePromptCache" type="checkbox" value="true" />
             Disable prompt caching
         </label>
-        <small class="hint">@PromptCacheHint</small>
 
         <label class="checkbox-line">
             <input id="edit-sticky-session" name="StickySessionRouting" type="checkbox" value="true" />

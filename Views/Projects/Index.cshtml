@@ -286,22 +286,6 @@
             <label for="edit-project-name">Name *</label>
             <input id="edit-project-name" name="Name" maxlength="200" required autocomplete="off" data-edit-name />
 
-            @* Hai ghi chú dưới đây chỉ hiện khi ĐÚNG hoàn cảnh, để modal ở trạng thái thường không bị
-               nhiễu chữ: cảnh báo đổi tên (khi tên vừa bị sửa) và lý do không cho đổi tên (khi workflow
-               đang chạy — lúc đó ô Name ở chế độ chỉ đọc). *@
-            @* role="status" để trình đọc màn hình đọc cảnh báo NGAY khi nó xuất hiện (nó bật lên trong lúc
-               người dùng đang gõ ở ô Name, không phải lúc mở modal). *@
-            <p class="modal-note warning hidden" role="status" data-edit-rename-note>
-                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                The project name is also the agent's working folder name: on save, the folder is renamed to match —
-                generated documents and POC are kept.
-            </p>
-            <p class="modal-note info hidden" data-edit-locked-note>
-                <i class="bi bi-info-circle" aria-hidden="true"></i>
-                The project is running a workflow, so it cannot be renamed yet (the agent is writing to the current working
-                folder). The description and requesting unit can still be edited.
-            </p>
-
             <label for="edit-project-description">Description</label>
             <textarea id="edit-project-description" name="Description" rows="3" maxlength="2000"
                       placeholder="Short description" data-edit-description></textarea>

@@ -167,9 +167,7 @@
 
         const actions = `<tr><th scope="row" class="poc-variant-crit"></th>${page.rows.map(actionCell).join("")}</tr>`;
 
-        tableWrap.innerHTML = `<table class="poc-variants-table"><thead>${head}</thead><tbody>${body}${notes}${actions}</tbody></table>
-            <p class="muted small poc-variants-foot">Green cells are the best in their row. * = the headless browser could not run, so there are no runtime errors yet.
-            Cost is computed on the Developer agent's calls at the prices on the AI Models screen. Re-run the same model to gauge variance before drawing conclusions.</p>`;
+        tableWrap.innerHTML = `<table class="poc-variants-table"><thead>${head}</thead><tbody>${body}${notes}${actions}</tbody></table>`;
     }
 
     async function load() {
