@@ -18,7 +18,7 @@ public static class PermissionCatalog
     {
         new PermissionScreen("Projects", AppPermission.ProjectsView,
             new[] { AppPermission.ProjectsView, AppPermission.ProjectsCreate, AppPermission.ProjectsEdit, AppPermission.ProjectsViewAll,
-                AppPermission.ProjectsOpenRequirements, AppPermission.ProjectsOpenAgentDashboard, AppPermission.ProjectsOpenMockup,
+                AppPermission.ProjectsOpenMockup,
                 AppPermission.PocModelExperiment }),
         new PermissionScreen("Requirements", AppPermission.RequirementsView,
             new[] { AppPermission.RequirementsView, AppPermission.RequirementsManage }),
