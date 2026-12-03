@@ -64,12 +64,12 @@ public enum AppPermission
     [Description("View all feedback & update status (triage)")]
     FeedbackManage,
 
-    [Description("Manage Roles & Permissions")]
+    [Description("Manage permission matrix")]
     AdministrationManageRoles,
 
     [Description("Read")]
     UserRolesView,
-    [Description("Assign / revoke user permissions (IdentityServer)")]
+    [Description("Assign / revoke user roles (IdentityServer)")]
     UserRolesManage,
 
     [Description("Read")]

@@ -85,6 +85,10 @@ Rào chắn chung của tầng web:
   dùng bởi filter `[RequirePermission(...)]` và `_Layout.cshtml`. Truyền nhiều quyền
   (`[RequirePermission(A, B)]`) = **cần một trong số đó** (OR); muốn buộc đủ cả thì xếp nhiều attribute (AND).
 - Cấu hình runtime ở popup **Permissions** của trang User Roles; lưu xong `InvalidateCache()` ⇒ **hiệu lực ngay, không cần đăng nhập lại**.
+- Ma trận có **một nhóm User Roles** gồm ba dòng: `UserRolesView` (Read), `UserRolesManage` (gán/thu hồi role
+  trên IS4) và `AdministrationManageRoles` (sửa chính ma trận quyền — ô khóa của Admin). Chung nhóm vì cùng
+  một trang, nhưng **cố ý giữ ba quyền riêng**: gán user ghi ra IdentityServer, còn ma trận ghi DB của app và
+  vẫn chạy ở chế độ `LocalRole` (không có IS4).
   Thiếu quyền ⇒ `/Account/AccessDenied`.
 - **Thêm quyền mới**: thêm giá trị `AppPermission` → khai báo vào `PermissionCatalog.Screens` → gắn
   `[RequirePermission]` → (nếu là menu) thêm nhánh `@if` trong `_Layout.cshtml` → seed `DbInitializer` tự

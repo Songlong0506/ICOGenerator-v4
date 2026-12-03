@@ -38,10 +38,10 @@ public static class PermissionCatalog
             new[] { AppPermission.SettingsView, AppPermission.SettingsManage }),
         new PermissionScreen("Feedback", AppPermission.FeedbackView,
             new[] { AppPermission.FeedbackView, AppPermission.FeedbackManage }),
-        new PermissionScreen("Roles & Permissions", AppPermission.AdministrationManageRoles,
-            new[] { AppPermission.AdministrationManageRoles }),
+        // Ma trận quyền là popup trên trang User Roles nên chung một nhóm, nhưng vẫn là quyền RIÊNG: gán user
+        // ghi ra IdentityServer, còn ma trận ghi DB của app (và là ô khóa chống tự khóa của Admin).
         new PermissionScreen("User Roles", AppPermission.UserRolesView,
-            new[] { AppPermission.UserRolesView, AppPermission.UserRolesManage }),
+            new[] { AppPermission.UserRolesView, AppPermission.UserRolesManage, AppPermission.AdministrationManageRoles }),
         // Hai tab của màn Logs — vẫn hai dòng riêng trong ma trận vì mỗi tab gác bằng quyền riêng
         // (System Logs có thể lộ exception/đường dẫn máy chủ nên không đi chung quyền với Audit Log).
         new PermissionScreen("Logs · Audit Log", AppPermission.AuditView,
