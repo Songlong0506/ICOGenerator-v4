@@ -89,10 +89,11 @@ public class RequestStageRevisionUseCaseTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_AllowsRevision_AtPocGate()
+    public async Task ExecuteAsync_FromAgentDashboard_AtPocGate_ReturnsPocGateUsesPocReview_AndQueuesNothing()
     {
-        // Reject is blocked at the POC gate (PocGateNotRejectable), but revision is allowed:
-        // it fixes the POC against the approved spec instead of changing the requirement.
+        // Cổng POC trên Agent Dashboard chỉ còn Duyệt: mọi yêu cầu sửa bản demo đi qua trang POC Review
+        // (có bước phân loại ghi chú). Đường Dashboard không truyền onlyStage ⇒ bị chặn, không tạo task,
+        // không đốt ghi chú nào.
         var projectId = Guid.NewGuid();
         var runId = Guid.NewGuid();
 
@@ -116,14 +117,22 @@ public class RequestStageRevisionUseCaseTests : IDisposable
                 Input = "spec",
                 FinishedAt = DateTime.UtcNow
             });
+            db.PocComments.Add(new PocComment { ProjectId = projectId, Comment = "ghi chú POC" });
             await db.SaveChangesAsync();
         }
 
         await using (var db = NewDb())
         {
             var result = await new RequestStageRevisionUseCase(db)
-                .ExecuteAsync(projectId, "Màn hình danh sách thiếu cột trạng thái như spec.", runId);
-            Assert.Equal(RequestStageRevisionResult.Queued, result);
+                .ExecuteAsync(projectId, "Màn hình danh sách thiếu cột trạng thái như spec.", runId,
+                    includePocComments: true);
+            Assert.Equal(RequestStageRevisionResult.PocGateUsesPocReview, result);
+        }
+
+        await using (var db = NewDb())
+        {
+            Assert.Equal(1, await db.AgentTasks.CountAsync());
+            Assert.Equal(PocCommentStatus.Open, (await db.PocComments.SingleAsync()).Status);
         }
     }
 
@@ -458,7 +467,7 @@ public class RequestStageRevisionUseCaseTests : IDisposable
         {
             // Nhận xét gõ tay được phép TRỐNG khi có ghi chú ghim được gửi kèm.
             var result = await new RequestStageRevisionUseCase(db)
-                .ExecuteAsync(projectId, "  ", runId, includePocComments: true);
+                .ExecuteAsync(projectId, "  ", runId, includePocComments: true, onlyStage: WorkflowStageKey.PocPreview);
             Assert.Equal(RequestStageRevisionResult.Queued, result);
         }
 
@@ -501,7 +510,7 @@ public class RequestStageRevisionUseCaseTests : IDisposable
 
         await using var readDb = NewDb();
         var result = await new RequestStageRevisionUseCase(readDb)
-            .ExecuteAsync(projectId, "", runId, includePocComments: true);
+            .ExecuteAsync(projectId, "", runId, includePocComments: true, onlyStage: WorkflowStageKey.PocPreview);
 
         Assert.Equal(RequestStageRevisionResult.MissingFeedback, result);
     }

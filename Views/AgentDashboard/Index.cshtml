@@ -199,6 +199,13 @@
             </form>
 
             <span id="dg-revise-note" class="muted dg-revise-note" style="display:none;"></span>
+
+            @* Cổng POC không có "Request revision" ở đây: mọi yêu cầu sửa bản demo đi qua trang POC Review
+               (ghim ghi chú → Send note, có bước phân loại). JS chỉ hiện dòng này ở cổng PocPreview. *@
+            <span id="dg-poc-review-note" class="muted dg-revise-note" style="display:none;">
+                To request changes, pin notes in
+                <a asp-controller="Projects" asp-action="PocReview" asp-route-projectId="@Model.Id" target="_blank">POC Review ↗</a>
+            </span>
         </div>
     </div>
 }
@@ -529,21 +536,8 @@
                 <input type="hidden" name="runId" id="dg-revise-runid" value="" />
 
                 <label for="revise-feedback">Feedback for the agent — the step awaiting approval will be revised based on this feedback</label>
-                <textarea name="feedback" id="revise-feedback" rows="6"
+                <textarea name="feedback" id="revise-feedback" rows="6" required
                           placeholder="E.g. the Dashboard screen is missing the monthly filter from the spec; the inventory table needs paging; rename the 'Save' button to 'Submit'…"></textarea>
-
-                @* Chỉ hiện ở cổng POC (JS bật/tắt theo currentStage): gom các ghi chú người xem đã GHIM
-                   trực tiếp trên POC (trang Projects/PocReview) vào nhận xét gửi agent. Có ghi chú được
-                   gom thì phần nhận xét gõ tay được phép trống — required của textarea do JS quản. *@
-                <div id="revise-poc-comments" class="revise-poc-comments" style="display:none;">
-                    <label class="revise-poc-toggle">
-                        <input type="checkbox" name="includePocComments" id="revise-include-poc" value="true" checked />
-                        <span id="revise-poc-summary">Include notes pinned on the POC</span>
-                    </label>
-                    <ul id="revise-poc-list" class="revise-poc-list"></ul>
-                    <a asp-controller="Projects" asp-action="PocReview" asp-route-projectId="@Model.Id"
-                       target="_blank" class="revise-poc-link">Open POC Review to view/pin more ↗</a>
-                </div>
 
                 <p class="muted revise-hint" id="revise-remaining"></p>
 

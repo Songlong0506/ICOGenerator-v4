@@ -26,7 +26,16 @@ public enum RequestStageRevisionResult
     /// dùng cho đường vào của user thường ở trang POC Review: họ chỉ được chỉnh bản demo, không được với
     /// tới các bước kỹ thuật phía sau.
     /// </summary>
-    StageMismatch
+    StageMismatch,
+
+    /// <summary>
+    /// Run đang chờ ở cổng POC nhưng lời gọi không đi qua trang POC Review (không truyền
+    /// <c>onlyStage: PocPreview</c>) — tức đến từ nút trên Agent Dashboard. Ở cổng POC, mọi yêu cầu sửa
+    /// phải đi qua hộp phân loại của POC Review (<see cref="DispatchPocFeedbackUseCase"/>): đường Dashboard
+    /// gửi hết ghi chú cho Developer vá HTML, kể cả ghi chú thực ra là lỗi requirement/thiết kế màn hình —
+    /// bản vá đó bị ghi đè ở lần dựng lại POC kế tiếp còn Brief vẫn sai.
+    /// </summary>
+    PocGateUsesPocReview
 }
 
 /// <summary>
@@ -36,8 +45,9 @@ public enum RequestStageRevisionResult
 /// (spec / output bước trước) và mang nhận xét ở <see cref="AgentTask.RevisionFeedback"/>; worker
 /// chạy xong lại rơi về cổng duyệt của CHÍNH bước này (AdvanceLinearPipeline giữ CurrentStage).
 ///
-/// Khác với Reject, chỉnh sửa được phép cả ở cổng POC: nhận xét ở đây là "POC chưa bám đúng spec
-/// đã duyệt / cần chỉnh UI", KHÔNG phải đổi requirement (việc đó vẫn là của user qua chat BA).
+/// Khác với Reject, chỉnh sửa được phép cả ở cổng POC — nhưng CHỈ qua trang POC Review, sau bước phân
+/// loại ghi chú (<see cref="DispatchPocFeedbackUseCase"/>, truyền <c>onlyStage: PocPreview</c>). Agent
+/// Dashboard ở cổng POC chỉ còn Duyệt; đội delivery góp ý bằng cách ghim ghi chú lên POC.
 ///
 /// Mỗi bước có trần <see cref="DeliveryPipeline.MaxRevisionRounds"/> vòng chỉnh sửa để kết quả
 /// không hội tụ thì dừng lại thay vì đốt token vô hạn.
@@ -60,15 +70,16 @@ public class RequestStageRevisionUseCase
     /// <param name="onlyStage">
     /// Khi khác null, chỉ cho phép chỉnh sửa nếu run đang chờ ở ĐÚNG bước này (ngược lại trả
     /// <see cref="RequestStageRevisionResult.StageMismatch"/>). Đường vào từ Agent Dashboard để null (người
-    /// duyệt được chỉnh mọi bước); đường vào từ trang POC Review của user thường truyền
+    /// duyệt được chỉnh mọi bước TRỪ cổng POC); đường vào từ trang POC Review của user thường truyền
     /// <see cref="WorkflowStageKey.PocPreview"/> — rào chắn để quyền "sửa demo" không nới thành quyền
-    /// điều khiển các bước kỹ thuật phía sau.
+    /// điều khiển các bước kỹ thuật phía sau. Ngược lại, ở cổng POC giá trị này là dấu hiệu lời gọi đi
+    /// qua POC Review: thiếu nó ⇒ <see cref="RequestStageRevisionResult.PocGateUsesPocReview"/>.
     /// </param>
     /// <param name="pocCommentIds">
     /// Chỉ có nghĩa cùng <paramref name="includePocComments"/>: giới hạn ở ĐÚNG các ghi chú này thay vì mọi
     /// ghi chú Open. Đường vào từ trang POC Review truyền tập người dùng đã xếp vào nhóm "chỉnh bản demo"
     /// trong hộp xác nhận, để các ghi chú thuộc nhóm còn lại (gửi về Requirement) không bị cuốn theo. Để
-    /// null ⇒ gom mọi ghi chú Open như cũ (cổng duyệt trên Agent Dashboard không có bước phân loại).
+    /// null ⇒ gom mọi ghi chú Open.
     /// </param>
     public async Task<RequestStageRevisionResult> ExecuteAsync(
         Guid projectId, string? feedback, Guid? runId = null, bool includePocComments = false,
@@ -88,6 +99,10 @@ public class RequestStageRevisionUseCase
 
         if (onlyStage.HasValue && run.CurrentStage != onlyStage.Value)
             return RequestStageRevisionResult.StageMismatch;
+
+        // Cổng POC chỉ sửa qua POC Review (có bước phân loại ghi chú) — xem PocGateUsesPocReview.
+        if (run.CurrentStage == WorkflowStageKey.PocPreview && onlyStage != WorkflowStageKey.PocPreview)
+            return RequestStageRevisionResult.PocGateUsesPocReview;
 
         // Khi chờ duyệt, CurrentStage là bước VỪA chạy xong — đó là bước cần chỉnh sửa.
         var step = DeliveryPipeline.Find(run.CurrentStage);

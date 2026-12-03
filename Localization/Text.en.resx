@@ -42,6 +42,9 @@
   <data name="AgentDashboardController.RequestRevision.4" xml:space="preserve">
     <value>Revision request sent — the agent is reworking this step based on your feedback.</value>
   </data>
+  <data name="AgentDashboardController.RequestRevision.5" xml:space="preserve">
+    <value>At the POC step, changes are requested from the POC Review page: pin notes on the demo, then Send note. Here you can only Approve.</value>
+  </data>
   <data name="AgentDashboardController.RetryWorkflow" xml:space="preserve">
     <value>No failed step found to retry.</value>
   </data>

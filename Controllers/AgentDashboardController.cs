@@ -232,22 +232,22 @@ public class AgentDashboardController : Controller
     }
 
     // Lựa chọn thứ ba tại cổng duyệt: gửi nhận xét để agent SỬA LẠI bước hiện tại thay vì hủy cả
-    // workflow (Reject) rồi chạy lại từ đầu. Được phép cả ở cổng POC — nhận xét ở đây là "POC chưa
-    // bám đúng spec đã duyệt", không phải đổi requirement. includePocComments (chỉ có nghĩa ở cổng
-    // POC) gom thêm các ghi chú người xem đã ghim trực tiếp trên POC vào nhận xét gửi agent.
+    // workflow (Reject) rồi chạy lại từ đầu. KHÔNG dùng được ở cổng POC: ở đó mọi yêu cầu sửa đi qua trang
+    // POC Review (ghim ghi chú → Send note, có bước phân loại) — use case trả PocGateUsesPocReview.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.DeliveryAdvance)]
     [RequireProjectAccess(Denial = ProjectAccessDenial.RedirectToProjects)]
-    public async Task<IActionResult> RequestRevision(Guid projectId, string? feedback, Guid? runId = null, bool includePocComments = false)
+    public async Task<IActionResult> RequestRevision(Guid projectId, string? feedback, Guid? runId = null)
     {
-        var result = await _requestStageRevisionUseCase.ExecuteAsync(projectId, feedback, runId, includePocComments);
+        var result = await _requestStageRevisionUseCase.ExecuteAsync(projectId, feedback, runId);
 
         TempData["Error"] = result switch
         {
             RequestStageRevisionResult.MissingFeedback => Loc.T("AgentDashboardController.RequestRevision"),
             RequestStageRevisionResult.RevisionLimitReached => Loc.T("AgentDashboardController.RequestRevision.2"),
             RequestStageRevisionResult.NoWaitingRun => Loc.T("AgentDashboardController.RequestRevision.3"),
+            RequestStageRevisionResult.PocGateUsesPocReview => Loc.T("AgentDashboardController.RequestRevision.5"),
             _ => null
         };
 
