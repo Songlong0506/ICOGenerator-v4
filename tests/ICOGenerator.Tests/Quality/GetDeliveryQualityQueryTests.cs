@@ -1,4 +1,5 @@
 using ICOGenerator.Application.Quality;
+using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
@@ -80,15 +81,8 @@ public class GetDeliveryQualityQueryTests : IDisposable
         {
             var vm = await new GetDeliveryQualityQuery(db).ExecuteAsync(2026);
 
-            // Outcomes (run 2023 bị loại → tổng 4).
+            // Run 2023 bị loại → tổng 4.
             Assert.Equal(4, vm.TotalRuns);
-            Assert.Equal(2, vm.CompletedRuns);
-            Assert.Equal(1, vm.FailedRuns);
-            Assert.Equal(0, vm.CanceledRuns);
-            Assert.Equal(1, vm.InProgressRuns);
-            Assert.Equal(66.7, vm.CompletionRate);   // 2 / 3 đã kết thúc
-            Assert.Equal(33.3, vm.FailureRate);
-            Assert.Equal(15.0, vm.AvgDurationMinutes); // (10 + 20) / 2
 
             // Rework.
             Assert.Equal(2, vm.TotalRevisionRequests);
@@ -96,11 +90,6 @@ public class GetDeliveryQualityQueryTests : IDisposable
             Assert.Equal(2, vm.RunsNeedingRevision);   // A, D
             Assert.Equal(1, vm.RunsNeedingBugFix);      // A
             Assert.Equal(50.0, vm.ReworkRate);          // 2 / 4
-
-            // Failed theo stage.
-            var stage = Assert.Single(vm.FailedByStage);
-            Assert.Equal(WorkflowStageKey.Implementation, stage.Stage);
-            Assert.Equal(1, stage.Count);
 
             // Theo project.
             Assert.Equal(2, vm.Projects.Count);
@@ -114,12 +103,11 @@ public class GetDeliveryQualityQueryTests : IDisposable
             var beta = vm.Projects.Single(p => p.ProjectName == "Beta").Delivery!;
             Assert.Equal(1, beta.RevisionRequests);
 
-            // Độ tin cậy model: 4 call (gồm chat BA), 3 thành công ⇒ 75%; latency TB (1000+2000+500+300)/4 = 950.
+            // Độ tin cậy model: 4 call (gồm chat BA), 3 thành công ⇒ 75%.
             var m = Assert.Single(vm.Models);
             Assert.Equal(4, m.Calls);
             Assert.Equal(3, m.SuccessCount);
             Assert.Equal(75.0, m.SuccessRate);
-            Assert.Equal(950, m.AvgLatencyMs);
 
             Assert.Contains(2026, vm.AvailableYears);
             Assert.Contains(2023, vm.AvailableYears);
@@ -133,12 +121,10 @@ public class GetDeliveryQualityQueryTests : IDisposable
         var vm = await new GetDeliveryQualityQuery(db).ExecuteAsync();
 
         Assert.Equal(0, vm.TotalRuns);
-        Assert.Equal(0, vm.CompletionRate);
-        Assert.Equal(0, vm.FailureRate);
-        Assert.Null(vm.AvgDurationMinutes);
         Assert.Empty(vm.Projects);
         Assert.Empty(vm.Models);
-        Assert.Empty(vm.FailedByStage);
+        Assert.Null(vm.AvgBriefGenerationMinutes);
+        Assert.Null(vm.AvgPocGenerationMinutes);
         Assert.Equal(0, vm.FunnelProjectCount);
         Assert.Null(vm.AvgFunnelUserTurns);
     }
@@ -193,6 +179,55 @@ public class GetDeliveryQualityQueryTests : IDisposable
             // Trung bình chỉ trên project tạo trong năm có hoạt động: Gamma.
             Assert.Equal(1, vm.FunnelProjectCount);
             Assert.Equal(3.0, vm.AvgFunnelUserTurns);
+        }
+    }
+
+    // Thời gian sinh Brief/POC: trung bình trên từng lượt sinh của project tạo trong năm. Bỏ lượt "Write
+    // Requirement" chỉ hỏi thêm (không ra tài liệu), lượt POC sửa theo revision, task chưa xong, và project năm khác.
+    [Fact]
+    public async Task Generation_Times_Average_Brief_And_Fresh_Poc_Builds()
+    {
+        var p = Guid.NewGuid();
+        var old = Guid.NewGuid();
+        var run = Guid.NewGuid();
+        var oldRun = Guid.NewGuid();
+
+        AgentTask Task(Guid project, Guid runId, AgentTaskType type, int minutes, string? output = null,
+            string? revision = null, AgentTaskStatus status = AgentTaskStatus.Completed) => new()
+        {
+            WorkflowRunId = runId, ProjectId = project, Type = type, Status = status, Output = output,
+            RevisionFeedback = revision, CreatedAt = Utc(2026, 4, 1),
+            StartedAt = Utc(2026, 4, 1, 10, 0), FinishedAt = Utc(2026, 4, 1, 10, minutes)
+        };
+
+        await using (var db = NewDb())
+        {
+            db.Projects.AddRange(
+                new Project { Id = p, Name = "P", CreatedAt = Utc(2026, 4, 1) },
+                new Project { Id = old, Name = "Old", CreatedAt = Utc(2025, 4, 1) });
+            db.WorkflowRuns.AddRange(
+                new WorkflowRun { Id = run, ProjectId = p, Status = WorkflowRunStatus.Completed, CurrentStage = WorkflowStageKey.Completed, CreatedAt = Utc(2026, 4, 1) },
+                new WorkflowRun { Id = oldRun, ProjectId = old, Status = WorkflowRunStatus.Completed, CurrentStage = WorkflowStageKey.Completed, CreatedAt = Utc(2026, 4, 1) });
+            db.AgentTasks.AddRange(
+                Task(p, run, AgentTaskType.RequirementAnalysis, 2),
+                Task(p, run, AgentTaskType.RequirementAnalysis, 4),
+                Task(p, run, AgentTaskType.RequirementAnalysis, 30, output: RequirementDraftMarkers.NeedsMoreInfo),
+                Task(p, run, AgentTaskType.PocPreview, 10),
+                Task(p, run, AgentTaskType.PocPreview, 50, revision: "đổi màu nút"),
+                Task(p, run, AgentTaskType.PocPreview, 50, status: AgentTaskStatus.Failed),
+                Task(old, oldRun, AgentTaskType.RequirementAnalysis, 40),
+                Task(old, oldRun, AgentTaskType.PocPreview, 40));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewDb())
+        {
+            var vm = await new GetDeliveryQualityQuery(db).ExecuteAsync(2026);
+
+            Assert.Equal(2, vm.BriefGenerations);
+            Assert.Equal(3.0, vm.AvgBriefGenerationMinutes); // (2 + 4) / 2
+            Assert.Equal(1, vm.PocGenerations);
+            Assert.Equal(10.0, vm.AvgPocGenerationMinutes);
         }
     }
 

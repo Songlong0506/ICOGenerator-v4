@@ -24,10 +24,6 @@
     private static string PctOrDash(double? v) => v is double d ? Pct(d) : "–";
 
     private static string GoodHighClassOrNeutral(double? v) => v is double d ? GoodHighClass(d) : "";
-
-    // % chiều rộng một segment trong thanh outcome (đã format cho thuộc tính style).
-    private static string ShareStyle(int n, int total) =>
-        (total <= 0 ? 0 : n * 100d / total).ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 @section Styles {
@@ -66,68 +62,6 @@
 }
 else
 {
-    <div class="q-section-title">Delivery results</div>
-    <div class="q-tiles">
-        <div class="q-tile accent">
-            <div class="q-label">Total runs</div>
-            <div class="q-value">@Model.TotalRuns.ToString("N0")</div>
-            <div class="q-sub">@Model.InProgressRuns running</div>
-        </div>
-        <div class="q-tile @GoodHighClass(Model.CompletionRate)">
-            <div class="q-label">Completion rate</div>
-            <div class="q-value">@Pct(Model.CompletionRate)</div>
-            <div class="q-sub">@Model.CompletedRuns completed / @(Model.CompletedRuns + Model.FailedRuns + Model.CanceledRuns) finished</div>
-        </div>
-        <div class="q-tile @GoodLowClass(Model.FailureRate)">
-            <div class="q-label">Failure rate</div>
-            <div class="q-value">@Pct(Model.FailureRate)</div>
-            <div class="q-sub">@Model.FailedRuns failed · @Model.CanceledRuns canceled</div>
-        </div>
-        <div class="q-tile">
-            <div class="q-label">Avg delivery time</div>
-            <div class="q-value">@Duration(Model.AvgDurationMinutes)</div>
-            <div class="q-sub">across completed runs</div>
-        </div>
-    </div>
-
-    <div class="card" style="padding:18px 20px; margin-top:16px;">
-        <div class="q-outcome">
-            @if (Model.CompletedRuns > 0)
-            {
-                <span class="seg-completed" style="width:@ShareStyle(Model.CompletedRuns, Model.TotalRuns)%" title="Completed: @Model.CompletedRuns"></span>
-            }
-            @if (Model.FailedRuns > 0)
-            {
-                <span class="seg-failed" style="width:@ShareStyle(Model.FailedRuns, Model.TotalRuns)%" title="Failed: @Model.FailedRuns"></span>
-            }
-            @if (Model.CanceledRuns > 0)
-            {
-                <span class="seg-canceled" style="width:@ShareStyle(Model.CanceledRuns, Model.TotalRuns)%" title="Canceled: @Model.CanceledRuns"></span>
-            }
-            @if (Model.InProgressRuns > 0)
-            {
-                <span class="seg-progress" style="width:@ShareStyle(Model.InProgressRuns, Model.TotalRuns)%" title="Running: @Model.InProgressRuns"></span>
-            }
-        </div>
-        <div class="q-outcome-legend">
-            <span><i class="k-completed"></i>Completed <b>@Model.CompletedRuns</b></span>
-            <span><i class="k-failed"></i>Failed <b>@Model.FailedRuns</b></span>
-            <span><i class="k-canceled"></i>Canceled <b>@Model.CanceledRuns</b></span>
-            <span><i class="k-progress"></i>Running <b>@Model.InProgressRuns</b></span>
-        </div>
-    </div>
-
-    @if (Model.FailedByStage.Count > 0)
-    {
-        <div class="q-section-title">Where failed runs stopped</div>
-        <div class="q-stage-list">
-            @foreach (var s in Model.FailedByStage)
-            {
-                <span class="q-stage-chip">@s.StageLabel <b>@s.Count</b></span>
-            }
-        </div>
-    }
-
     <div class="q-section-title">Rework</div>
     <div class="q-tiles">
         <div class="q-tile @GoodLowClass(Model.ReworkRate)">
@@ -188,13 +122,12 @@ else
                         <th>Model</th>
                         <th class="num-col">Calls</th>
                         <th class="num-col">Success rate</th>
-                        <th class="num-col">Avg latency</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (Model.Models.Count == 0)
                     {
-                        <partial name="_EmptyTableRow" model="4" />
+                        <partial name="_EmptyTableRow" model="3" />
                     }
                     @foreach (var m in Model.Models)
                     {
@@ -202,7 +135,6 @@ else
                             <td><b>@m.ModelId</b></td>
                             <td class="num-col">@m.Calls.ToString("N0")</td>
                             <td class="num-col"><span class="q-rate-pill @GoodHighClass(m.SuccessRate)">@Pct(m.SuccessRate)</span></td>
-                            <td class="num-col">@(m.AvgLatencyMs >= 1000 ? (m.AvgLatencyMs / 1000d).ToString("0.#", CultureInfo.InvariantCulture) + "s" : m.AvgLatencyMs.ToString("0") + "ms")</td>
                         </tr>
                     }
                 </tbody>
@@ -232,6 +164,16 @@ else
             <div class="q-label">Notes pinned on POC</div>
             <div class="q-value">@(Model.AvgFunnelPocComments?.ToString("0.#", CultureInfo.InvariantCulture) ?? "–")</div>
             <div class="q-sub">average per project</div>
+        </div>
+        <div class="q-tile">
+            <div class="q-label">Product Brief generation time</div>
+            <div class="q-value">@Duration(Model.AvgBriefGenerationMinutes)</div>
+            <div class="q-sub">average across @Model.BriefGenerations generation(s)</div>
+        </div>
+        <div class="q-tile">
+            <div class="q-label">POC generation time</div>
+            <div class="q-value">@Duration(Model.AvgPocGenerationMinutes)</div>
+            <div class="q-sub">average across @Model.PocGenerations build(s), revisions excluded</div>
         </div>
     </div>
 }

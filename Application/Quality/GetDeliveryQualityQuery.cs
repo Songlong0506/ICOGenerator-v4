@@ -1,3 +1,4 @@
+using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Builds;
@@ -5,9 +6,6 @@ using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Quality;
-
-// Một dòng "run thất bại theo giai đoạn": Failed run dừng ở stage nào — cho biết pipeline hay gãy ở đâu.
-public record StageBreakdownItem(WorkflowStageKey Stage, string StageLabel, int Count);
 
 // Một dòng của bảng "theo project": gộp hai chặng của cùng một dự án vào một hàng — khai thác yêu cầu
 // (phỏng vấn → Brief → POC) rồi giao hàng (run → rework). Hai nhóm cột KHÔNG cùng mẫu lọc năm:
@@ -40,14 +38,13 @@ public record ProjectDeliveryStats(
     int BugFixRounds,
     double? AvgDurationMinutes);
 
-// Độ tin cậy của model: tỷ lệ call thành công + độ trễ trung bình. Token và chi phí theo model thuộc về
-// trang Usage — trang này chỉ đo chất lượng.
+// Độ tin cậy của model: tỷ lệ call thành công. Token và chi phí theo model thuộc về trang Usage — trang này
+// chỉ đo chất lượng.
 public record ModelReliabilityItem(
     string ModelId,
     int Calls,
     int SuccessCount,
-    double SuccessRate,
-    double AvgLatencyMs);
+    double SuccessRate);
 
 // Chất lượng CỦA CHÍNH CODE sinh ra, đo trên các run đã đi qua bước Implementation. Khác khối "rước
 // việc" ở trên: rework đếm số vòng người/máy phải quay lại, còn khối này trả lời câu hỏi thẳng hơn —
@@ -73,23 +70,13 @@ public record CodeQualityVm(
 public record DeliveryQualityVm(
     int SelectedYear,
     IReadOnlyList<int> AvailableYears,
-    // ----- Kết quả run -----
-    int TotalRuns,
-    int CompletedRuns,
-    int FailedRuns,
-    int CanceledRuns,
-    int InProgressRuns,
-    double CompletionRate,   // completed / (số run đã kết thúc: completed + failed + canceled)
-    double FailureRate,
-    double? AvgDurationMinutes,
+    int TotalRuns,           // số run trong năm — chỉ để quyết định hiện các khối đo theo run hay trạng thái rỗng
     // ----- Rước việc (rework) -----
     int TotalRevisionRequests,
     int TotalBugFixRounds,
     int RunsNeedingRevision,
     int RunsNeedingBugFix,
     double ReworkRate,       // (số run cần revision HOẶC bugfix) / tổng run
-    // ----- Phân rã -----
-    IReadOnlyList<StageBreakdownItem> FailedByStage,
     // Bảng theo project: HỢP của project có run trong năm và project tạo trong năm có hoạt động khai thác.
     IReadOnlyList<ProjectQualityItem> Projects,
     IReadOnlyList<ModelReliabilityItem> Models,
@@ -98,12 +85,20 @@ public record DeliveryQualityVm(
     double? AvgFunnelUserTurns,
     double? AvgFunnelBriefRewrites,
     double? AvgFunnelPocComments,
+    // Thời gian sinh trung bình (phút) — trung bình trên từng LƯỢT sinh của project tạo trong năm, không phải
+    // trên project: Product Brief = task "Write Requirement" hoàn tất có ra tài liệu (bỏ lượt chỉ hỏi thêm);
+    // POC = task PocPreview dựng MỚI hoàn tất (bỏ lượt sửa theo revision — đó là chỉnh một phần, không cùng cỡ).
+    double? AvgBriefGenerationMinutes,
+    int BriefGenerations,
+    double? AvgPocGenerationMinutes,
+    int PocGenerations,
     // ----- Chất lượng code sinh ra -----
     CodeQualityVm CodeQuality);
 
 /// <summary>
 /// Tổng hợp "sức khỏe" quy trình giao hàng từ dữ liệu đã có (WorkflowRun + AgentTask + AgentModelCallLog):
-/// tỷ lệ hoàn tất/thất bại, thời gian giao hàng, và mức rước việc (revision + bugfix). Cố ý KHÔNG có số
+/// mức rước việc (revision + bugfix), chất lượng code sinh ra, độ tin cậy model, và phễu khai thác yêu cầu
+/// (kèm thời gian sinh Product Brief/POC). Cố ý KHÔNG có số
 /// chi phí/token — đó là việc của trang Usage; trang này chỉ nhìn CHẤT LƯỢNG/THÔNG LƯỢNG. Lọc theo năm như Usage.
 /// </summary>
 public class GetDeliveryQualityQuery
@@ -133,7 +128,6 @@ public class GetDeliveryQualityQuery
                 r.Id,
                 r.ProjectId,
                 r.Status,
-                r.CurrentStage,
                 r.StartedAt,
                 r.FinishedAt))
             .ToListAsync(cancellationToken);
@@ -161,8 +155,7 @@ public class GetDeliveryQualityQuery
             {
                 g.Key.ModelId,
                 Calls = g.Count(),
-                SuccessCount = g.Sum(x => x.IsSuccess ? 1 : 0),
-                DurationSum = g.Sum(x => x.DurationMs)
+                SuccessCount = g.Sum(x => x.IsSuccess ? 1 : 0)
             })
             .ToListAsync(cancellationToken);
 
@@ -171,22 +164,8 @@ public class GetDeliveryQualityQuery
                 string.IsNullOrWhiteSpace(m.ModelId) ? "(unknown)" : m.ModelId,
                 m.Calls,
                 m.SuccessCount,
-                m.Calls == 0 ? 0 : Math.Round(m.SuccessCount * 100d / m.Calls, 1),
-                m.Calls == 0 ? 0 : Math.Round((double)m.DurationSum / m.Calls, 0)))
+                m.Calls == 0 ? 0 : Math.Round(m.SuccessCount * 100d / m.Calls, 1)))
             .OrderByDescending(m => m.Calls)
-            .ToList();
-
-        // ----- Kết quả run -----
-        var completed = runs.Count(r => r.Status == WorkflowRunStatus.Completed);
-        var failed = runs.Count(r => r.Status == WorkflowRunStatus.Failed);
-        var canceled = runs.Count(r => r.Status == WorkflowRunStatus.Canceled);
-        var inProgress = runs.Count(r => r.Status is WorkflowRunStatus.Queued or WorkflowRunStatus.Running or WorkflowRunStatus.WaitingForHuman);
-        var finishedTerminal = completed + failed + canceled;
-
-        var completedDurations = runs
-            .Where(r => r.Status == WorkflowRunStatus.Completed && r.StartedAt.HasValue && r.FinishedAt.HasValue)
-            .Select(r => (r.FinishedAt!.Value - r.StartedAt!.Value).TotalMinutes)
-            .Where(m => m >= 0)
             .ToList();
 
         // ----- Rework tổng -----
@@ -195,14 +174,6 @@ public class GetDeliveryQualityQuery
         var runsNeedingRevision = reworkByRun.Values.Count(v => v.Revisions > 0);
         var runsNeedingBugFix = reworkByRun.Values.Count(v => v.BugFixes > 0);
         var runsNeedingRework = reworkByRun.Values.Count(v => v.Revisions > 0 || v.BugFixes > 0);
-
-        // ----- Failed theo stage -----
-        var failedByStage = runs
-            .Where(r => r.Status == WorkflowRunStatus.Failed)
-            .GroupBy(r => r.CurrentStage)
-            .Select(g => new StageBreakdownItem(g.Key, g.Key.GetTitle(), g.Count()))
-            .OrderByDescending(x => x.Count)
-            .ToList();
 
         // ----- Phễu khai thác yêu cầu -----
         // Hai tập project: (1) project TẠO trong năm — mẫu của ba thẻ trung bình (baseline so tác dụng các
@@ -265,6 +236,29 @@ public class GetDeliveryQualityQuery
             avgPocComments = Math.Round(funnelCohort.Average(f => f.PocComments), 1);
         }
 
+        // ----- Thời gian sinh Product Brief / POC -----
+        // Cùng mẫu với các thẻ trung bình ở trên (project TẠO trong năm). Thời lượng là StartedAt → FinishedAt
+        // của task — gồm cả LLM lẫn tầng tự kiểm/dựng demo, đúng thứ người dùng phải chờ.
+        var cohortProjectIds = tableProjects.Where(p => p.CreatedAt.Year == selectedYear).Select(p => p.Id).ToList();
+        var generationTasks = cohortProjectIds.Count == 0
+            ? []
+            : await _db.AgentTasks.AsNoTracking()
+                .Where(t => cohortProjectIds.Contains(t.ProjectId)
+                            && t.Status == AgentTaskStatus.Completed
+                            && t.StartedAt != null && t.FinishedAt != null
+                            && ((t.Type == AgentTaskType.RequirementAnalysis && t.Output != RequirementDraftMarkers.NeedsMoreInfo)
+                                || (t.Type == AgentTaskType.PocPreview && t.RevisionFeedback == null)))
+                .Select(t => new { t.Type, StartedAt = t.StartedAt!.Value, FinishedAt = t.FinishedAt!.Value })
+                .ToListAsync(cancellationToken);
+
+        List<double> GenerationMinutes(AgentTaskType type) => generationTasks
+            .Where(t => t.Type == type)
+            .Select(t => (t.FinishedAt - t.StartedAt).TotalMinutes)
+            .Where(m => m >= 0)
+            .ToList();
+        var briefMinutes = GenerationMinutes(AgentTaskType.RequirementAnalysis);
+        var pocMinutes = GenerationMinutes(AgentTaskType.PocPreview);
+
         // ----- Chất lượng CODE sinh ra -----
         // Nạp Output cho ĐÚNG bốn loại task cần đọc kết luận (cổng biên dịch + verdict kiểm thử + mốc
         // bàn giao). Đây là truy vấn duy nhất của trang mang theo text dài, nên nó phải hẹp: các loại
@@ -321,25 +315,21 @@ public class GetDeliveryQualityQuery
             selectedYear,
             availableYears,
             runs.Count,
-            completed,
-            failed,
-            canceled,
-            inProgress,
-            finishedTerminal == 0 ? 0 : Math.Round(completed * 100d / finishedTerminal, 1),
-            finishedTerminal == 0 ? 0 : Math.Round(failed * 100d / finishedTerminal, 1),
-            completedDurations.Count == 0 ? null : Math.Round(completedDurations.Average(), 1),
             totalRevisions,
             totalBugFixes,
             runsNeedingRevision,
             runsNeedingBugFix,
             runs.Count == 0 ? 0 : Math.Round(runsNeedingRework * 100d / runs.Count, 1),
-            failedByStage,
             projects,
             models,
             funnelCohort.Count,
             avgUserTurns,
             avgBriefRewrites,
             avgPocComments,
+            briefMinutes.Count == 0 ? null : Math.Round(briefMinutes.Average(), 1),
+            briefMinutes.Count,
+            pocMinutes.Count == 0 ? null : Math.Round(pocMinutes.Average(), 1),
+            pocMinutes.Count,
             codeQuality);
     }
 
@@ -432,7 +422,6 @@ public class GetDeliveryQualityQuery
         Guid Id,
         Guid ProjectId,
         WorkflowRunStatus Status,
-        WorkflowStageKey CurrentStage,
         DateTime? StartedAt,
         DateTime? FinishedAt);
 }
