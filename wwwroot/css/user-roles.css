@@ -96,3 +96,9 @@
 .roles-table tr.screen-row td { background: var(--surface-alt); font-weight: 700; color: var(--ink); }
 .roles-table .perm-label { color: var(--ink); }
 .locked-mark { color: var(--success); font-weight: 700; }
+
+/* Hộp xác nhận gỡ user khỏi role (#urRemoveConfirmModal) */
+.ur-confirm-modal { width: 440px; text-align: left; }
+.ur-confirm-modal h2 { margin: 0 0 14px; font-size: 20px; }
+.ur-confirm-modal .modal-note b { word-break: break-all; }
+.ur-confirm-modal .modal-actions .btn { white-space: nowrap; }
