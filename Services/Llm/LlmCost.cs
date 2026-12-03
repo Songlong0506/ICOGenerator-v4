@@ -22,7 +22,7 @@ public readonly record struct LlmPrice(decimal Input, decimal CachedInput, decim
 
 /// <summary>
 /// Nguồn sự thật DUY NHẤT để quy token ra USD theo đơn giá model. Dùng chung bởi báo cáo Usage
-/// (<c>GetUsageOverviewQuery</c>), bảng chất lượng (<c>GetDeliveryQualityQuery</c>), Prompt Evals và
+/// (<c>GetUsageOverviewQuery</c>), Prompt Evals và
 /// circuit-breaker ngân sách (<c>BudgetGuard</c>) để tất cả đo chi phí GIỐNG HỆT nhau — admin đặt trần dựa
 /// trên số ở trang Usage thì guard phải tính ra đúng con số đó.
 /// </summary>

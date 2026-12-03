@@ -3,11 +3,6 @@
 @model DeliveryQualityVm
 
 @functions {
-    private static string Money(decimal v) =>
-        v <= 0 ? "$0.00"
-        : v < 0.01m ? "$" + v.ToString("0.####", CultureInfo.InvariantCulture)
-        : "$" + v.ToString("N2", CultureInfo.InvariantCulture);
-
     private static string Pct(double v) => v.ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
     private static string Duration(double? minutes)
@@ -63,15 +58,6 @@
 }
 @await Html.PartialAsync("_CommandBar", qualityBar)
 
-@if (!Model.HasAnyPricing)
-{
-    <div class="pricing-hint">
-        No model has a price set yet, so costs show $0. Go to
-        <a asp-controller="Models" asp-action="Index">AI Models</a>
-        to enter the <b>Input/Output price ($/1M tokens)</b> for each model.
-    </div>
-}
-
 @if (Model.TotalRuns == 0)
 {
     <div class="card">
@@ -101,16 +87,6 @@ else
             <div class="q-label">Avg delivery time</div>
             <div class="q-value">@Duration(Model.AvgDurationMinutes)</div>
             <div class="q-sub">across completed runs</div>
-        </div>
-        <div class="q-tile">
-            <div class="q-label">Total cost</div>
-            <div class="q-value">@Money(Model.TotalCost)</div>
-            <div class="q-sub">only calls belonging to delivery runs</div>
-        </div>
-        <div class="q-tile">
-            <div class="q-label">Cost / run</div>
-            <div class="q-value">@Money(Model.AvgCostPerRun)</div>
-            <div class="q-sub">average per run</div>
         </div>
     </div>
 
@@ -216,13 +192,12 @@ else
                         <th class="num-col">Revisions</th>
                         <th class="num-col">Bugfix</th>
                         <th class="num-col">Avg time</th>
-                        <th class="num-col">Cost</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (Model.Projects.Count == 0)
                     {
-                        <partial name="_EmptyTableRow" model="8" />
+                        <partial name="_EmptyTableRow" model="7" />
                     }
                     @foreach (var p in Model.Projects)
                     {
@@ -234,7 +209,6 @@ else
                             <td class="num-col">@(p.RevisionRequests > 0 ? p.RevisionRequests.ToString() : "–")</td>
                             <td class="num-col">@(p.BugFixRounds > 0 ? p.BugFixRounds.ToString() : "–")</td>
                             <td class="num-col">@Duration(p.AvgDurationMinutes)</td>
-                            <td class="num-col">@Money(p.Cost)</td>
                         </tr>
                     }
                 </tbody>
@@ -252,14 +226,12 @@ else
                         <th class="num-col">Calls</th>
                         <th class="num-col">Success rate</th>
                         <th class="num-col">Avg latency</th>
-                        <th class="num-col">Tokens</th>
-                        <th class="num-col">Cost</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (Model.Models.Count == 0)
                     {
-                        <partial name="_EmptyTableRow" model="6" />
+                        <partial name="_EmptyTableRow" model="4" />
                     }
                     @foreach (var m in Model.Models)
                     {
@@ -268,8 +240,6 @@ else
                             <td class="num-col">@m.Calls.ToString("N0")</td>
                             <td class="num-col"><span class="q-rate-pill @GoodHighClass(m.SuccessRate)">@Pct(m.SuccessRate)</span></td>
                             <td class="num-col">@(m.AvgLatencyMs >= 1000 ? (m.AvgLatencyMs / 1000d).ToString("0.#", CultureInfo.InvariantCulture) + "s" : m.AvgLatencyMs.ToString("0") + "ms")</td>
-                            <td class="num-col">@m.TotalTokens.ToString("N0")</td>
-                            <td class="num-col">@(m.HasPrice ? Money(m.Cost) : "–")</td>
                         </tr>
                     }
                 </tbody>

@@ -1,7 +1,6 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Builds;
-using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,19 +19,16 @@ public record ProjectQualityItem(
     int Failed,
     int RevisionRequests,
     int BugFixRounds,
-    double? AvgDurationMinutes,
-    decimal Cost);
+    double? AvgDurationMinutes);
 
-// Độ tin cậy của model (khác trang Usage vốn chỉ đo chi phí): tỷ lệ call thành công + độ trễ trung bình.
+// Độ tin cậy của model: tỷ lệ call thành công + độ trễ trung bình. Token và chi phí theo model thuộc về
+// trang Usage — trang này chỉ đo chất lượng.
 public record ModelReliabilityItem(
     string ModelId,
     int Calls,
     int SuccessCount,
     double SuccessRate,
-    double AvgLatencyMs,
-    long TotalTokens,
-    decimal Cost,
-    bool HasPrice);
+    double AvgLatencyMs);
 
 // Phễu khai thác yêu cầu theo project: cuộc phỏng vấn tốn bao nhiêu lượt, Brief phải viết lại mấy lần,
 // POC bị ghim bao nhiêu ghi chú. Ba con số này là "đồng hồ" đo tác dụng của mọi thay đổi prompt/flow ở
@@ -88,9 +84,6 @@ public record DeliveryQualityVm(
     double CompletionRate,   // completed / (số run đã kết thúc: completed + failed + canceled)
     double FailureRate,
     double? AvgDurationMinutes,
-    decimal TotalCost,
-    decimal AvgCostPerRun,
-    bool HasAnyPricing,
     // ----- Rước việc (rework) -----
     int TotalRevisionRequests,
     int TotalBugFixRounds,
@@ -113,8 +106,8 @@ public record DeliveryQualityVm(
 
 /// <summary>
 /// Tổng hợp "sức khỏe" quy trình giao hàng từ dữ liệu đã có (WorkflowRun + AgentTask + AgentModelCallLog):
-/// tỷ lệ hoàn tất/thất bại, thời gian giao hàng, chi phí/run, và mức rước việc (revision + bugfix). Bổ trợ
-/// cho trang Usage (vốn chỉ đo chi phí token) bằng góc nhìn CHẤT LƯỢNG/THÔNG LƯỢNG. Lọc theo năm như Usage.
+/// tỷ lệ hoàn tất/thất bại, thời gian giao hàng, và mức rước việc (revision + bugfix). Cố ý KHÔNG có số
+/// chi phí/token — đó là việc của trang Usage; trang này chỉ nhìn CHẤT LƯỢNG/THÔNG LƯỢNG. Lọc theo năm như Usage.
 /// </summary>
 public class GetDeliveryQualityQuery
 {
@@ -123,12 +116,6 @@ public class GetDeliveryQualityQuery
 
     public async Task<DeliveryQualityVm> ExecuteAsync(int? year = null, CancellationToken cancellationToken = default)
     {
-        // Bảng giá theo ModelId — cùng nguồn với trang Usage và BudgetGuard (xem ModelPriceBook).
-        var prices = await ModelPriceBook.LoadAsync(_db, cancellationToken);
-
-        decimal CostFor(string? modelId, long prompt, long cached, long completion)
-            => prices.CostFor(modelId, prompt, cached, completion);
-
         var now = DateTime.UtcNow;
 
         var availableYears = (await _db.WorkflowRuns.AsNoTracking()
@@ -170,33 +157,7 @@ public class GetDeliveryQualityQuery
                 .ToListAsync(cancellationToken))
             .ToDictionary(x => x.RunId, x => (x.Revisions, x.BugFixes));
 
-        // ----- Chi phí theo run: gộp call-log (thuộc run) theo (run, model) rồi quy USD trong RAM -----
-        var costByRun = new Dictionary<Guid, decimal>();
-        if (runIds.Count > 0)
-        {
-            var callRows = await _db.AgentModelCallLogs.AsNoTracking()
-                .Where(x => x.WorkflowRunId != null && runIds.Contains(x.WorkflowRunId.Value))
-                .GroupBy(x => new { x.WorkflowRunId, x.ModelId })
-                .Select(g => new
-                {
-                    g.Key.WorkflowRunId,
-                    g.Key.ModelId,
-                    Prompt = g.Sum(x => (long)x.PromptTokens),
-                    Cached = g.Sum(x => (long)x.CachedPromptTokens),
-                    Completion = g.Sum(x => (long)x.CompletionTokens)
-                })
-                .ToListAsync(cancellationToken);
-
-            foreach (var row in callRows)
-            {
-                if (row.WorkflowRunId is not Guid rid) continue;
-                var cost = CostFor(row.ModelId, row.Prompt, row.Cached, row.Completion);
-                costByRun[rid] = costByRun.TryGetValue(rid, out var c) ? c + cost : cost;
-            }
-        }
-
-        // ----- Độ tin cậy model: mọi call trong năm (kể cả chat BA) — đo endpoint/model, không chỉ delivery.
-        // Gộp cả prompt/completion để tính chi phí ngay trong một truy vấn (cùng công thức LlmCost với Usage). -----
+        // ----- Độ tin cậy model: mọi call trong năm (kể cả chat BA) — đo endpoint/model, không chỉ delivery. -----
         var modelAgg = await _db.AgentModelCallLogs.AsNoTracking()
             .Where(x => x.CreatedAt.Year == selectedYear)
             .GroupBy(x => new { x.ModelId })
@@ -205,11 +166,7 @@ public class GetDeliveryQualityQuery
                 g.Key.ModelId,
                 Calls = g.Count(),
                 SuccessCount = g.Sum(x => x.IsSuccess ? 1 : 0),
-                DurationSum = g.Sum(x => x.DurationMs),
-                Prompt = g.Sum(x => (long)x.PromptTokens),
-                Cached = g.Sum(x => (long)x.CachedPromptTokens),
-                Completion = g.Sum(x => (long)x.CompletionTokens),
-                TotalTokens = g.Sum(x => (long)x.TotalTokens)
+                DurationSum = g.Sum(x => x.DurationMs)
             })
             .ToListAsync(cancellationToken);
 
@@ -219,10 +176,7 @@ public class GetDeliveryQualityQuery
                 m.Calls,
                 m.SuccessCount,
                 m.Calls == 0 ? 0 : Math.Round(m.SuccessCount * 100d / m.Calls, 1),
-                m.Calls == 0 ? 0 : Math.Round((double)m.DurationSum / m.Calls, 0),
-                m.TotalTokens,
-                CostFor(m.ModelId, m.Prompt, m.Cached, m.Completion),
-                prices.HasPrice(m.ModelId)))
+                m.Calls == 0 ? 0 : Math.Round((double)m.DurationSum / m.Calls, 0)))
             .OrderByDescending(m => m.Calls)
             .ToList();
 
@@ -238,8 +192,6 @@ public class GetDeliveryQualityQuery
             .Select(r => (r.FinishedAt!.Value - r.StartedAt!.Value).TotalMinutes)
             .Where(m => m >= 0)
             .ToList();
-
-        var totalCost = costByRun.Values.Sum();
 
         // ----- Rework tổng -----
         var totalRevisions = reworkByRun.Values.Sum(v => v.Revisions);
@@ -356,11 +308,10 @@ public class GetDeliveryQualityQuery
                     g.Count(r => r.Status == WorkflowRunStatus.Failed),
                     ids.Sum(id => reworkByRun.TryGetValue(id, out var v) ? v.Revisions : 0),
                     ids.Sum(id => reworkByRun.TryGetValue(id, out var v) ? v.BugFixes : 0),
-                    durations.Count == 0 ? null : Math.Round(durations.Average(), 1),
-                    ids.Sum(id => costByRun.TryGetValue(id, out var c) ? c : 0m));
+                    durations.Count == 0 ? null : Math.Round(durations.Average(), 1));
             })
             .OrderByDescending(p => p.Runs)
-            .ThenByDescending(p => p.Cost)
+            .ThenBy(p => p.ProjectName)
             .ToList();
 
         return new DeliveryQualityVm(
@@ -374,9 +325,6 @@ public class GetDeliveryQualityQuery
             finishedTerminal == 0 ? 0 : Math.Round(completed * 100d / finishedTerminal, 1),
             finishedTerminal == 0 ? 0 : Math.Round(failed * 100d / finishedTerminal, 1),
             completedDurations.Count == 0 ? null : Math.Round(completedDurations.Average(), 1),
-            totalCost,
-            runs.Count == 0 ? 0m : Math.Round(totalCost / runs.Count, 4),
-            prices.HasAnyPricing,
             totalRevisions,
             totalBugFixes,
             runsNeedingRevision,
