@@ -7,8 +7,7 @@ public enum BuildVerdict
 {
     /// <summary>
     /// Không tìm thấy dòng <c>BUILD:</c> — task chạy TRƯỚC khi có cổng này. Phải phân biệt với
-    /// <see cref="Skipped"/>: gộp chúng lại là báo cáo chất lượng sẽ tính cả lịch sử cũ vào mẫu số
-    /// và pha loãng đúng con số đang muốn theo dõi.
+    /// <see cref="Skipped"/>: "chưa từng được chấm" khác "cổng đã chạy nhưng bỏ qua".
     /// </summary>
     Unknown,
     Pass,
@@ -23,9 +22,7 @@ public enum BuildVerdict
 /// <para>
 /// Khác <see cref="Workflows.TestVerdictParser"/> ở một điểm quan trọng: dòng này do CHÍNH APP ghi
 /// (kết quả của một tiến trình <c>dotnet build</c>/<c>npm run build</c> thật), không phải do model tự
-/// khai. Nó tồn tại vì hai phía cần đọc lại kết quả ấy sau khi task kết thúc: bước Tech Lead review
-/// nhận nó trong phần bàn giao, và trang Delivery Quality thống kê "tỷ lệ biên dịch được ngay lần đầu"
-/// mà không phải dựng thêm bảng nào.
+/// khai. Nó tồn tại để bước Tech Lead review đọc lại kết quả ấy trong phần bàn giao sau khi task kết thúc.
 /// </para>
 /// </summary>
 public static class BuildVerdictParser

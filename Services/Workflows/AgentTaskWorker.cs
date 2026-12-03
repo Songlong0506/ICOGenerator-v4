@@ -753,8 +753,7 @@ public class AgentTaskWorker : BackgroundService
     //    hẳn phần mô tả sản phẩm. Bỏ khối báo cáo build CŨ dính trong đó (StripReport): một "BUILD: FAIL"
     //    lỗi thời nằm cạnh "BUILD: PASS" mới chỉ làm người đọc hoang mang.
     // 2. Tóm tắt của chính vòng sửa lỗi (nếu task này là BuildFix).
-    // 3. Báo cáo của lượt chấm vừa rồi — kết thúc bằng dòng máy-đọc-được BUILD:, nguồn của thống kê ở
-    //    trang Delivery Quality.
+    // 3. Báo cáo của lượt chấm vừa rồi — kết thúc bằng dòng máy-đọc-được BUILD:.
     private static async Task<string> ComposeBuildHandoffAsync(AppDbContext db, AgentTask task, string report,
         CancellationToken cancellationToken)
     {

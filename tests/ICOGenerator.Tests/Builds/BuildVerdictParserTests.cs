@@ -4,9 +4,8 @@ using Xunit;
 namespace ICOGenerator.Tests.Builds;
 
 /// <summary>
-/// Dòng <c>BUILD: …</c> là mối nối giữa cổng biên dịch (nơi GHI) và trang Delivery Quality (nơi ĐỌC).
-/// Compiler không kiểm được mối nối này, và nó đứt trong im lặng: báo cáo chỉ đơn giản không thấy run
-/// nào đo được. Vì vậy hai đầu phải đi qua cùng một cặp Format/Parse, và cặp đó phải có test.
+/// Dòng <c>BUILD: …</c> do cổng biên dịch GHI vào output và được đọc lại bằng <c>Parse</c>. Compiler
+/// không kiểm được mối nối này, nên hai đầu phải đi qua cùng một cặp Format/Parse, và cặp đó phải có test.
 /// </summary>
 public class BuildVerdictParserTests
 {

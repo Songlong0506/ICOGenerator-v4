@@ -3583,21 +3583,24 @@ function openLatestProductBrief() {
     if (!modal || !openBtn) return;
 
     const closeBtn = document.getElementById("sourceModalClose");
+    const doneBtn = document.getElementById("sourceModalDone");
     const tbody = document.getElementById("sourceTableBody");
-    const table = document.getElementById("sourceTable");
-    const emptyEl = document.getElementById("sourceEmpty");
     const badge = document.getElementById("sourceCountBadge");
     const projectIdEl = document.getElementById("sourceModalProjectId");
     const token = modal.querySelector('input[name="__RequestVerificationToken"]');
 
-    function open() { modal.style.display = "flex"; }
-    function close() { modal.style.display = "none"; }
+    // Cùng cơ chế mở/đóng với mọi popup .modal-backdrop khác của app: bật/tắt class "hidden".
+    const isOpen = () => !modal.classList.contains("hidden");
+    function open() { modal.classList.remove("hidden"); }
+    function close() { modal.classList.add("hidden"); }
 
-    // Đồng bộ bảng/empty-state/badge sau mỗi lần xoá — badge trên sidebar là thứ user thấy khi popup đóng.
+    // Đồng bộ badge sau mỗi lần xoá — badge trên sidebar là thứ user thấy khi popup đóng. Xoá hết dòng thì
+    // chèn dòng rỗng chung ("No items to display.") như mọi bảng khác; dòng đó không tính là dữ liệu.
     function syncCount() {
-        const count = tbody ? tbody.querySelectorAll("tr").length : 0;
-        if (table) table.hidden = count === 0;
-        if (emptyEl) emptyEl.hidden = count > 0;
+        const count = tbody ? tbody.querySelectorAll("tr[data-source-id]").length : 0;
+        if (tbody && count === 0 && !tbody.querySelector(".table-empty-row")) {
+            tbody.innerHTML = emptyTableRow(tbody);
+        }
         if (badge) {
             badge.textContent = String(count);
             badge.hidden = count === 0;
@@ -3606,11 +3609,12 @@ function openLatestProductBrief() {
 
     openBtn.addEventListener("click", open);
     if (closeBtn) closeBtn.addEventListener("click", close);
+    if (doneBtn) doneBtn.addEventListener("click", close);
     modal.addEventListener("click", function (e) {
         if (e.target === modal) close(); // bấm nền tối để đóng
     });
     document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && modal.style.display === "flex") close();
+        if (e.key === "Escape" && isOpen()) close();
     });
 
     if (tbody) {
