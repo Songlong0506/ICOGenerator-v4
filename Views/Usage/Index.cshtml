@@ -117,9 +117,10 @@
     }
 
     // Một thước đo của biểu đồ theo tháng (Cost hoặc Tokens) — xem khối biểu đồ bên dưới.
-    private sealed record MonthMetric(string Key, string TotalLabel, IReadOnlyList<MonthBars> Bars, Func<double, string> Axis, double EmptyMax);
+    private sealed record MonthMetric(string Key, string TotalLabel, string[] SegCss, IReadOnlyList<MonthBars> Bars, Func<double, string> Axis, double EmptyMax);
 
-    // Một cột: bốn phần (cache read, cache write, uncached input, output) + tổng, kèm nhãn đã định dạng.
+    // Một cột: các đoạn vẽ (Parts, khớp SegCss của thước đo) + tổng, kèm nhãn đã định dạng — PartLabels luôn là
+    // bốn phần cache read / cache write / uncached input / output cho tooltip.
     private sealed record MonthBars(double[] Parts, double Total, string[] PartLabels, string TotalLabel, string ValueLabel, string Note);
 }
 
@@ -173,21 +174,24 @@
             <h2 data-mc-title>Monthly cost</h2>
             <div class="year-cost">
                 <span>@Model.SelectedYear @(isCurrentYear ? "year to date" : "total")</span>
-                <b>@Money(Model.SelectedYearCost)</b>
-                <small>@Compact(Model.SelectedYearTokens) tokens</small>
+                @* Số tổng của năm khớp thước đo đang xem: $ ở Cost, token ở Tokens (đại lượng còn lại vẫn có
+                   trong tooltip từng tháng). *@
+                <b data-mc-panel="cost">@Money(Model.SelectedYearCost)</b>
+                <b data-mc-panel="tokens" hidden>@Compact(Model.SelectedYearTokens) tokens</b>
             </div>
         </div>
-        @* Nút chuyển thước đo của biểu đồ: Cost ($) hoặc Tokens. Hai biểu đồ render sẵn, usage.js chỉ đổi cái
-           nào hiển thị (và nhớ lựa chọn trong localStorage) — không vẽ hai đại lượng lên hai trục cùng lúc. *@
+        @* Nút chuyển thước đo của biểu đồ: Cost ($) hoặc Tokens. Mọi phần riêng của từng thước đo (biểu đồ, số
+           tổng năm, chú giải) mang data-mc-panel và render sẵn; usage.js chỉ đổi cái nào hiển thị (và nhớ lựa
+           chọn trong localStorage) — không vẽ hai đại lượng lên hai trục cùng lúc. *@
         <div class="mc-switch" role="group" aria-label="Chart metric">
             <button type="button" data-mc-metric="cost" data-mc-title-text="Monthly cost" aria-pressed="true">Cost</button>
             <button type="button" data-mc-metric="tokens" data-mc-title-text="Monthly tokens" aria-pressed="false">Tokens</button>
         </div>
     </div>
-    @* Chú giải đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở đỉnh, Cache read ở đáy).
-       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) và dùng chung cho cả hai thước đo: bốn vế
-       CHI PHÍ khi xem Cost, bốn phần TOKEN khi xem Tokens. *@
-    <div class="legend">
+    @* Chú giải chỉ có ở thước đo Tokens — cột Cost một màu (chỉ trả lời "tháng này tốn bao nhiêu"), phần tách
+       chi phí theo vế nằm trong tooltip. Đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở
+       đỉnh, Cache read ở đáy), cùng bốn màu với thanh ở cột Total Tokens (token-usage.css). *@
+    <div class="legend" data-mc-panel="tokens" hidden>
         <span><i class="seg-output"></i>Output</span>
         <span><i class="seg-input"></i>Uncached input</span>
         <span><i class="seg-cache-write"></i>Cache write</span>
@@ -203,21 +207,23 @@
         string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         string Grow(double v) => v.ToString("0.##########", CultureInfo.InvariantCulture);
 
-        // Hai thước đo cùng một khuôn vẽ: mỗi tháng là bốn phần (cache read, cache write, uncached input,
-        // output — thứ tự từ đáy lên), một tổng, nhãn trục/nhãn cột dạng gọn và nhãn tooltip dạng đầy đủ.
-        // Phần token khớp popover Total Tokens: uncached = prompt − cached − cache write; output = completion.
+        // Hai thước đo cùng một khuôn vẽ: mỗi tháng là các đoạn của cột (Parts, xếp từ đáy lên, màu theo
+        // SegCss), một tổng, nhãn trục/nhãn cột dạng gọn, và nhãn tooltip đầy đủ cho bốn phần cache read /
+        // cache write / uncached input / output. Cost vẽ MỘT đoạn (cột một màu, không chú giải) nhưng tooltip
+        // vẫn tách bốn vế chi phí; Tokens vẽ bốn đoạn bốn màu. Phần token khớp popover Total Tokens:
+        // uncached = prompt − cached − cache write; output = completion.
         var metrics = new[]
         {
-            new MonthMetric("cost", "Total cost",
+            new MonthMetric("cost", "Total cost", new[] { "seg-cost" },
                 months.Select(m => new MonthBars(
-                    new[] { (double)m.CacheReadCost, (double)m.CacheWriteCost, (double)m.UncachedInputCost, (double)m.OutputCost },
+                    new[] { (double)m.Cost },
                     (double)m.Cost,
                     new[] { Money(m.CacheReadCost), Money(m.CacheWriteCost), Money(m.UncachedInputCost), Money(m.OutputCost) },
                     Money(m.Cost),
                     Money(m.Cost),
                     $"{m.TotalTokens:N0} tokens · {m.CallCount:N0} calls")).ToList(),
                 v => Money((decimal)v), 1d),
-            new MonthMetric("tokens", "Total tokens",
+            new MonthMetric("tokens", "Total tokens", new[] { "seg-cache-read", "seg-cache-write", "seg-input", "seg-output" },
                 months.Select(m =>
                 {
                     var uncached = Math.Max(0, m.PromptTokens - m.CachedPromptTokens - m.CacheWritePromptTokens);
@@ -232,7 +238,6 @@
                 }).ToList(),
                 v => Compact((long)Math.Round(v)), 1000d)
         };
-        var segCss = new[] { "seg-cache-read", "seg-cache-write", "seg-input", "seg-output" };
     }
     @foreach (var metric in metrics)
     {
@@ -265,19 +270,20 @@
                              data-output="@b.PartLabels[3]"
                              data-total-label="@metric.TotalLabel"
                              data-total="@b.TotalLabel"
-                             data-note="@b.Note">
+                             data-note="@b.Note"
+                             data-plain="@(metric.SegCss.Length == 1 ? "true" : null)">
                             @if (b.Total > 0)
                             {
                                 <div class="mc-value">@b.ValueLabel</div>
                             }
-                            @* Bốn đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0
+                            @* Các đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0
                                luôn tối thiểu 2px (CSS) để phần nhỏ vẫn thấy được. *@
                             <div class="mc-bar@(b.Total > 0 ? "" : " is-empty")" style="height:@Pct(b.Total / axisMax * 100)%">
-                                @for (var s = 0; s < segCss.Length; s++)
+                                @for (var s = 0; s < metric.SegCss.Length; s++)
                                 {
                                     if (b.Parts[s] > 0)
                                     {
-                                        <span class="mc-seg @segCss[s]" style="flex-grow:@Grow(b.Parts[s])"></span>
+                                        <span class="mc-seg @metric.SegCss[s]" style="flex-grow:@Grow(b.Parts[s])"></span>
                                     }
                                 }
                             </div>

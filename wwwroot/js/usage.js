@@ -18,6 +18,7 @@
         if (!target) { return; }
         var key = target.getAttribute('data-mc-metric');
         buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === target ? 'true' : 'false'); });
+        // Biểu đồ, số tổng năm và chú giải của từng thước đo đều mang data-mc-panel.
         Array.prototype.forEach.call(chart.querySelectorAll('[data-mc-panel]'), function (panel) {
             panel.hidden = panel.getAttribute('data-mc-panel') !== key;
         });
@@ -56,8 +57,11 @@
 
     function fill(col) {
         var d = col.dataset;
+        // Cột Cost một màu (data-plain) ⇒ dòng tách vế không có ô màu, vì biểu đồ không dùng bốn màu đó.
+        var plain = d.plain === 'true';
         var rows = parts.map(function (p) {
-            return '<div class="chart-tip-row"><i class="' + p.cls + '"></i>' +
+            return '<div class="chart-tip-row' + (plain ? ' is-plain' : '') + '">' +
+                (plain ? '' : '<i class="' + p.cls + '"></i>') +
                 '<span>' + p.label + '</span><b>' + esc(d[p.key]) + '</b></div>';
         }).join('');
         tip.innerHTML =
