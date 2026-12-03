@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ICOGenerator.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261203090000_GopNutRequirementsVaoRequirementsView")]
-    partial class GopNutRequirementsVaoRequirementsView
+    [Migration("20261203090000_BoCoHienNutTrungQuyenDoc")]
+    partial class BoCoHienNutTrungQuyenDoc
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
