@@ -179,43 +179,6 @@ else
         </div>
     }
 
-    <div class="q-section-title">Project-based quality</div>
-    <div class="card table-card">
-        <div class="table-wrap">
-            <table class="data-table" data-paginate data-page-size="10">
-                <thead>
-                    <tr>
-                        <th>Project</th>
-                        <th class="num-col">Runs</th>
-                        <th class="num-col">Completed</th>
-                        <th class="num-col">Failed</th>
-                        <th class="num-col">Revisions</th>
-                        <th class="num-col">Bugfix</th>
-                        <th class="num-col">Avg time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Projects.Count == 0)
-                    {
-                        <partial name="_EmptyTableRow" model="7" />
-                    }
-                    @foreach (var p in Model.Projects)
-                    {
-                        <tr>
-                            <td><b>@p.ProjectName</b></td>
-                            <td class="num-col">@p.Runs</td>
-                            <td class="num-col">@p.Completed</td>
-                            <td class="num-col">@(p.Failed > 0 ? p.Failed.ToString() : "–")</td>
-                            <td class="num-col">@(p.RevisionRequests > 0 ? p.RevisionRequests.ToString() : "–")</td>
-                            <td class="num-col">@(p.BugFixRounds > 0 ? p.BugFixRounds.ToString() : "–")</td>
-                            <td class="num-col">@Duration(p.AvgDurationMinutes)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-
     <div class="q-section-title">Model reliability</div>
     <div class="card table-card">
         <div class="table-wrap">
@@ -251,9 +214,9 @@ else
 @* Phễu khai thác yêu cầu: cũng NGOÀI khối TotalRuns>0 — cuộc phỏng vấn/Brief/POC đo được cả khi chưa có run nào
    kết thúc. Ba con số là baseline để biết mỗi thay đổi prompt/flow có thật sự làm phỏng vấn gọn hơn, Brief ít
    phải viết lại hơn, POC ít bị ghim lỗi hơn. *@
-@if (Model.RequirementFunnel.Count > 0)
+@if (Model.FunnelProjectCount > 0)
 {
-    <div class="q-section-title">Requirements elicitation funnel (projects created in @Model.SelectedYear)</div>
+    <div class="q-section-title">Requirements elicitation (projects created in @Model.SelectedYear)</div>
     <div class="q-tiles">
         <div class="q-tile">
             <div class="q-label">User replies / interview</div>
@@ -271,30 +234,72 @@ else
             <div class="q-sub">average per project</div>
         </div>
     </div>
+}
+
+@* Bảng theo project: MỘT hàng cho cả hành trình của dự án — khai thác yêu cầu rồi giao hàng — header hai tầng
+   tách hai nhóm cột. Cũng NGOÀI khối TotalRuns>0 vì project đang phỏng vấn chưa có run. Hai nhóm không cùng
+   mẫu năm (xem ProjectQualityItem), dòng ghi chú dưới bảng nói rõ để người xem không tự cộng rồi thấy lệch. *@
+@if (Model.Projects.Count > 0)
+{
+    <div class="q-section-title">Project-based quality</div>
     <div class="card table-card">
         <div class="table-wrap">
-            <table class="data-table" data-paginate data-page-size="10">
+            <table class="data-table q-grouped-table" data-paginate data-page-size="10">
                 <thead>
+                    <tr class="q-group-row">
+                        <th rowspan="2" scope="col">Project</th>
+                        <th colspan="3" scope="colgroup" class="q-group">Requirements elicitation</th>
+                        <th colspan="6" scope="colgroup" class="q-group">Delivery</th>
+                    </tr>
                     <tr>
-                        <th>Project</th>
-                        <th class="num-col">Replies</th>
-                        <th class="num-col">Brief rewrites</th>
-                        <th class="num-col">POC notes</th>
+                        <th scope="col" class="num-col q-group-start">Replies</th>
+                        <th scope="col" class="num-col">Brief rewrites</th>
+                        <th scope="col" class="num-col">POC notes</th>
+                        <th scope="col" class="num-col q-group-start">Runs</th>
+                        <th scope="col" class="num-col">Completed</th>
+                        <th scope="col" class="num-col">Failed</th>
+                        <th scope="col" class="num-col">Revisions</th>
+                        <th scope="col" class="num-col">Bugfix</th>
+                        <th scope="col" class="num-col">Avg time</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var f in Model.RequirementFunnel)
+                    @foreach (var p in Model.Projects)
                     {
+                        var e = p.Elicitation;
+                        var d = p.Delivery;
                         <tr>
-                            <td><b>@f.ProjectName</b></td>
-                            <td class="num-col">@f.UserTurns</td>
-                            <td class="num-col">@(f.BriefRewrites > 0 ? f.BriefRewrites.ToString() : "–")</td>
-                            <td class="num-col">@(f.PocComments > 0 ? f.PocComments.ToString() : "–")</td>
+                            <td><b>@p.ProjectName</b></td>
+                            <td class="num-col q-group-start">@(e.UserTurns > 0 ? e.UserTurns.ToString() : "–")</td>
+                            <td class="num-col">@(e.BriefRewrites > 0 ? e.BriefRewrites.ToString() : "–")</td>
+                            <td class="num-col">@(e.PocComments > 0 ? e.PocComments.ToString() : "–")</td>
+                            @if (d is null)
+                            {
+                                <td class="num-col q-group-start">–</td>
+                                <td class="num-col">–</td>
+                                <td class="num-col">–</td>
+                                <td class="num-col">–</td>
+                                <td class="num-col">–</td>
+                                <td class="num-col">–</td>
+                            }
+                            else
+                            {
+                                <td class="num-col q-group-start">@d.Runs</td>
+                                <td class="num-col">@d.Completed</td>
+                                <td class="num-col">@(d.Failed > 0 ? d.Failed.ToString() : "–")</td>
+                                <td class="num-col">@(d.RevisionRequests > 0 ? d.RevisionRequests.ToString() : "–")</td>
+                                <td class="num-col">@(d.BugFixRounds > 0 ? d.BugFixRounds.ToString() : "–")</td>
+                                <td class="num-col">@Duration(d.AvgDurationMinutes)</td>
+                            }
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
+    </div>
+    <div class="q-note q-note-below">
+        Elicitation columns cover each project's whole interview, Brief and POC; the averages above only include projects created in @Model.SelectedYear.
+        Delivery columns count runs started in @Model.SelectedYear — “–” means the project has no run that year yet.
     </div>
 }
 
