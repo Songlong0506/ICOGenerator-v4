@@ -24,7 +24,7 @@ policy) trừ nơi ghi `[AllowAnonymous]`. Quyền ghi ở cột phải; action 
 | **Notifications** | `Notifications` | `Index`, `GET Feed` (chuông poll), `GET Open` (đánh dấu đọc + đi tới link), `POST MarkAllRead`, `GET/POST Preferences` | chỉ cần đăng nhập (dữ liệu tự lọc theo username) |
 | **Settings** | `Settings` | `Index`, `POST Update` — sửa `AllowedCommands`, `AllowedFileExtensions`, trần ngân sách LLM (`Budget`)... ghi ngược vào appsettings qua `AppSettingsFileStore`; `POST TestEnvironment` — nút **Test Environment**, trả JSON bảng kiểm tra môi trường ([operations.md](operations.md#kiểm-tra-môi-trường-triển-khai-nút-test-environment)) | `SettingsView` / `SettingsManage` (cả `Update` lẫn `TestEnvironment`) |
 | **User Roles** (gán vai trò trên IdentityServer) — bảng role IS4 (`Roles`) nạp khi vào trang; bấm một role mở popup người dùng của role đó (`UsersByRole`), trong popup tìm user LDAP để gán (`Assign`) và xóa từng hàng (`Withdraw`, qua hộp xác nhận `#urRemoveConfirmModal` — không dùng `confirm()` của trình duyệt) | `UserRoles` | `Index` (vào được khi có `UserRolesView` **hoặc** `AdministrationManageRoles`), `Roles`, `SearchUsers`, `UsersByRole` (`UserRolesView`), `POST Assign`/`Withdraw` (`UserRolesManage`) — gọi REST API của IS4, **chỉ chạy ở chế độ SSO (`IdentityServer:LocalRole` trống)** | `UserRolesView` / `UserRolesManage` |
-| **Roles & Permissions** — popup mở bằng nút chính **Permissions** trên command bar của User Roles, không còn mục menu riêng | `Roles` | `Index` (chỉ chuyển hướng tới `/UserRoles#permissions` cho link cũ), `POST Update(roles, granted)` (lưu ma trận rồi quay về User Roles — chỉ thay quyền của các role đang hiện trên popup). Ma trận do `UserRolesController.Index` nạp sẵn qua `GetRolePermissionMatrixQuery` khi người dùng có quyền; không có thì nút Permissions bị ẩn. **Cột = danh sách role IS4** (cùng nguồn `RolesByAPIName` với bảng role của trang) — xem [ma trận theo role IS4](#ma-trận-quyền-theo-role-identityserver) | `AdministrationManageRoles` (mặc định chỉ Admin) |
+| **Permissions** (ma trận quyền) — popup mở bằng nút chính **Permissions** trên command bar của User Roles, không còn mục menu riêng | `Roles` | `Index` (chỉ chuyển hướng tới `/UserRoles#permissions` cho link cũ), `POST Update(roles, granted)` (lưu ma trận rồi quay về User Roles — chỉ thay quyền của các role đang hiện trên popup). Ma trận do `UserRolesController.Index` nạp sẵn qua `GetRolePermissionMatrixQuery` khi người dùng có quyền; không có thì nút Permissions bị ẩn. **Cột = danh sách role IS4** (cùng nguồn `RolesByAPIName` với bảng role của trang) — xem [ma trận theo role IS4](#ma-trận-quyền-theo-role-identityserver) | `AdministrationManageRoles` (mặc định chỉ Admin) |
 | **Logs** — một mục menu, hai tab là link đổi trang (`Views/Logs/_LogsTabs`), tab thiếu quyền bị ẩn | `Logs` | `Index` (chỉ chuyển hướng tới tab đầu tiên được xem: Audit Log, không có thì System Logs) | `AuditView` **hoặc** `SystemLogView` (cổng cấp controller nhận một trong hai) |
 | ↳ tab **Audit Log** | `Logs` | `Audit(category?, page, pageSize)` — nhật ký thay đổi cấu hình, lọc theo category | `AuditView` (attribute riêng trên action) |
 | ↳ tab **System Logs** | `Logs` | `SystemLogs(level?, q?, page, pageSize)` — log Warning/Error đã chép vào DB, lọc theo mức tối thiểu + tìm phía server trong message/logger/exception/URL, popup chi tiết có nút Copy. Cơ chế ở [operations.md](operations.md#log-warningerror-trong-db-màn-system-logs) | `SystemLogView` (mặc định Admin + TeamDev; quyền riêng vì exception lộ đường dẫn máy chủ, tên bảng, trích dữ liệu) |
@@ -85,6 +85,10 @@ Rào chắn chung của tầng web:
   dùng bởi filter `[RequirePermission(...)]` và `_Layout.cshtml`. Truyền nhiều quyền
   (`[RequirePermission(A, B)]`) = **cần một trong số đó** (OR); muốn buộc đủ cả thì xếp nhiều attribute (AND).
 - Cấu hình runtime ở popup **Permissions** của trang User Roles; lưu xong `InvalidateCache()` ⇒ **hiệu lực ngay, không cần đăng nhập lại**.
+- Ma trận có **một nhóm User Roles** gồm ba dòng: `UserRolesView` (Read), `UserRolesManage` (gán/thu hồi role
+  trên IS4) và `AdministrationManageRoles` (sửa chính ma trận quyền — ô khóa của Admin). Chung nhóm vì cùng
+  một trang, nhưng **cố ý giữ ba quyền riêng**: gán user ghi ra IdentityServer, còn ma trận ghi DB của app và
+  vẫn chạy ở chế độ `LocalRole` (không có IS4).
   Thiếu quyền ⇒ `/Account/AccessDenied`.
 - **Thêm quyền mới**: thêm giá trị `AppPermission` → khai báo vào `PermissionCatalog.Screens` → gắn
   `[RequirePermission]` → (nếu là menu) thêm nhánh `@if` trong `_Layout.cshtml` → seed `DbInitializer` tự
@@ -96,7 +100,7 @@ Rào chắn chung của tầng web:
 
 ### Ma trận quyền theo role IdentityServer
 
-Popup **Roles & Permissions** không có danh sách role cứng. Mỗi lần mở trang (người có
+Popup **Permissions** không có danh sách role cứng. Mỗi lần mở trang (người có
 `AdministrationManageRoles`), `SyncRolePermissionsWithIdentityServerUseCase` gọi
 `IdentityServerService.GetAllRolesAsync` (cùng endpoint `RolesByAPIName` với bảng role của trang), rồi
 `GetRolePermissionMatrixQuery` lấy mỗi role IS4 làm một cột — tạo role mới bên IS4 rồi mở lại trang là cấu hình

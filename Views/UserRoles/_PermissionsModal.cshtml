@@ -10,7 +10,7 @@
     <div class="modal roles-modal" role="dialog" aria-modal="true" aria-labelledby="permissionsModalTitle">
         <button type="button" class="x" onclick="closeModal('permissionsModal')" aria-label="Close">×</button>
 
-        <h2 id="permissionsModalTitle">Roles &amp; Permissions</h2>
+        <h2 id="permissionsModalTitle">Permissions</h2>
         @if (Model.IdentityServerUnavailable)
         {
             <div class="alert warning roles-is4-alert">Could not load the role list from IdentityServer — only roles that already have permissions are shown.</div>
