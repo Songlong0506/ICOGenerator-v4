@@ -114,6 +114,16 @@
         if (niceMax <= rawMax) niceMax += niceStep;
         return (niceMax, niceStep);
     }
+
+    // Làm tròn LÊN về số "đẹp" 1/2/5 × 10^n (≥ raw) — bước của trục Tokens, vốn phải chia đúng số vạch của
+    // trục $. Chưa có token nào thì lấy bước 1K cho trục không trống nhãn.
+    private static double NiceCeil(double raw)
+    {
+        if (raw <= 0) return 1000d;
+        var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var norm = raw / mag;
+        return (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+    }
 }
 
 @section Styles {
@@ -172,12 +182,14 @@
         </div>
     </div>
     @* Chú giải đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở đỉnh, Cache read ở đáy).
-       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token. *@
+       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token.
+       Mục cuối là đường Tokens, đọc theo trục phải — ghi rõ trong chú giải vì biểu đồ có hai trục tung. *@
     <div class="legend">
         <span><i class="seg-output"></i>Output</span>
         <span><i class="seg-input"></i>Uncached input</span>
         <span><i class="seg-cache-write"></i>Cache write</span>
         <span><i class="seg-cache-read"></i>Cache read</span>
+        <span class="legend-line"><i></i>Tokens (right axis)</span>
     </div>
 
     @{
@@ -192,6 +204,15 @@
         // Vạch từ đỉnh (axisMax) xuống 0, để trục tung hiển thị theo thứ tự trên → dưới.
         var ticks = Enumerable.Range(0, tickCount + 1).Select(i => axisMax - i * axisStep).ToList();
         string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        // Trục phụ (bên phải) cho đường Tokens: thang riêng, cùng SỐ vạch với trục $ để nhãn hai bên nằm trên
+        // cùng đường lưới. Bước = max/số vạch làm tròn lên số "đẹp", nên đỉnh trục token luôn ≥ max.
+        var maxMonthTokens = (double)months.Max(x => x.TotalTokens);
+        var tokenAxisMax = NiceCeil(maxMonthTokens / tickCount) * tickCount;
+        double TokenPct(long v) => tokenAxisMax > 0 ? v / tokenAxisMax * 100 : 0;
+        // Toạ độ đường Tokens trong viewBox "0 0 {số tháng} 100": tháng i nằm giữa cột thứ i (x = i + 0.5) —
+        // khớp vì lưới cột không có gap (khoảng cách giữa cột là padding trong .mc-col).
+        var tokenPoints = string.Join(" ", months.Select((m, i) =>
+            Pct(i + 0.5) + "," + Pct(100 - TokenPct(m.TotalTokens))));
     }
     <div class="month-chart" data-month-chart style="--mc-months:@months.Count">
         <div class="mc-yaxis">
@@ -240,6 +261,24 @@
                     </div>
                 }
             </div>
+            @* Đường Tokens nằm trên cột, không bắt chuột (hover vẫn rơi vào cột bên dưới để hiện tooltip).
+               SVG giãn theo vùng vẽ (preserveAspectRatio none) nên nét giữ 2px nhờ non-scaling-stroke; điểm
+               đánh dấu là HTML (.mc-dot) vì hình tròn trong SVG giãn không đều sẽ thành elip. *@
+            <svg class="mc-line" viewBox="0 0 @months.Count 100" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points="@tokenPoints" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="mc-dots" aria-hidden="true">
+                @foreach (var m in months)
+                {
+                    <span><i class="mc-dot" style="bottom:@Pct(TokenPct(m.TotalTokens))%"></i></span>
+                }
+            </div>
+        </div>
+        <div class="mc-yaxis mc-yaxis-right">
+            @foreach (var t in ticks)
+            {
+                <span style="bottom:@Pct(t / axisMax * 100)%">@Compact((long)Math.Round(t / axisMax * tokenAxisMax))</span>
+            }
         </div>
         <div class="mc-xaxis">
             @foreach (var m in months)

@@ -75,6 +75,7 @@
     flex-wrap: wrap;
     gap: 6px 18px;
     padding-left: 68px;
+    padding-right: 68px;
     color: var(--muted);
     font-weight: 700;
     font-size: 13px;
@@ -88,15 +89,37 @@
         margin-right: 6px;
     }
 
+    /* Mục "Tokens (right axis)": ký hiệu là đoạn thẳng có chấm giữa, giống hệt đường trên biểu đồ. */
+    .legend-line i {
+        position: relative;
+        width: 18px;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--ink);
+        vertical-align: middle;
+    }
+
+        .legend-line i::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ink);
+            transform: translate(-50%, -50%);
+        }
+
 /* Màu ô chú giải/tooltip lấy từ .seg-* của token-usage.css — cùng bốn màu với thanh Total Tokens. */
 
-/* ---------- Monthly cost: cột chi phí theo tháng, trục tung $ ---------- */
-/* Grid: [vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các
-   cột. Không có tiêu đề trục — nhãn "$…" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view bỏ các
-   tháng trống ở đầu năm). */
+/* ---------- Monthly cost: cột chi phí theo tháng (trục trái, $) + đường Tokens (trục phải) ---------- */
+/* Grid: [trục $ | vùng vẽ | trục Tokens]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng
+   dưới các cột. Không có tiêu đề trục — nhãn "$…" / "…M" và chú giải "Tokens (right axis)" đã tự nói đơn vị.
+   Số cột = --mc-months (view bỏ các tháng trống ở đầu năm). */
 .month-chart {
     display: grid;
-    grid-template-columns: 56px 1fr;
+    grid-template-columns: 56px 1fr 56px;
     grid-template-rows: 240px auto;
     column-gap: 12px;
     row-gap: 8px;
@@ -122,6 +145,13 @@
         line-height: 1;
     }
 
+.mc-yaxis-right { grid-column: 3; }
+
+    .mc-yaxis-right span {
+        right: auto;
+        left: 0;
+    }
+
 .mc-plot {
     grid-column: 2;
     grid-row: 1;
@@ -142,7 +172,6 @@
     inset: 0;
     display: grid;
     grid-template-columns: repeat(var(--mc-months, 12), 1fr);
-    gap: 14px;
     align-items: end;
 }
 
@@ -153,6 +182,9 @@
     align-items: center;
     justify-content: flex-end;
     height: 100%;
+    /* Khoảng cách giữa hai cột là padding (không phải gap của lưới) để tâm cột i nằm đúng (i + 0.5)/số cột —
+       đường Tokens (viewBox theo số tháng) và các chấm dựa vào đó. */
+    padding: 0 7px;
     cursor: default;
 }
 
@@ -195,7 +227,6 @@
     grid-row: 2;
     display: grid;
     grid-template-columns: repeat(var(--mc-months, 12), 1fr);
-    gap: 14px;
     color: var(--muted);
     font-weight: 700;
     font-size: 11px;
@@ -206,6 +237,44 @@
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
+
+/* Đường Tokens + chấm từng tháng: phủ đúng vùng vẽ, nằm trên cột, không bắt chuột. Màu mực trung tính để
+   không lẫn với bốn màu vế chi phí; chấm có viền trắng 2px để tách khỏi cột phía sau. */
+.mc-line,
+.mc-dots {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+}
+
+    .mc-line polyline {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 2px;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+.mc-dots {
+    display: grid;
+    grid-template-columns: repeat(var(--mc-months, 12), 1fr);
+}
+
+    .mc-dots span { position: relative; }
+
+.mc-dot {
+    position: absolute;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px var(--surface);
+    transform: translate(-50%, 50%);
+}
 
 /* ---------- Tooltip chi tiết khi hover một cột ---------- */
 .chart-tip {
