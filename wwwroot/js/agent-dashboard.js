@@ -572,69 +572,11 @@ function openReviseModal() {
     modal.style.display = 'flex';
     const feedback = document.getElementById('revise-feedback');
     if (feedback) feedback.focus();
-
-    loadRevisePocComments();
 }
 
 function closeReviseModal() {
     const modal = document.getElementById('revise-modal');
     if (modal) modal.style.display = 'none';
-}
-
-// Cổng POC: nạp các ghi chú người xem đã GHIM trực tiếp trên POC (Projects/PocReview) vào popup
-// "Yêu cầu chỉnh sửa" — mặc định gửi kèm cho agent (checkbox). Khi có ghi chú được gửi kèm, phần
-// nhận xét gõ tay được phép trống (required của textarea bật/tắt theo đó). Bước hiện tại do vòng
-// poll cổng ghi vào #delivery-gate (data-stage); không phải cổng POC thì ẩn cả khối.
-async function loadRevisePocComments() {
-    const block = document.getElementById('revise-poc-comments');
-    const feedback = document.getElementById('revise-feedback');
-    if (!block || !feedback) return;
-
-    const gate = document.getElementById('delivery-gate');
-    const isPocGate = gate && gate.dataset.stage === 'PocPreview';
-
-    const listEl = document.getElementById('revise-poc-list');
-    const summaryEl = document.getElementById('revise-poc-summary');
-    const checkbox = document.getElementById('revise-include-poc');
-
-    function syncRequired(hasComments) {
-        feedback.required = !(hasComments && checkbox && checkbox.checked);
-    }
-
-    if (!isPocGate) {
-        block.style.display = 'none';
-        syncRequired(false);
-        return;
-    }
-
-    let comments = [];
-    try {
-        const response = await fetch(appUrl(`/Projects/PocComments?projectId=${PROJECT_ID}`));
-        if (response.ok) comments = await response.json();
-    } catch { /* lỗi mạng: coi như không có ghi chú, chỉ mất tiện ích phụ */ }
-
-    const open = comments.filter(c => c.status === 'Open');
-    if (open.length === 0) {
-        block.style.display = 'none';
-        syncRequired(false);
-        return;
-    }
-
-    block.style.display = '';
-    summaryEl.textContent = `Include ${open.length} note(s) pinned on the POC`;
-    listEl.innerHTML = open.map(c => `
-        <li>
-            <b>${escapeHtml(c.elementLabel || 'Position on the page')}</b>
-            ${c.pageView ? `<span class="muted">· ${escapeHtml(c.pageView)}</span>` : ''}
-            — ${escapeHtml(c.comment)}
-        </li>
-    `).join('');
-
-    syncRequired(true);
-    if (checkbox && !checkbox.dataset.wired) {
-        checkbox.dataset.wired = '1';
-        checkbox.addEventListener('change', () => syncRequired(block.style.display !== 'none'));
-    }
 }
 
 // Hai tab chở nội dung model sinh ra (Request, Response) có bản "dễ đọc"; tab Error thì không.
@@ -1347,6 +1289,7 @@ pollAgentStats();
     const retryForm = document.getElementById('dg-retry-form');
     const reviseBtn = document.getElementById('dg-revise-btn');
     const reviseNote = document.getElementById('dg-revise-note');
+    const pocReviewNote = document.getElementById('dg-poc-review-note');
     const reviseRemaining = document.getElementById('revise-remaining');
     const runIdInputs = [
         document.getElementById('dg-approve-runid'),
@@ -1409,6 +1352,11 @@ pollAgentStats();
         rejectForm.style.display = reject ? '' : 'none';
         retryForm.style.display = retry ? '' : 'none';
         if (reviseBtn) reviseBtn.style.display = revise ? '' : 'none';
+        setPocReviewNote(false);
+    }
+
+    function setPocReviewNote(visible) {
+        if (pocReviewNote) pocReviewNote.style.display = visible ? '' : 'none';
     }
 
     // Ghi chú số vòng chỉnh sửa đã dùng — hiện cạnh các nút cổng duyệt (và trong popup) để người
@@ -1457,21 +1405,21 @@ pollAgentStats();
         }
 
         gate.style.display = '';
-        // Bước hiện tại cho popup "Yêu cầu chỉnh sửa" (khối ghi chú POC chỉ hiện ở cổng PocPreview).
         gate.dataset.stage = data.currentStage || '';
         setRunId(data.runId);
         if (statusEl) statusEl.innerHTML = `${escapeHtml(data.runName || 'Delivery')} · ${badge(data.runStatus)}`;
         renderTimeline(data.pipeline);
 
         if (data.runStatus === 'WaitingForHuman') {
-            // Cổng POC: POC chưa đúng = requirement cần điều chỉnh → việc của user (chat BA → Approve lại),
-            // không phải TeamDev. Vì vậy ẩn nút "Từ chối" ở bước POC; các bước sau vẫn cho từ chối.
-            // "Yêu cầu chỉnh sửa" thì được ở MỌI cổng (kể cả POC — sửa cho bám spec, không đổi requirement),
-            // tới khi hết số vòng cho phép.
+            // Cổng POC chỉ còn Duyệt: không "Từ chối" (POC sai = requirement sai, việc của user qua chat BA)
+            // và không "Yêu cầu chỉnh sửa" — mọi yêu cầu sửa bản demo đi qua trang POC Review (ghim ghi chú
+            // → Send note), nơi ghi chú được phân loại rồi mới tới Dev / BA / thiết kế. Server cũng chặn
+            // (PocGateUsesPocReview). Các cổng sau vẫn đủ ba nút, tới khi hết số vòng chỉnh sửa.
             const isPocGate = data.currentStage === 'PocPreview';
-            const canRevise = setReviseRounds(data.revisionRoundsUsed || 0, data.revisionRoundsLimit || 0, true);
+            const canRevise = setReviseRounds(data.revisionRoundsUsed || 0, data.revisionRoundsLimit || 0, !isPocGate);
             bannerEl.innerHTML = '';
-            setForms(true, !isPocGate, false, canRevise);
+            setForms(true, !isPocGate, false, canRevise && !isPocGate);
+            setPocReviewNote(isPocGate);
         } else if (data.runStatus === 'Failed') {
             const err = (data.tasks || []).map(t => t.error).filter(Boolean).join('\n');
             bannerEl.innerHTML = `<div class="dg-msg fail">✗ Workflow failed.${err ? `<pre class="dg-err">${escapeHtml(err)}</pre>` : ''}</div>`;

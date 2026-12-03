@@ -42,6 +42,9 @@
   <data name="AgentDashboardController.RequestRevision.4" xml:space="preserve">
     <value>Đã gửi yêu cầu chỉnh sửa — agent đang sửa lại bước này theo nhận xét của bạn.</value>
   </data>
+  <data name="AgentDashboardController.RequestRevision.5" xml:space="preserve">
+    <value>Ở bước POC, yêu cầu chỉnh sửa được gửi từ trang POC Review: ghim ghi chú lên bản demo rồi bấm Send note. Tại đây chỉ còn Duyệt.</value>
+  </data>
   <data name="AgentDashboardController.RetryWorkflow" xml:space="preserve">
     <value>Không tìm thấy bước thất bại nào để chạy lại.</value>
   </data>

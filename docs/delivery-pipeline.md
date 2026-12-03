@@ -85,13 +85,13 @@ Ngoài chuỗi tuyến tính còn **hai** bước sửa lỗi, cả hai cố tì
 
 ## Cổng duyệt (gates) — trạng thái `WaitingForHuman`
 
-Mỗi bước chạy xong, run **dừng** ở `WaitingForHuman`. Trên **Agent Dashboard** (yêu cầu quyền `DeliveryAdvance`), người duyệt có 4 lựa chọn:
+Mỗi bước chạy xong, run **dừng** ở `WaitingForHuman`. Trên **Agent Dashboard** (yêu cầu quyền `DeliveryAdvance`), người duyệt có 4 lựa chọn (ở cổng POC chỉ còn **Approve** — xem hai dòng Request revision / Reject):
 
 | Hành động | Use case | Hệ quả |
 |---|---|---|
 | **Approve & continue** | `ApproveStageUseCase` | Resolve input theo `InputSource` (spec hoặc output task Completed mới nhất — tức bản đã-sửa nếu có revision) → enqueue bước kế. Còn bật **hai hàng đợi học**: (a) `AgentTask.PendingLessonHarvest` cho mọi task revision của chính bước vừa duyệt — xem [Học từ nhận xét ở cổng duyệt](#học-từ-nhận-xét-ở-cổng-duyệt); (b) **riêng cổng POC** thêm `Project.PendingPocFeedbackHarvest`: duyệt bản demo là lúc mọi ghi chú trên nó thành một tập ĐÃ ĐÓNG, đáng chắt thành bài học cho bộ câu hỏi của BA. Cổng chỉ bật cờ, việc chắt lọc chạy nền ở task kế, xem [requirement-flow.md](requirement-flow.md#vòng-học-chạy-ở-cổng-duyệt) |
-| **Request revision** (kèm nhận xét) | `RequestStageRevisionUseCase` | Enqueue lại **đúng bước hiện tại**: `Input` giữ NGUYÊN BẢN, nhận xét nằm riêng ở `AgentTask.RevisionFeedback`; prompt gốc + nối khối `Shared/revision.v1.md`. Trần `MaxRevisionRounds = 3` mỗi bước (đếm bằng số task có `RevisionFeedback != null` cùng loại trong run). **Riêng cổng POC**: popup còn gom các ghi chú GHIM trực tiếp trên POC (`PocComments` Open, từ trang POC Review — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo)) vào nhận xét, kèm màn hình + CSS selector từng phần tử để Developer sửa đúng chỗ; ghi chú đã gom chuyển `Sent`, và khi có ghi chú gửi kèm thì nhận xét gõ tay được phép trống. Vòng sửa xong, các ghi chú ấy còn được chắt lọc thành **quy ước trình bày của dự án** để chúng sống sót khi POC bị dựng lại — xem [workspace-and-poc.md](workspace-and-poc.md#góp-ý-giao-diện-sống-sót-qua-một-vòng-dựng-lại-poc-poc-ui-conventionsjson). Bài học cho bộ câu hỏi của BA thì KHÔNG rút ở đây: nó đợi tới lúc bản demo được duyệt |
-| **Reject** | `RejectStageUseCase` | Hủy run (`Canceled`) — quay về chat BA sửa requirement, Approve lại tạo run phiên bản kế. **Ngoại lệ: cổng POC không Reject được** (`PocGateNotRejectable`) — POC sai nghĩa là requirement sai, việc của user; "Request revision" thì vẫn được |
+| **Request revision** (kèm nhận xét) | `RequestStageRevisionUseCase` | Enqueue lại **đúng bước hiện tại**: `Input` giữ NGUYÊN BẢN, nhận xét nằm riêng ở `AgentTask.RevisionFeedback`; prompt gốc + nối khối `Shared/revision.v1.md`. Trần `MaxRevisionRounds = 3` mỗi bước (đếm bằng số task có `RevisionFeedback != null` cùng loại trong run). **Riêng cổng POC: nút này KHÔNG có trên Agent Dashboard** — cổng POC ở đây chỉ còn Approve, và use case trả `PocGateUsesPocReview` nếu lời gọi không mang `onlyStage: PocPreview`. Mọi yêu cầu sửa bản demo (kể cả của đội delivery) là ghim ghi chú ở trang POC Review rồi **Send note**: ghi chú được phân loại trước, chỉ nhóm "chỉnh demo" mới tới đây (`DispatchPocFeedbackUseCase`), nhóm hiểu sai yêu cầu / sửa thiết kế đi về BA / bản thiết kế UX — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo). Lý do: đường Dashboard cũ gom MỌI ghi chú `Open` cho Developer vá HTML, kể cả ghi chú thực chất là lỗi requirement — bản vá bị ghi đè ở lần dựng lại POC kế tiếp còn Brief vẫn sai. Ghi chú gom vào nhận xét kèm màn hình + CSS selector từng phần tử để Developer sửa đúng chỗ, rồi chuyển `Sent`. Vòng sửa xong, các ghi chú ấy còn được chắt lọc thành **quy ước trình bày của dự án** để chúng sống sót khi POC bị dựng lại — xem [workspace-and-poc.md](workspace-and-poc.md#góp-ý-giao-diện-sống-sót-qua-một-vòng-dựng-lại-poc-poc-ui-conventionsjson). Bài học cho bộ câu hỏi của BA thì KHÔNG rút ở đây: nó đợi tới lúc bản demo được duyệt |
+| **Reject** | `RejectStageUseCase` | Hủy run (`Canceled`) — quay về chat BA sửa requirement, Approve lại tạo run phiên bản kế. **Ngoại lệ: cổng POC không Reject được** (`PocGateNotRejectable`) — POC sai nghĩa là requirement sai, việc của user; sửa bản demo thì qua trang POC Review (xem dòng trên) |
 | **Retry this step** | `RetryWorkflowUseCase` | Đẩy lại đúng task Failed vào hàng đợi; lượt agent của nó **chạy tiếp từ bước bị hỏng**, không làm lại từ đầu — xem [Thử lại là chạy tiếp](#thử-lại-là-chạy-tiếp-checkpoint-của-lượt-agent). Nút phụ **Chạy lại từ đầu** (`restart = true`) bỏ phần đã làm |
 
 Triết lý: *xem trước rẻ (POC) → chốt từng cổng → mới đầu tư bước đắt (full code)*. Kết quả chỉ *gần* đúng thì đừng Reject — dùng "Request revision", rẻ hơn nhiều.
@@ -472,7 +472,7 @@ sequenceDiagram
     participant W as AgentTaskWorker
     participant Agent as Agent
 
-    Reviewer->>UC: nhập feedback cần chỉnh
+    Reviewer->>UC: nhập feedback cần chỉnh (cổng POC: Send note ở POC Review)
     UC->>DB: kiểm tra số vòng revision của stage
     UC->>DB: tạo AgentTask cùng Type/Stage, RevisionFeedback != null
     UC->>DB: set WorkflowRun Queued

@@ -18,9 +18,9 @@
 | **Checkpoint (của lượt agent)** | Hội thoại agent ↔ model ↔ tool của một `AgentTask`, ghi bền sau mỗi bước (bảng `AgentRunCheckpoints`) để lần thử lại **chạy tiếp** đúng bước bị hỏng thay vì làm lại cả bước — xem [delivery-pipeline.md](delivery-pipeline.md#thử-lại-là-chạy-tiếp-checkpoint-của-lượt-agent) |
 | **Technical Docs** | Bộ BRD/SRS/FSD/UserStories — sinh ở bước 2 pipeline, không phải lúc Write Requirement |
 | **WorkflowRun / AgentTask** | "Vé" theo dõi một lần chạy quy trình / một đầu việc trong đó |
-| **Gate (cổng duyệt)** | Run dừng `WaitingForHuman` chờ người bấm Duyệt/Chỉnh sửa/Từ chối trên Agent Dashboard |
+| **Gate (cổng duyệt)** | Run dừng `WaitingForHuman` chờ người bấm Duyệt/Chỉnh sửa/Từ chối trên Agent Dashboard (cổng POC chỉ có Duyệt — sửa bản demo qua POC Review) |
 | **Hand-off** | Output bước trước thành Input bước sau khi qua cổng |
-| **Revision (cổng)** | Nút "Request revision" (yêu cầu chỉnh sửa) — agent sửa đúng bước đó theo nhận xét, tối đa 3 vòng/bước |
+| **Revision (cổng)** | Nút "Request revision" (yêu cầu chỉnh sửa) — agent sửa đúng bước đó theo nhận xét, tối đa 3 vòng/bước. Ở cổng POC không có nút này trên Agent Dashboard: vòng sửa bản demo mở từ Send note ở POC Review |
 | **BugFix cycle** | Chu trình tự động Testing↔BugFix khi Tester trả `VERDICT: FAIL`, tối đa 3 vòng |
 | **Cổng kịch bản nghiệm thu (`PocUatGate`)** | Máy tự chạy bộ UAT trên bản demo trước khi mở cổng duyệt POC; còn kịch bản gãy thì tự sửa ngay trong task POC, tối đa 2 vòng, không tiêu lượt "Request revision" |
 | **Kế hoạch thao tác (`UatScenario.StepActions`)** | Mặt "cho máy" của mỗi bước kịch bản UAT: các thao tác `role`/`open`/`click`/`fill`/`select`/`check` theo thứ tự, do BA sinh cùng câu chữ của bước. Lượt lái thử làm đúng các thao tác này thay vì đoán ý định từ câu |
