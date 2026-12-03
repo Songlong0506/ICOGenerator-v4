@@ -100,11 +100,12 @@
 
     private static string Unit(decimal v) => "$" + v.ToString("0.######", CultureInfo.InvariantCulture);
 
-    // Trục $ của biểu đồ theo tháng: chọn bước "đẹp" (1/2/5 × 10^n) phủ hết giá trị lớn nhất và chia
-    // thành ~targetTicks vạch đều nhau. Chưa có chi phí (max ≤ 0) thì trả trục mặc định 0..1.
-    private static (double Max, double Step) NiceScale(double rawMax, int targetTicks = 5)
+    // Trục tung của biểu đồ theo tháng ($ hoặc token): chọn bước "đẹp" (1/2/5 × 10^n) phủ hết giá trị lớn
+    // nhất và chia thành ~targetTicks vạch đều nhau. Chưa có giá trị nào (max ≤ 0) thì trả trục mặc định
+    // 0..emptyMax (thước đo Tokens dùng 0..1K để nhãn gọn không làm tròn mất phần lẻ).
+    private static (double Max, double Step) NiceScale(double rawMax, double emptyMax = 1d, int targetTicks = 5)
     {
-        if (rawMax <= 0) return (1d, 0.25d);
+        if (rawMax <= 0) return (emptyMax, emptyMax / 4);
         var rawStep = rawMax / targetTicks;
         var mag = Math.Pow(10, Math.Floor(Math.Log10(rawStep)));
         var norm = rawStep / mag;
@@ -115,15 +116,11 @@
         return (niceMax, niceStep);
     }
 
-    // Làm tròn LÊN về số "đẹp" 1/2/5 × 10^n (≥ raw) — bước của trục Tokens, vốn phải chia đúng số vạch của
-    // trục $. Chưa có token nào thì lấy bước 1K cho trục không trống nhãn.
-    private static double NiceCeil(double raw)
-    {
-        if (raw <= 0) return 1000d;
-        var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-        var norm = raw / mag;
-        return (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
-    }
+    // Một thước đo của biểu đồ theo tháng (Cost hoặc Tokens) — xem khối biểu đồ bên dưới.
+    private sealed record MonthMetric(string Key, string TotalLabel, IReadOnlyList<MonthBars> Bars, Func<double, string> Axis, double EmptyMax);
+
+    // Một cột: bốn phần (cache read, cache write, uncached input, output) + tổng, kèm nhãn đã định dạng.
+    private sealed record MonthBars(double[] Parts, double Total, string[] PartLabels, string TotalLabel, string ValueLabel, string Note);
 }
 
 @section Styles {
@@ -166,30 +163,35 @@
     </div>
 }
 
-<div class="card usage-section">
+<div class="card usage-section" data-month-chart>
     @{
         // Năm đang chạy thì tổng là "year to date" — tháng hiện tại chưa khép lại.
         var isCurrentYear = Model.SelectedYear == DateTime.UtcNow.Year;
     }
     <div class="chart-head">
         <div class="chart-title">
-            <h2>Monthly cost</h2>
+            <h2 data-mc-title>Monthly cost</h2>
             <div class="year-cost">
                 <span>@Model.SelectedYear @(isCurrentYear ? "year to date" : "total")</span>
                 <b>@Money(Model.SelectedYearCost)</b>
                 <small>@Compact(Model.SelectedYearTokens) tokens</small>
             </div>
         </div>
+        @* Nút chuyển thước đo của biểu đồ: Cost ($) hoặc Tokens. Hai biểu đồ render sẵn, usage.js chỉ đổi cái
+           nào hiển thị (và nhớ lựa chọn trong localStorage) — không vẽ hai đại lượng lên hai trục cùng lúc. *@
+        <div class="mc-switch" role="group" aria-label="Chart metric">
+            <button type="button" data-mc-metric="cost" data-mc-title-text="Monthly cost" aria-pressed="true">Cost</button>
+            <button type="button" data-mc-metric="tokens" data-mc-title-text="Monthly tokens" aria-pressed="false">Tokens</button>
+        </div>
     </div>
     @* Chú giải đặt ngay trên vùng vẽ, xếp theo thứ tự TRÊN → DƯỚI của cột (Output ở đỉnh, Cache read ở đáy).
-       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) — ở đây là bốn vế CHI PHÍ, không phải token.
-       Mục cuối là đường Tokens, đọc theo trục phải — ghi rõ trong chú giải vì biểu đồ có hai trục tung. *@
+       Cùng bốn màu với thanh ở cột Total Tokens (token-usage.css) và dùng chung cho cả hai thước đo: bốn vế
+       CHI PHÍ khi xem Cost, bốn phần TOKEN khi xem Tokens. *@
     <div class="legend">
         <span><i class="seg-output"></i>Output</span>
         <span><i class="seg-input"></i>Uncached input</span>
         <span><i class="seg-cache-write"></i>Cache write</span>
         <span><i class="seg-cache-read"></i>Cache read</span>
-        <span class="legend-line"><i></i>Tokens (right axis)</span>
     </div>
 
     @{
@@ -198,95 +200,99 @@
         var firstUsed = Model.MonthlyUsage.ToList().FindIndex(x => x.CallCount > 0);
         var skip = firstUsed < 0 ? 0 : Math.Min(firstUsed, Math.Max(0, Model.MonthlyUsage.Count - 6));
         var months = Model.MonthlyUsage.Skip(skip).ToList();
-        var maxMonthCost = (double)months.Max(x => x.Cost);
-        var (axisMax, axisStep) = NiceScale(maxMonthCost);
+        string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        string Grow(double v) => v.ToString("0.##########", CultureInfo.InvariantCulture);
+
+        // Hai thước đo cùng một khuôn vẽ: mỗi tháng là bốn phần (cache read, cache write, uncached input,
+        // output — thứ tự từ đáy lên), một tổng, nhãn trục/nhãn cột dạng gọn và nhãn tooltip dạng đầy đủ.
+        // Phần token khớp popover Total Tokens: uncached = prompt − cached − cache write; output = completion.
+        var metrics = new[]
+        {
+            new MonthMetric("cost", "Total cost",
+                months.Select(m => new MonthBars(
+                    new[] { (double)m.CacheReadCost, (double)m.CacheWriteCost, (double)m.UncachedInputCost, (double)m.OutputCost },
+                    (double)m.Cost,
+                    new[] { Money(m.CacheReadCost), Money(m.CacheWriteCost), Money(m.UncachedInputCost), Money(m.OutputCost) },
+                    Money(m.Cost),
+                    Money(m.Cost),
+                    $"{m.TotalTokens:N0} tokens · {m.CallCount:N0} calls")).ToList(),
+                v => Money((decimal)v), 1d),
+            new MonthMetric("tokens", "Total tokens",
+                months.Select(m =>
+                {
+                    var uncached = Math.Max(0, m.PromptTokens - m.CachedPromptTokens - m.CacheWritePromptTokens);
+                    var parts = new[] { m.CachedPromptTokens, m.CacheWritePromptTokens, uncached, m.CompletionTokens };
+                    return new MonthBars(
+                        parts.Select(p => (double)p).ToArray(),
+                        m.TotalTokens,
+                        parts.Select(p => p.ToString("N0")).ToArray(),
+                        m.TotalTokens.ToString("N0"),
+                        Compact(m.TotalTokens),
+                        $"{Money(m.Cost)} · {m.CallCount:N0} calls");
+                }).ToList(),
+                v => Compact((long)Math.Round(v)), 1000d)
+        };
+        var segCss = new[] { "seg-cache-read", "seg-cache-write", "seg-input", "seg-output" };
+    }
+    @foreach (var metric in metrics)
+    {
+        var (axisMax, axisStep) = NiceScale(metric.Bars.Max(b => b.Total), metric.EmptyMax);
         var tickCount = (int)Math.Round(axisMax / axisStep);
         // Vạch từ đỉnh (axisMax) xuống 0, để trục tung hiển thị theo thứ tự trên → dưới.
         var ticks = Enumerable.Range(0, tickCount + 1).Select(i => axisMax - i * axisStep).ToList();
-        string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-        // Trục phụ (bên phải) cho đường Tokens: thang riêng, cùng SỐ vạch với trục $ để nhãn hai bên nằm trên
-        // cùng đường lưới. Bước = max/số vạch làm tròn lên số "đẹp", nên đỉnh trục token luôn ≥ max.
-        var maxMonthTokens = (double)months.Max(x => x.TotalTokens);
-        var tokenAxisMax = NiceCeil(maxMonthTokens / tickCount) * tickCount;
-        double TokenPct(long v) => tokenAxisMax > 0 ? v / tokenAxisMax * 100 : 0;
-        // Toạ độ đường Tokens trong viewBox "0 0 {số tháng} 100": tháng i nằm giữa cột thứ i (x = i + 0.5) —
-        // khớp vì lưới cột không có gap (khoảng cách giữa cột là padding trong .mc-col).
-        var tokenPoints = string.Join(" ", months.Select((m, i) =>
-            Pct(i + 0.5) + "," + Pct(100 - TokenPct(m.TotalTokens))));
-    }
-    <div class="month-chart" data-month-chart style="--mc-months:@months.Count">
-        <div class="mc-yaxis">
-            @foreach (var t in ticks)
-            {
-                <span style="bottom:@Pct(t / axisMax * 100)%">@Money((decimal)t)</span>
-            }
-        </div>
-        <div class="mc-plot">
-            @foreach (var t in ticks)
-            {
-                <span class="mc-grid" style="bottom:@Pct(t / axisMax * 100)%"></span>
-            }
-            <div class="mc-cols">
-                @foreach (var m in months)
+        <div class="month-chart" data-mc-panel="@metric.Key" hidden="@(metric.Key != "cost")" style="--mc-months:@months.Count">
+            <div class="mc-yaxis">
+                @foreach (var t in ticks)
                 {
-                    var totalPct = axisMax > 0 ? (double)m.Cost / axisMax * 100 : 0;
-                    // Bốn đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0 luôn
-                    // tối thiểu 2px (CSS) để phần chi phí nhỏ vẫn thấy được.
-                    var segments = new (decimal Value, string Css)[]
+                    <span style="bottom:@Pct(t / axisMax * 100)%">@metric.Axis(t)</span>
+                }
+            </div>
+            <div class="mc-plot">
+                @foreach (var t in ticks)
+                {
+                    <span class="mc-grid" style="bottom:@Pct(t / axisMax * 100)%"></span>
+                }
+                <div class="mc-cols">
+                    @for (var i = 0; i < months.Count; i++)
                     {
-                        (m.CacheReadCost, "seg-cache-read"),
-                        (m.CacheWriteCost, "seg-cache-write"),
-                        (m.UncachedInputCost, "seg-input"),
-                        (m.OutputCost, "seg-output")
-                    };
-                    <div class="mc-col" data-col
-                         data-label="@MonthLabel(m.Year, m.Month)"
-                         data-cache-read="@Money(m.CacheReadCost)"
-                         data-cache-write="@Money(m.CacheWriteCost)"
-                         data-uncached="@Money(m.UncachedInputCost)"
-                         data-output="@Money(m.OutputCost)"
-                         data-total="@Money(m.Cost)"
-                         data-tokens="@m.TotalTokens.ToString("N0")"
-                         data-calls="@m.CallCount.ToString("N0")">
-                        @if (m.Cost > 0)
-                        {
-                            <div class="mc-value">@Money(m.Cost)</div>
-                        }
-                        <div class="mc-bar@(m.Cost > 0 ? "" : " is-empty")" style="height:@Pct(totalPct)%">
-                            @foreach (var (value, css) in segments.Where(x => x.Value > 0))
+                        var m = months[i];
+                        var b = metric.Bars[i];
+                        <div class="mc-col" data-col
+                             data-label="@MonthLabel(m.Year, m.Month)"
+                             data-cache-read="@b.PartLabels[0]"
+                             data-cache-write="@b.PartLabels[1]"
+                             data-uncached="@b.PartLabels[2]"
+                             data-output="@b.PartLabels[3]"
+                             data-total-label="@metric.TotalLabel"
+                             data-total="@b.TotalLabel"
+                             data-note="@b.Note">
+                            @if (b.Total > 0)
                             {
-                                <span class="mc-seg @css" style="flex-grow:@(((double)value).ToString("0.##########", CultureInfo.InvariantCulture))"></span>
+                                <div class="mc-value">@b.ValueLabel</div>
                             }
+                            @* Bốn đoạn xếp từ đáy lên theo đúng thứ tự trái → phải của thanh Total Tokens; đoạn > 0
+                               luôn tối thiểu 2px (CSS) để phần nhỏ vẫn thấy được. *@
+                            <div class="mc-bar@(b.Total > 0 ? "" : " is-empty")" style="height:@Pct(b.Total / axisMax * 100)%">
+                                @for (var s = 0; s < segCss.Length; s++)
+                                {
+                                    if (b.Parts[s] > 0)
+                                    {
+                                        <span class="mc-seg @segCss[s]" style="flex-grow:@Grow(b.Parts[s])"></span>
+                                    }
+                                }
+                            </div>
                         </div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-            @* Đường Tokens nằm trên cột, không bắt chuột (hover vẫn rơi vào cột bên dưới để hiện tooltip).
-               SVG giãn theo vùng vẽ (preserveAspectRatio none) nên nét giữ 2px nhờ non-scaling-stroke; điểm
-               đánh dấu là HTML (.mc-dot) vì hình tròn trong SVG giãn không đều sẽ thành elip. *@
-            <svg class="mc-line" viewBox="0 0 @months.Count 100" preserveAspectRatio="none" aria-hidden="true">
-                <polyline points="@tokenPoints" vector-effect="non-scaling-stroke" />
-            </svg>
-            <div class="mc-dots" aria-hidden="true">
+            <div class="mc-xaxis">
                 @foreach (var m in months)
                 {
-                    <span><i class="mc-dot" style="bottom:@Pct(TokenPct(m.TotalTokens))%"></i></span>
+                    <span>@MonthLabel(m.Year, m.Month)</span>
                 }
             </div>
         </div>
-        <div class="mc-yaxis mc-yaxis-right">
-            @foreach (var t in ticks)
-            {
-                <span style="bottom:@Pct(t / axisMax * 100)%">@Compact((long)Math.Round(t / axisMax * tokenAxisMax))</span>
-            }
-        </div>
-        <div class="mc-xaxis">
-            @foreach (var m in months)
-            {
-                <span>@MonthLabel(m.Year, m.Month)</span>
-            }
-        </div>
-    </div>
+    }
 </div>
 
 @* Ba bảng phân bổ gộp thành MỘT card có tab thay vì ba card xếp dọc. Cả ba dựng từ cùng một lần quét log

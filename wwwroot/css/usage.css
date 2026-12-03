@@ -75,7 +75,6 @@
     flex-wrap: wrap;
     gap: 6px 18px;
     padding-left: 68px;
-    padding-right: 68px;
     color: var(--muted);
     font-weight: 700;
     font-size: 13px;
@@ -89,37 +88,50 @@
         margin-right: 6px;
     }
 
-    /* Mục "Tokens (right axis)": ký hiệu là đoạn thẳng có chấm giữa, giống hệt đường trên biểu đồ. */
-    .legend-line i {
-        position: relative;
-        width: 18px;
-        height: 2px;
-        border-radius: 1px;
-        background: var(--ink);
-        vertical-align: middle;
-    }
-
-        .legend-line i::after {
-            content: "";
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--ink);
-            transform: translate(-50%, -50%);
-        }
-
 /* Màu ô chú giải/tooltip lấy từ .seg-* của token-usage.css — cùng bốn màu với thanh Total Tokens. */
 
-/* ---------- Monthly cost: cột chi phí theo tháng (trục trái, $) + đường Tokens (trục phải) ---------- */
-/* Grid: [trục $ | vùng vẽ | trục Tokens]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng
-   dưới các cột. Không có tiêu đề trục — nhãn "$…" / "…M" và chú giải "Tokens (right axis)" đã tự nói đơn vị.
-   Số cột = --mc-months (view bỏ các tháng trống ở đầu năm). */
+/* Nút chuyển thước đo Cost / Tokens ở góc phải tiêu đề biểu đồ (hai nút dính liền, nút đang chọn tô nền). */
+.mc-switch {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+    .mc-switch button {
+        border: 0;
+        background: var(--surface);
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 6px 16px;
+        cursor: pointer;
+    }
+
+        .mc-switch button + button { border-left: 1px solid var(--line); }
+
+        .mc-switch button:hover { color: var(--ink); }
+
+        .mc-switch button[aria-pressed="true"] {
+            background: var(--ink);
+            color: var(--surface);
+        }
+
+        .mc-switch button:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: -4px;
+        }
+
+/* ---------- Monthly cost / tokens: cột theo tháng, trục tung $ hoặc token ---------- */
+/* Grid: [vạch trục Y | vùng vẽ]; hàng dưới là nhãn tháng, đặt cùng cột "vùng vẽ" để tự canh thẳng dưới các
+   cột. Không có tiêu đề trục — nhãn "$…" / "…M" và "MM/yyyy" đã tự nói đơn vị. Số cột = --mc-months (view
+   bỏ các tháng trống ở đầu năm). Hai thước đo là hai .month-chart, chỉ một cái không [hidden]. */
+.month-chart[hidden] { display: none; }
+
 .month-chart {
     display: grid;
-    grid-template-columns: 56px 1fr 56px;
+    grid-template-columns: 56px 1fr;
     grid-template-rows: 240px auto;
     column-gap: 12px;
     row-gap: 8px;
@@ -143,13 +155,6 @@
         transform: translateY(50%);
         white-space: nowrap;
         line-height: 1;
-    }
-
-.mc-yaxis-right { grid-column: 3; }
-
-    .mc-yaxis-right span {
-        right: auto;
-        left: 0;
     }
 
 .mc-plot {
@@ -237,44 +242,6 @@
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
     }
-
-/* Đường Tokens + chấm từng tháng: phủ đúng vùng vẽ, nằm trên cột, không bắt chuột. Màu mực trung tính để
-   không lẫn với bốn màu vế chi phí; chấm có viền trắng 2px để tách khỏi cột phía sau. */
-.mc-line,
-.mc-dots {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    overflow: visible;
-}
-
-    .mc-line polyline {
-        fill: none;
-        stroke: var(--ink);
-        stroke-width: 2px;
-        stroke-linejoin: round;
-        stroke-linecap: round;
-    }
-
-.mc-dots {
-    display: grid;
-    grid-template-columns: repeat(var(--mc-months, 12), 1fr);
-}
-
-    .mc-dots span { position: relative; }
-
-.mc-dot {
-    position: absolute;
-    left: 50%;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 0 0 2px var(--surface);
-    transform: translate(-50%, 50%);
-}
 
 /* ---------- Tooltip chi tiết khi hover một cột ---------- */
 .chart-tip {

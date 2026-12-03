@@ -1,11 +1,36 @@
 // Phân trang phía client cho các bảng Usage do site.js (BoschPager) đảm nhiệm qua [data-paginate];
 // file này lo tooltip cho biểu đồ, tab By Model / By Department / By Project và mở/đóng bảng cây của tab By Department.
 
-// Tooltip chi tiết cho biểu đồ "Monthly cost". Một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu
-// từ các data-* mà server đã định dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
+// Biểu đồ theo tháng: nút chuyển thước đo Cost / Tokens + tooltip chi tiết. Hai biểu đồ (data-mc-panel) đã
+// render sẵn, nút chỉ đổi cái nào hiển thị và tiêu đề; lựa chọn nhớ trong localStorage vì đổi Year là submit
+// lại cả trang. Tooltip là một hộp nổi duy nhất bám theo con trỏ, đọc dữ liệu từ các data-* mà server đã định
+// dạng sẵn (tiền tệ / số) nên nội dung an toàn để gán bằng innerHTML.
 (function () {
     var chart = document.querySelector('[data-month-chart]');
     if (!chart) { return; }
+
+    var buttons = Array.prototype.slice.call(chart.querySelectorAll('[data-mc-metric]'));
+    var title = chart.querySelector('[data-mc-title]');
+    var metricKey = 'usage.metric';
+
+    function showMetric(name) {
+        var target = buttons.filter(function (b) { return b.getAttribute('data-mc-metric') === name; })[0] || buttons[0];
+        if (!target) { return; }
+        var key = target.getAttribute('data-mc-metric');
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === target ? 'true' : 'false'); });
+        Array.prototype.forEach.call(chart.querySelectorAll('[data-mc-panel]'), function (panel) {
+            panel.hidden = panel.getAttribute('data-mc-panel') !== key;
+        });
+        if (title) { title.textContent = target.getAttribute('data-mc-title-text'); }
+        try { localStorage.setItem(metricKey, key); } catch (e) { /* bỏ qua */ }
+    }
+
+    buttons.forEach(function (b) {
+        b.addEventListener('click', function () { showMetric(b.getAttribute('data-mc-metric')); });
+    });
+    var savedMetric = null;
+    try { savedMetric = localStorage.getItem(metricKey); } catch (e) { /* bỏ qua */ }
+    if (savedMetric && savedMetric !== 'cost') { showMetric(savedMetric); }
 
     var cols = Array.prototype.slice.call(chart.querySelectorAll('[data-col]'));
     if (!cols.length) { return; }
@@ -21,7 +46,7 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    // Bốn vế chi phí — cùng thứ tự và màu với đoạn trong cột (từ đáy lên) và với thanh Total Tokens.
+    // Bốn phần (chi phí hoặc token, tuỳ thước đo) — cùng thứ tự và màu với đoạn trong cột (từ đáy lên) và với thanh Total Tokens.
     var parts = [
         { key: 'cacheRead', cls: 'seg-cache-read', label: 'Cache read' },
         { key: 'cacheWrite', cls: 'seg-cache-write', label: 'Cache write' },
@@ -38,8 +63,8 @@
         tip.innerHTML =
             '<div class="chart-tip-title">' + esc(d.label) + '</div>' +
             rows +
-            '<div class="chart-tip-total"><span>Total cost</span><b>' + esc(d.total) + '</b></div>' +
-            '<div class="chart-tip-note">' + esc(d.tokens) + ' tokens · ' + esc(d.calls) + ' calls</div>';
+            '<div class="chart-tip-total"><span>' + esc(d.totalLabel) + '</span><b>' + esc(d.total) + '</b></div>' +
+            '<div class="chart-tip-note">' + esc(d.note) + '</div>';
     }
 
     function place(e) {
