@@ -5,8 +5,9 @@ namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
 /// Trạng thái của CỔNG TẠO TÀI LIỆU (<c>#writeReqZone</c> ở cuối khung chat) — chỗ DUY NHẤT có nút "Write
-/// Requirement". Năm trạng thái loại trừ nhau, xét theo đúng thứ tự ưu tiên: đang chạy &gt; còn bảng chờ chốt
-/// &gt; đã soạn &amp; chưa có gì mới &gt; sẵn sàng &gt; còn phải khai thác thêm. Chỉ <see cref="Ready"/> có nút.
+/// Requirement". Sáu trạng thái loại trừ nhau, xét theo đúng thứ tự ưu tiên: đang chạy &gt; còn bảng chờ chốt
+/// &gt; vòng soạn vừa hỏng &amp; chưa có gì mới &gt; đã soạn &amp; chưa có gì mới &gt; sẵn sàng &gt; còn phải khai thác
+/// thêm. Chỉ <see cref="Ready"/> có nút.
 ///
 /// <para>
 /// Hàm thuần, suy TẤT ĐỊNH từ hội thoại + các run soạn tài liệu + bản Brief + bảng còn treo — không thêm cột
@@ -30,11 +31,18 @@ public static class WriteRequirementGate
     /// <summary>Vòng soạn đang xếp hàng/đang chạy. Tiến độ đã có panel <c>.workflow-progress</c> trong khung chat.</summary>
     public const string Running = "running";
 
+    /// <summary>
+    /// Vòng soạn gần nhất HỎNG (<see cref="WorkflowRunStatus.Failed"/>) và người dùng chưa nói thêm gì VỀ DỰ ÁN
+    /// kể từ lúc hỏng. Cổng đóng: banner "Workflow thất bại" của panel tiến độ ngay phía trên đã có nút
+    /// "Thử lại" — chạy lại đúng bước hỏng trên đúng hội thoại đó.
+    /// </summary>
+    public const string Failed = "failed";
+
     /// <summary>Đã soạn xong và người dùng chưa nói thêm gì VỀ DỰ ÁN kể từ đó. Cổng đóng hẳn.</summary>
     public const string Done = "done";
 
     /// <summary>Kết quả của <see cref="Resolve"/>.</summary>
-    /// <param name="Value">Một trong năm hằng trạng thái ở trên — ghi vào <c>data-state</c> của wrapper.</param>
+    /// <param name="Value">Một trong sáu hằng trạng thái ở trên — ghi vào <c>data-state</c> của wrapper.</param>
     /// <param name="RequirementReady">Lượt BA mới nhất là lời mời đã qua cổng readiness (cột <c>ReadinessVerified</c>).</param>
     /// <param name="DraftSettled">Bản Brief đã có, vòng soạn gần nhất đã xong, và chưa có lượt user nào về dự án kể từ đó.</param>
     /// <param name="TableGateSpeaks"><c>#tableGate</c> lên tiếng: cổng đang chặn vì bảng VÀ lẽ ra nó đã mở.</param>
@@ -94,11 +102,30 @@ public static class WriteRequirementGate
             && lastFinishedDraftRunAt.HasValue
             && (lastUserTurnAt == null || lastUserTurnAt <= lastFinishedDraftRunAt.Value);
 
+        // VÒNG SOẠN VỪA HỎNG VÀ CHƯA CÓ GÌ MỚI ⇒ cổng ĐÓNG. Run Failed không phải "đang bay" cũng không phải
+        // "đã xong", nên thiếu nhánh này thì cổng rơi về "ready" (lời mời cũ vẫn là lượt BA cuối) và màn hình
+        // bày HAI nút cho cùng một việc ngay cạnh nhau: "Thử lại" trong banner lỗi và "Write Requirement" ở
+        // bong bóng cổng — kèm câu "mình đã thu thập đủ thông tin…" đứng NGAY DƯỚI lỗi, đọc lên như BA vừa nói
+        // thêm một lượt. Hai nút lại làm hai việc khác nhau (Thử lại chạy lại đúng bước hỏng, Write Requirement
+        // mở một run mới) mà người dùng không có cách nào phân biệt. Chỉ giữ "Thử lại": hội thoại chưa đổi thì
+        // run mới cũng chỉ soạn lại đúng thứ đó.
+        //
+        // Người dùng nhắn thêm một câu VỀ DỰ ÁN sau lúc hỏng là cổng rời trạng thái này và đi theo lượt BA mới
+        // (mời thì "ready") — lúc đó đã có thông tin mới, soạn từ đầu mới đúng. Mốc là lúc run hỏng
+        // (FinishedAt); run thiếu mốc đó thì lấy lúc tạo. Chỉ xét run soạn MỚI NHẤT: một run hỏng cũ đã có run
+        // sau nối tiếp thì không còn là chuyện đang treo.
+        var lastDraftRun = draftRuns
+            .OrderBy(r => r.CreatedAt)
+            .LastOrDefault();
+        var draftFailed = lastDraftRun?.Status == WorkflowRunStatus.Failed
+            && (lastUserTurnAt == null || lastUserTurnAt <= (lastDraftRun.FinishedAt ?? lastDraftRun.CreatedAt));
+
         // CÒN BẢNG CHỜ CHỐT ⇒ cổng ĐÓNG, kể cả khi lượt mới nhất là lời mời (ca fail-open: bảng của lượt
         // TRƯỚC còn treo, lượt này model mời bấm nút — bấm thì tài liệu ra đời thiếu đúng phần cái bảng chở).
         // Đứng TRƯỚC "done" vì một bảng chưa chốt là việc còn phải làm, kể cả khi bản Brief vừa xong.
         var value = draftRunInFlight ? Running
             : tablePending ? Table
+            : draftFailed ? Failed
             : draftSettled ? Done
             : requirementReady ? Ready
             : Waiting;

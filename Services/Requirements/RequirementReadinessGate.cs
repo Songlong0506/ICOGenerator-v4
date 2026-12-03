@@ -472,8 +472,8 @@ public static class RequirementReadinessGate
     /// <list type="bullet">
     /// <item><c>ready</c> — thẻ cổng <c>#summaryGate</c> nói đúng điều đó KÈM cái nút thật. Cùng luật đã
     /// áp cho câu dẫn của lượt hỏi GỘP: khung nào có nút bấm thì khung đó là bong bóng của lượt.</item>
-    /// <item><c>running</c> / <c>done</c> — người dùng ĐÃ bấm; panel tiến độ soạn tài liệu (rồi "Tài
-    /// liệu đã sẵn sàng") đứng ngay dưới. Lời mời bấm một nút vừa bấm xong là lời thừa — mà lại là bong
+    /// <item><c>running</c> / <c>failed</c> / <c>done</c> — người dùng ĐÃ bấm; panel tiến độ soạn tài liệu
+    /// (rồi "Tài liệu đã sẵn sàng", hay banner lỗi kèm nút "Thử lại") đứng ngay dưới. Lời mời bấm một nút vừa bấm xong là lời thừa — mà lại là bong
     /// bóng dài nhất ngay trên thứ người dùng đang theo dõi, nên đọc lên như BA vừa nói thêm điều gì mới.</item>
     /// </list>
     /// Lời mời vẫn được LƯU nguyên văn: cột <see cref="AgentConversation.ReadinessVerified"/> của nó mở
