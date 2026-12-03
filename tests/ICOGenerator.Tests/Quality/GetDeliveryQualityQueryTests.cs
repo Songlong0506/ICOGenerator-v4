@@ -9,7 +9,7 @@ using Xunit;
 namespace ICOGenerator.Tests.Quality;
 
 // Tổng hợp chất lượng giao hàng trên AppDbContext thật (Sqlite): đếm kết quả run, rước việc (revision +
-// bugfix), chi phí theo run, và độ tin cậy model — với lọc theo năm.
+// bugfix), và độ tin cậy model — với lọc theo năm. Chi phí/token không thuộc trang này (xem Usage).
 public class GetDeliveryQualityQueryTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -28,7 +28,7 @@ public class GetDeliveryQualityQueryTests : IDisposable
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Aggregates_Outcomes_Rework_Cost_And_ModelReliability()
+    public async Task Aggregates_Outcomes_Rework_And_ModelReliability()
     {
         var p1 = Guid.NewGuid();
         var p2 = Guid.NewGuid();
@@ -43,11 +43,7 @@ public class GetDeliveryQualityQueryTests : IDisposable
 
         await using (var db = NewDb())
         {
-            db.AiModels.Add(new AiModel
-            {
-                Id = modelId, ModelId = "m1", Endpoint = "http://x", ApiKey = "",
-                InputPricePerMillionTokens = 1m, OutputPricePerMillionTokens = 2m
-            });
+            db.AiModels.Add(new AiModel { Id = modelId, ModelId = "m1", Endpoint = "http://x", ApiKey = "" });
             // AgentModelCallLog.AgentId là FK Restrict tới Agent — cần một agent thật để tham chiếu.
             db.Agents.Add(new Agent { Id = agentId, RoleKey = AgentRoleKey.Developer, AiModelId = modelId });
             db.Projects.AddRange(
@@ -70,7 +66,7 @@ public class GetDeliveryQualityQueryTests : IDisposable
                 new AgentTask { WorkflowRunId = runB, ProjectId = p1, Type = AgentTaskType.Implementation, Status = AgentTaskStatus.Failed, CreatedAt = Utc(2026, 3, 2) },
                 new AgentTask { WorkflowRunId = runD, ProjectId = p2, Type = AgentTaskType.CodeReview, Status = AgentTaskStatus.Completed, RevisionFeedback = "sửa tên biến", CreatedAt = Utc(2026, 3, 4) });
 
-            // Call logs: cost theo run (WorkflowRunId != null) + 1 call chat BA (run null) cho độ tin cậy model.
+            // Call logs: 3 call thuộc run + 1 call chat BA (run null) — độ tin cậy model đếm cả bốn.
             db.AgentModelCallLogs.AddRange(
                 new AgentModelCallLog { ProjectId = p1, AgentId = agentId, WorkflowRunId = runA, ModelId = "m1", PromptTokens = 1_000_000, CompletionTokens = 500_000, TotalTokens = 1_500_000, IsSuccess = true, DurationMs = 1000, CreatedAt = Utc(2026, 3, 1) },
                 new AgentModelCallLog { ProjectId = p2, AgentId = agentId, WorkflowRunId = runD, ModelId = "m1", PromptTokens = 2_000_000, CompletionTokens = 0, TotalTokens = 2_000_000, IsSuccess = true, DurationMs = 2000, CreatedAt = Utc(2026, 3, 4) },
@@ -101,10 +97,6 @@ public class GetDeliveryQualityQueryTests : IDisposable
             Assert.Equal(1, vm.RunsNeedingBugFix);      // A
             Assert.Equal(50.0, vm.ReworkRate);          // 2 / 4
 
-            // Cost (chỉ call thuộc run): A = 1*1 + 0.5*2 = 2.0; D = 2*1 = 2.0 ⇒ 4.0.
-            Assert.Equal(4.0m, vm.TotalCost);
-            Assert.Equal(1.0m, vm.AvgCostPerRun);
-
             // Failed theo stage.
             var stage = Assert.Single(vm.FailedByStage);
             Assert.Equal(WorkflowStageKey.Implementation, stage.Stage);
@@ -118,9 +110,8 @@ public class GetDeliveryQualityQueryTests : IDisposable
             Assert.Equal(1, alpha.Failed);
             Assert.Equal(1, alpha.RevisionRequests);
             Assert.Equal(2, alpha.BugFixRounds);
-            Assert.Equal(2.0m, alpha.Cost);
+            Assert.Equal("Alpha", vm.Projects[0].ProjectName); // sắp theo số run giảm dần
             var beta = vm.Projects.Single(p => p.ProjectName == "Beta");
-            Assert.Equal(2.0m, beta.Cost);
             Assert.Equal(1, beta.RevisionRequests);
 
             // Độ tin cậy model: 4 call (gồm chat BA), 3 thành công ⇒ 75%; latency TB (1000+2000+500+300)/4 = 950.
@@ -129,8 +120,6 @@ public class GetDeliveryQualityQueryTests : IDisposable
             Assert.Equal(3, m.SuccessCount);
             Assert.Equal(75.0, m.SuccessRate);
             Assert.Equal(950, m.AvgLatencyMs);
-            // Cost model = prompt 3.1M * $1 + completion 0.5M * $2 = 3.1 + 1.0 = 4.1.
-            Assert.Equal(4.1m, m.Cost);
 
             Assert.Contains(2026, vm.AvailableYears);
             Assert.Contains(2023, vm.AvailableYears);
@@ -147,7 +136,6 @@ public class GetDeliveryQualityQueryTests : IDisposable
         Assert.Equal(0, vm.CompletionRate);
         Assert.Equal(0, vm.FailureRate);
         Assert.Null(vm.AvgDurationMinutes);
-        Assert.Equal(0m, vm.TotalCost);
         Assert.Empty(vm.Projects);
         Assert.Empty(vm.Models);
         Assert.Empty(vm.FailedByStage);
