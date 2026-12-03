@@ -407,10 +407,12 @@ tbody tr:hover { background: var(--table-hover); }
 
 /* Trạng thái rỗng dùng chung của MỌI bảng: một dòng trải hết các cột, chữ "No items to display."
    (partial _EmptyTableRow / helper emptyTableRow() ở site.js). Nền xám cố định, không đổi khi hover,
-   để không trông như một dòng dữ liệu bấm được. */
+   để không trông như một dòng dữ liệu bấm được. `.data-table td.table-empty` vì `.data-table td` (khai báo
+   sau, cùng độ ưu tiên) sẽ đè mất căn giữa/padding. */
 tbody tr.table-empty-row,
 tbody tr.table-empty-row:hover { background: var(--table-stripe); }
-td.table-empty {
+td.table-empty,
+.data-table td.table-empty {
     text-align: center;
     color: var(--muted);
     font-size: 13px;

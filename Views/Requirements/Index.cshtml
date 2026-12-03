@@ -1150,41 +1150,43 @@
 
 @* Popup "Context" (tài liệu nguồn): bảng liệt kê MỌI file người dùng đã đính kèm cho BA (qua nút 📎 / dán /
    kéo-thả trong khung chat) — xem lại, mở bản gốc, hoặc xoá. Không còn form upload ở đây: đính kèm đã
-   là một phần của cuộc trò chuyện. Xoá chạy bằng fetch để bảng cập nhật tại chỗ (popup không đóng). *@
-<div id="sourceModal" class="req-modal-overlay">
-    <div class="requirement-modal source-modal">
+   là một phần của cuộc trò chuyện. Xoá chạy bằng fetch để bảng cập nhật tại chỗ (popup không đóng).
+   Dùng đúng khung popup chung của app (.modal-backdrop/.modal) và bảng chuẩn (.data-table + nút icon-btn);
+   chưa có file thì bảng vẫn hiện header kèm dòng rỗng chung (_EmptyTableRow / lưới an toàn ở site.js). *@
+<div id="sourceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sourceModalTitle">
+    <div class="modal source-modal">
+        <button type="button" class="x" id="sourceModalClose" aria-label="Close">&times;</button>
+        <h2 id="sourceModalTitle">Context</h2>
+        <p class="modal-sub">Các file anh/chị đã đính kèm cho BA qua nút 📎 trong khung chat (ảnh, PDF, Word, Excel/CSV, HTML).</p>
 
-        <div class="modal-header">
-            <div>
-                <h2>Context</h2>
-            </div>
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="sourceModalProjectId" value="@Model.Id" />
 
-            <button class="modal-close" type="button" aria-label="Close" id="sourceModalClose">×</button>
-        </div>
+        @if (!baSupportsVision)
+        {
+            <p class="modal-note warning">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <span>Model BA hiện không bật <b>vision</b> → ảnh sẽ không được đọc; chỉ phần chữ trích từ PDF/bảng tính được dùng.
+                    Bật "Hỗ trợ ảnh (vision)" trong màn hình AI Models nếu cần.</span>
+            </p>
+        }
 
-        <div class="requirement-content">
-            @Html.AntiForgeryToken()
-            <input type="hidden" id="sourceModalProjectId" value="@Model.Id" />
-
-            @if (!baSupportsVision)
-            {
-                <div class="source-vision-warn">
-                    ⚠️ Model BA hiện không bật <b>vision</b> → ảnh sẽ không được đọc; chỉ phần chữ trích từ PDF/bảng tính được dùng.
-                    Bật "Hỗ trợ ảnh (vision)" trong màn hình AI Models nếu cần.
-                </div>
-            }
-
-            <table class="source-table" id="sourceTable" data-no-empty-row @(sourceFiles.Any() ? "" : "hidden")>
+        <div class="table-wrap source-table-wrap">
+            <table class="data-table source-table" id="sourceTable">
                 <thead>
                     <tr>
-                        <th class="source-col-name">Tên file</th>
-                        <th>Loại</th>
-                        <th class="source-col-num">Kích thước</th>
-                        <th>Đính kèm lúc</th>
-                        <th class="source-col-act"></th>
+                        <th class="source-col-name">File name</th>
+                        <th>Type</th>
+                        <th class="num-col">Size</th>
+                        <th class="source-col-date">Attached at</th>
+                        <th class="actions-col">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="sourceTableBody">
+                    @if (!sourceFiles.Any())
+                    {
+                        <partial name="_EmptyTableRow" model="5" />
+                    }
                     @foreach (var src in sourceFiles)
                     {
                         <tr data-source-id="@src.Id">
@@ -1202,26 +1204,30 @@
                                 </a>
                             </td>
                             <td>@(src.Kind switch {
-                                ICOGenerator.Domain.Enums.SourceFileKind.Image => "Ảnh",
-                                ICOGenerator.Domain.Enums.SourceFileKind.Spreadsheet => "Bảng tính",
+                                ICOGenerator.Domain.Enums.SourceFileKind.Image => "Image",
+                                ICOGenerator.Domain.Enums.SourceFileKind.Spreadsheet => "Spreadsheet",
                                 ICOGenerator.Domain.Enums.SourceFileKind.Document => "Word",
                                 ICOGenerator.Domain.Enums.SourceFileKind.Html => "HTML",
                                 _ => "PDF" })</td>
-                            <td class="source-col-num">@FormatSize(src.SizeBytes)</td>
-                            <td>@src.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="source-col-act">
-                                <button type="button" class="source-del" data-source-id="@src.Id" title="Xoá tài liệu này">🗑</button>
+                            <td class="num-col">@FormatSize(src.SizeBytes)</td>
+                            <td class="source-col-date">@src.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="actions-col">
+                                <div class="row-actions">
+                                    <button type="button" class="icon-btn danger source-del" data-source-id="@src.Id"
+                                            data-tip="Delete" aria-label="Delete @src.FileName">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-
-            <div class="empty-history" id="sourceEmpty" @(sourceFiles.Any() ? "hidden" : "")>
-                Chưa có tài liệu nguồn nào. Bấm nút 📎 dưới ô nhập trong khung chat để đính kèm ảnh, PDF (kể cả bản scan), Word, file Excel/CSV hoặc trang HTML (mockup) cho BA đọc.
-            </div>
         </div>
 
+        <div class="modal-actions">
+            <button type="button" class="btn" id="sourceModalDone">Close</button>
+        </div>
     </div>
 </div>
 
