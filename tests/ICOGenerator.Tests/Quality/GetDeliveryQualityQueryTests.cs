@@ -104,14 +104,14 @@ public class GetDeliveryQualityQueryTests : IDisposable
 
             // Theo project.
             Assert.Equal(2, vm.Projects.Count);
-            var alpha = vm.Projects.Single(p => p.ProjectName == "Alpha");
+            var alpha = vm.Projects.Single(p => p.ProjectName == "Alpha").Delivery!;
             Assert.Equal(3, alpha.Runs);       // A, B, C
             Assert.Equal(1, alpha.Completed);
             Assert.Equal(1, alpha.Failed);
             Assert.Equal(1, alpha.RevisionRequests);
             Assert.Equal(2, alpha.BugFixRounds);
             Assert.Equal("Alpha", vm.Projects[0].ProjectName); // sắp theo số run giảm dần
-            var beta = vm.Projects.Single(p => p.ProjectName == "Beta");
+            var beta = vm.Projects.Single(p => p.ProjectName == "Beta").Delivery!;
             Assert.Equal(1, beta.RevisionRequests);
 
             // Độ tin cậy model: 4 call (gồm chat BA), 3 thành công ⇒ 75%; latency TB (1000+2000+500+300)/4 = 950.
@@ -139,6 +139,61 @@ public class GetDeliveryQualityQueryTests : IDisposable
         Assert.Empty(vm.Projects);
         Assert.Empty(vm.Models);
         Assert.Empty(vm.FailedByStage);
+        Assert.Equal(0, vm.FunnelProjectCount);
+        Assert.Null(vm.AvgFunnelUserTurns);
+    }
+
+    // Bảng theo project gộp khai thác yêu cầu + giao hàng: hàng là HỢP của project có run trong năm và
+    // project tạo trong năm đã có hoạt động khai thác; còn thẻ trung bình chỉ lấy project tạo trong năm.
+    [Fact]
+    public async Task Project_Table_Merges_Elicitation_And_Delivery_Cohorts()
+    {
+        var modelId = Guid.NewGuid();
+        var agentId = Guid.NewGuid();
+        var gamma = Guid.NewGuid();   // tạo 2026, đang phỏng vấn, chưa có run
+        var delta = Guid.NewGuid();   // tạo 2025, có run 2026
+        var epsilon = Guid.NewGuid(); // tạo 2026, chưa làm gì ⇒ không có hàng
+        var zeta = Guid.NewGuid();    // tạo 2025, có phỏng vấn nhưng không có run 2026 ⇒ không có hàng
+
+        await using (var db = NewDb())
+        {
+            db.AiModels.Add(new AiModel { Id = modelId, ModelId = "m1", Endpoint = "http://x", ApiKey = "" });
+            db.Agents.Add(new Agent { Id = agentId, RoleKey = AgentRoleKey.BusinessAnalyst, AiModelId = modelId });
+            db.Projects.AddRange(
+                new Project { Id = gamma, Name = "Gamma", CreatedAt = Utc(2026, 2, 1) },
+                new Project { Id = delta, Name = "Delta", CreatedAt = Utc(2025, 11, 1) },
+                new Project { Id = epsilon, Name = "Epsilon", CreatedAt = Utc(2026, 2, 2) },
+                new Project { Id = zeta, Name = "Zeta", CreatedAt = Utc(2025, 6, 1) });
+
+            AgentConversation Turn(Guid project, string role) =>
+                new() { ProjectId = project, AgentId = agentId, Role = role, Message = "x" };
+            db.AgentConversations.AddRange(
+                Turn(gamma, "user"), Turn(gamma, "user"), Turn(gamma, "user"), Turn(gamma, "assistant"),
+                Turn(delta, "user"), Turn(delta, "user"), Turn(delta, "user"), Turn(delta, "user"),
+                Turn(zeta, "user"));
+
+            db.WorkflowRuns.Add(new WorkflowRun { ProjectId = delta, Status = WorkflowRunStatus.Completed, CurrentStage = WorkflowStageKey.Completed, CreatedAt = Utc(2026, 1, 5) });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewDb())
+        {
+            var vm = await new GetDeliveryQualityQuery(db).ExecuteAsync(2026);
+
+            Assert.Equal(new[] { "Delta", "Gamma" }, vm.Projects.Select(p => p.ProjectName)); // có run xếp trước
+
+            var d = vm.Projects[0];
+            Assert.Equal(4, d.Elicitation.UserTurns); // tạo năm trước vẫn hiện số khai thác của nó
+            Assert.Equal(1, d.Delivery!.Runs);
+
+            var g = vm.Projects[1];
+            Assert.Equal(3, g.Elicitation.UserTurns); // lượt assistant không tính
+            Assert.Null(g.Delivery);                  // chưa tới chặng giao hàng
+
+            // Trung bình chỉ trên project tạo trong năm có hoạt động: Gamma.
+            Assert.Equal(1, vm.FunnelProjectCount);
+            Assert.Equal(3.0, vm.AvgFunnelUserTurns);
+        }
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());
