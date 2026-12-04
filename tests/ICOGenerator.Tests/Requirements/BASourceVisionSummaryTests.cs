@@ -138,7 +138,7 @@ public class BASourceVisionSummaryTests : IDisposable
         };
 
         await using (var db = NewDb())
-            Assert.True(await NewSut(db, llm, maxImagesPerCall: 2).AcknowledgeSourcesAsync(_projectId));
+            Assert.True(await NewSut(db, llm, imagesThatFit: 2).AcknowledgeSourcesAsync(_projectId));
 
         Assert.Equal(2, llm.LastImageCount);
         // Câu ghi chú phải nói đúng 2/3 chứ không mời model đọc 3 tấm ảnh mà nó chỉ nhận được 2.
@@ -171,11 +171,13 @@ public class BASourceVisionSummaryTests : IDisposable
         Assert.Null((await verify.ProjectSourceFiles.FirstAsync(s => s.Id == _sourceId)).VisionSummary);
     }
 
-    private BAChatService NewSut(AppDbContext db, ILlmClient llm, int? maxImagesPerCall = null)
+    private BAChatService NewSut(AppDbContext db, ILlmClient llm, int? imagesThatFit = null)
     {
         var settings = new Dictionary<string, string?>();
-        if (maxImagesPerCall.HasValue)
-            settings["Llm:SourceUpload:MaxImagesPerCall"] = maxImagesPerCall.Value.ToString();
+        // Trần số ảnh là hằng số (SourceContextBuilder.MaxImagesPerCall) nên test cắt ảnh bằng trần DUNG LƯỢNG
+        // — vừa đủ cho N tấm ảnh 1px — đi qua đúng một đường "ảnh không lọt hạn mức" của ImageQuota.
+        if (imagesThatFit.HasValue)
+            settings["Llm:SourceUpload:MaxTotalImageBytes"] = (imagesThatFit.Value * OnePixelPng.Length).ToString();
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var prompts = new StubPrompts();
         return new BAChatService(

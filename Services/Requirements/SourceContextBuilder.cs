@@ -53,15 +53,29 @@ public sealed record SourceContext(List<AIContent> Contents, IReadOnlyList<Guid>
 /// </summary>
 public class SourceContextBuilder
 {
+    /// <summary>
+    /// Trần SỐ ảnh của một lượt gọi, cộng dồn trên mọi nguồn — bằng trần bóc hình của một file Word để
+    /// một tài liệu đi kèm trọn hình trong một lượt (nếu không câu ghi chú phải báo "chỉ kèm 6/12 hình").
+    /// Hằng số chứ không phải config: phần TOKEN của ảnh đã do <see cref="PromptBudget.ImageTokens"/> suy từ
+    /// context window của model, nên vận hành không có lý do gì để chỉnh số này.
+    /// </summary>
+    public const int MaxImagesPerCall = WordDocumentTextExtractor.MaxImages;
+
+    /// <summary>
+    /// Trần ký tự text của MỖI nguồn (cũng là trần cho phần mô tả hình), giữ phần ĐẦU. Trần TỔNG thì do
+    /// <see cref="PromptBudget.SourceTokens"/> suy từ model; trần mỗi file chỉ còn việc chia đều để một
+    /// file to không ăn hết phần của các file sau. Hằng số chứ không phải config vì các bộ bóc được thiết
+    /// kế quanh đúng con số này (<see cref="ScriptTextReader"/>, thứ tự thống kê-trước-dòng-mẫu của
+    /// <see cref="SpreadsheetTextExtractor"/>) — đổi nó là đổi giả định của chúng.
+    /// </summary>
+    public const int MaxTextCharsPerFile = 20_000;
+
     private readonly ILogger<SourceContextBuilder> _logger;
-    private readonly int _maxImages;
     private readonly long _maxTotalImageBytes;
-    private readonly int _maxTextCharsPerFile;
 
     public SourceContextBuilder(IConfiguration configuration, ILogger<SourceContextBuilder> logger)
     {
         _logger = logger;
-        _maxImages = configuration.GetValue("Llm:SourceUpload:MaxImagesPerCall", 12);
         // Trần TỔNG dung lượng ảnh một lượt gọi — trần KÍCH THƯỚC GÓI TIN, không phải trần token (việc đó
         // do PromptBudget.ImageTokens lo, xem ImageQuota). Ảnh đi trên dây dưới dạng base64 (+33%) trong MỘT request
         // JSON, nên endpoint nào có gateway/proxy chặn body lớn sẽ đóng thẳng kết nối giữa lúc đẩy, và lời
@@ -69,14 +83,13 @@ public class SourceContextBuilder
         // trần này khi gặp đúng triệu chứng ĐÓ; mặc định giữ rộng vì các endpoint lớn nhận thoải mái, và
         // cắt bớt hình là cắt thẳng vào thứ BA đọc được từ tài liệu.
         _maxTotalImageBytes = configuration.GetValue("Llm:SourceUpload:MaxTotalImageBytes", 20L * 1024 * 1024);
-        _maxTextCharsPerFile = configuration.GetValue("Llm:SourceUpload:MaxTextCharsPerFile", 20000);
     }
 
     /// <summary>Trả về <see cref="SourceContext.Empty"/> nếu không có nguồn (caller giữ nguyên message text thuần như cũ).</summary>
     public SourceContext Build(IEnumerable<ProjectSourceFile>? sources, AiModel model)
     {
         var modelSupportsVision = model.SupportsVision;
-        // Trần TỔNG phần chữ, cộng dồn trên mọi nguồn. Trần mỗi file (_maxTextCharsPerFile) không chặn
+        // Trần TỔNG phần chữ, cộng dồn trên mọi nguồn. Trần mỗi file (MaxTextCharsPerFile) không chặn
         // được tổng: mười file đủ 20.000 ký tự là 50.000 token ước lượng chỉ riêng phần nguồn, và với
         // model tính giá theo bậc thang thì vượt vách là cả request đổi giá. Xem PromptBudget.
         var textBudgetTokens = PromptBudget.SourceTokens(model);
@@ -94,7 +107,7 @@ public class SourceContextBuilder
         // Ba trần của phần ảnh gói chung một chỗ: SỐ ảnh, DUNG LƯỢNG gói tin, và TOKEN. Ba thứ đo ba
         // chuyện khác nhau và không thay thế nhau được — 12 icon nhỏ không tốn token nhưng vẫn là 12 ảnh,
         // còn 3 ảnh chụp màn hình dài thì ngược lại.
-        var imageQuota = new ImageQuota(_maxImages, _maxTotalImageBytes, PromptBudget.ImageTokens(model));
+        var imageQuota = new ImageQuota(MaxImagesPerCall, _maxTotalImageBytes, PromptBudget.ImageTokens(model));
 
         foreach (var s in list)
         {
@@ -282,7 +295,7 @@ public class SourceContextBuilder
     {
         if (string.IsNullOrWhiteSpace(raw))
             return null;
-        return raw.Length > _maxTextCharsPerFile ? raw[.._maxTextCharsPerFile] + "\n…(đã cắt bớt)" : raw;
+        return raw.Length > MaxTextCharsPerFile ? raw[..MaxTextCharsPerFile] + "\n…(đã cắt bớt)" : raw;
     }
 
     /// <summary>

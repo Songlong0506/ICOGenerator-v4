@@ -246,8 +246,8 @@ public class LlmClient : ILlmClient
         _logger.LogWarning(
             "Call with IMAGES to {ModelId} did not reach the endpoint (transport-level error, no HTTP status) — "
             + "resending WITHOUT images. Images travel as base64, so a few screenshots can push the request "
-            + "to tens of MB; if this repeats, lower Llm:SourceUpload:MaxTotalImageBytes / "
-            + "MaxImagesPerCall to fit the body limit of the gateway in front of the endpoint. Error: {Error}",
+            + "to tens of MB; if this repeats, lower Llm:SourceUpload:MaxTotalImageBytes "
+            + "to fit the body limit of the gateway in front of the endpoint. Error: {Error}",
             model.ModelId, result.ErrorMessage);
 
     private void LogVisionMisconfigured(AiModel model) =>

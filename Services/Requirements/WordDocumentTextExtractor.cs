@@ -34,8 +34,8 @@ public static class WordDocumentTextExtractor
     public const string FigureImagePrefix = "figure-";
 
     /// <summary>
-    /// Trần số hình lấy ra mỗi tài liệu. Cao hơn trần gửi mỗi lượt gọi (Llm:SourceUpload:MaxImagesPerCall)
-    /// một chút để còn dư địa khi người dùng nâng config; vượt trần thì GIỮ các hình lớn nhất (screenshot
+    /// Trần số hình lấy ra mỗi tài liệu — cũng là trần số ảnh gửi mỗi lượt gọi
+    /// (<see cref="SourceContextBuilder.MaxImagesPerCall"/>), để một tài liệu đi kèm trọn hình; vượt trần thì GIỮ các hình lớn nhất (screenshot
     /// thật thường lớn hơn hẳn hình minh hoạ phụ), vẫn theo thứ tự tài liệu.
     /// </summary>
     public const int MaxImages = 12;
