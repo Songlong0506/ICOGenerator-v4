@@ -42,12 +42,10 @@ public static class PermissionCatalog
         // ghi ra IdentityServer, còn ma trận ghi DB của app (và là ô khóa chống tự khóa của Admin).
         new PermissionScreen("User Roles", AppPermission.UserRolesView,
             new[] { AppPermission.UserRolesView, AppPermission.UserRolesManage, AppPermission.AdministrationManageRoles }),
-        // Hai tab của màn Logs — vẫn hai dòng riêng trong ma trận vì mỗi tab gác bằng quyền riêng
+        // Màn Logs (hai tab) là một nhóm trong ma trận, nhưng vẫn hai quyền RIÊNG vì mỗi tab gác bằng quyền riêng
         // (System Logs có thể lộ exception/đường dẫn máy chủ nên không đi chung quyền với Audit Log).
-        new PermissionScreen("Logs · Audit Log", AppPermission.AuditView,
-            new[] { AppPermission.AuditView }),
-        new PermissionScreen("Logs · System Logs", AppPermission.SystemLogView,
-            new[] { AppPermission.SystemLogView }),
+        new PermissionScreen("Logs", AppPermission.AuditView,
+            new[] { AppPermission.AuditView, AppPermission.SystemLogView }),
     };
 
     /// <summary>Mọi quyền đang được khai báo trong catalog (phẳng, không trùng).</summary>
