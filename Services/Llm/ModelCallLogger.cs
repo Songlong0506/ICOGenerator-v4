@@ -34,6 +34,8 @@ public class ModelCallLogger : IModelCallLogger
             CompletionTokens = callResult.CompletionTokens,
             TotalTokens = callResult.TotalTokens,
             DurationMs = callResult.DurationMs,
+            FirstByteMs = callResult.FirstByteMs,
+            MaxStreamGapMs = callResult.MaxStreamGapMs,
             HttpStatusCode = callResult.HttpStatusCode,
             IsSuccess = callResult.IsSuccess,
             Step = step,

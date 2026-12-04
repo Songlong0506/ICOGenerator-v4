@@ -463,6 +463,20 @@ host, lần thử thứ mấy, chờ bao lâu, mã HTTP hoặc chuỗi nguyên n
 trở đi, hoặc lời gọi stream có header sau ≥ 10s (upstream đang xếp hàng), ghi Information vào file log. Nhờ vậy
 `DurationMs` lớn bất thường trong call log đọc được là "nhiều lần thử" hay "một lần thử chậm".
 
+Deadline của một lời gọi chỉ có **một**: `Llm:RequestTimeoutSeconds` tính trên tổng thời lượng — không có ngưỡng
+"stream im lặng quá lâu", nên một stream treo giữa chừng đốt trọn deadline đó (ca thật 2026-12-04: Developer bước
+1, `claude-sonnet-5-5`, chết ở đúng 1800s, chạy lại 140s là xong). Để chọn ngưỡng đó bằng số đo chứ không đoán,
+mọi lời gọi **streaming** ghi nhịp stream vào call log (`StreamTiming`): `FirstByteMs` — bao lâu mới có dữ liệu đầu
+tiên — và `MaxStreamGapMs` — khoảng lặng dài nhất giữa hai lần nhận, gồm cả khoảng từ lần nhận cuối tới lúc lời gọi
+kết thúc (lượt chết vì treo thì chính khoảng cuối là thủ phạm). Không nhận được byte nào ⇒ `FirstByteMs` null còn
+`MaxStreamGapMs` = cả lời gọi; lời gọi không stream thì cả hai null. Đường Claude-trên-Vertex đánh dấu từng **dòng
+SSE**, kể cả `ping` và dòng trống — Claude mặc định không stream chữ của phần thinking (`display: omitted`), nên lúc
+model nghĩ lâu thì ping là thứ duy nhất chứng minh đường truyền còn sống, và một ngưỡng tính theo update sẽ cắt nhầm
+lượt đó. Đường OpenAI không có chỗ móc vào từng dòng nên chỉ đo theo update. Bộ đo được tạo ở
+`ModelCallLoggingChatClient` và đi xuống `AnthropicVertexChatClient` qua `AsyncLocal` như `LlmCacheScope`; client
+phải đọc nó **ngay đầu iterator**, vì các lần `MoveNextAsync` sau chạy trong execution context của người tiêu thụ
+stream. Số đo hiện ở tooltip ô Duration của popup AI Call Logs và dòng "Stream timing" của bản xuất `.md`.
+
 Bốn lưới đỡ, để một cấu hình sai hay một model lơ là không bao giờ làm chết tính năng:
 - **JSON không khớp kiểu mong đợi** ⇒ trả `value = null`, caller fallback về parser tay
   (`RequirementResponseParser`/`BAChatReplyParser`). Reply có JSON hợp lệ nhưng **không trùng field nào** với

@@ -138,6 +138,51 @@ public class ModelCallLoggingChatClientTests
         Assert.True(logger.Logged[0].Result.IsSuccess);
     }
 
+    // ── Nhịp stream (StreamTiming): số đo để chọn ngưỡng cắt stream treo, nên ba trạng thái phải tách bạch ──
+
+    [Fact]
+    public async Task Streaming_Success_RecordsStreamTiming()
+    {
+        var inner = new FakeChatClient(streamChunks: new[] { "Hello ", "world" });
+        var logger = new FakeModelCallLogger();
+        var client = new ModelCallLoggingChatClient(inner, Model(), logger, Ctx(), Opts(throwOnFailure: false));
+
+        await foreach (var _ in client.GetStreamingResponseAsync(Hi())) { }
+
+        var result = logger.Logged[0].Result;
+        Assert.NotNull(result.FirstByteMs);
+        Assert.NotNull(result.MaxStreamGapMs);
+        Assert.True(result.FirstByteMs <= result.DurationMs);
+    }
+
+    // Đúng ca cần soi: stream chết trước khi có byte nào ⇒ byte đầu null, khoảng lặng có số (cả lời gọi).
+    [Fact]
+    public async Task Streaming_FailureBeforeAnyChunk_RecordsNoFirstByte_ButAGap()
+    {
+        var inner = new FakeChatClient(streamError: new InvalidOperationException("boom"));
+        var logger = new FakeModelCallLogger();
+        var client = new ModelCallLoggingChatClient(inner, Model(), logger, Ctx(), Opts(throwOnFailure: false));
+
+        await foreach (var _ in client.GetStreamingResponseAsync(Hi())) { }
+
+        var result = logger.Logged[0].Result;
+        Assert.Null(result.FirstByteMs);
+        Assert.NotNull(result.MaxStreamGapMs);
+    }
+
+    [Fact]
+    public async Task NonStreaming_RecordsNoStreamTiming()
+    {
+        var inner = new FakeChatClient(response: new ChatResponse(new ChatMessage(ChatRole.Assistant, "Typed")));
+        var logger = new FakeModelCallLogger();
+        var client = new ModelCallLoggingChatClient(inner, Model(), logger, Ctx(), Opts(throwOnFailure: false));
+
+        await client.GetResponseAsync(Hi());
+
+        Assert.Null(logger.Logged[0].Result.FirstByteMs);
+        Assert.Null(logger.Logged[0].Result.MaxStreamGapMs);
+    }
+
     // Số bước đếm từ 1 theo INSTANCE và tự tăng mỗi round-trip: đó là thứ làm cho cột Step ở call log có
     // nghĩa với đường agent (một client dùng chung cho cả task) và luôn bằng 1 với lời gọi một-phát-một-lượt.
     [Fact]

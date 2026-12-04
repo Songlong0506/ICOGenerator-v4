@@ -36,6 +36,13 @@ public class AgentModelCallLog
     public int TotalTokens { get; set; }
 
     public long DurationMs { get; set; }
+
+    // Nhịp stream (chỉ lời gọi streaming): ms tới byte đầu tiên, và khoảng lặng dài nhất giữa hai lần nhận dữ
+    // liệu. Cả hai null ở lời gọi không stream và ở log cũ; FirstByteMs null mà MaxStreamGapMs có số ⇒ stream
+    // không nhận được byte nào (MaxStreamGapMs = cả thời lượng) — xem StreamTiming.
+    public long? FirstByteMs { get; set; }
+    public long? MaxStreamGapMs { get; set; }
+
     public int? HttpStatusCode { get; set; }
     public bool IsSuccess { get; set; }
 

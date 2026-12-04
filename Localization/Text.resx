@@ -648,6 +648,15 @@
   <data name="ModelCallLogMarkdown.AppendMetadata.6" xml:space="preserve">
     <value>(không thuộc run nào — lời gọi tương tác)</value>
   </data>
+  <data name="ModelCallLogMarkdown.StreamTiming" xml:space="preserve">
+    <value>Nhịp stream</value>
+  </data>
+  <data name="ModelCallLogMarkdown.StreamTiming.Value" xml:space="preserve">
+    <value>byte đầu tiên sau {0} ms · khoảng lặng dài nhất {1} ms</value>
+  </data>
+  <data name="ModelCallLogMarkdown.StreamTiming.NoByte" xml:space="preserve">
+    <value>không nhận được byte nào trong {0} ms</value>
+  </data>
   <data name="ModelCallLogMarkdown.AppendMetadata.7" xml:space="preserve">
     <value>Cỡ gói tin (ước lượng)</value>
   </data>

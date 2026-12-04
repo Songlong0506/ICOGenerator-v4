@@ -230,6 +230,24 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
         Assert.Contains(loggers.Entries, e => e.Message.Contains("1000 read, 5 written, 10 uncached of 1015 prompt tokens"));
     }
 
+    // Nhịp stream phải đo theo từng DÒNG SSE (kể cả ping, dòng trống), không theo update: một lượt nghĩ lâu với
+    // thinking ẩn chỉ còn ping chứng minh đường truyền còn sống. Bộ đo đặt trước lần MoveNextAsync đầu — đúng
+    // như middleware làm — phải được client đọc ra và đánh dấu nhiều lần hơn số update nó trả về.
+    [Fact]
+    public async Task Streaming_MarksEverySseLine_IncludingPing()
+    {
+        var marks = 0;
+        var timing = new StreamTiming(() => ++marks);
+        StreamTiming.Current = timing;
+
+        var updates = 0;
+        await foreach (var _ in Factory().Create(Model()).GetStreamingResponseAsync("hi"))
+            updates++;
+
+        Assert.NotNull(timing.FirstByteMs);
+        Assert.True(marks > updates, $"{marks} marks for {updates} updates");
+    }
+
     // Đường BA: stream qua :streamRawPredict, system tách riêng, JSON mode thành chỉ dẫn (không response_format),
     // token cache đọc ra đúng chỗ để tính tiền.
     [Fact]

@@ -44,27 +44,32 @@ public static class PocTemplate
     }
 
     /// <summary>
-    /// Script tag injected when the POC is served in REVIEW mode (Projects/Mockup?review=1, embedded by
-    /// the PocReview page): loads the pin-comment annotator that talks to the parent page via postMessage.
-    /// A static-file URL (not inline) so the script stays cacheable and editable like any other wwwroot
-    /// asset; static files need no auth, so the opaque-origin sandboxed document can still fetch it.
+    /// Đường dẫn app-relative của annotator — script được tiêm khi POC phục vụ ở chế độ REVIEW
+    /// (Projects/Mockup?review=1, nhúng trong trang PocReview / trang khách): ghim ghi chú + "chỉ chỗ" của
+    /// User guide, nói chuyện với trang cha qua postMessage. Là file tĩnh (không inline) để cache và sửa
+    /// như mọi asset wwwroot; file tĩnh không cần đăng nhập nên tài liệu sandbox origin mờ vẫn tải được.
+    /// Phía gọi phải phân giải "~" bằng <c>Url.Content</c>: trên server app nằm dưới virtual directory IIS
+    /// (<c>/hcp-idea-app</c>), một "/js/..." cứng trỏ về gốc host ⇒ 404 ⇒ annotator không bao giờ chạy và
+    /// ghim/chỉ chỗ im lặng biến mất — không lỗi nào hiện lên trang cha.
     /// </summary>
-    public const string AnnotatorScriptTag = "<script src=\"/js/poc-annotator.js\" defer></script>";
+    public const string AnnotatorScriptPath = "~/js/poc-annotator.js";
 
     /// <summary>
     /// Appends the review annotator script just before &lt;/body&gt; (or at the end when the generated
     /// HTML has no closing body tag). Injected ONLY at serve time in review mode — the file on disk and
     /// the normal Mockup view stay untouched, so the annotator can never leak into the delivered POC.
     /// </summary>
-    public static string InjectAnnotator(string html)
+    /// <param name="scriptUrl">URL đã phân giải của <see cref="AnnotatorScriptPath"/> (đã gồm PathBase).</param>
+    public static string InjectAnnotator(string html, string scriptUrl)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
+        var tag = $"<script src=\"{System.Net.WebUtility.HtmlEncode(scriptUrl)}\" defer></script>";
         var bodyIdx = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
         return bodyIdx < 0
-            ? html + "\n" + AnnotatorScriptTag
-            : html[..bodyIdx] + AnnotatorScriptTag + "\n" + html[bodyIdx..];
+            ? html + "\n" + tag
+            : html[..bodyIdx] + tag + "\n" + html[bodyIdx..];
     }
 
     /// <summary>

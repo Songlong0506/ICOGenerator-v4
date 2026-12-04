@@ -237,6 +237,8 @@ public sealed class AnthropicVertexChatClient : IChatClient
         IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        // Đọc NGAY ở đây, trước await đầu tiên: các lần MoveNextAsync sau không còn thấy giá trị này.
+        var timing = StreamTiming.Current;
         using var message = await SendAsync(messages.ToList(), options, stream: true, cancellationToken).ConfigureAwait(false);
         var response = message.Response!;
 
@@ -245,6 +247,9 @@ public sealed class AnthropicVertexChatClient : IChatClient
         var data = new StringBuilder();
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
+            // Mọi dòng đều tính, kể cả "event: ping" và dòng trống: câu hỏi cần trả lời là đường truyền còn
+            // sống không, chứ không phải model đã viết được chữ nào chưa.
+            timing?.MarkActivity();
             // SSE: dòng trống kết thúc một sự kiện; chỉ phần "data:" mang JSON (dòng "event:" lặp lại "type").
             if (line.Length == 0)
             {

@@ -115,6 +115,9 @@ public sealed class ModelCallLoggingChatClient : DelegatingChatClient
         await EnsureWithinBudgetAsync(cancellationToken).ConfigureAwait(false);
 
         var call = Begin(messages, options, streaming: true);
+        // Đặt TRƯỚC lần MoveNextAsync đầu của tầng dưới: đó là lúc client HTTP đọc bộ đo ra — xem StreamTiming.
+        var timing = new StreamTiming(() => call.Stopwatch.ElapsedMilliseconds);
+        StreamTiming.Current = timing;
 
         using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(_options.RequestTimeoutSeconds));
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
@@ -140,12 +143,16 @@ public sealed class ModelCallLoggingChatClient : DelegatingChatClient
             }
             catch (Exception ex)
             {
+                timing.ApplyTo(call.Result);
                 await FailAsync(call.Result, call.Stopwatch, call.Step, ex).ConfigureAwait(false);
                 ThrowIfConfigured(call.Result, ex);
                 failed = true;
                 break;
             }
 
+            // Đường OpenAI chỉ đo được tới mức update; đường Anthropic đã đánh dấu từng dòng SSE ở dưới, dấu
+            // này đến ngay sau dấu của dòng sinh ra nó nên không làm lệch số đo.
+            timing.MarkActivity();
             updates.Add(update);
             yield return update;
         }
@@ -153,6 +160,7 @@ public sealed class ModelCallLoggingChatClient : DelegatingChatClient
         if (failed)
             yield break;
 
+        timing.ApplyTo(call.Result);
         var response = updates.ToChatResponse();
         FinalizeSuccess(call.Result, call.Stopwatch, response, call.MaxTokens);
         await CompleteAsync(call.Result, call.Step).ConfigureAwait(false);

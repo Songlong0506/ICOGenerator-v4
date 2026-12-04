@@ -7,7 +7,7 @@ namespace ICOGenerator.Application.Agents;
 public record AgentCallLogListItem(
     Guid Id, string AgentName, string ModelId, string Purpose,
     int Step, int PromptTokens, int CachedPromptTokens, int CacheWritePromptTokens, int CompletionTokens, int TotalTokens, long DurationMs,
-    int? HttpStatusCode, bool IsSuccess, string? ErrorMessage, DateTime CreatedAt);
+    long? FirstByteMs, long? MaxStreamGapMs, int? HttpStatusCode, bool IsSuccess, string? ErrorMessage, DateTime CreatedAt);
 
 // A single page of an agent's AI call logs (mirrors ProjectListPage so the popup pager
 // can share the same paging metadata/style as the Projects table).
@@ -104,6 +104,8 @@ public class GetAgentCallLogsQuery
                 x.CompletionTokens,
                 x.TotalTokens,
                 x.DurationMs,
+                x.FirstByteMs,
+                x.MaxStreamGapMs,
                 x.HttpStatusCode,
                 x.IsSuccess,
                 x.ErrorMessage,

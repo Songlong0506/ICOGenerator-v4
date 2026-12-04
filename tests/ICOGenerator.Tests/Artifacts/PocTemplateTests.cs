@@ -462,4 +462,20 @@ public class PocTemplateTests
         Assert.Contains("title=\"Quản trị\" data-roles=\"Admin\">", html);
         Assert.Contains("<div class=\"nav-item\" data-roles=\"Admin,HR\">", html);
     }
+
+    [Fact]
+    public void AnnotatorScriptPath_IsAppRelative()
+    {
+        // Trên server app nằm dưới virtual directory IIS: "/js/..." cứng trỏ về gốc host ⇒ 404 ⇒ ghim ghi
+        // chú và "chỉ chỗ" của User guide im lặng biến mất. Phải là "~/" để Url.Content ghép PathBase.
+        Assert.StartsWith("~/", PocTemplate.AnnotatorScriptPath);
+    }
+
+    [Fact]
+    public void InjectAnnotator_UsesGivenUrl_BeforeClosingBody()
+    {
+        var html = PocTemplate.InjectAnnotator("<html><body><p>demo</p></body></html>", "/hcp-idea-app/js/poc-annotator.js");
+
+        Assert.Contains("<script src=\"/hcp-idea-app/js/poc-annotator.js\" defer></script>\n</body>", html);
+    }
 }

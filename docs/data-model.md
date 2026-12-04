@@ -28,7 +28,7 @@
 | `ProjectDocumentRevisions` | **Lịch sử nội dung** mỗi lần document bị ghi đè CÓ thay đổi — snapshot đầy đủ + `ChangeNote` nguồn gốc | Chốt chặn duy nhất tạo revision là `RequirementDocumentGenerator.UpsertDocument`. Diff tính lúc xem bằng `DocumentDiffService` (DiffPlex, theo dòng). Unique `(DocumentId, RevisionNumber)` |
 | `ProjectSourceFiles` | Tài liệu nguồn user upload cho BA đọc (ảnh / PDF / Word .docx / Excel-CSV / trang HTML — `Kind` lưu dạng chuỗi `Image`/`Pdf`/`Spreadsheet`/`Document`/`Html`) — `ExtractedText` do `ProjectSourceIngestor` trích; PDF **scan** không có text thì lấy ảnh nhúng từng trang ra `page-{n}.png`, còn trang PDF **có text** cũng như Word có **hình nhúng** (screenshot, sơ đồ) thì lấy các hình đủ lớn ra `figure-{n}.png` cạnh file gốc (`ScannedPageImageCount` đếm TỔNG cả hai loại) cho model vision | Cascade theo Project |
 | `AgentConversations` | Từng lượt hội thoại user ↔ BA trong project (bàn giao của agent delivery nằm ở `AgentTasks.Output`, không ở đây) | Project FK Cascade, Agent FK **Restrict** (xóa agent không wipe lịch sử) |
-| `AgentModelCallLogs` | Log **mỗi lời gọi model**: request/response JSON, token (kể cả `CachedPromptTokens` — phần prompt provider đọc lại từ cache — và `CacheWritePromptTokens` — phần prompt provider vừa ghi vào cache ở lời gọi đó, Anthropic `cache_creation_input_tokens`, thêm ở migration `ThemCotTokenGhiCache`; cả hai nằm **trong** `PromptTokens` và rời nhau, 0 khi endpoint không báo), thời lượng, `Purpose`, `WorkflowRunId` (cột nhóm, cố ý không FK). Ảnh đã gửi kèm chỉ được **mô tả** trong `RequestJson` (tên/kiểu/dung lượng/số thứ tự), bytes nằm trên đĩa — xem ["Ảnh trong call log"](requirement-flow.md#tài-liệu-nguồn-ảnh-và-call-log) | Nguồn dữ liệu của trang Usage, popup AI Call Logs, Delivery Quality, [kiểm toán trọng tài](supporting-features.md#kiểm-toán-trọng-tài). Index `(Purpose, CreatedAt)` INCLUDE `(ModelId, IsSuccess)` cho kiểm toán lấy mẫu/đếm theo mục đích mà không quét cả bảng |
+| `AgentModelCallLogs` | Log **mỗi lời gọi model**: request/response JSON, token (kể cả `CachedPromptTokens` — phần prompt provider đọc lại từ cache — và `CacheWritePromptTokens` — phần prompt provider vừa ghi vào cache ở lời gọi đó, Anthropic `cache_creation_input_tokens`, thêm ở migration `ThemCotTokenGhiCache`; cả hai nằm **trong** `PromptTokens` và rời nhau, 0 khi endpoint không báo), thời lượng, nhịp stream (`FirstByteMs`/`MaxStreamGapMs`, migration `ThemNhipStreamChoCallLog`), `Purpose`, `WorkflowRunId` (cột nhóm, cố ý không FK). Ảnh đã gửi kèm chỉ được **mô tả** trong `RequestJson` (tên/kiểu/dung lượng/số thứ tự), bytes nằm trên đĩa — xem ["Ảnh trong call log"](requirement-flow.md#tài-liệu-nguồn-ảnh-và-call-log) | Nguồn dữ liệu của trang Usage, popup AI Call Logs, Delivery Quality, [kiểm toán trọng tài](supporting-features.md#kiểm-toán-trọng-tài). Index `(Purpose, CreatedAt)` INCLUDE `(ModelId, IsSuccess)` cho kiểm toán lấy mẫu/đếm theo mục đích mà không quét cả bảng |
 
 ### Nhóm workflow
 
@@ -339,6 +339,8 @@ erDiagram
         int CompletionTokens
         int TotalTokens
         long DurationMs
+        long FirstByteMs "nullable"
+        long MaxStreamGapMs "nullable"
         int HttpStatusCode
         bool IsSuccess
         int Step
@@ -362,6 +364,9 @@ erDiagram
   task nên thấy 1, 2, 3… — đọc cùng `MaxSteps` của bước pipeline để biết task có tiêu hết ngân sách bước không.
   Mọi lời gọi qua `LlmClient` (các purpose `BA*`, review POC) dựng đường ống mới mỗi lần nên **luôn bằng 1**;
   popup AI Call Logs vì thế chỉ hiện nhãn "Step" khi `Step > 1`.
+- `AgentModelCallLog.FirstByteMs` / `MaxStreamGapMs` là nhịp stream của lời gọi streaming (ms tới dữ liệu đầu tiên,
+  khoảng lặng dài nhất). Cả hai null = lời gọi không stream hoặc log cũ; chỉ `FirstByteMs` null = stream không nhận
+  được byte nào. Ý nghĩa và cách đo: [llm-and-prompts.md](llm-and-prompts.md) (đoạn về `StreamTiming`).
 - `AgentTool` là bảng many-to-many explicit với composite key.
 - `ToolDefinition` unique theo `(ServiceType, MethodName)` để đồng bộ discovery không tạo trùng.
 - `ToolDefinition.Description` để `nvarchar(max)`: nó là bản chép nguyên `[Description]` của tool trong

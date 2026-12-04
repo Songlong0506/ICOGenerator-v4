@@ -141,6 +141,16 @@ function formatDurationSeconds(ms) {
     return `${seconds.toFixed(1).replace('.', ',')}s`;
 }
 
+// Tooltip nhịp stream cho ô Duration (xem StreamTiming phía server). Cả hai số null = lời gọi không stream
+// hoặc log cũ ⇒ không gắn gì; chỉ có khoảng lặng = stream không nhận được byte nào suốt lời gọi.
+function streamTimingTitle(x) {
+    if (x.maxStreamGapMs == null) return '';
+    const text = x.firstByteMs == null
+        ? `No byte received in ${formatDurationSeconds(x.maxStreamGapMs)}`
+        : `First byte after ${formatDurationSeconds(x.firstByteMs)} · longest gap ${formatDurationSeconds(x.maxStreamGapMs)}`;
+    return ` title="${escapeHtml(text)}"`;
+}
+
 function getLogFilters() {
     const val = id => {
         const el = document.getElementById(id);
@@ -278,7 +288,7 @@ async function loadAgentLogsPage(page) {
 
             <td class="log-col-tokens">${tokensCell(x)}</td>
 
-            <td>${formatDurationSeconds(x.durationMs)}</td>
+            <td${streamTimingTitle(x)}>${formatDurationSeconds(x.durationMs)}</td>
 
             <td>
                 <span class="badge ${x.isSuccess ? 'badge-success' : 'badge-error'}">

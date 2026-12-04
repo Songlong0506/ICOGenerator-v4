@@ -12,13 +12,15 @@ public sealed record ModelCallLogExportItem(
     Guid Id, DateTime CreatedAtUtc, string AgentName, string ModelId, string Purpose, int Step,
     string RequestJson, string ResponseText, string? ErrorMessage,
     int PromptTokens, int CachedPromptTokens, int CacheWritePromptTokens, int CompletionTokens, int TotalTokens,
-    long DurationMs, int? HttpStatusCode, bool IsSuccess, Guid? WorkflowRunId)
+    long DurationMs, int? HttpStatusCode, bool IsSuccess, Guid? WorkflowRunId,
+    long? FirstByteMs = null, long? MaxStreamGapMs = null)
 {
     public static ModelCallLogExportItem From(AgentModelCallLog log) => new(
         log.Id, log.CreatedAt, log.AgentName, log.ModelId, log.Purpose, log.Step,
         log.RequestJson, log.ResponseText, log.ErrorMessage,
         log.PromptTokens, log.CachedPromptTokens, log.CacheWritePromptTokens, log.CompletionTokens, log.TotalTokens,
-        log.DurationMs, log.HttpStatusCode, log.IsSuccess, log.WorkflowRunId);
+        log.DurationMs, log.HttpStatusCode, log.IsSuccess, log.WorkflowRunId,
+        log.FirstByteMs, log.MaxStreamGapMs);
 }
 
 /// <summary>
@@ -155,6 +157,8 @@ public static class ModelCallLogMarkdown
         Row(sb, Loc.T("ModelCallLogMarkdown.AppendMetadata.3"), Timestamp(item.CreatedAtUtc));
         Row(sb, Loc.T("ModelCallLogMarkdown.AppendMetadata.4"), Status(item));
         Row(sb, Loc.T("ModelCallLogMarkdown.AppendMetadata.5"), item.DurationMs + " ms");
+        if (StreamTimingText(item) is { } streamTiming)
+            Row(sb, Loc.T("ModelCallLogMarkdown.StreamTiming"), streamTiming);
         Row(sb, "Token", Tokens(item));
         Row(sb, "Workflow run", item.WorkflowRunId?.ToString() ?? Loc.T("ModelCallLogMarkdown.AppendMetadata.6"));
 
@@ -324,6 +328,14 @@ public static class ModelCallLogMarkdown
 
     private static string Label(ModelCallLogExportItem item) =>
         string.IsNullOrWhiteSpace(item.Purpose) ? item.AgentName : item.Purpose;
+
+    // Nhịp stream — xem StreamTiming. Không có số đo (lời gọi không stream, log cũ) ⇒ không in dòng nào.
+    private static string? StreamTimingText(ModelCallLogExportItem item) => (item.FirstByteMs, item.MaxStreamGapMs) switch
+    {
+        ({ } first, { } gap) => Loc.T("ModelCallLogMarkdown.StreamTiming.Value", first, gap),
+        (null, { } whole) => Loc.T("ModelCallLogMarkdown.StreamTiming.NoByte", whole),
+        _ => null,
+    };
 
     private static string Status(ModelCallLogExportItem item)
     {

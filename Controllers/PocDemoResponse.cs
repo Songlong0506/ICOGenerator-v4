@@ -39,7 +39,7 @@ internal static class PocDemoResponse
         var html = await File.ReadAllTextAsync(filePath, cancellationToken);
 
         if (review)
-            html = PocTemplate.InjectAnnotator(html);
+            html = PocTemplate.InjectAnnotator(html, controller.Url.Content(PocTemplate.AnnotatorScriptPath));
 
         controller.Response.Headers["Content-Security-Policy"] = SandboxCsp;
         return controller.Content(html, "text/html; charset=utf-8");

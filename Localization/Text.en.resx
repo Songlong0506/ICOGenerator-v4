@@ -420,6 +420,15 @@
   <data name="ModelCallLogMarkdown.AppendMetadata.6" xml:space="preserve">
     <value>(not part of any run — interactive call)</value>
   </data>
+  <data name="ModelCallLogMarkdown.StreamTiming" xml:space="preserve">
+    <value>Stream timing</value>
+  </data>
+  <data name="ModelCallLogMarkdown.StreamTiming.Value" xml:space="preserve">
+    <value>first byte after {0} ms · longest gap {1} ms</value>
+  </data>
+  <data name="ModelCallLogMarkdown.StreamTiming.NoByte" xml:space="preserve">
+    <value>no byte received in {0} ms</value>
+  </data>
   <data name="ModelCallLogMarkdown.AppendMetadata.7" xml:space="preserve">
     <value>Payload size (estimated)</value>
   </data>

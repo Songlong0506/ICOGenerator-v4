@@ -284,6 +284,21 @@ public class LlmCallResult
     public int CompletionTokens { get; set; }
     public int TotalTokens { get; set; }
     public long DurationMs { get; set; }
+
+    /// <summary>
+    /// Lời gọi streaming: mili-giây tới lần nhận dữ liệu đầu tiên. Null khi lời gọi không stream, hoặc stream
+    /// mà không nhận được byte nào cho tới lúc kết thúc (phân biệt bằng <see cref="MaxStreamGapMs"/>) — xem
+    /// <see cref="StreamTiming"/>.
+    /// </summary>
+    public long? FirstByteMs { get; set; }
+
+    /// <summary>
+    /// Lời gọi streaming: khoảng lặng dài nhất giữa hai lần nhận dữ liệu (tính cả sự kiện <c>ping</c> của
+    /// Anthropic), gồm cả khoảng từ lần nhận cuối tới lúc lời gọi kết thúc. Null khi lời gọi không stream.
+    /// Có số mà <see cref="FirstByteMs"/> null ⇒ stream không nhận được byte nào, số này = cả thời lượng.
+    /// </summary>
+    public long? MaxStreamGapMs { get; set; }
+
     public int? HttpStatusCode { get; set; }
     public bool IsSuccess { get; set; }
 

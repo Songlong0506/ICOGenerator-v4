@@ -211,11 +211,17 @@ namespace ICOGenerator.Migrations
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long?>("FirstByteMs")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("HttpStatusCode")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("bit");
+
+                    b.Property<long?>("MaxStreamGapMs")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ModelId")
                         .IsRequired()
