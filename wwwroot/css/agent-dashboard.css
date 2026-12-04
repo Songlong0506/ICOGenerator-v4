@@ -144,8 +144,9 @@
 .logs-filter .ms-combo { height: 100%; min-width: 0; }
 .logs-filter .ms-combo-trigger { height: 100%; min-height: 0; }
 
-/* Ô nút: cao tự nhiên, đáy nút thẳng hàng với đáy các field (align-items: flex-end). */
-.logs-filter-actions { flex-direction: row; gap: 8px; align-items: center; height: auto; width: auto; }
+/* Ô nút: cao đúng 52px như các field và nút giãn hết chiều cao (stretch) — để cao tự nhiên
+   (~36px) thì nút thấp hơn field, nhìn như lệch khỏi hàng. */
+.logs-filter-actions { flex-direction: row; gap: 8px; align-items: stretch; width: auto; }
 /* .logs-table look comes from the shared .data-table component in site.css. */
 .logs-table td { vertical-align: top; }
 

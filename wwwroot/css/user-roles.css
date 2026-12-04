@@ -30,7 +30,11 @@
 
 .ur-assign-row {
     display: flex;
-    align-items: flex-end;
+    /* stretch: nút Assign cao bằng ô "Add user" (caption + input), không thấp hơn ô. Caption
+       lead 0 vì khoảng cách phía trên đã do margin-top của hàng lo — để mặc định 16px thì ô
+       bị đẩy xuống, nút giãn lên trên đỉnh ô. */
+    align-items: stretch;
+    --field-caption-lead: 0;
     gap: 10px;
     margin-top: 14px;
 }
