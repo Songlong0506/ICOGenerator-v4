@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Feedback;
+using ICOGenerator.Services.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Feedback;
@@ -13,10 +14,12 @@ namespace ICOGenerator.Application.Feedback;
 public class GetFeedbackPageQuery
 {
     private readonly AppDbContext _db;
+    private readonly UserDisplayNameResolver _displayNames;
 
-    public GetFeedbackPageQuery(AppDbContext db)
+    public GetFeedbackPageQuery(AppDbContext db, UserDisplayNameResolver displayNames)
     {
         _db = db;
+        _displayNames = displayNames;
     }
 
     public async Task<FeedbackPage> ExecuteAsync(
@@ -41,13 +44,18 @@ public class GetFeedbackPageQuery
             .OrderByDescending(f => f.CreatedAt)
             .ToListAsync(cancellationToken);
 
+        // Cột "Submitted by" hiện tên người (AppUser.DisplayName) thay vì mã đăng nhập. SubmittedByName
+        // lưu lúc gửi có thể chỉ là username, nên tra theo CreatedByUsername trước; không tra được thì
+        // fallback SubmittedByName rồi tới username.
+        var names = await _displayNames.ResolveManyAsync(rows.Select(f => f.CreatedByUsername), cancellationToken);
+
         var items = rows.Select(f => new FeedbackListItem(
             f.Id,
             f.Type,
             f.Status,
             f.Title,
             f.Message,
-            string.IsNullOrWhiteSpace(f.SubmittedByName) ? (f.CreatedByUsername ?? "—") : f.SubmittedByName,
+            SubmitterName(names, f.CreatedByUsername, f.SubmittedByName),
             f.CreatedAt,
             username != null && f.CreatedByUsername == username,
             f.Attachments
@@ -64,5 +72,15 @@ public class GetFeedbackPageQuery
             FeedbackAttachmentStore.MaxFileBytes,
             FeedbackAttachmentStore.MaxFiles,
             FeedbackAttachmentStore.AllowedExtensionList.OrderBy(x => x).ToList());
+    }
+
+    private static string SubmitterName(
+        IReadOnlyDictionary<string, string> names, string? username, string? submittedByName)
+    {
+        if (!string.IsNullOrWhiteSpace(username) && names.TryGetValue(username.Trim(), out var displayName))
+            return displayName;
+        if (!string.IsNullOrWhiteSpace(submittedByName))
+            return submittedByName;
+        return string.IsNullOrWhiteSpace(username) ? "—" : username;
     }
 }
