@@ -59,7 +59,7 @@ public static class PromptBudget
 
     /// <summary>
     /// Phần trần dành cho TEXT tài liệu nguồn, cộng dồn trên mọi nguồn của project. Trần mỗi file
-    /// (<c>Llm:SourceUpload:MaxTextCharsPerFile</c>) không chặn được tổng: mười file đủ 20.000 ký tự là
+    /// (<c>SourceContextBuilder.MaxTextCharsPerFile</c>) không chặn được tổng: mười file đủ 20.000 ký tự là
     /// 34.000–68.000 token chỉ riêng phần nguồn, tùy tài liệu tiếng Anh hay tiếng Việt.
     /// </summary>
     public static int SourceTokens(AiModel model) => Resolve(model) / 3;
@@ -69,7 +69,7 @@ public static class PromptBudget
     /// <see cref="TokenEstimator.EstimateImage(int,int)"/>. Một PHẦN SÁU trần: ảnh nằm trong khối nguồn
     /// nhưng hai khối chữ đã lấy trọn 2/3, nên ảnh ăn vào NỬA của khối còn lại — phần khối đó không dùng
     /// hết cho prompt nền. Với gpt-5.6-luna ⇒ 40.000 token, thừa sức chứa trần
-    /// <c>Llm:SourceUpload:MaxImagesPerCall</c> mặc định (12 ảnh chụp màn hình full-width ≈ 17.000).
+    /// <c>SourceContextBuilder.MaxImagesPerCall</c> (12 ảnh chụp màn hình full-width ≈ 17.000).
     /// <para>
     /// Vì sao ảnh vẫn cần trần RIÊNG chứ không trừ chung vào <see cref="SourceTokens"/>: KHÔNG còn vì hai
     /// bên đo bằng hai thước khác nhau — từ khi <see cref="TokenEstimator"/> đếm bằng tokenizer thật thì

@@ -240,7 +240,7 @@ public class ProjectSourceIngestorTests : IDisposable
         // những tấm nó không hề nhận được và sẽ bịa nội dung cho các mốc [Hình n] còn lại.
         var dir = NewSourceDir("word-capped", 3);
         var source = WordSource(dir, 3);
-        var builder = NewBuilder(maxImagesPerCall: 2);
+        var builder = NewBuilder(imagesThatFit: 2);
 
         var built = builder.Build(new[] { source }, VisionModel);
         var text = string.Concat(built.Contents.OfType<Microsoft.Extensions.AI.TextContent>().Select(t => t.Text));
@@ -288,7 +288,7 @@ public class ProjectSourceIngestorTests : IDisposable
         var pending = WordSource(pendingDir, 2);
         pending.FileName = "tai-lieu-2.docx";
 
-        var builder = NewBuilder(maxImagesPerCall: 2);
+        var builder = NewBuilder(imagesThatFit: 2);
         var built = builder.Build(new[] { described, pending }, VisionModel);
 
         Assert.Equal(2, built.Contents.OfType<Microsoft.Extensions.AI.DataContent>().Count());
@@ -409,11 +409,13 @@ public class ProjectSourceIngestorTests : IDisposable
         Assert.Contains("đối chiếu các mốc [Hình n]", visionText);
     }
 
-    private SourceContextBuilder NewBuilder(int? maxImagesPerCall = null)
+    private SourceContextBuilder NewBuilder(int? imagesThatFit = null)
     {
         var settings = new Dictionary<string, string?>();
-        if (maxImagesPerCall.HasValue)
-            settings["Llm:SourceUpload:MaxImagesPerCall"] = maxImagesPerCall.Value.ToString();
+        // Trần số ảnh là hằng số (SourceContextBuilder.MaxImagesPerCall) nên test cắt ảnh bằng trần DUNG LƯỢNG
+        // — vừa đủ cho N tấm ảnh 1px — đi qua đúng một đường "ảnh không lọt hạn mức" của ImageQuota.
+        if (imagesThatFit.HasValue)
+            settings["Llm:SourceUpload:MaxTotalImageBytes"] = (imagesThatFit.Value * OnePixelPng.Length).ToString();
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         return new SourceContextBuilder(config, NullLogger<SourceContextBuilder>.Instance);
     }

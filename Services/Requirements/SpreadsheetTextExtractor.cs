@@ -455,7 +455,7 @@ public static class SpreadsheetTextExtractor
     /// trùng tên ở nhiều sheet mà có giá trị lặp qua sheet.
     ///
     /// <para>
-    /// Đứng đầu vì <c>SourceContextBuilder</c> cắt text mỗi nguồn ở <c>Llm:SourceUpload:MaxTextCharsPerFile</c>
+    /// Đứng đầu vì <c>SourceContextBuilder</c> cắt text mỗi nguồn ở <see cref="SourceContextBuilder.MaxTextCharsPerFile"/>
     /// và GIỮ PHẦN ĐẦU. Ca thật (file quản lý tủ locker, hơn chục sheet): phần thống kê và dòng mẫu của vài
     /// sheet đầu ăn hết ngân sách, BA kể lại *"2.092 dòng tủ khu vực giày và 1.368 dòng tủ nam"* trong khi
     /// tệp có khoảng 4.460 tủ ở bảy khu vực — các sheet sau không hề tới được model, và không có dấu vết nào
@@ -561,7 +561,7 @@ public static class SpreadsheetTextExtractor
     /// <summary>
     /// Thống kê ĐI TRƯỚC các dòng mẫu — của MỌI sheet, không chỉ của sheet đang đọc — và đó là một quyết
     /// định về ngân sách chứ không phải thẩm mỹ: <c>SourceContextBuilder.Truncate</c> cắt phần text của mỗi
-    /// nguồn ở <c>Llm:SourceUpload:MaxTextCharsPerFile</c> (mặc định 20.000 ký tự) và **giữ phần ĐẦU**. Một
+    /// nguồn ở <see cref="SourceContextBuilder.MaxTextCharsPerFile"/> (20.000 ký tự) và **giữ phần ĐẦU**. Một
     /// sheet rộng (tới 40 cột, ô dài tới 200 ký tự) đủ sức ăn hết ngân sách đó chỉ bằng 29 dòng mẫu. Đặt
     /// thống kê xuống dưới là để thứ ĐẮT NHẤT của cả lượt đọc file rơi ra ngoài đầu tiên — mất danh mục cột
     /// còn tệ hơn mất vài dòng mẫu, vì dòng mẫu chỉ để thấy hình dạng còn danh mục thì không suy lại được.

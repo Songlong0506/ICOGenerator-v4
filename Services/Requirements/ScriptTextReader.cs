@@ -10,7 +10,7 @@ namespace ICOGenerator.Services.Requirements;
 /// <para>
 /// Vì sao không gửi nguyên mã: mockup dựng bằng JS để phần nghiệp vụ quý nhất ở CUỐI script (khối render
 /// gán tiêu đề màn, danh sách menu, thông báo), sau hàng chục nghìn ký tự mảng dữ liệu mẫu. Trần chữ mỗi
-/// nguồn (<c>Llm:SourceUpload:MaxTextCharsPerFile</c>) cắt từ ĐẦU nên cái tới được BA là mảng dữ liệu, còn
+/// nguồn (<see cref="SourceContextBuilder.MaxTextCharsPerFile"/>) cắt từ ĐẦU nên cái tới được BA là mảng dữ liệu, còn
 /// tên màn hình thì không. Các chuỗi đã khử trùng chỉ còn cỡ một phần tám mã và đủ để BA đọc ra màn hình,
 /// thao tác, trạng thái và luật; mã nguyên văn vẫn đi SAU nó cho model nào có ngân sách rộng hơn.
 /// </para>

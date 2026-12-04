@@ -6,7 +6,7 @@ namespace ICOGenerator.Services.Requirements;
 /// <para>
 /// Vì sao cần: transcript từng là input DUY NHẤT của bước soạn Brief không có trần — mọi khối khác đã bị
 /// chặn trên (bản đồ bao phủ 4000 ký tự, nhật ký/tồn đọng 4000, tóm tắt hội thoại 6000, text tài liệu
-/// nguồn theo <c>Llm:SourceUpload:MaxTextCharsPerFile</c>). Một buổi phỏng vấn dài vì thế đẩy nguyên
+/// nguồn theo <see cref="SourceContextBuilder.MaxTextCharsPerFile"/>). Một buổi phỏng vấn dài vì thế đẩy nguyên
 /// hội thoại lên model BA LẦN trong một lượt bấm (soạn → tự soát → sửa), và khi vượt context window thì
 /// không có degrade mềm: lời gọi hỏng ⇒ <see cref="ProductBriefDraftService"/> ném ⇒ task fail.
 /// </para>
