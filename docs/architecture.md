@@ -114,7 +114,8 @@ Controllers/             # 19 MVC controller mỏng (xem docs/screens-and-permis
 Mcp/                     # Tầng vào thứ hai, mỏng như controller: tool MCP debug chỉ đọc (DebugMcpTools) + chốt
                          #   bearer token — gọi Application/DebugInspection (xem docs/operations.md)
 Views/                   # Razor views (.cshtml) — mỗi màn hình một thư mục
-wwwroot/                 # css/ + js/ thuần theo màn hình (requirements.js, agent-dashboard.js...)
+wwwroot/                 # css/ + js/ thuần theo màn hình (requirements.js, agent-dashboard.js...);
+                         #   lib/ = thư viện bên thứ ba tự host, chép nguyên (bootstrap-icons)
 Prompts/                 # Template prompt .md (copy ra output khi build) — xem docs/llm-and-prompts.md
 Templates/               # BRD_Template.docx, SRS_Template.docx, FSD_Template.docx
 tests/ICOGenerator.Tests # xUnit

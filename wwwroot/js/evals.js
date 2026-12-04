@@ -177,7 +177,7 @@
         if (!criteria || !criteria.length) return '';
 
         // Dấu ✓/✕ vẽ bằng KÝ TỰ chứ không dùng font icon: cả ý nghĩa "đạt hay trượt" nằm ở dấu này, mà
-        // font icon đến từ CDN — mất mạng/CDN bị chặn là checklist thành một danh sách phẳng vô nghĩa.
+        // font icon là một file tải riêng — tải hỏng hay chậm là checklist thành một danh sách phẳng vô nghĩa.
         // (Cùng lý do _CommandBar nhúng SVG kính lúp nội tuyến.)
         return '<ul class="eval-criteria">' + criteria.map(function (c) {
             const mark = c.passed ? '✓' : '✕';
