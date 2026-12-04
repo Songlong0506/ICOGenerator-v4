@@ -170,7 +170,7 @@
             || orgValue() !== original.orgUnit);
 
         // Không cảnh báo khi tên đang bị khóa: lúc đó tên không thể đổi nên cảnh báo chỉ gây hoang mang.
-        renameNote.classList.toggle('hidden', locked || !renamed);
+        if (renameNote) renameNote.classList.toggle('hidden', locked || !renamed);
     }
 
     function open(button) {
@@ -193,8 +193,9 @@
         }
 
         nameInput.readOnly = locked;
-        lockedNote.classList.toggle('hidden', !locked);
-        renameNote.classList.add('hidden');
+        // Hai ghi chú là tùy chọn: View có thể không render chúng — thiếu thì bỏ qua, đừng làm sập modal.
+        if (lockedNote) lockedNote.classList.toggle('hidden', !locked);
+        if (renameNote) renameNote.classList.add('hidden');
 
         // Tên hiện tại của dự án luôn hiển thị ở đầu modal (textContent nên không dựng HTML từ dữ liệu):
         // sau khi sửa ô Name, đây là mốc để biết mình đang sửa đúng dòng nào.
