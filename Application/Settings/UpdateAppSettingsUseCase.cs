@@ -47,10 +47,11 @@ public class UpdateAppSettingsUseCase
             SetNested(root, "ConnectionStrings", "DefaultConnection", input.ConnectionString.Trim());
             SetNested(root, "AgentWorkspace", "RootPath", input.WorkspaceRootPath.Trim());
 
-            root["AllowedCommands"] = ToJsonArray(SplitLines(input.AllowedCommands));
-            root["AllowedFileExtensions"] = ToJsonArray(SplitLines(input.AllowedFileExtensions)
+            // Ghi vào key mới (Commands:Allowed, AgentWorkspace:AllowedFileExtensions) và gỡ key cũ ở gốc.
+            ToolAllowlists.WriteCommands(root, ToJsonArray(SplitLines(input.AllowedCommands)));
+            ToolAllowlists.WriteFileExtensions(root, ToJsonArray(SplitLines(input.AllowedFileExtensions)
                 .Select(x => x.StartsWith('.') ? x : "." + x)
-                .Select(x => x.ToLowerInvariant()));
+                .Select(x => x.ToLowerInvariant())));
 
             root["AllowedHosts"] = string.IsNullOrWhiteSpace(input.AllowedHosts) ? "*" : input.AllowedHosts.Trim();
 

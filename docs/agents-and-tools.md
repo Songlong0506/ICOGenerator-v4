@@ -142,7 +142,7 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
 | | `SetPocScript` / `AppendPocScript` | Ghi/nối vùng JS nghiệp vụ (`POC_SCRIPT`) — hiện thực business rules thật (tính toán, chuyển trạng thái, mô phỏng vai). `audit: true` chạy luôn `AuditPocContent` sau khi ghi và nối báo cáo vào kết quả |
 | | `FixPocAndAudit(edits[], appendContent, appendScript)` | MỘT call cho cả vòng sửa POC: nhiều cặp `{find, replace}` (mỗi `find` khớp đúng một chỗ trong vùng nội dung/script, không đụng shell) + nối section/JS thiếu, rồi **tự chạy `AuditPocContent`** và trả báo cáo. Thay chuỗi `ReplaceInFile` lẻ để agent loop đỡ một lượt (gửi lại cả lịch sử) cho mỗi chỗ sửa — xem [workspace-and-poc.md](workspace-and-poc.md#dựng-poc-bằng-agent-nhiều-bước-gom-việc-vào-ít-lượt) |
 | | `AuditPocContent` | Tự soát POC: menu thiếu section, id trùng, modal trỏ id không tồn tại, CRUD lệch field, script rỗng, **độ phủ so với AI Design Spec** — agent phải sửa hết ISSUE rồi audit lại (tối đa 3 vòng) |
-| `CommandTools` | `RunCommand(command, workingDirectory)` | Chạy lệnh shell **trong whitelist `AllowedCommands`**, timeout `Commands:TimeoutSeconds` (120s). `workingDirectory` là đường dẫn **tương đối** so với workspace (rỗng = gốc workspace) — đường DUY NHẤT để `dotnet build`/`npm` chạy đúng thư mục dự án, vì toán tử shell và `cd` đều bị chặn |
+| `CommandTools` | `RunCommand(command, workingDirectory)` | Chạy lệnh shell **trong whitelist `Commands:Allowed`**, timeout `Commands:TimeoutSeconds` (120s). `workingDirectory` là đường dẫn **tương đối** so với workspace (rỗng = gốc workspace) — đường DUY NHẤT để `dotnet build`/`npm` chạy đúng thư mục dự án, vì toán tử shell và `cd` đều bị chặn |
 | `GitTools`\* | `GitStatus(repoPath)`, `GitDiff(repoPath)` | trạng thái / diff --stat của MỘT repo |
 | | `CreateBranch(repoPath, branchName, baseBranch)` | Tạo + checkout nhánh |
 | | `GitCommit(repoPath, message)`, `PushBranch(repoPath, branchName)` | Commit / push |
@@ -232,8 +232,8 @@ trong UI Agents). Registry + `AIFunctionFactory` tự sinh schema — **không p
 
 ## Rào chắn an toàn của tool
 
-- `AllowedCommands` (appsettings): `RunCommand` chỉ chạy lệnh bắt đầu bằng các entry này (`dotnet`, `git status`, `npm`...).
-- `AllowedFileExtensions`: tool file chỉ đụng các đuôi cho phép.
+- `Commands:Allowed` (appsettings): `RunCommand` chỉ chạy lệnh bắt đầu bằng các entry này (`dotnet`, `git status`, `npm`...).
+- `AgentWorkspace:AllowedFileExtensions`: tool file chỉ đụng các đuôi cho phép.
 - `WorkspacePathResolver.GetSafeFullPath`: chống path-traversal *và* chống symlink escape (resolve tổ tiên sâu nhất tồn tại rồi kiểm tra lại nằm trong workspace).
 - `ToolPolicyService`: kiểm tra tool có nằm trong tập được cấp cho agent đó.
 - `ToolExecutionLogger`: ghi log mỗi lần gọi tool.

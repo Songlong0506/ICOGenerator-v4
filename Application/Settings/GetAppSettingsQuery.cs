@@ -18,8 +18,8 @@ public class GetAppSettingsQuery
         {
             ConnectionString = root["ConnectionStrings"]?["DefaultConnection"]?.GetValue<string>() ?? "",
             WorkspaceRootPath = root["AgentWorkspace"]?["RootPath"]?.GetValue<string>() ?? "",
-            AllowedCommands = JoinLines(root["AllowedCommands"]),
-            AllowedFileExtensions = JoinLines(root["AllowedFileExtensions"]),
+            AllowedCommands = JoinLines(ToolAllowlists.ReadCommandsNode(root)),
+            AllowedFileExtensions = JoinLines(ToolAllowlists.ReadFileExtensionsNode(root)),
             AllowedHosts = root["AllowedHosts"]?.GetValue<string>() ?? "*",
             // Mặc định khớp đúng BudgetPolicy (Enabled=true, Monthly, 0/0) khi file chưa có section Budget.
             BudgetEnabled = ReadBool(root["Budget"]?["Enabled"], fallback: true),

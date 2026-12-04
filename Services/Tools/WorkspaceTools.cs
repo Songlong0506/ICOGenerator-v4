@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Settings;
 
 namespace ICOGenerator.Services.Tools;
 
@@ -971,7 +972,7 @@ public class WorkspaceTools
     }
     private void ValidateExtension(string fullPath)
     {
-        var allowed = _configuration.GetSection("AllowedFileExtensions").Get<string[]>() ?? [];
+        var allowed = ToolAllowlists.ReadFileExtensions(_configuration);
         if (allowed.Length == 0) return;
         // Match the true file extension exactly (e.g. ".cs") and reject extensionless names, rather than
         // a loose suffix check on the whole file name.

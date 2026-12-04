@@ -72,9 +72,9 @@ public class CommandToolsWorkingDirectoryTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["AgentWorkspace:RootPath"] = _root,
-                // Allowlist của riêng test: lệnh in thư mục hiện hành không nằm trong AllowedCommands thật
+                // Allowlist của riêng test: lệnh in thư mục hiện hành không nằm trong Commands:Allowed thật
                 // (app không cần nó), nhưng nó là cách rẻ nhất để chứng minh lệnh chạy đúng thư mục.
-                ["AllowedCommands:0"] = PrintWorkingDirectoryCommand
+                ["Commands:Allowed:0"] = PrintWorkingDirectoryCommand
             })
             .Build();
 

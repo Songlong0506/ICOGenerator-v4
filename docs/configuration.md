@@ -7,10 +7,10 @@ Mọi key, ý nghĩa và mặc định. Override bằng biến môi trường th
 | `IdentityServer:LocalRole` | `Admin` (repo team: giống hệt) | **Công tắc chọn kiểu đăng nhập.** Trống `""` hoặc thiếu key ⇒ SSO qua IdentityServer (triển khai thật). Có giá trị (`Admin`/`TeamDev`/`User`) ⇒ tự đăng nhập cục bộ bằng user mang **đúng tên vai trò** (vd `TeamDev`, tự tạo ở lần đăng nhập đầu — không seed sẵn) với đúng vai trò đó (claim Role = role IS4 tương ứng, vd `HCP_IDEAAPP_API.ITA.DEV`) — **nguồn duy nhất của vai trò ở chế độ này**, đặt thấp hơn để thử màn hình dưới góc nhìn quyền hạn chế. Gõ sai tên vai trò ⇒ app dừng lúc khởi động; đang bật ⇒ log `Warning` mỗi lần khởi động. Đổi **không cần build lại** — xem [screens-and-permissions.md#xác-thực--hai-chế-độ-không-có-mật-khẩu-trong-app)
 | `ConnectionStrings:DefaultConnection` | `Server=SONGLONG;...` | Chuỗi kết nối, **đồng thời chọn provider DB**: có giá trị ⇒ SQL Server (bật `EnableRetryOnFailure`); trống/thiếu ⇒ Sqlite file `ICOGenerator.db`. Chạy Sqlite bằng env var rỗng `ConnectionStrings__DefaultConnection=` |
 | `AgentWorkspace:RootPath` | `C:\Study App\ICOGeneratorWorkspaces` | Thư mục gốc workspace agent, đồng thời là nơi lưu file đính kèm feedback (`.feedback-uploads/`). **Phải đổi theo máy** |
-| `AllowedCommands` | dotnet, git status/diff/add/commit/push/checkout/remote get-url, dir, npm, node | Whitelist lệnh cho `RunCommand` |
-| `AllowedFileExtensions` | .cs .cshtml .css .scss .ts .js .json .md .txt .sln .csproj .html .sql .yml .yaml | Whitelist đuôi file cho tool file |
+| `AgentWorkspace:AllowedFileExtensions` | .cs .cshtml .css .scss .ts .js .json .md .txt .sln .csproj .html .sql .yml .yaml | Whitelist đuôi file cho tool file. **Rỗng = cho qua mọi đuôi.** Key cũ ở gốc `AllowedFileExtensions` vẫn được đọc khi chưa có key này (xem ghi chú dưới bảng) |
 | `BoschTemplate:BackendRepoUrl/FrontendRepoUrl/Branch` | trống | Repo khung Bosch để lấy skeleton — clone ra thư mục tạm rồi **chép nội dung** (bỏ `.git`) vào repo đích của dự án; trống = bỏ qua. Nạp URL private qua env |
 | `Commands:TimeoutSeconds` | 300 | Timeout mỗi lệnh `RunCommand` do agent gọi. 120s cũ cắt ngang đúng lệnh đắt nhất (`npm install` một skeleton Angular) |
+| `Commands:Allowed` | dotnet, git status/diff/add/commit/push/checkout/remote get-url, dir, npm, node | Whitelist lệnh cho `RunCommand`: lệnh phải bằng đúng một entry hoặc entry + khoảng trắng + tham số. Rỗng = chặn mọi lệnh. Key cũ ở gốc `AllowedCommands` vẫn được đọc khi chưa có key này |
 | `Commands:BuildTimeoutSeconds` | 600 | Timeout mỗi lệnh của **cổng biên dịch** (app tự chạy sau bước Implementation — xem [delivery-pipeline.md](delivery-pipeline.md#cổng-biên-dịch-implementation--buildfix)). Rộng hơn vì lúc đó agent đã xong, chỉ tốn thời gian tường |
 | `Workers:MaxConcurrentAgentTasks` | 1 | Số agent task chạy song song tối đa của `AgentTaskWorker` (trần cứng 16). Mặc định 1 = tuần tự như trước (an toàn cho LLM tự host); tăng 2–4 khi endpoint model chịu tải song song. Mỗi project luôn chỉ một task một thời điểm |
 | *(không có section `PullRequest`)* | — | Đừng tìm `PullRequest:*` trong appsettings: nhánh đích của PR và tài khoản Git (user name + token) nhập **theo từng dự án** ở popup *Config delivery* của Agent Dashboard, remote luôn là `origin`, danh tính commit lấy từ `git config` của máy chủ (chưa có ⇒ `ICOGenerator` / `icogenerator@localhost`). Xem [delivery-pipeline.md](delivery-pipeline.md#tài-khoản-git-và-nhánh-đích-của-dự-án) |
@@ -36,3 +36,10 @@ Mọi key, ý nghĩa và mặc định. Override bằng biến môi trường th
 | `Otel:{Enabled,ServiceName,OtlpEndpoint}` | false / ICOGenerator / trống ⇒ gRPC `localhost:4317` | OpenTelemetry opt-in. Đừng bật khi chưa có collector — dev/demo chạy `docker compose -f docker-compose.otel.yml up -d` là có sẵn |
 
 > Màn hình **Settings** trong app sửa được một phần cấu hình này lúc runtime (qua `AppSettingsFileStore` ghi ngược vào file) — vì vậy trang Settings được bảo vệ chặt (`SettingsManage`, mặc định chỉ Admin).
+
+> **Key cũ của allowlist tool.** `Commands:Allowed` và `AgentWorkspace:AllowedFileExtensions` từng nằm ở gốc
+> (`AllowedCommands`, `AllowedFileExtensions`). Khi key mới chưa có, code đọc key cũ (`ToolAllowlists` trong
+> `Services/Settings/`) và log `Warning` mỗi lần khởi động; bấm lưu ở trang Settings sẽ chuyển hẳn sang key mới
+> và xoá key cũ. Đường lùi này là chốt an toàn chứ không phải tiện ích: allowlist đuôi file rỗng nghĩa là cho
+> qua **mọi** đuôi, nên một máy chưa chuyển file không được phép bị đọc thành "rỗng". Biến môi trường cũng
+> theo key mới: `Commands__Allowed__0`, `AgentWorkspace__AllowedFileExtensions__0`.
