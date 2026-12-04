@@ -109,15 +109,21 @@ nhãn từ chính DOM (`poc-review.js` với nút ghim, `agent-dashboard.js` v�
 
 ### Icon: font bootstrap-icons, trừ nút chỉ-có-icon
 
-Mặc định dùng `<i class="bi bi-*">` (font tải qua `<link>` CDN ở `_Layout`/`_GuestLayout`). Menu sidebar
-thêm class `.nav-ico` để có hộp 20×20 cố định — glyph font rộng hẹp khác nhau, không ghim hộp thì nhãn
+Mặc định dùng `<i class="bi bi-*">`. Font **tự host** ở `wwwroot/lib/bootstrap-icons/` (bản 1.13.2, chép
+nguyên từ gói npm `bootstrap-icons`: `bootstrap-icons.min.css` + `fonts/` + `LICENSE`), nạp bằng `<link>` ở
+`_Layout`/`_GuestLayout` — không dùng CDN vì app chạy trong mạng nội bộ, CDN bị chặn là mất icon mà không
+ai báo lỗi. Nâng bản: tải gói npm mới, chép đè đúng ba thứ trên (giữ cấu trúc `fonts/` vì CSS gọi font bằng
+đường dẫn tương đối), rồi soát các class `bi-*` đang dùng còn tồn tại trong CSS mới. Đừng sửa tay file trong
+`wwwroot/lib/`.
+
+Menu sidebar thêm class `.nav-ico` để có hộp 20×20 cố định — glyph font rộng hẹp khác nhau, không ghim hộp thì nhãn
 chữ so le và sidebar thu gọn canh giữa lệch từng dòng. Hộp phải ghi thẳng `width`/`height`, đừng để
-`line-height` suy ra: hỏng CDN là `::before` rỗng và hộp tụt về 0.
+`line-height` suy ra: font tải hỏng là `::before` rỗng và hộp tụt về 0.
 
 Ngoại lệ — **giữ SVG nội tuyến** (`<svg class="ico">`) cho điều khiển **không có nhãn chữ đi kèm**: nút
 thu gọn sidebar, nút đóng modal, bút chì sửa tại chỗ (`Views/Projects/Index.cshtml`,
 `Views/AgentDashboard/Index.cshtml`), caret/kính lúp do JS dựng (`wwwroot/js/dropdown.js`,
-`Views/Shared/_CommandBar.cshtml`). CDN không tới được thì icon có nhãn chữ vẫn dùng được, còn nút
+`Views/Shared/_CommandBar.cshtml`). Font không tải được thì icon có nhãn chữ vẫn dùng được, còn nút
 chỉ-có-icon biến thành ô trống không ai bấm. Cùng lý do, chevron của `PocTemplate` giữ SVG vì animation
 xoay bám `.nav-chevron`.
 
