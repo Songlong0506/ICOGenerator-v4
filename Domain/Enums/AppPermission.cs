@@ -26,6 +26,10 @@ public enum AppPermission
     RequirementsView,
     [Description("Manage requirements workflow (chat BA, approve, re-run...)")]
     RequirementsManage,
+    // Nút «Xem bảng phân quyền» trên trang Requirements + hai endpoint của popup đó (đọc/lưu). Xếp chồng với
+    // RequirementsManage (AND): có quyền này mà không quản lý được workflow thì vẫn không mở được popup.
+    [Description("Show permission matrix button (view & edit the drafted matrix)")]
+    RequirementsPermissionMatrix,
 
     [Description("Read")]
     AgentsView,

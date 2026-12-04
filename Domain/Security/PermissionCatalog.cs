@@ -21,7 +21,7 @@ public static class PermissionCatalog
                 AppPermission.ProjectsOpenMockup,
                 AppPermission.PocModelExperiment }),
         new PermissionScreen("Requirements", AppPermission.RequirementsView,
-            new[] { AppPermission.RequirementsView, AppPermission.RequirementsManage }),
+            new[] { AppPermission.RequirementsView, AppPermission.RequirementsManage, AppPermission.RequirementsPermissionMatrix }),
         new PermissionScreen("Agents", AppPermission.AgentsView,
             new[] { AppPermission.AgentsView, AppPermission.AgentsManage, AppPermission.DeliveryAdvance }),
         new PermissionScreen("AI Models", AppPermission.ModelsView,

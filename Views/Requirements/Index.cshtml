@@ -21,6 +21,10 @@
     // cho tới khi họ bấm "Withdraw Approve". Server chặn thật ở PocAcceptanceGate; phần dưới đây chỉ để
     // người dùng thấy TẠI SAO ô nhập không gõ được, thay vì gõ xong mới nhận lỗi.
     var pocLocked = Model.PocAcceptedAtUtc.HasValue;
+    // Nút «Xem bảng phân quyền» + popup của nó: cần đủ hai quyền gác hai endpoint của popup (xem RequirementsController).
+    var canViewPermissionMatrix =
+        await Permissions.HasPermissionAsync(User, AppPermission.RequirementsManage)
+        && await Permissions.HasPermissionAsync(User, AppPermission.RequirementsPermissionMatrix);
     // CHỈ CHỦ PROJECT CHAT ĐƯỢC: người xem chéo (ProjectsViewAll — Admin/TeamDev…) chỉ đọc hội thoại, dù được
     // gán đủ quyền. Server chặn thật ở RequirementsController.IsChatOwnerAsync; ở đây chỉ để ô nhập và các nút
     // ghi vào hội thoại hiện rõ là không dùng được. chatLocked = mọi lý do khiến hội thoại không nhận thay đổi.
@@ -364,12 +368,18 @@
                 }
             </ul>
             @* Lối vào popup bảng phân quyền (#permissionModal, sửa được) — phần THIẾT KẾ mà BA tự soạn ở bước
-               "Write Requirement" (DesignPreparationService). Luôn hiện — vòng soạn chạy nền nên bảng có thể vừa
+               "Write Requirement" (DesignPreparationService). Với người có quyền thì luôn hiện — vòng soạn chạy nền nên bảng có thể vừa
                có trong lúc trang đang mở; chưa có thì popup tự nói "sẽ soạn khi bấm Write Requirement" thay vì
                một khung trống. Bản thiết kế màn hình KHÔNG xem ở đây mà ở tab «Thiết kế màn hình» của hộp thoại
                "Chi tiết kỹ thuật" trang POC Review: người dùng nghiệp vụ không đọc bảng thiết kế, họ nhìn màn
-               hình thật trên bản demo. *@
-            <button type="button" class="cov-design-open" id="permissionMatrixOpen">Xem bảng phân quyền</button>
+               hình thật trên bản demo.
+               Nút (và popup bên dưới) chỉ render khi user có CẢ RequirementsManage lẫn RequirementsPermissionMatrix —
+               đúng hai quyền gác GET PermissionMatrix / POST ConfirmPermissionMatrix; requirements.js tự bỏ qua khi
+               không có nút. *@
+            @if (canViewPermissionMatrix)
+            {
+                <button type="button" class="cov-design-open" id="permissionMatrixOpen">Xem bảng phân quyền</button>
+            }
         </div>
 
         @* ĐỪNG TÌM panel "Điều đã chốt" — cả nhật ký quyết định lẫn cổng soát mâu thuẫn dựng trên nó đã
@@ -1241,6 +1251,8 @@
    Vì sao ô là DROPDOWN PHẠM VI chứ không phải checkbox: quyết định thật gần như luôn có mệnh đề phạm vi
    ("xem Plan DO MÌNH LẬP", "xem ticket CỦA NHÂN VIÊN THUỘC QUYỀN"); một dấu tích chỉ ghi được "có xem" và bước
    soạn tài liệu phải tự đoán xem của ai. *@
+@if (canViewPermissionMatrix)
+{
 <div id="permissionModal" class="req-modal-overlay"
      data-load-url="@Url.Action("PermissionMatrix", "Requirements", new { projectId = Model.Id })">
     <div class="requirement-modal permission-modal">
@@ -1258,6 +1270,7 @@
 
     </div>
 </div>
+}
 
 <div id="requirementModal" class="req-modal-overlay">
     <div class="requirement-modal">
