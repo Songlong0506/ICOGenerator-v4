@@ -1,6 +1,7 @@
 using ICOGenerator.Configuration;
 using ICOGenerator.Data;
 using ICOGenerator.Extensions;
+using ICOGenerator.Mcp;
 using ICOGenerator.Services.Organization;
 using ICOGenerator.Services.Security;
 using ICOGenerator.Services.Settings;
@@ -77,9 +78,12 @@ try
     app.UseHttpsRedirection();
     app.UseStaticFiles();
     app.UseRouting();
+    // Endpoint MCP debug (tắt mặc định): chặn bằng bearer token TRƯỚC xác thực cookie/SSO — xem docs/operations.md.
+    app.UseDebugMcpToken();
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllerRoute(name: "default", pattern: "{controller=Projects}/{action=Index}/{id?}");
+    app.MapDebugMcp();
     app.MapHangfireDashboard("/hangfire", new DashboardOptions
     {
         Authorization = [new HangfireDashboardAuthorizationFilter()],

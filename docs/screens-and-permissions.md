@@ -30,6 +30,7 @@ policy) trừ nơi ghi `[AllowAnonymous]`. Quyền ghi ở cột phải; action 
 | ↳ tab **System Logs** | `Logs` | `SystemLogs(level?, q?, page, pageSize)` — log Warning/Error đã chép vào DB, lọc theo mức tối thiểu + tìm phía server trong message/logger/exception/URL, popup chi tiết có nút Copy. Cơ chế ở [operations.md](operations.md#log-warningerror-trong-db-màn-system-logs) | `SystemLogView` (mặc định Admin + TeamDev; quyền riêng vì exception lộ đường dẫn máy chủ, tên bảng, trích dữ liệu) |
 | **Hangfire Dashboard** (job theo lịch — đồng bộ dữ liệu tổ chức) | *(middleware Hangfire, không phải controller)* | `/hangfire` — xem lịch `organization-sync`, lịch sử chạy, lỗi; bấm chạy ngay / xoá job. Cơ chế ở [architecture.md](architecture.md#job-chạy-theo-lịch-đi-qua-hangfire) | **Chỉ Admin** (`HangfireDashboardAuthorizationFilter` kiểm role, không qua bảng quyền). Chưa đăng nhập ⇒ về trang Login; vai trò khác ⇒ 403 |
 | — | `Home` | `Error` (AllowAnonymous) | — |
+| **Debug MCP** (cho Claude Code, không phải màn hình) | *(endpoint MCP `Mcp/DebugMcpTools`, không phải controller)* | `/mcp/debug` — tool chỉ đọc dữ liệu mọi dự án. **Tắt mặc định**, chỉ map khi `DebugMcp:Enabled` + token đủ dài. Cơ chế ở [operations.md](operations.md#debug-bằng-claude-code-qua-mcp-endpoint-chỉ-đọc) | `AllowAnonymous` với cookie/SSO; chặn bằng **bearer token** `DebugMcp:Token` (`DebugMcpTokenMiddleware`, trước `UseAuthentication`) — không qua bảng quyền |
 
 ---
 
@@ -165,5 +166,8 @@ test đó (hiện chỉ có `AgentDashboardController.DocumentPreview`).
 - Bí mật chỉ nạp qua env/user-secrets: SMTP password, IdentityServer client secret, URL repo Bosch private.
 - Git token của dự án là ô **chỉ-ghi** ở popup *Config delivery*: trang chỉ hiện "đã lưu", không bao giờ render
   giá trị; ô trống khi lưu = giữ nguyên, muốn xoá thì tích "Clear saved token". Nhân bản dự án **không** chép token.
+- Endpoint MCP debug (`/mcp/debug`) trả hội thoại và call log **đã giải mã** cho người cầm `DebugMcp:Token`, nhưng
+  không bao giờ trả Git token/URL kèm mật khẩu hay file bí mật trong workspace — xem
+  [operations.md](operations.md#debug-bằng-claude-code-qua-mcp-endpoint-chỉ-đọc).
 - Prompt BA **không chứa PII** của Associates — chỉ dữ liệu gộp, tên thật chỉ ở vai trò HoD/manager.
 - `AuditLogger` ghi nhật ký thay đổi cấu hình (Settings/Roles/Agent/Model/Prompt) kèm actor + before/after JSON.

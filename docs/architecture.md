@@ -70,13 +70,14 @@ Extensions/              # ApplicationServiceCollectionExtensions — NƠI DUY N
 Domain/                  # Entity nghiệp vụ + Enums/ + Security/PermissionCatalog. Không phụ thuộc gì.
 Contracts/               # DTO hợp đồng dữ liệu (BrdDto, FsdDto, ProductBriefDto...) — POCO thuần
 Configuration/           # POCO cấu hình bind từ appsettings (IdentityServerSettings — gồm cả công tắc đăng nhập cục bộ LocalRole;
-                         #   EmployeeApiSettings — đồng bộ dữ liệu tổ chức)
+                         #   EmployeeApiSettings — đồng bộ dữ liệu tổ chức; DebugMcpSettings — endpoint MCP debug)
 Localization/            # Loc (lấy câu chữ viết cho NGƯỜI theo ngôn ngữ) + Text.resx — mọi tầng đều dùng được
 Data/                    # AppDbContext, DbInitializer (migrate+seed), UtcDateTimeConverter, seed data
 Migrations/              # EF migrations (SQL-Server-specific, tự sinh — không sửa tay)
 Application/             # Use case theo khu vực màn hình:
   Account/ Agents/ Audit/ Evals/ Feedback/ Models/ Notifications/
   Projects/ Prompts/ Quality/ Requirements/ Roles/ Settings/ SystemLogs/ Usage/
+  DebugInspection/       # Query chỉ đọc cho endpoint MCP debug
 Services/
   Agents/                # Vòng lặp agent: AgentRunService, AgentInstructionProvider, AgentPromptBuilder,
                          #   InvokerBackedAIFunction (middleware bọc tool)
@@ -110,6 +111,8 @@ Services/
                          #   WorkflowTaskPromptBuilder, TestVerdictParser, WorkflowProgressReporter,
                          #   PocVariantRunner + PocVariantWorker (biến thể POC thử model, ngoài pipeline)
 Controllers/             # 19 MVC controller mỏng (xem docs/screens-and-permissions.md)
+Mcp/                     # Tầng vào thứ hai, mỏng như controller: tool MCP debug chỉ đọc (DebugMcpTools) + chốt
+                         #   bearer token — gọi Application/DebugInspection (xem docs/operations.md)
 Views/                   # Razor views (.cshtml) — mỗi màn hình một thư mục
 wwwroot/                 # css/ + js/ thuần theo màn hình (requirements.js, agent-dashboard.js...)
 Prompts/                 # Template prompt .md (copy ra output khi build) — xem docs/llm-and-prompts.md

@@ -168,6 +168,90 @@ Thiết kế:
 
 ---
 
+## Debug bằng Claude Code qua MCP (endpoint chỉ đọc)
+
+Khi debug một dự án trên server, chỉ đưa connection string cho Claude Code là không đủ: Product Brief, AI Design
+Spec, `poc-demo.html`, `poc-history/`, code trong `src/` nằm trên **đĩa** của server
+([workspace-and-poc.md](workspace-and-poc.md#bố-cục)), còn hội thoại và call log trong DB lại **mã hoá at-rest**
+(đọc bằng SQL chỉ thấy `enc:v1:…`). Endpoint MCP `/mcp/debug` gom cả hai về một chỗ: Claude Code gọi tool, app
+đọc DB (đã giải mã) và đĩa rồi trả JSON. Mọi tool đều **chỉ đọc**.
+
+### Bật trên server
+
+Tắt mặc định và **không có trong `appsettings.json`** (token là bí mật). Đặt bằng biến môi trường, trên IIS là
+`environmentVariables` của `web.config`, rồi recycle pool:
+
+```
+DebugMcp__Enabled=true
+DebugMcp__Token=<chuỗi ngẫu nhiên ≥ 32 ký tự>
+```
+
+Sinh token: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))` (PowerShell)
+hoặc `openssl rand -base64 48`. Bật mà token ngắn hơn 32 ký tự thì endpoint **không được map** và app log Warning.
+Bật đúng thì app log Warning mỗi lần khởi động, để không ai quên là nó đang mở.
+
+### Nối Claude Code (CLI hoặc extension VS Code)
+
+Hai bên dùng chung cấu hình MCP, nên chạy một lần trong terminal của máy nằm trong mạng nội bộ:
+
+```bash
+claude mcp add --transport http --scope user icogen-debug https://<server>/mcp/debug --header "Authorization: Bearer <token>"
+```
+
+`--scope user` lưu vào cấu hình riêng của máy (`~/.claude.json`), không commit vào repo. Kiểm tra bằng `claude mcp list`
+hoặc `/mcp` trong Claude Code. Sau đó cứ hỏi tự nhiên, kiểu *"dự án Leave App lỗi ở bước POC, xem giúp"* hay
+*"đọc hội thoại BA và call log của dự án X, chỉ ra chỗ tốn token hoặc hỏi thừa"*. Claude tự gọi `list_projects` →
+`get_project_overview` → các tool chi tiết.
+
+Server dùng chứng chỉ nội bộ mà Claude Code báo lỗi TLS thì trỏ `NODE_EXTRA_CA_CERTS` tới file CA của công ty
+trước khi mở VS Code/CLI.
+
+### Các tool
+
+| Tool | Đọc gì |
+|---|---|
+| `list_projects` | Tìm dự án theo tên, lấy `projectId` |
+| `get_project_overview` | Tổng quan một lần gọi: tài liệu (id, version, số revision), workflow run, đếm task theo trạng thái, thống kê lời gọi model theo `Purpose` (số lần, lỗi, token, cache, thời gian), đếm hội thoại, ghi chú review, cỡ từng cột trạng thái |
+| `get_project_state` | Một cột "trí nhớ" của `Project` (`ConversationSummary`, `RequirementCoverageMap`, `OpenQuestions`, `PermissionMatrix`, `FlowMap`, `UxBlueprint`, `ReportMap`…), theo danh sách trắng ở `GetDebugProjectStateQuery.Fields` |
+| `get_conversation` | Hội thoại user ↔ agent đã giải mã, phân trang, có thể kèm tin đã archive |
+| `get_document` | Nội dung `ProjectDocument` (bản hiện hành hoặc một revision) + danh sách revision |
+| `list_workspace_files` / `read_workspace_file` | File trên đĩa của dự án (`area=workspace`) hoặc của biến thể POC (`area=poc-variants`) |
+| `list_model_calls` / `get_model_call` | Danh sách lời gọi model (token, cache, thời gian, lỗi), rồi request/response của từng lời gọi |
+| `list_agent_tasks` / `get_agent_task` | Task pipeline và input/output/error/revisionFeedback của từng task |
+| `list_review_comments` | Ghi chú review POC/Brief, kể cả đã thu hồi |
+| `list_system_logs` | Bảng `SystemLogs`, lọc theo dự án (tìm `projectId` trong thuộc tính log), mức, khoảng thời gian, chuỗi tìm |
+
+Nội dung dài (tài liệu, file, request/response) trả theo **cửa sổ ký tự** (`DebugTextWindow`, mặc định 20.000,
+trần 100.000): còn nữa thì có `nextOffset`. Không cắt thì một `RequestJson` chứa ảnh base64 đổ thẳng vào
+context của Claude Code.
+
+### Rào chắn
+
+- **Token là lớp xác thực duy nhất.** Client MCP không có cookie/SSO nên endpoint `AllowAnonymous`;
+  `DebugMcpTokenMiddleware` chặn mọi request thiếu/sai `Authorization: Bearer` bằng 401, **trước**
+  `UseAuthentication`, so sánh hằng thời gian trên băm SHA-256. Người cầm token đọc được **mọi dự án**, kể cả
+  hội thoại đã giải mã: tương đương `ProjectsViewAll` cộng quyền xem call log. Chỉ đưa cho người được xem như
+  vậy, đổi token khi có người rời nhóm, tắt khi không dùng.
+- **Không bao giờ trả bí mật:** không có `GitAccessToken`/`GitUsername` (chỉ cờ `hasGitToken`), URL Git bị bỏ
+  phần `user:pass@`. Workspace ẩn `.git`, `node_modules`, `bin`, `obj`, `.vs` (`WorkspaceFileFilter`) và file
+  trông như bí mật (`.env*`, `.npmrc`, `id_rsa*`, `.pfx`, `.pem`, `.key`…). Đường dẫn phải nằm trong thư mục
+  của đúng dự án, và **không được đi qua symlink/junction ở bất kỳ cấp nào** (`DebugWorkspaceAccess.GetSafePath`):
+  repo đích là git repo thật nên một lần checkout là có thể có symlink trỏ ra ngoài.
+- Mỗi lời gọi tool ghi một dòng log Information (`Debug MCP tool {Tool} called`) vào file log; request bị từ
+  chối ghi Warning kèm IP.
+- **Chỉ mở trong mạng nội bộ.** Đừng publish endpoint này ra internet kể cả khi có token.
+
+### Cấu trúc code
+
+`Mcp/` là tầng vào giống `Controllers/`: `DebugMcpTools` chỉ đọc tham số, gọi một query rồi serialize JSON;
+mỗi tool một query ở `Application/DebugInspection/` (`...Query`, một `ExecuteAsync`). Thêm tool là thêm một query
+cùng một method có `[McpServerTool]` + `[Description]` trong `DebugMcpTools`, và đăng ký query trong
+`AddDebugMcpServices`. Server MCP dùng SDK `ModelContextProtocol.AspNetCore` ở chế độ **stateless**: mỗi request
+HTTP tự đủ, chạy trong DI scope của chính nó, và app khởi động lại không làm hỏng client. Mô tả tool viết tiếng
+Anh vì người đọc là model, không phải người dùng app.
+
+---
+
 ## Troubleshooting — lỗi thường gặp
 
 | Triệu chứng | Nguyên nhân & cách xử lý |
