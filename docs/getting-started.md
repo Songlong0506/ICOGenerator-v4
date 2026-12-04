@@ -65,12 +65,12 @@ ASPNETCORE_ENVIRONMENT=Development \
 ConnectionStrings__DefaultConnection= \
 Encryption__ApiKeyKey=dev-key \
 AgentWorkspace__RootPath=/tmp/ico-workspaces \
-EmployeeApi__Enabled=false \
+EmployeeApi__SyncCron= \
 ASPNETCORE_URLS=http://127.0.0.1:5099 \
 dotnet bin/Debug/net8.0/ICOGenerator.dll
 ```
 
-> `EmployeeApi__Enabled=false` tắt job đồng bộ dữ liệu tổ chức: máy không vào được mạng Bosch thì job chỉ thất bại và ghi log lỗi mỗi lần thử lại. Hệ quả là bảng `OrgUnits`/`Associates` trống — BA vẫn chạy (bối cảnh tổ chức fail-open), nhưng tạo project cần một orgUnit nên phải tự chèn vài dòng vào `OrgUnits`.
+> `EmployeeApi__SyncCron=` (không giá trị) tắt job đồng bộ dữ liệu tổ chức: máy không vào được mạng Bosch thì job chỉ thất bại và ghi log lỗi mỗi lần thử lại. Hệ quả là bảng `OrgUnits`/`Associates` trống — BA vẫn chạy (bối cảnh tổ chức fail-open), nhưng tạo project cần một orgUnit nên phải tự chèn vài dòng vào `OrgUnits`.
 
 > ⚠️ Trên Linux/macOS **luôn override `AgentWorkspace__RootPath`** — giá trị mặc định là đường dẫn Windows (`C:\Study App\...`), Linux sẽ tạo một thư mục literal chứa backslash ngay trong repo và làm `dotnet build` lần sau fail `MSB3552` (xem [operations.md](operations.md#troubleshooting--lỗi-thường-gặp)).
 
