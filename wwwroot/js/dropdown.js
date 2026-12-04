@@ -55,7 +55,7 @@
         if (!labelNode) {
             // Tight field wrappers only, and only a direct-child <label>, so we
             // never borrow an unrelated label from a large surrounding container.
-            var wrap = select.closest('.filter-field, .filter-group, .shell-field, .logs-filter, .form-field, .field');
+            var wrap = select.closest('.filter-field, .filter-group, .shell-field, .form-field, .field');
             if (wrap) {
                 var candidate = wrap.querySelector(':scope > label');
                 if (candidate && (!candidate.htmlFor || candidate.htmlFor === select.id)) {

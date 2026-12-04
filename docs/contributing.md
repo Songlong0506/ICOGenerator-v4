@@ -121,6 +121,17 @@ thu gọn sidebar, nút đóng modal, bút chì sửa tại chỗ (`Views/Projec
 chỉ-có-icon biến thành ô trống không ai bấm. Cùng lý do, chevron của `PocTemplate` giữ SVG vì animation
 xoay bám `.nav-chevron`.
 
+### Thanh lệnh và thanh lọc: hai component chung, không tự dựng
+
+- **Cấp trang** (bộ lọc + tìm kiếm bên trái, hành động bên phải): partial `Shared/_CommandBar` với
+  `CommandBarModel`, CSS ở `command-bar.css`.
+- **Trong card, đầu bảng hay popup** (vài ô lọc/ô nhập + nút): `.filter-bar` (+ `.boxed` nếu cần khung
+  xám), mỗi ô có caption bọc `.filter-field`, nhóm nút bọc `.filter-actions` — định nghĩa ở `site.css`.
+  Mọi phần tử giãn bằng phần tử cao nhất nên nút luôn thẳng hàng với field.
+
+CSS của màn hình chỉ đặt **bề rộng** cho ô/combo; đừng đặt chiều cao, `align-items` hay `align-self` cho
+nút/field ở file riêng — mỗi màn tự chỉnh là cách các nút bị lệch so với ô bên cạnh.
+
 ### Bảng rỗng: một câu chung "No items to display."
 
 Bảng chưa có dữ liệu vẫn hiện đủ header; thân bảng là **một** dòng trải hết các cột, chữ

@@ -28,18 +28,9 @@
 .ur-users-body { overflow-y: auto; flex: 1; min-height: 280px; margin-top: 14px; }
 .ur-users-body thead th { position: sticky; top: 0; z-index: 1; }
 
-.ur-assign-row {
-    display: flex;
-    /* stretch: nút Assign cao bằng ô "Add user" (caption + input), không thấp hơn ô. Caption
-       lead 0 vì khoảng cách phía trên đã do margin-top của hàng lo — để mặc định 16px thì ô
-       bị đẩy xuống, nút giãn lên trên đỉnh ô. */
-    align-items: stretch;
-    --field-caption-lead: 0;
-    gap: 10px;
-    margin-top: 14px;
-}
-.ur-assign-row .ur-autocomplete { flex: 1; }
-.ur-assign-row .btn { white-space: nowrap; }
+/* Hàng "Add user + Assign": bố cục/căn hàng lấy từ .filter-bar (site.css). */
+.ur-assign-row { margin-top: 14px; }
+.ur-assign-row .ur-autocomplete { flex: 1 1 auto; }
 
 /* ---- Ô autocomplete người dùng trong popup ---- */
 .ur-autocomplete { position: relative; }
