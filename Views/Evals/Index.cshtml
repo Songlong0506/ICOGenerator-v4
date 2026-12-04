@@ -179,7 +179,7 @@
         <h3>Runs</h3>
 
         @* Lọc PHÍA SERVER (khác ô tìm kiếm của command bar — ô đó lọc client trên bảng scenario). *@
-        <form asp-action="Index" method="get" class="eval-run-filter">
+        <form asp-action="Index" method="get" class="filter-bar eval-run-filter">
             <select name="runPromptKey" onchange="this.form.submit()" aria-label="Filter by prompt template">
                 <option value="">All prompts</option>
                 @foreach (var key in Model.RunPromptKeys)

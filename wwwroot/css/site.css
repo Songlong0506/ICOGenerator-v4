@@ -1344,6 +1344,9 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="fi
                         CommandBarModel (bộ lọc + tìm kiếm bên trái, nút phụ
                         rồi đúng MỘT nút chính bên phải). CSS ở command-bar.css.
                         Hành động cấp trang thuộc về thanh này, không phải .page-head.
+     • Filter bar ..... .filter-bar (+ .boxed) / .filter-field / .filter-actions —
+                        hàng lọc/nhập + nút NHỎ trong card hoặc popup; mọi
+                        phần tử cao bằng nhau, màn hình chỉ đặt bề rộng.
      • Table .......... .data-table (wrap with .table-wrap)
      • Datepicker ..... native date/time inputs via the global input
                         rule; lay out with .filter-bar / .filter-field
@@ -1362,10 +1365,39 @@ input[type="week"] {
     min-height: 40px;
 }
 
-/* ---------- Filter bar layout (used by list/log filters) ---------- */
-.filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; --field-caption-lead: 0; }
-.filter-field { display: flex; flex-direction: column; gap: 0; min-width: 200px; --field-caption-lead: 0; }
-.filter-actions { display: flex; align-items: center; gap: 8px; }
+/* ---------- Filter bar — thanh lọc / hành động NHỎ trong card hoặc popup ----------
+   Thanh lệnh CẤP TRANG thì dùng .command-bar (partial Shared/_CommandBar), không phải cái này.
+   Dùng chung cho mọi hàng "vài ô lọc/ô nhập + nút" nằm trong card, đầu bảng hay popup:
+
+     <div class="filter-bar [boxed]">
+       <div class="filter-field"><label>Caption</label><input|select></div>  ← ô có caption
+       <select aria-label="Caption">…</select>                               ← combo trần
+       <div class="filter-actions"><button class="btn">…</button></div>      ← nhóm nút
+       <span class="filter-spacer"></span>                                   ← đẩy phần sau sang phải
+     </div>
+
+   Mọi phần tử trên hàng giãn bằng phần tử cao nhất (align-items: stretch), nên nút, combo và
+   ô có caption luôn cùng đỉnh, cùng đáy. CSS của từng màn hình chỉ được đặt BỀ RỘNG — đừng đặt
+   chiều cao/căn dọc cho nút hay field ở đó, chính kiểu tự chỉnh từng file là thứ làm hàng lệch. */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; --field-caption-lead: 0; }
+.filter-bar.boxed { padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--line); }
+
+/* gap 0: caption phải DÍNH LIỀN field, hở ra là label thành một thanh xám trôi nổi. */
+.filter-field { display: flex; flex-direction: column; gap: 0; flex: 0 0 auto; min-width: 0; --field-caption-lead: 0; }
+.filter-field > label { flex: 0 0 auto; }
+/* Field chiếm phần cao còn lại của ô. min-height: 0 gỡ mức 40px của input ngày/giờ ở trên —
+   để nguyên thì ô ngày cao hơn hẳn các ô khác trong thanh. */
+.filter-field > input,
+.filter-field > select { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; }
+
+/* Combo (dropdown.js) giãn theo hàng: trigger lấp hết chiều cao combo. */
+.filter-bar .ms-combo { display: flex; flex-direction: column; }
+.filter-field > .ms-combo { flex: 1 1 auto; }
+.filter-bar .ms-combo-trigger { flex: 1 1 auto; }
+
+.filter-actions { display: flex; align-items: stretch; gap: 8px; }
+.filter-bar .btn { width: auto; white-space: nowrap; }
+.filter-spacer { flex: 1 1 auto; }
 
 /* ---------- Data table ---------- */
 .table-wrap {
@@ -1581,11 +1613,10 @@ input[type="week"] {
 label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 
 /* Các layout tự quản khoảng cách bằng flex/gap (filter bar, form grid, shell
-   modal, thanh lọc logs) có label margin 0 — không cộng thêm khoảng cách. */
+   modal) có label margin 0 — không cộng thêm khoảng cách. */
 .filter-field > label.cs-enhanced-hidden + .ms-combo--single,
 .form-grid label.cs-enhanced-hidden + .ms-combo--single,
-.shell-field label.cs-enhanced-hidden + .ms-combo--single,
-.logs-filter label.cs-enhanced-hidden + .ms-combo--single { margin-top: 0; }
+.shell-field label.cs-enhanced-hidden + .ms-combo--single { margin-top: 0; }
 
 /* The native <select> replaced by dropdown.js: invisible but still focusable
    (kept in the layout box so constraint validation of `required` selects can
