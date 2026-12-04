@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using ICOGenerator.Services.Settings;
 
 namespace ICOGenerator.Services.Tools;
 
@@ -131,7 +132,7 @@ public class CommandTools
     /// (<see cref="WorkspaceTools.GetSafeFullPath"/>) — không viết lại một bản kiểm tra thứ hai.
     /// <para>
     /// Vì sao tham số này phải tồn tại: allowlist chặn mọi toán tử shell và <c>cd</c> không nằm trong
-    /// <c>AllowedCommands</c>, nên nếu không có nó thì MỌI lệnh đều chạy ở gốc workspace — mà gốc
+    /// <c>Commands:Allowed</c>, nên nếu không có nó thì MỌI lệnh đều chạy ở gốc workspace — mà gốc
     /// workspace không phải git repo và cũng không phải thư mục dự án để <c>dotnet build</c>/<c>npm</c>
     /// chạy được. Sai thư mục thì trả về LỖI DẠNG CHUỖI (không ném): mọi đường ra của tool là
     /// observation để model đọc rồi gọi lại cho đúng.
@@ -238,7 +239,7 @@ Error:
 
     private bool IsAllowed(string command)
     {
-        var allowed = _configuration.GetSection("AllowedCommands").Get<string[]>() ?? [];
+        var allowed = ToolAllowlists.ReadCommands(_configuration);
         // Khớp theo ranh giới "từ": lệnh phải bằng đúng entry hoặc entry + khoảng trắng + tham số.
         // StartsWith trần sẽ cho qua cả "npmEVIL" cho entry "npm" (rò rỉ allowlist).
         return allowed.Any(x =>

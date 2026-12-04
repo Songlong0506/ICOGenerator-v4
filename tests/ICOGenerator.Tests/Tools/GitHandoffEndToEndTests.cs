@@ -160,7 +160,7 @@ public class GitHandoffEndToEndTests : IDisposable
         // Cùng allowlist với appsettings thật — chuỗi bàn giao phải chạy được bằng ĐÚNG các lệnh đã cho phép.
         var allowed = new[] { "git status", "git diff", "git add", "git commit", "git push", "git checkout", "git remote get-url" };
         for (var i = 0; i < allowed.Length; i++)
-            values[$"AllowedCommands:{i}"] = allowed[i];
+            values[$"Commands:Allowed:{i}"] = allowed[i];
 
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
     }

@@ -34,9 +34,9 @@ public class WorkspaceSearchAndReplaceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["AgentWorkspace:RootPath"] = _root,
-                ["AllowedFileExtensions:0"] = ".cs",
-                ["AllowedFileExtensions:1"] = ".json",
-                ["AllowedFileExtensions:2"] = ".md"
+                ["AgentWorkspace:AllowedFileExtensions:0"] = ".cs",
+                ["AgentWorkspace:AllowedFileExtensions:1"] = ".json",
+                ["AgentWorkspace:AllowedFileExtensions:2"] = ".md"
             })
             .Build();
 
