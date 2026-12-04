@@ -348,18 +348,14 @@
                             <b>@m.ModelId</b>
                         </td>
                         <td class="usage-endpoint">
-                            @if (m.Endpoints.Count == 0)
+                            @if (m.Endpoint == null)
                             {
-                                <span class="muted" title="This model is no longer configured on the AI Models screen.">–</span>
+                                @* Log cũ (trước khi log lưu endpoint): không biết lời gọi đi endpoint nào. *@
+                                <span class="muted" title="Calls logged before the endpoint was recorded.">–</span>
                             }
                             else
                             {
-                                @* Log chỉ lưu ModelId: cùng ModelId khai trên nhiều endpoint thì liệt kê đủ — bản đầu
-                                   là bản khai trước, cũng là bản quyết định đơn giá (ModelPriceBook). *@
-                                foreach (var ep in m.Endpoints)
-                                {
-                                    <div title="@ep">@ICOGenerator.Domain.AiModel.ShortEndpoint(ep)</div>
-                                }
+                                <div title="@m.Endpoint">@ICOGenerator.Domain.AiModel.ShortEndpoint(m.Endpoint)</div>
                             }
                         </td>
                         <td>

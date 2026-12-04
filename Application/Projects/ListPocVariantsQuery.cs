@@ -128,7 +128,7 @@ public class ListPocVariantsQuery
                             && l.AgentId == source.AgentId
                             && SourceBuildPurposes.Contains(l.Purpose)
                             && l.CreatedAt >= from && l.CreatedAt <= to)
-                .Select(l => new { l.ModelId, l.PromptTokens, l.CachedPromptTokens, l.CompletionTokens })
+                .Select(l => new { l.ModelId, l.Endpoint, l.PromptTokens, l.CachedPromptTokens, l.CompletionTokens })
                 .ToListAsync(cancellationToken);
 
             revisionRounds = await _db.AgentTasks.AsNoTracking()
@@ -151,7 +151,7 @@ public class ListPocVariantsQuery
                 ModelCalls: calls.Count,
                 PromptTokens: calls.Sum(c => (long)c.PromptTokens),
                 CompletionTokens: calls.Sum(c => (long)c.CompletionTokens),
-                CostUsd: calls.Sum(c => prices.CostFor(c.ModelId, c.PromptTokens, c.CachedPromptTokens, c.CompletionTokens)),
+                CostUsd: calls.Sum(c => prices.CostFor(c.ModelId, c.PromptTokens, c.CachedPromptTokens, c.CompletionTokens, c.Endpoint)),
                 HasDemo: File.Exists(_resolver.GetMockupPath(WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name))),
                 Metrics: PocVariantMetrics.From(PocVerification.TryLoad(workspacePath))));
         }

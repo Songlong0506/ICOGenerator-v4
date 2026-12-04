@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Llm;
 
-// ModelPriceBook là bước "tra đơn giá theo ModelId" mà trang Usage, bảng chất lượng và BudgetGuard cùng
+// ModelPriceBook là bước "tra đơn giá theo ModelId (+ endpoint)" mà trang Usage, bảng chất lượng và BudgetGuard cùng
 // dùng. Ba nơi đó phải ra CÙNG một con số, nên các quy tắc dưới đây (gộp trùng ModelId, model lạ = 0,
 // so khớp không phân biệt hoa thường) phải được chốt ở một chỗ thay vì kiểm gián tiếp qua từng màn hình.
 public class ModelPriceBookTests : IDisposable
@@ -100,6 +100,26 @@ public class ModelPriceBookTests : IDisposable
 
         Assert.Equal(4m, prices.CostFor("gpt-x", 100_000, 0, 100_000));
         Assert.Equal(10m, prices.PriceFor("gpt-x").Input);
+    }
+
+    // Log mới mang endpoint ⇒ giá đúng của endpoint đó (so khớp không phân biệt hoa thường, bỏ khoảng trắng);
+    // endpoint không còn khai báo hoặc log cũ không có endpoint ⇒ lùi về bản khai trước của ModelId.
+    [Fact]
+    public async Task Co_endpoint_thi_lay_gia_dung_endpoint_khong_khop_thi_lui_ve_ban_khai_truoc()
+    {
+        var som = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var a = Model("gpt-x", 10m, 30m, createdAt: som);
+        a.Endpoint = "https://a.example/v1";
+        var b = Model("gpt-x", 1m, 3m, createdAt: som.AddDays(1));
+        b.Endpoint = "https://b.example/v1";
+        var prices = await LoadAsync(b, a);
+
+        Assert.Equal(1m, prices.PriceFor("gpt-x", "https://b.example/v1").Input);
+        Assert.Equal(1m, prices.PriceFor("GPT-X", " HTTPS://B.example/v1 ").Input);
+        Assert.Equal(0.4m, prices.CostFor("gpt-x", 100_000, 0, 100_000, "https://b.example/v1"));
+        Assert.Equal(10m, prices.PriceFor("gpt-x", "https://da-xoa.example").Input);
+        Assert.Equal(10m, prices.PriceFor("gpt-x", "").Input);
+        Assert.Equal(0m, prices.CostFor("model-da-xoa", 1_000_000, 0, 1_000_000, "https://a.example/v1"));
     }
 
     [Fact]

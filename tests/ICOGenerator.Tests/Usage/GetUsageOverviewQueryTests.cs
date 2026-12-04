@@ -73,6 +73,58 @@ public class GetUsageOverviewQueryTests : IDisposable
         Assert.Equal(march.Cost, vm.SelectedYearCost);
     }
 
+    // Cùng ModelId khai trên hai endpoint khác giá: By Model tách thành hai dòng, mỗi dòng tính đúng giá của
+    // endpoint mình. Log cũ chưa có endpoint đứng thành dòng riêng, giá lùi về bản khai trước của ModelId.
+    [Fact]
+    public async Task Same_Model_On_Two_Endpoints_Gets_One_Row_Per_Endpoint_With_Its_Own_Price()
+    {
+        var projectId = Guid.NewGuid();
+        var agentId = Guid.NewGuid();
+        var firstId = Guid.NewGuid();
+
+        await using (var db = NewDb())
+        {
+            var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            db.AiModels.AddRange(
+                new AiModel { Id = firstId, ModelId = "claude-x", Endpoint = "https://vertex.example/v1", ApiKey = "", InputPricePerMillionTokens = 3m, OutputPricePerMillionTokens = 15m, CreatedAt = t0 },
+                new AiModel { Id = Guid.NewGuid(), ModelId = "claude-x", Endpoint = "https://gateway.example/v1", ApiKey = "", InputPricePerMillionTokens = 1m, OutputPricePerMillionTokens = 5m, CreatedAt = t0.AddDays(1) });
+            db.Agents.Add(new Agent { Id = agentId, RoleKey = AgentRoleKey.Developer, AiModelId = firstId });
+            db.Projects.Add(new Project { Id = projectId, Name = "Alpha" });
+
+            var at = new DateTime(2026, 3, 10, 10, 0, 0, DateTimeKind.Utc);
+            db.AgentModelCallLogs.AddRange(
+                new AgentModelCallLog { ProjectId = projectId, AgentId = agentId, ModelId = "claude-x", Endpoint = "https://vertex.example/v1", PromptTokens = 1_000_000, CompletionTokens = 0, TotalTokens = 1_000_000, IsSuccess = true, CreatedAt = at },
+                new AgentModelCallLog { ProjectId = projectId, AgentId = agentId, ModelId = "claude-x", Endpoint = "https://gateway.example/v1", PromptTokens = 1_000_000, CompletionTokens = 0, TotalTokens = 1_000_000, IsSuccess = true, CreatedAt = at },
+                new AgentModelCallLog { ProjectId = projectId, AgentId = agentId, ModelId = "claude-x", Endpoint = "https://gateway.example/v1", PromptTokens = 1_000_000, CompletionTokens = 0, TotalTokens = 1_000_000, IsSuccess = true, CreatedAt = at },
+                // Log cũ: chưa ghi endpoint.
+                new AgentModelCallLog { ProjectId = projectId, AgentId = agentId, ModelId = "claude-x", PromptTokens = 1_000_000, CompletionTokens = 0, TotalTokens = 1_000_000, IsSuccess = true, CreatedAt = at });
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = NewDb();
+        var vm = await new GetUsageOverviewQuery(read, new OrgChartProvider(read, new MemoryCache(new MemoryCacheOptions())))
+            .ExecuteAsync(2026);
+
+        Assert.Equal(3, vm.ModelUsage.Count);
+        Assert.All(vm.ModelUsage, m => Assert.Equal("claude-x", m.ModelId));
+
+        var vertex = vm.ModelUsage.Single(m => m.Endpoint == "https://vertex.example/v1");
+        Assert.Equal(3m, vertex.Cost);
+        Assert.Equal(3m, vertex.InputPricePerMillionTokens);
+
+        var gateway = vm.ModelUsage.Single(m => m.Endpoint == "https://gateway.example/v1");
+        Assert.Equal(2_000_000, gateway.TotalTokens);
+        Assert.Equal(2m, gateway.Cost);
+        Assert.Equal(1m, gateway.InputPricePerMillionTokens);
+
+        var legacy = vm.ModelUsage.Single(m => m.Endpoint == null);
+        Assert.Equal(3m, legacy.Cost); // lùi về bản khai trước (vertex, $3)
+
+        // Tổng theo tháng và theo project dùng cùng đơn giá theo endpoint.
+        Assert.Equal(8m, vm.MonthlyUsage.Single(m => m.Month == 3).Cost);
+        Assert.Equal(8m, vm.ProjectUsage.Single().Cost);
+    }
+
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());
 
     public void Dispose() => _connection.Dispose();

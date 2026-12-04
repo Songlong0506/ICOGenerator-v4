@@ -36,9 +36,10 @@ public record UsageTreeNode(UsageTreeNodeKind Kind, string? Code, string Name, i
 // CachedPromptTokens: phần PromptTokens được provider đọc lại từ cache (đã NẰM TRONG PromptTokens).
 // CacheWritePromptTokens: phần PromptTokens vừa GHI vào cache — cũng nằm trong PromptTokens, rời với phần đọc;
 // hai số này cùng PromptTokens/CompletionTokens dựng thanh xếp chồng ở cột Total Tokens (token-usage.js).
-// Endpoints: endpoint (URL đầy đủ) của các bản ghi AiModel mang ModelId này, theo thứ tự khai báo. Log chỉ lưu
-// ModelId nên không biết lời gọi nào đi endpoint nào — cùng ModelId khai trên hai endpoint thì liệt kê cả hai;
-// rỗng = model đã bị xóa khỏi màn AI Models.
+// Mỗi dòng là MỘT cặp (ModelId, Endpoint) — cùng model gọi qua hai endpoint là hai dòng, để biết mỗi endpoint
+// tốn bao nhiêu (đơn giá cũng theo đúng cặp đó, xem ModelPriceBook.PriceFor).
+// Endpoint: URL đầy đủ ghi trong log lúc gọi; null = log cũ, ghi trước khi log lưu endpoint (đơn giá khi đó lùi
+// về bản AiModel khai trước của ModelId).
 // CacheHitPercent là thước đo đáng nhìn nhất của tối ưu prompt: prefix ổn định thì số này lên, chi phí xuống.
 // CachedInputPricePerMillionTokens = 0 ⇒ chưa khai báo giá cache ⇒ Cost tính phần cache theo giá input đầy đủ.
 public record ModelUsageItem(
@@ -48,7 +49,7 @@ public record ModelUsageItem(
     long CacheWritePromptTokens,
     long CompletionTokens,
     long TotalTokens,
-    IReadOnlyList<string> Endpoints,
+    string? Endpoint,
     decimal InputPricePerMillionTokens,
     decimal CachedInputPricePerMillionTokens,
     decimal OutputPricePerMillionTokens,
@@ -96,8 +97,8 @@ public class GetUsageOverviewQuery
         // luôn tính ra đúng con số hiển thị ở màn hình này (xem ModelPriceBook).
         var prices = await ModelPriceBook.LoadAsync(_db);
 
-        decimal CostFor(string? modelId, long prompt, long cached, long completion)
-            => prices.CostFor(modelId, prompt, cached, completion);
+        decimal CostFor(string? modelId, string? endpoint, long prompt, long cached, long completion)
+            => prices.CostFor(modelId, prompt, cached, completion, endpoint);
 
         // Tách chi phí một nhóm lời gọi thành bốn vế cho biểu đồ theo tháng (trục $). Mọi vế đều đi qua
         // CostFor nên dùng đúng đơn giá (kể cả giá cache rơi về giá input khi chưa khai báo). LlmCost.Usd tuyến
@@ -105,21 +106,21 @@ public class GetUsageOverviewQuery
         // tính giá cache); phần còn lại của input trả đủ giá input, chia tiếp theo token giữa ghi cache (ghi
         // cache không có phụ phí — LlmCost không tách giá riêng) và uncached. Bốn vế cộng lại đúng bằng CostFor.
         (decimal CacheRead, decimal CacheWrite, decimal Uncached, decimal Output) CostParts(
-            string? modelId, long prompt, long cached, long cacheWrite, long completion)
+            string? modelId, string? endpoint, long prompt, long cached, long cacheWrite, long completion)
         {
             var billablePrompt = Math.Max(prompt, 0);
             var c = Math.Clamp(cached, 0, billablePrompt);
             var cw = Math.Clamp(cacheWrite, 0, billablePrompt - c);
-            var inputCost = CostFor(modelId, billablePrompt, c, 0);
-            var cacheReadCost = CostFor(modelId, c, c, 0);
-            var cacheWriteCost = CostFor(modelId, cw, 0, 0);
-            return (cacheReadCost, cacheWriteCost, inputCost - cacheReadCost - cacheWriteCost, CostFor(modelId, 0, 0, completion));
+            var inputCost = CostFor(modelId, endpoint, billablePrompt, c, 0);
+            var cacheReadCost = CostFor(modelId, endpoint, c, c, 0);
+            var cacheWriteCost = CostFor(modelId, endpoint, cw, 0, 0);
+            return (cacheReadCost, cacheWriteCost, inputCost - cacheReadCost - cacheWriteCost, CostFor(modelId, endpoint, 0, 0, completion));
         }
 
         var now = DateTime.UtcNow;
 
         // One pass over the whole call-log table, aggregated at the finest grain every section below
-        // needs — project + run + month + model. Each section re-aggregates this in memory: sums, counts
+        // needs — project + run + month + model + endpoint. Each section re-aggregates this in memory: sums, counts
         // and maxes all compose, and per-token cost is linear in (prompt, completion) for a fixed model,
         // so summing CostFor over these rows equals computing it on the coarser groups. One table scan
         // instead of four. ModelId/ProjectName are bounded columns (≤ nvarchar(200)).
@@ -133,7 +134,8 @@ public class GetUsageOverviewQuery
                 x.WorkflowRunId,
                 x.CreatedAt.Year,
                 x.CreatedAt.Month,
-                x.ModelId
+                x.ModelId,
+                x.Endpoint
             })
             .Select(g => new
             {
@@ -144,6 +146,7 @@ public class GetUsageOverviewQuery
                 g.Key.Year,
                 g.Key.Month,
                 g.Key.ModelId,
+                g.Key.Endpoint,
                 PromptTokens = g.Sum(x => (long)x.PromptTokens),
                 CachedPromptTokens = g.Sum(x => (long)x.CachedPromptTokens),
                 CacheWritePromptTokens = g.Sum(x => (long)x.CacheWritePromptTokens),
@@ -154,32 +157,20 @@ public class GetUsageOverviewQuery
             })
             .ToListAsync();
 
-        // Endpoint theo ModelId cho cột Endpoint — cùng cách so khớp với ModelPriceBook (không phân biệt hoa
-        // thường) và cùng thứ tự (bản khai trước đứng đầu, cũng là bản quyết định đơn giá).
-        var endpointsByModel = (await _db.AiModels
-                .AsNoTracking()
-                .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id)
-                .Select(m => new { m.ModelId, m.Endpoint })
-                .ToListAsync())
-            .Where(m => !string.IsNullOrWhiteSpace(m.Endpoint))
-            .GroupBy(m => m.ModelId ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<string>)g.Select(m => m.Endpoint.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                StringComparer.OrdinalIgnoreCase);
-
-        // ----- Theo model (toàn thời gian); cũng là nguồn cộng ra tổng token + tổng chi phí -----
+        // ----- Theo (model, endpoint) (toàn thời gian); cũng là nguồn cộng ra tổng token + tổng chi phí -----
+        // So khớp không phân biệt hoa thường — cùng cách ModelPriceBook tra đơn giá.
         var models = logRaw
-            .GroupBy(x => new { x.ModelId })
+            .GroupBy(x => (ModelId: x.ModelId ?? string.Empty, Endpoint: (x.Endpoint ?? string.Empty).Trim()), ModelEndpointKeyComparer.Instance)
             .Select(g =>
             {
                 var modelId = g.Key.ModelId;
+                var endpoint = string.IsNullOrEmpty(g.Key.Endpoint) ? null : g.Key.Endpoint;
                 var promptTokens = g.Sum(x => x.PromptTokens);
                 var cachedPromptTokens = g.Sum(x => x.CachedPromptTokens);
                 var cacheWritePromptTokens = g.Sum(x => x.CacheWritePromptTokens);
                 var completionTokens = g.Sum(x => x.CompletionTokens);
                 var totalTokens = g.Sum(x => x.TotalTokens);
-                var price = prices.PriceFor(modelId);
+                var price = prices.PriceFor(modelId, endpoint);
                 return new ModelUsageItem(
                     string.IsNullOrWhiteSpace(modelId) ? "(unknown)" : modelId,
                     promptTokens,
@@ -187,12 +178,12 @@ public class GetUsageOverviewQuery
                     cacheWritePromptTokens,
                     completionTokens,
                     totalTokens,
-                    endpointsByModel.TryGetValue(modelId ?? string.Empty, out var endpoints) ? endpoints : Array.Empty<string>(),
+                    endpoint,
                     price.Input,
                     price.CachedInput,
                     price.Output,
-                    prices.HasPrice(modelId),
-                    CostFor(modelId, promptTokens, cachedPromptTokens, completionTokens));
+                    prices.HasPrice(modelId, endpoint),
+                    CostFor(modelId, endpoint, promptTokens, cachedPromptTokens, completionTokens));
             })
             .OrderByDescending(x => x.Cost)
             .ThenByDescending(x => x.TotalTokens)
@@ -221,7 +212,7 @@ public class GetUsageOverviewQuery
                 var month = firstMonth.AddMonths(offset);
                 var rows = logRaw.Where(x => x.Year == month.Year && x.Month == month.Month).ToList();
                 var parts = rows
-                    .Select(x => CostParts(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CacheWritePromptTokens, x.CompletionTokens))
+                    .Select(x => CostParts(x.ModelId, x.Endpoint, x.PromptTokens, x.CachedPromptTokens, x.CacheWritePromptTokens, x.CompletionTokens))
                     .ToList();
                 var cacheReadCost = parts.Sum(p => p.CacheRead);
                 var cacheWriteCost = parts.Sum(p => p.CacheWrite);
@@ -271,7 +262,7 @@ public class GetUsageOverviewQuery
                     g.Sum(x => x.CompletionTokens),
                     g.Sum(x => x.TotalTokens),
                     g.Max(x => x.LastCalledAt),
-                    g.Sum(x => CostFor(x.ModelId, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens)))
+                    g.Sum(x => CostFor(x.ModelId, x.Endpoint, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens)))
             })
             .ToList();
 
@@ -373,5 +364,19 @@ public class GetUsageOverviewQuery
             .ThenByDescending(n => n.TotalTokens)
             .ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private sealed class ModelEndpointKeyComparer : IEqualityComparer<(string ModelId, string Endpoint)>
+    {
+        public static readonly ModelEndpointKeyComparer Instance = new();
+
+        public bool Equals((string ModelId, string Endpoint) x, (string ModelId, string Endpoint) y)
+            => StringComparer.OrdinalIgnoreCase.Equals(x.ModelId, y.ModelId)
+               && StringComparer.OrdinalIgnoreCase.Equals(x.Endpoint, y.Endpoint);
+
+        public int GetHashCode((string ModelId, string Endpoint) obj)
+            => HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.ModelId),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Endpoint));
     }
 }
