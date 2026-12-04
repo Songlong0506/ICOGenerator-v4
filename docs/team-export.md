@@ -107,6 +107,8 @@ Những thứ **cố ý không** bị xoá:
   `appsettings` còn khớp, và `.sln` xuất ra không còn project test/tool.
 - Thêm một thư mục mới ở gốc repo thì quyết định luôn: thư mục đó có sang team không (`exclude`), và
   đuôi file của nó có cần xoá comment không (`stripCommentExtensions`).
+- `Mcp/` (endpoint MCP debug) **được xuất** như mọi thư mục code: server chạy bản build từ repo team, và
+  endpoint vẫn tắt cho tới khi máy đó đặt `DebugMcp__Enabled`/`DebugMcp__Token`.
 - `PlaywrightBrowsers/` (Chromium đóng gói sẵn, các phần zip nhị phân) **cố ý được xuất**: pipeline của team
   publish từ repo team và cần nó để gói deploy mang sẵn browser. Tool chép nguyên byte nên file nhị phân
   không bị biến đổi; `.gitattributes` cũng sang team để git không chuẩn hoá xuống dòng các phần này.

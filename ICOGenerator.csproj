@@ -20,6 +20,9 @@
 		<PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="2.0.0" />
 		
 		<PackageReference Include="Microsoft.Playwright" Version="1.65.1" />
+		<!-- Endpoint MCP debug chỉ đọc (/mcp/debug, tắt mặc định — docs/operations.md). Giữ 1.4.x: bản 2.x kéo
+		     Microsoft.Extensions.AI.Abstractions 10.11, lệch với Microsoft.Extensions.AI 10.7 đang dùng. -->
+		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.4.2" />
 		<PackageReference Include="PdfPig" Version="0.1.15" />
 		<!-- Logging tập trung (structured): Serilog thay logging Console mặc định; AspNetCore meta-package
 		     kéo theo sink Console/File + Settings.Configuration + formatter Compact. Enrichers thêm

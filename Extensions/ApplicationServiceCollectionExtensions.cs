@@ -2,6 +2,7 @@ using ICOGenerator.Localization;
 using ICOGenerator.Configuration;
 using ICOGenerator.Application.Agents;
 using ICOGenerator.Application.Audit;
+using ICOGenerator.Application.DebugInspection;
 using ICOGenerator.Application.Evals;
 using ICOGenerator.Application.Feedback;
 using ICOGenerator.Application.Models;
@@ -15,6 +16,7 @@ using ICOGenerator.Application.Usage;
 using ICOGenerator.Application.Settings;
 using ICOGenerator.Application.SystemLogs;
 using ICOGenerator.Data;
+using ICOGenerator.Mcp;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Agents;
 using ICOGenerator.Services.Artifacts;
@@ -105,6 +107,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddFeedbackUseCases();
         services.AddAuditUseCases();
         services.AddSystemLogUseCases();
+        services.AddDebugMcpServices(configuration);
         services.AddNotificationServices(configuration);
         services.AddPromptServices();
         services.AddBudgetServices();
@@ -551,6 +554,40 @@ public static class ApplicationServiceCollectionExtensions
     private static IServiceCollection AddSystemLogUseCases(this IServiceCollection services)
     {
         services.AddScoped<GetSystemLogPageQuery>();
+        return services;
+    }
+
+    // Endpoint MCP chỉ đọc cho Claude Code debug dự án (docs/operations.md). Query + settings đăng ký luôn
+    // (rẻ, và test resolve được); server MCP chỉ được dựng khi bật thật — tắt thì không có route nào.
+    private static IServiceCollection AddDebugMcpServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = configuration.GetSection(DebugMcpSettings.SectionName).Get<DebugMcpSettings>() ?? new DebugMcpSettings();
+        services.AddSingleton(settings);
+
+        services.AddScoped<DebugWorkspaceAccess>();
+        services.AddScoped<ListDebugProjectsQuery>();
+        services.AddScoped<GetDebugProjectOverviewQuery>();
+        services.AddScoped<GetDebugProjectStateQuery>();
+        services.AddScoped<GetDebugConversationQuery>();
+        services.AddScoped<GetDebugDocumentQuery>();
+        services.AddScoped<ListDebugWorkspaceFilesQuery>();
+        services.AddScoped<ReadDebugWorkspaceFileQuery>();
+        services.AddScoped<ListDebugModelCallsQuery>();
+        services.AddScoped<GetDebugModelCallQuery>();
+        services.AddScoped<ListDebugAgentTasksQuery>();
+        services.AddScoped<GetDebugAgentTaskQuery>();
+        services.AddScoped<ListDebugPocCommentsQuery>();
+        services.AddScoped<ListDebugSystemLogsQuery>();
+
+        if (settings.IsActive)
+        {
+            // Stateless: mỗi request HTTP tự đủ, không giữ phiên trong bộ nhớ ⇒ tool chạy trong scope DI
+            // của chính request đó (DbContext scoped như controller), và app khởi động lại không làm hỏng client.
+            services.AddMcpServer(options => options.ServerInfo = new() { Name = "icogenerator-debug", Version = "1.0" })
+                .WithHttpTransport(options => options.Stateless = true)
+                .WithTools<DebugMcpTools>();
+        }
+
         return services;
     }
 
