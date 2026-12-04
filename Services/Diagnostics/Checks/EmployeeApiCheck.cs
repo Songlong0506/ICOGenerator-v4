@@ -31,7 +31,7 @@ public sealed class EmployeeApiCheck : IEnvironmentCheck
         var results = new List<EnvironmentCheckResult>();
         var sync = Loc.T("EnvCheck.EmployeeApi.Sync");
 
-        if (!_settings.Enabled)
+        if (!_settings.IsEnabled)
         {
             results.Add(new(Group, sync, EnvironmentCheckStatus.Info, Loc.T("EnvCheck.EmployeeApi.Disabled")));
         }

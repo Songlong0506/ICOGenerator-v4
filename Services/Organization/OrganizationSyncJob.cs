@@ -45,7 +45,7 @@ public sealed class OrganizationSyncJob
     }
 
     /// <summary>
-    /// Đăng ký (hoặc gỡ, khi <c>EmployeeApi:Enabled = false</c>) lịch chạy hằng ngày. DB còn trống (cài mới)
+    /// Đăng ký (hoặc gỡ, khi <c>EmployeeApi:SyncCron</c> rỗng) lịch chạy hằng ngày. DB còn trống (cài mới)
     /// thì xếp thêm một lần chạy ngay, để BA và màn hình tạo project không phải chờ tới lịch kế tiếp mới
     /// có danh sách orgUnit. Gọi một lần lúc khởi động, sau <c>DbInitializer</c>.
     /// </summary>
@@ -55,10 +55,10 @@ public sealed class OrganizationSyncJob
         var recurringJobs = services.GetRequiredService<IRecurringJobManager>();
         var logger = services.GetRequiredService<ILogger<OrganizationSyncJob>>();
 
-        if (!settings.Enabled)
+        if (!settings.IsEnabled)
         {
             recurringJobs.RemoveIfExists(RecurringJobId);
-            logger.LogInformation("Organization sync is disabled (EmployeeApi:Enabled = false)");
+            logger.LogInformation("Organization sync is disabled (EmployeeApi:SyncCron is empty)");
             return;
         }
 

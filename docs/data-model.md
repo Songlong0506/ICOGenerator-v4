@@ -586,7 +586,8 @@ erDiagram
 
 Không seed sẵn. Hai bảng được job Hangfire `OrganizationSyncJob` (`Services/Organization`) đồng bộ từ
 employee-api mỗi ngày theo `EmployeeApi:SyncCron` (mặc định 11:00 giờ địa phương của máy chủ — cấu hình ở
-[configuration.md](configuration.md)). DB còn trống lúc khởi động thì job chạy ngay một lần.
+[configuration.md](configuration.md); để rỗng là tắt đồng bộ). DB còn trống lúc khởi động thì job chạy ngay
+một lần.
 
 - **Thứ tự:** orgUnit (`OrgUnitsPath`) → nhân sự (`AllAssociatesPath`) → điền `LeavingDate`
   (`LeavingInfoPath`, mỗi người một lời gọi). Mỗi bước tự lưu; Hangfire thử lại cả job tối đa 3 lần.
