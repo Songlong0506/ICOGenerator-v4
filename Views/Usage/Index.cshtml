@@ -166,7 +166,8 @@
 
 <div class="card usage-section" data-month-chart>
     @{
-        // Năm đang chạy thì tổng là "year to date" — tháng hiện tại chưa khép lại.
+        // Năm đang chạy thì tổng là "YTD" (year to date) — tháng hiện tại chưa khép lại. Không lặp lại số năm: bộ
+        // chọn Year trên command bar đã hiện rồi.
         var isCurrentYear = Model.SelectedYear == DateTime.UtcNow.Year;
     }
     <div class="chart-head">
@@ -178,7 +179,7 @@
                 <span data-mc-panel="tokens" hidden>Monthly tokens</span>
             </h2>
             <div class="year-cost">
-                <span>@Model.SelectedYear @(isCurrentYear ? "year to date" : "total")</span>
+                <span>@(isCurrentYear ? "YTD:" : "Total:")</span>
                 @* Số tổng của năm khớp thước đo đang xem: $ ở Cost, token ở Tokens (đại lượng còn lại vẫn có
                    trong tooltip từng tháng). *@
                 <b class="mc-stack">
