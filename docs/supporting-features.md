@@ -22,7 +22,7 @@ Admin đặt trần ở mục **LLM Budget** của trang **Settings** (bật/t�
 Người dùng gửi bug/góp ý kèm tối đa 8 file × 50MB (ảnh, PDF, Office, video — whitelist trong `FeedbackAttachmentStore`). TeamDev/Admin triage bằng `FeedbackManage`.
 
 Giao diện (`Views/Feedback/Index.cshtml` + `wwwroot/js/feedback.js`) là **một bảng** để quét/triage: Type,
-Title kèm một dòng trích message, người gửi, ngày, số file đính kèm, Status (chỉ hiện badge, **không sửa
+Title kèm một dòng trích message, người gửi (tên hiển thị `AppUser.DisplayName` tra qua `UserDisplayNameResolver`, không có thì fallback username), ngày, số file đính kèm, Status (chỉ hiện badge, **không sửa
 trong bảng**), Actions (xem, xoá — chủ phản hồi hoặc `FeedbackManage`). Message đầy đủ + file (thumbnail
 ảnh, link tải) và ô đổi Status (dropdown + nút Save status, chỉ người có `FeedbackManage`) nằm trong
 **popup chi tiết** mở khi bấm dòng/nút mắt; nội dung popup render sẵn ở server trong `<template>` từng dòng, JS chỉ clone vào modal.
