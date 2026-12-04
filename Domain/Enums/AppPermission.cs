@@ -72,9 +72,9 @@ public enum AppPermission
     [Description("Assign / revoke user roles (IdentityServer)")]
     UserRolesManage,
 
-    [Description("Read")]
+    [Description("Read Audit Log")]
     AuditView,
 
-    [Description("Read")]
+    [Description("Read System Logs")]
     SystemLogView
 }

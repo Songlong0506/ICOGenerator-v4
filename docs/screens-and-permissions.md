@@ -89,6 +89,8 @@ Rào chắn chung của tầng web:
   trên IS4) và `AdministrationManageRoles` (sửa chính ma trận quyền — ô khóa của Admin). Chung nhóm vì cùng
   một trang, nhưng **cố ý giữ ba quyền riêng**: gán user ghi ra IdentityServer, còn ma trận ghi DB của app và
   vẫn chạy ở chế độ `LocalRole` (không có IS4).
+- Tương tự, **nhóm Logs** gồm hai dòng `AuditView` (tab Audit Log) và `SystemLogView` (tab System Logs): chung
+  nhóm vì cùng một màn, nhưng giữ hai quyền riêng vì exception trong System Logs có thể lộ đường dẫn máy chủ.
   Thiếu quyền ⇒ `/Account/AccessDenied`.
 - **Thêm quyền mới**: thêm giá trị `AppPermission` → khai báo vào `PermissionCatalog.Screens` → gắn
   `[RequirePermission]` → (nếu là menu) thêm nhánh `@if` trong `_Layout.cshtml` → seed `DbInitializer` tự
