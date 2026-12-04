@@ -947,7 +947,8 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             if (e.key === "Escape" && permModal.style.display === "flex") closePermissionModal();
         });
 
-        // LỐI VÀO: nút «Xem bảng phân quyền» dưới panel tiến độ — luôn hiện.
+        // LỐI VÀO: nút «Xem bảng phân quyền» dưới panel tiến độ — chỉ render khi user có quyền
+        // RequirementsPermissionMatrix (thiếu quyền thì cả popup lẫn nút đều không có trong DOM).
         const openBtn = document.getElementById("permissionMatrixOpen");
         if (openBtn) openBtn.addEventListener("click", openPermissionModal);
     }

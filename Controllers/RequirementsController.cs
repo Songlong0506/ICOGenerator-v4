@@ -528,8 +528,11 @@ public class RequirementsController : Controller
     // BẢNG PHÂN QUYỀN — BA tự soạn ở bước "Write Requirement" (PermissionMatrixDraftService), người dùng xem/sửa
     // ở popup mở từ nút «Xem bảng phân quyền» dưới panel Tiến độ khai thác. Popup đọc bảng tươi mỗi lần
     // mở (GET), rồi lưu bằng POST — CHỈ lưu, không có tin nhắn nào gửi tiếp vào khung chat.
+    // Cả hai endpoint đòi THÊM RequirementsPermissionMatrix (xếp chồng = AND): ẩn nút ở View chỉ là bề mặt,
+    // gọi thẳng URL vẫn phải bị chặn.
     [HttpGet]
     [RequirePermission(AppPermission.RequirementsManage)]
+    [RequirePermission(AppPermission.RequirementsPermissionMatrix)]
     [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
     public async Task<IActionResult> PermissionMatrix(Guid projectId)
     {
@@ -540,6 +543,7 @@ public class RequirementsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.RequirementsManage)]
+    [RequirePermission(AppPermission.RequirementsPermissionMatrix)]
     [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
     public async Task<IActionResult> ConfirmPermissionMatrix(
         Guid projectId, [FromForm] string matrixJson, [FromForm] string? rolesJson = null)
