@@ -192,13 +192,13 @@ public class PocVariantRunner
         var to = variant.FinishedAt ?? DateTime.UtcNow;
         var calls = await _db.AgentModelCallLogs.AsNoTracking()
             .Where(l => l.ProjectId == variant.ProjectId && l.Purpose == CallPurpose && l.CreatedAt >= from && l.CreatedAt <= to)
-            .Select(l => new { l.ModelId, l.PromptTokens, l.CachedPromptTokens, l.CompletionTokens })
+            .Select(l => new { l.ModelId, l.Endpoint, l.PromptTokens, l.CachedPromptTokens, l.CompletionTokens })
             .ToListAsync(cancellationToken);
 
         var prices = await ModelPriceBook.LoadAsync(_db, cancellationToken);
         variant.ModelCalls = calls.Count;
         variant.PromptTokens = calls.Sum(c => (long)c.PromptTokens);
         variant.CompletionTokens = calls.Sum(c => (long)c.CompletionTokens);
-        variant.CostUsd = calls.Sum(c => prices.CostFor(c.ModelId, c.PromptTokens, c.CachedPromptTokens, c.CompletionTokens));
+        variant.CostUsd = calls.Sum(c => prices.CostFor(c.ModelId, c.PromptTokens, c.CachedPromptTokens, c.CompletionTokens, c.Endpoint));
     }
 }

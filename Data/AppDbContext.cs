@@ -288,6 +288,7 @@ public class AppDbContext : DbContext
         {
             b.Property(x => x.AgentName).HasMaxLength(200);
             b.Property(x => x.ModelId).HasMaxLength(200);
+            b.Property(x => x.Endpoint).HasMaxLength(500);
             b.Property(x => x.Purpose).HasMaxLength(100);
             // BudgetGuard chạy TRƯỚC MỖI lời gọi model: WHERE CreatedAt >= @windowStart GROUP BY
             // (ProjectId, ModelId) SUM(token). Không có index theo CreatedAt thì mỗi lời gọi là một

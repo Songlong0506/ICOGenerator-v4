@@ -263,6 +263,9 @@ public class LlmCallResult
     public string ResponseText { get; set; } = string.Empty;
     public string? ErrorMessage { get; set; }
     public string ModelId { get; set; } = string.Empty;
+
+    /// <summary>Endpoint của bản ghi AiModel phục vụ lời gọi (đã Trim) — vào <c>AgentModelCallLog.Endpoint</c>.</summary>
+    public string Endpoint { get; set; } = string.Empty;
     public int PromptTokens { get; set; }
 
     /// <summary>

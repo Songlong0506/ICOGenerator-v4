@@ -17,6 +17,12 @@ public class AgentModelCallLog
     public string AgentName { get; set; } = string.Empty;
     public string ModelId { get; set; } = string.Empty;
 
+    // Endpoint (URL đã Trim) của bản ghi AiModel phục vụ lời gọi — chụp lại LÚC GỌI để log sống sót khi bản
+    // ghi AiModel bị xóa/đổi. Cùng một ModelId có thể khai trên nhiều endpoint (khác giá) nên trang Usage và
+    // ModelPriceBook cần cặp (ModelId, Endpoint) mới biết mỗi endpoint tốn bao nhiêu. Rỗng ở log cũ (trước khi
+    // có cột này) ⇒ đơn giá lùi về bản AiModel khai trước của ModelId.
+    public string Endpoint { get; set; } = string.Empty;
+
     public string RequestJson { get; set; } = string.Empty;
     public string ResponseText { get; set; } = string.Empty;
     public string? ErrorMessage { get; set; }

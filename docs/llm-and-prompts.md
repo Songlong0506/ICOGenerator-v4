@@ -19,7 +19,7 @@ LlmClient / AgentRunService
 ```
 
 - **`ILlmClient.ChatAsync`** — đường chat thuần (BA). **`ChatStructuredAsync<T>`** — xin API ép JSON, tự hạ mức khi endpoint không nhận (xem [Structured output](#structured-output-cho-các-lời-gọi-ba-tự-hạ-mức-không-cấu-hình)).
-- **`LlmCost`** tính chi phí = token × đơn giá model; **`ModelPriceBook`** là chỗ TRA đơn giá theo `ModelId`. Cặp này là nguồn duy nhất cho trang Usage, bảng chất lượng và Budget guard. Xem [Cached input](#cached-input-token-prompt-đọc-lại-từ-cache).
+- **`LlmCost`** tính chi phí = token × đơn giá model; **`ModelPriceBook`** là chỗ TRA đơn giá theo `ModelId` (+ `Endpoint` của log khi có). Cặp này là nguồn duy nhất cho trang Usage, bảng chất lượng và Budget guard. Xem [Cached input](#cached-input-token-prompt-đọc-lại-từ-cache).
 - **Không gửi `temperature`** ở bất kỳ lời gọi nào (BA, agent, eval) — model dùng giá trị mặc định của nó. Model reasoning (`gpt-5`, `gpt-6-luna`, o-series…) trả 400 `unsupported_value` với mọi giá trị khác mặc định, nên agent cũng không có trường cấu hình này.
 - **`IBudgetGuard`** kiểm tra **trước mỗi lời gọi** (cả agent lẫn BA chat): chạm trần (`Budget:*`) ⇒ từ chối gọi, ném `BudgetExceededException` với lý do.
 - **`JsonExtractor`/`JsonDefaults`** — tiện ích bóc JSON từ trả lời văn xuôi.
@@ -46,7 +46,7 @@ Phần **đo và tính đúng** thì như cũ:
 | Đọc số token cache của một lượt | `ModelCallLoggingChatClient.ApplyTokenCounts` → `UsageDetails.CachedInputTokenCount` (Microsoft.Extensions.AI ánh xạ từ `prompt_tokens_details.cached_tokens`) |
 | Lưu lại | `AgentModelCallLog.CachedPromptTokens` |
 | Đơn giá | `AiModel.CachedInputPricePerMillionTokens` (màn hình **AI Models**) |
-| Quy ra USD | `ModelPriceBook.CostFor(modelId, prompt, cached, completion)` → `LlmCost.Usd(..., LlmPrice)` |
+| Quy ra USD | `ModelPriceBook.CostFor(modelId, prompt, cached, completion, endpoint)` → `LlmCost.Usd(..., LlmPrice)` |
 
 Bốn điều dễ hiểu ngược:
 
@@ -525,7 +525,7 @@ nhiệm để thêm một thứ mới chỉ phải sửa đúng một file:
 | `IModelConnectionTester` / `ModelConnectionTester` | Nút "Test Connection" — **không** log, **không** tính budget | đổi cách chẩn đoán lỗi cấu hình |
 | `LlmCost` + `LlmPrice`, `TokenEstimator` (+ `ImageDimensions`), `MaxOutputTokenResolver`, `PromptBudget` | Bốn phép tính thuần (USD kể cả phần cached input, đếm token — **chữ đếm thật, ảnh ước lượng**, trần output, trần prompt) | đổi công thức |
 | `ModelSlotResolver` | Tra model của một [suất model dùng chung](#suất-model-dùng-chung-model-theo-vai-trò); `null` = chưa khai hoặc model đã tắt ⇒ caller chạy model của agent | thêm luật chọn model cho suất |
-| `ModelPriceBook` | Nạp bảng đơn giá theo `ModelId` (gộp trùng lấy **bản khai trước** — truy vấn `OrderBy(CreatedAt).ThenBy(Id)`, không phân biệt hoa thường) + `CostFor`/`HasPrice`/`HasAnyPricing` | đổi cách tra đơn giá |
+| `ModelPriceBook` | Nạp bảng đơn giá theo cặp `(ModelId, Endpoint)` — log có endpoint thì lấy giá đúng endpoint đó — và theo `ModelId` cho log cũ/endpoint đã xoá (gộp trùng lấy **bản khai trước** — truy vấn `OrderBy(CreatedAt).ThenBy(Id)`, không phân biệt hoa thường) + `CostFor`/`HasPrice`/`HasAnyPricing` | đổi cách tra đơn giá |
 
 Ba quy ước giữ cho nó không rối lại:
 - **`LlmJson` là chỗ ĐỌC JSON model trả về duy nhất.** Trước đây gần chục service tự chép "bóc JSON rồi

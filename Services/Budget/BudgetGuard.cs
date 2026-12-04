@@ -73,17 +73,18 @@ public sealed class BudgetGuard : IBudgetGuard
         // nhìn thấy khi đặt trần (xem ModelPriceBook).
         var prices = await ModelPriceBook.LoadAsync(_db, cancellationToken);
 
-        // Một lượt quét cửa sổ (đi qua index CreatedAt của AgentModelCallLogs), gom theo (project, model)
+        // Một lượt quét cửa sổ (đi qua index CreatedAt của AgentModelCallLogs), gom theo (project, model, endpoint)
         // ở DB — số dòng bị chặn bởi (#project × #model), nhỏ. Rồi quy ra cả tổng hệ thống lẫn riêng từng
         // project trong bộ nhớ (cost tuyến tính theo token nên tổng theo dòng = tổng theo nhóm thô).
         var rows = await _db.AgentModelCallLogs
             .AsNoTracking()
             .Where(x => x.CreatedAt >= since)
-            .GroupBy(x => new { x.ProjectId, x.ModelId })
+            .GroupBy(x => new { x.ProjectId, x.ModelId, x.Endpoint })
             .Select(g => new
             {
                 g.Key.ProjectId,
                 g.Key.ModelId,
+                g.Key.Endpoint,
                 Prompt = g.Sum(x => (long)x.PromptTokens),
                 Cached = g.Sum(x => (long)x.CachedPromptTokens),
                 Completion = g.Sum(x => (long)x.CompletionTokens)
@@ -92,7 +93,7 @@ public sealed class BudgetGuard : IBudgetGuard
 
         var projectUsd = rows
             .GroupBy(r => r.ProjectId)
-            .ToDictionary(g => g.Key, g => g.Sum(r => prices.CostFor(r.ModelId, r.Prompt, r.Cached, r.Completion)));
+            .ToDictionary(g => g.Key, g => g.Sum(r => prices.CostFor(r.ModelId, r.Prompt, r.Cached, r.Completion, r.Endpoint)));
 
         return new SpendSnapshot(projectUsd.Values.Sum(), projectUsd);
     }

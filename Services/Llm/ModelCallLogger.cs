@@ -25,6 +25,7 @@ public class ModelCallLogger : IModelCallLogger
             WorkflowRunId = workflowRunId,
             AgentName = agent.RoleKey.GetTitle(),
             ModelId = callResult.ModelId,
+            Endpoint = callResult.Endpoint,
             RequestJson = callResult.RequestJson,
             ResponseText = callResult.ResponseText,
             ErrorMessage = callResult.ErrorMessage,
