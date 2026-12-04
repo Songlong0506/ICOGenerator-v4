@@ -42,9 +42,11 @@
 }
 
 /* Chỉ số "Total cost <năm>" gộp vào card biểu đồ (thay cho card Total cost cũ). */
+/* Nhãn và số tổng nằm cùng một dòng ("YTD: 1.2M tokens"), canh theo đường chân chữ. */
 .year-cost {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 6px;
     line-height: 1.15;
     padding-left: 24px;
     border-left: 1px solid var(--slate-200);
@@ -59,8 +61,7 @@
     /* Màu chữ trung tính: xanh lá đã là màu của vế Cache read, dùng lại cho tổng tiền dễ đọc nhầm. */
     .year-cost b {
         color: var(--ink);
-        font-size: 24px;
-        margin-top: 2px;
+        font-size: 20px;
     }
 
 
