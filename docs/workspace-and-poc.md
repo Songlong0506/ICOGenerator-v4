@@ -138,6 +138,11 @@ reset ở giây ~305), và model ra ~135 token/giây — nên mỗi lượt gi�
   thứ `PageError` của Playwright không đưa — lỗi cú pháp thì không có cả stack) và `PocScriptErrorLocator` đổi
   dòng tài liệu thành dòng của vùng `POC_SCRIPT` kèm dòng code và dòng trước. Mục này đứng ĐẦU danh sách
   runtime issue (một lỗi cú pháp làm chết cả script); lỗi nằm trong script shell thì không có mục vị trí.
+- **Vòng sửa đọc theo bản đồ, vá theo nhóm.** Vòng "Request revision" và vòng tự sửa UAT không nhớ bản demo;
+  prompt (`Shared/revision.v1.md`, `Developer/poc-uat-fix.v1.md`) bảo gọi `GetPocOutline` trước rồi
+  `ReadFile(offset, limit)` đúng khối của màn/hàm liên quan, và chia nhiều nhận xét thành nhiều
+  `FixPocAndAudit` (mỗi lần 1–2 màn). Đọc cả file theo trang thì mỗi trang nằm lại trong mọi lượt sau, còn một
+  lượt vá cho mọi nhận xét cùng lúc dài quá trần ~300s của gateway — ca CMMS gặp cả hai.
 - Trần `DeliveryPipeline.PocStepBudget` giữ nguyên: nó là trần cho model không theo hướng dẫn gom việc, không
   phải mức tiêu.
 
@@ -435,10 +440,14 @@ ngắn, nên so bằng `TextSimilarity` (bằng nhau → chứa nhau → đủ t
 một quy tắc bằng từ ngữ kỹ thuật hơn là chuyện bình thường, và một cổng kêu ở mọi lượt là một cổng sẽ
 bị bỏ qua. `PocUatCoverage` nay dùng chung `TextSimilarity` thay vì bản sao riêng của nó.
 
-**Vòng sửa không được hạ cấp chính bản spec.** Phát hiện lệch thì BA sửa đúng một vòng, và vòng đó phải
-xuất lại **toàn bộ** spec — output dài nhất cả tuyến, nên phản hồi bị cắt giữa chừng là chuyện thường
-(`LlmJson.ExtractObject` gặp ngoặc không cân thì coi như không có JSON). Kết quả vòng sửa vì vậy đọc
-bằng `RequirementResponseParser.ReadAiDesignSpec`: không đọc được ⇒ **giữ nguyên bản vòng đầu**, log ghi
+**Vòng sửa chỉ trả phần cần thêm, app ghép vào đúng mục.** Phát hiện lệch thì BA sửa đúng một vòng, nhưng
+không xuất lại cả spec: vòng sửa trả `BAAiDesignSpecPatch` — mảng `additions`, mỗi phần gắn với một tiêu đề
+mức 2 đã có (`## 6. Screens To Generate`, `## 8. Business Rules`…) — và `SpecSectionPatcher` nối từng phần
+vào CUỐI mục có cùng **số mục** (`6`, `6b`, `8`; khớp theo số vì model hay diễn đạt lại chữ của tiêu đề).
+Xuất lại toàn bộ spec là output dài nhất cả tuyến (ca CMMS: 210k token vào, 74k ra, 5,7 phút cho vài màn
+và quy tắc bị thiếu) — đủ dài để gateway cắt giữa chừng, và mỗi lần viết lại là một cơ hội làm hỏng phần
+vốn đã đúng. Phần không tìm được mục bị bỏ chứ không nối bừa vào cuối file (lần đối chiếu lại sẽ báo thiếu
+như cũ). **Không ghép được phần nào** (JSON hỏng, sai mục) ⇒ **giữ nguyên bản vòng đầu**, log ghi
 "Không đọc được kết quả vòng sửa spec — giữ nguyên bản đã sinh." — cùng kỷ luật với `TryParseProductBrief`
 ở vòng sửa Product Brief.
 

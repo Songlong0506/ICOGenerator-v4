@@ -15,10 +15,12 @@ namespace ICOGenerator.Tests.Prompts;
 // do golden set eval chấm.
 public class PromptConventionTests
 {
-    // Bảy file KHÔNG mở đầu bằng "# Vai trò:" — có lý do, không phải sót:
-    //  - organization-context/organization-scope/organization-platform: KHỐI NGỮ CẢNH được
+    // Mười file KHÔNG mở đầu bằng "# Vai trò:" — có lý do, không phải sót:
+    //  - organization-context[-doc]/organization-scope/organization-platform/organization-facts: KHỐI NGỮ CẢNH được
     //    OrganizationContextService đính vào THÂN một prompt khác. Thêm H1 ở đây là chèn một tiêu đề cấp 1
     //    vào giữa prompt của vai khác.
+    //  - ai-design-spec-patterns: khối "cách đặc tả từng dạng màn" mà SpecPatternGuide cắt từng mục `## <dạng màn>`
+    //    đính vào prompt sinh spec — cùng lý do, và heading cấp 2 của nó là khoá chọn mục chứ không phải tiêu đề.
     //  - Shared/revision: khối NỐI SAU prompt gốc của bước, đã có H1 riêng của nó.
     //  - Developer/poc-uat-fix: cùng kiểu với revision — khối nối sau prompt POC gốc cho vòng tự sửa của cổng
     //    kịch bản nghiệm thu (WorkflowTaskPromptBuilder.BuildPocUatFix).
@@ -32,6 +34,9 @@ public class PromptConventionTests
         "BusinessAnalyst/organization-context.v2.md",
         "BusinessAnalyst/organization-scope.v1.md",
         "BusinessAnalyst/organization-platform.v1.md",
+        "BusinessAnalyst/organization-facts.v1.md",
+        "BusinessAnalyst/organization-context-doc.v1.md",
+        "BusinessAnalyst/ai-design-spec-patterns.v1.md",
         "BusinessAnalyst/table-flow-map.v1.md",
         "Shared/revision.v1.md",
         "Shared/tool-agent-native.v1.md",

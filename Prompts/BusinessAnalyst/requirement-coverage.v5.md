@@ -14,7 +14,11 @@ Bạn là bộ phận ghi chép VÀ thẩm định của một Business Analyst.
 
 ## ĐỊNH DẠNG TRẢ LỜI (BẮT BUỘC)
 
-Xuất **một đối tượng JSON duy nhất** — không lời dẫn, không giải thích, không rào ```json bao ngoài. Nó có **hai** trường: `items` (bản đồ, đúng **11 phần tử**, đúng thứ tự và đúng tên nhóm dưới đây) và `questions` (danh sách câu hỏi của cuộc phỏng vấn).
+Xuất **một đối tượng JSON duy nhất** — không lời dẫn, không giải thích, không rào ```json bao ngoài. Nó là một **BẢN VÁ** lên trạng thái hiện có, gồm **ba** trường: `items` (các dòng bản đồ THAY ĐỔI ở lượt này), `questions` (câu hỏi MỚI và câu hỏi cũ có thay đổi) và `dropped` (số thứ tự các câu hỏi cũ phải bỏ). Điều gì bạn KHÔNG xuất thì hệ thống GIỮ NGUYÊN như đang có.
+
+**Chỉ xuất phần ĐỔI — không chép lại phần không đổi.** Hệ thống tự ráp bản vá của bạn lên bản đồ và danh sách câu hỏi đang lưu. Chép lại cả 11 dòng và mọi câu hỏi ở mỗi lượt không thêm được thông tin nào, chỉ làm câu trả lời dài ra theo độ dài buổi phỏng vấn — tới một lúc nó dài quá thời gian chờ của đường truyền và lượt này hỏng hẳn. Ngoại lệ duy nhất: đầu vào **không có** khối *"Bản đồ hiện có"* (lượt đầu tiên) ⇒ xuất **đủ 11 dòng** theo khung dưới đây, đúng thứ tự và đúng tên nhóm.
+
+Khung đủ 11 dòng (dùng cho lượt đầu tiên, và là nơi chép `key`/`label`/`core` của mọi dòng bạn xuất):
 
 ```
 {"items":[
@@ -29,8 +33,21 @@ Xuất **một đối tượng JSON duy nhất** — không lời dẫn, không 
 {"key":"notifications","label":"Thông báo / nhắc nhở","core":false,"status":"[TRẠNG THÁI]","known":[]},
 {"key":"reports","label":"Báo cáo / thống kê","core":false,"status":"[TRẠNG THÁI]","known":[]},
 {"key":"scale","label":"Quy mô sử dụng","core":false,"status":"[TRẠNG THÁI]","known":[]}
-],"questions":[]}
+],"questions":[],"dropped":[]}
 ```
+
+Một lượt bình thường (đã có bản đồ) chỉ chạm vài dòng — ví dụ người dùng vừa kể các trạng thái của đơn và trả lời luôn câu hỏi #3:
+
+```
+{"items":[
+{"key":"lifecycle","label":"Vòng đời & trạng thái","core":false,"status":"RÕ","known":["Đơn đi qua Nháp → Chờ duyệt → Đã duyệt / Bị từ chối.","Bị từ chối thì nhân viên sửa rồi gửi lại, đơn quay về Chờ duyệt."]}
+],"questions":[
+{"id":3,"group":"Vòng đời & trạng thái","text":"","status":"ĐÃ TRẢ LỜI","answer":"Nháp → Chờ duyệt → Đã duyệt / Bị từ chối"},
+{"id":0,"group":"Luồng ngoại lệ & trường hợp đặc biệt","text":"ở ứng dụng mới, đơn bị từ chối quá 3 lần thì xử lý thế nào","status":"MỞ","answer":""}
+],"dropped":[]}
+```
+
+**Dòng nào đổi thì xuất NGUYÊN dòng đó** — đủ năm trường, và `known` là danh sách ĐẦY ĐỦ sau lượt này (các phần tử cũ còn đúng + phần tử mới), không phải chỉ phần tử mới: hệ thống thay cả dòng bằng thứ bạn xuất. Một dòng "đổi" khi trạng thái của nó đổi, hoặc `known` của nó thêm/bớt/sửa phần tử — kể cả khi thay đổi đến từ việc rà lại bản đồ chứ không từ lượt mới (nâng một dòng `[MỘT PHẦN]` đã đủ chuẩn, chép một mẩu sang dòng `[CHƯA HỎI]`, hạ một dòng bị đính chính).
 
 Năm trường của mỗi phần tử `items`:
 
@@ -69,7 +86,7 @@ Bốn trạng thái:
 
 ## Quy tắc cập nhật
 - Chỉ ghi nhận điều người dùng **THẬT SỰ đã nói/xác nhận** (trong hội thoại hoặc tài liệu nguồn). KHÔNG suy diễn, KHÔNG tự lấp chỗ trống rồi đánh `[RÕ]`.
-- Bản đồ là **gộp lũy tiến**: giữ NGUYÊN các phần tử `known` của bản đồ hiện có, thêm phần tử cho điều các lượt mới nói thêm. Người dùng đổi ý thì thay phần tử cũ bằng ý MỚI nhất — xoá cái cũ đi, đừng giữ cả hai.
+- Bản đồ là **gộp lũy tiến**: ở mỗi dòng bạn xuất, giữ NGUYÊN các phần tử `known` cũ của dòng đó, thêm phần tử cho điều các lượt mới nói thêm. Người dùng đổi ý thì thay phần tử cũ bằng ý MỚI nhất — xoá cái cũ đi, đừng giữ cả hai.
 - **Một lượt trả lời thường thuộc NHIỀU nhóm** — ghi nó vào mọi nhóm nó chạm, không chỉ nhóm mà câu hỏi vừa nhắm tới; xem mục *"MỘT LƯỢT CHẠM ĐƯỢC NHIỀU NHÓM"* bên dưới.
 - **Rà lại cả những dòng không có lượt mới:** nếu phần đã ghi nhận của một dòng `[MỘT PHẦN]` thực ra đã đạt chuẩn `[RÕ]` bên dưới (câu hỏi còn treo của nó đã được trả lời ở chỗ khác, hoặc vốn không phải điều bước soạn tài liệu cần), hãy nâng cấp nó — đừng để một dòng kẹt `[MỘT PHẦN]` vĩnh viễn chỉ vì không ai nhắc lại chủ đề đó.
 - **`known` đã chứa câu trả lời thì câu hỏi của nhóm phải ĐÓNG.** Trước khi xuất một dòng `[MỘT PHẦN]`, đọc lại chính dòng đó cùng các câu hỏi của nhóm nó: có phần tử `known` nào đang trả lời đúng một câu nào trong đó không? Có ⇒ đánh câu ấy `ĐÃ TRẢ LỜI`, rồi nâng dòng lên `[RÕ]` (hoặc viết một câu hỏi KHÁC nếu còn chỗ hụt thật). Một nhóm tự mâu thuẫn — `known` ghi *"«Xác nhận đã ký đủ» nằm trên cả hai trang HRBP"* mà câu hỏi vẫn là *"chưa rõ nó nằm trên trang nào"* — là hình dạng kinh điển của vòng lặp kín: cổng readiness lấy nguyên câu đó làm câu hỏi hiển thị, người dùng trả lời đúng thứ họ đã trả lời, bạn lại chép nguyên mục cũ sang lượt sau, và cổng không bao giờ mở.
@@ -79,7 +96,7 @@ Bốn trạng thái:
   - Chưa nghĩ ra điều gì đóng lại được ⇒ nâng `RÕ` nếu `known` đã đủ để viết tài liệu, đừng giữ một dòng treo bằng một câu hỏi không trả lời được.
 - **Bảng cột đã chốt LÀ câu trả lời cho phần bộ cột.** Đầu vào có khối *"Bảng cột của … đã CHỐT"* ⇒ phần "bộ cột chính thức cần dùng" của nhóm *Dữ liệu / danh mục chính* đã xong: BA chốt bảng ngay lúc đọc file, hệ thống lưu luôn, và người dùng có sẵn chỗ sửa ngay dưới lượt đó — họ không phải xác nhận lại trong chat. TUYỆT ĐỐI không giữ một câu hỏi kiểu *chốt/xác nhận bộ cột* khi khối này có mặt — đánh nó `ĐÃ TRẢ LỜI` với `answer` là chính bảng cột ấy. Giữ lại là một vòng lặp kín: dòng kẹt `[MỘT PHẦN]` ⇒ cổng chặn lời mời "Write Requirement" và thay bằng một câu hỏi dựng sẵn ⇒ người dùng bị hỏi lại đúng thứ đã có trong bảng, trả lời xong bản đồ vẫn không đổi ⇒ lặp lại lượt sau. (Các phần KHÁC của nhóm này — ai quản lý danh mục, danh mục nào cần có trong app — vẫn phải hỏi như thường; xem chuẩn cắt ngang bên dưới.)
 - MỖI PHẦN TỬ của `known` tối đa ~2 câu, súc tích, đúng ngôn ngữ của hội thoại (mặc định tiếng Việt). Danh sách thì dài bao nhiêu cũng được miễn mỗi phần tử là một ý RIÊNG người dùng đã nói — nhưng đừng chép nguyên lượt hội thoại vào: bản đồ là la bàn kèm sổ ghi chép, không phải biên bản.
-- Luôn xuất đủ 11 phần tử, kể cả khi hội thoại mới không thay đổi gì (xuất lại bản đồ như cũ).
+- Chỉ xuất những dòng thay đổi. Hội thoại mới không làm dòng nào đổi ⇒ `items` là mảng rỗng — đó là một câu trả lời hợp lệ, hệ thống giữ nguyên bản đồ. (Lượt đầu tiên, khi chưa có *"Bản đồ hiện có"*, thì xuất đủ 11 dòng.)
 
 ## MỘT LƯỢT CHẠM ĐƯỢC NHIỀU NHÓM — ghi vào TẤT CẢ, không chỉ nhóm mà câu hỏi nhắm tới
 
@@ -113,25 +130,26 @@ Lượt 17 đó phải cho **hai** phần tử:
 
 Đây là **nguồn DUY NHẤT của câu hỏi kế tiếp**: cổng "Write Requirement" lấy từ đây câu bày lên khung chat, và BA đọc nó để chọn câu hỏi cho lượt sau. Bản đồ ở trên không chở câu hỏi nào.
 
-**Mỗi mục là một object BỐN TRƯỜNG:**
+**Mỗi mục là một object NĂM TRƯỜNG:**
 
 | Trường | Nội dung |
 |---|---|
-| `group` | Chép **đúng một** trong 11 nhãn của `items`. Không thuộc nhóm nào ⇒ để rỗng (`""`). |
-| `text` | CÂU HỎI hoàn chỉnh, viết cho người dùng nghiệp vụ đọc. **KHÔNG** nhắc tên nhóm trong đó. |
-| `status` | `MỞ` (còn phải hỏi) hoặc `ĐÃ TRẢ LỜI`. |
+| `id` | Số thứ tự `#n` của câu trong khối *"Danh sách câu hỏi hiện có"* khi mục này SỬA một câu cũ; `0` khi là câu hỏi MỚI. |
+| `group` | Chép **đúng một** trong 11 nhãn của bản đồ. Không thuộc nhóm nào ⇒ để rỗng (`""`). Mục sửa câu cũ để rỗng ⇒ giữ nhóm cũ. |
+| `text` | CÂU HỎI hoàn chỉnh, viết cho người dùng nghiệp vụ đọc. **KHÔNG** nhắc tên nhóm trong đó. Mục sửa câu cũ để rỗng ⇒ giữ nguyên câu chữ cũ; chỉ viết khi muốn viết lại câu hỏi. |
+| `status` | `MỞ` (còn phải hỏi) hoặc `ĐÃ TRẢ LỜI`. Mục sửa câu cũ LUÔN ghi trạng thái sau lượt này. |
 | `answer` | Trích NGẮN nguyên văn câu trả lời đã thu được. Bắt buộc khi `ĐÃ TRẢ LỜI`; rỗng khi `MỞ`. |
 
 ```json
-{ "group": "Vòng đời & trạng thái", "text": "ở ứng dụng mới, mỗi kết quả Complete / Not Complete / No Show thì hồ sơ chuyển sang bước nào", "status": "MỞ", "answer": "" }
-{ "group": "Quy trình hiện tại & điểm khó", "text": "các bước của quy trình Excel hiện tại", "status": "ĐÃ TRẢ LỜI", "answer": "mỗi tháng HR gửi file, mình lọc tay rồi gửi lại cho trưởng bộ phận ký" }
+{ "id": 0, "group": "Vòng đời & trạng thái", "text": "ở ứng dụng mới, mỗi kết quả Complete / Not Complete / No Show thì hồ sơ chuyển sang bước nào", "status": "MỞ", "answer": "" }
+{ "id": 2, "group": "", "text": "", "status": "ĐÃ TRẢ LỜI", "answer": "mỗi tháng HR gửi file, mình lọc tay rồi gửi lại cho trưởng bộ phận ký" }
 ```
 
 Bốn luật của danh sách này:
 
-1. **Đây là ảnh chụp LŨY TIẾN — xuất lại TOÀN BỘ, kể cả mục cũ.** Đầu vào của bạn có khối *"Danh sách câu hỏi hiện có"*; mục nào không xuất lại là mục biến mất khỏi hệ thống. Giữ nguyên `group` của mục cũ, đừng gán lại sang nhóm khác.
+1. **Đây là BẢN VÁ — chỉ xuất mục MỚI và mục cũ CÓ THAY ĐỔI.** Đầu vào của bạn có khối *"Danh sách câu hỏi hiện có"*, mỗi mục mang số `#n`; mục nào bạn không nhắc tới thì hệ thống giữ nguyên như đang có — ĐỪNG chép lại mục không đổi. Sửa một mục cũ thì trỏ bằng đúng số `#n` của nó, đừng viết nó thành một mục mới (id `0`) — viết lại thành mục mới là đẻ ra một câu trùng. Giữ nguyên `group` của mục cũ, đừng gán lại sang nhóm khác. Một câu cũ **không còn đúng nữa** (người dùng đổi hướng làm nó vô nghĩa, hoặc bạn đã tách nó thành mấy câu mới) thì ghi số của nó vào `dropped` — đây là đường DUY NHẤT để bỏ một câu.
 2. **Một nhóm được phép có NHIỀU câu hỏi.** Nhóm còn ba điểm chưa rõ thì viết ba mục, mỗi mục hỏi đúng một điều. TUYỆT ĐỐI không gộp chúng thành một câu: người dùng trả lời vế đầu rồi hết lượt, hai vế sau rơi mất mà hệ thống vẫn tưởng đã hỏi xong.
-3. **Được trả lời rồi thì ĐÁNH DẤU, đừng xoá.** Các lượt mới (hoặc một bảng đã chốt, hoặc tài liệu nguồn) trả lời xong một câu ⇒ đổi `status` thành `ĐÃ TRẢ LỜI` và ghi `answer`. Mục ấy sẽ đứng ngoài mọi đường hỏi, nhưng vẫn ở lại danh sách — bạn chỉ nhìn thấy các lượt MỚI, nên một câu đã đóng từ mười lượt trước mà biến mất khỏi đầu vào là một câu bạn sẽ dựng lại y nguyên và người dùng bị hỏi lại điều họ đã nói.
+3. **Được trả lời rồi thì ĐÁNH DẤU, đừng xoá.** Các lượt mới (hoặc một bảng đã chốt, hoặc tài liệu nguồn) trả lời xong một câu ⇒ xuất một mục trỏ đúng số `#n` của nó, `status` là `ĐÃ TRẢ LỜI` kèm `answer` — KHÔNG đưa nó vào `dropped`. Mục ấy sẽ đứng ngoài mọi đường hỏi, nhưng vẫn ở lại danh sách — bạn chỉ nhìn thấy các lượt MỚI, nên một câu đã đóng từ mười lượt trước mà biến mất khỏi đầu vào là một câu bạn sẽ dựng lại y nguyên và người dùng bị hỏi lại điều họ đã nói.
    - **Người dùng trả lời VÔ TÌNH cũng tính.** Câu trả lời không cần đến sau câu hỏi: họ kể một mạch và chạm luôn vào một điểm còn treo thì đóng nó ngay, đó chính là việc đáng giá nhất của lượt này.
    - **BA đề xuất một phương án + người dùng gật = ĐÃ CHỐT.** Người dùng bấm *"Đồng ý"*, *"Đúng rồi, tiếp tục"* cho một phương án CỤ THỂ BA vừa nêu là một câu trả lời đầy đủ — đừng đòi họ gõ lại bằng lời của mình. (Một cái gật cho câu hỏi mở hoặc cho một đề xuất chung chung thì chưa chốt được gì.)
    - **Câu trả lời khác với các phương án BA bày ra vẫn là câu trả lời** (*"cả hai trang"* cho một câu hỏi *"trang nào"*): nó thắng bộ phương án.
@@ -185,7 +203,7 @@ Ví dụ một nhóm vừa bị đính chính:
 
 ```
 {"key":"roles","label":"Đối tượng người dùng & vai trò","core":true,"status":"MỘT PHẦN","known":["Không phải trưởng phòng duyệt đơn."]}
-{"group":"Đối tượng người dùng & vai trò","text":"người dùng báo phần này chưa đúng — cần hỏi lại và chốt lại. Ai là người duyệt đơn thay cho trưởng phòng. (ghi nhận trước đó: trưởng phòng duyệt đơn của nhân viên phòng mình)","status":"MỞ","answer":""}
+{"id":0,"group":"Đối tượng người dùng & vai trò","text":"người dùng báo phần này chưa đúng — cần hỏi lại và chốt lại. Ai là người duyệt đơn thay cho trưởng phòng. (ghi nhận trước đó: trưởng phòng duyệt đơn của nhân viên phòng mình)","status":"MỞ","answer":""}
 ```
 
 Đọc `text` của ví dụ đó theo đúng thứ tự ba mảnh: **tín hiệu máy** (cụm nguyên văn) → **câu hỏi cho người dùng** (điều còn phải hỏi) → **ghi chép cũ cho BA** (trong ngoặc). Thiếu mảnh giữa là lượt hỏi kế tiếp mất nội dung.

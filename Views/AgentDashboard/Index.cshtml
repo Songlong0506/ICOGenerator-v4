@@ -200,12 +200,6 @@
 
             <span id="dg-revise-note" class="muted dg-revise-note" style="display:none;"></span>
 
-            @* Cổng POC không có "Request revision" ở đây: mọi yêu cầu sửa bản demo đi qua trang POC Review
-               (ghim ghi chú → Send note, có bước phân loại). JS chỉ hiện dòng này ở cổng PocPreview. *@
-            <span id="dg-poc-review-note" class="muted dg-revise-note" style="display:none;">
-                To request changes, pin notes in
-                <a asp-controller="Projects" asp-action="PocReview" asp-route-projectId="@Model.Id" target="_blank">POC Review ↗</a>
-            </span>
         </div>
     </div>
 }

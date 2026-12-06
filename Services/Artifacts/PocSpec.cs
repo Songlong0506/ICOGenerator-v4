@@ -75,7 +75,17 @@ public sealed partial class PocSpec
     /// </summary>
     public bool IsKnownRole(string label) =>
         (Roles.Count == 0 && Actors.Count == 0)
-        || Roles.Concat(Actors).Any(r => Matches(r, label));
+        // So cả tên vai đã bỏ ngoặc mô tả: VIEW AS ghi "PC" còn bảng phân quyền ghi "PC (Production Control…)",
+        // và Matches chỉ cho "chứa nhau" khi tên ≥ 3 ký tự — tên vai viết tắt 2 chữ bị báo oan là không có trong spec.
+        || Roles.Concat(Actors).Any(r => Matches(r, label) || Matches(WithoutDescription(r), label));
+
+    private static string WithoutDescription(string role)
+    {
+        var name = role;
+        while (TrailingParentheticalRegex().IsMatch(name))
+            name = TrailingParentheticalRegex().Replace(name, string.Empty);
+        return name.Trim();
+    }
 
     public static PocSpec Parse(string? specMarkdown)
     {
@@ -236,16 +246,45 @@ public sealed partial class PocSpec
         if (!m.Success)
             return;
 
-        var actors = TrailingParentheticalRegex().Replace(m.Groups[1].Value, string.Empty);
-        foreach (var actor in ActorSeparatorRegex().Split(actors))
+        // Mỗi vai có thể mang phạm vi riêng: "Shift Leader (của đơn vị), Line Leader (của đơn vị), TEF Head (tất cả)".
+        // Phải gỡ ngoặc TRÊN TỪNG VAI sau khi tách — gỡ một lần trên cả chuỗi chỉ ăn ngoặc cuối, sinh ra vai
+        // "Shift Leader (của đơn vị)" chiếm suất của PocRole.MaxRoles và đẩy vai thật ra khỏi danh sách.
+        // Tách theo dấu phân cách NGOÀI ngoặc: "PC (Production Control, Admin)" là MỘT vai.
+        foreach (var actor in SplitOutsideParentheses(m.Groups[1].Value))
         {
-            var name = StripNumbering(actor).Trim().Trim('.', ',', ':', ';').Trim();
+            // Bỏ ĐÚNG MỘT ngoặc cuối (phạm vi); ngoặc mô tả đứng trước nó là một phần tên vai
+            // ("Nhân viên (người cần tủ)") — IsKnownRole so cả tên không mô tả.
+            var name = TrailingParentheticalRegex().Replace(StripNumbering(actor).Trim(), string.Empty)
+                .Trim().Trim('.', ',', ':', ';').Trim();
             if (name.Length is > 0 and <= 40)
                 AddUnique(roles, name, PocRole.MaxRoles);
         }
     }
 
-    // "**FCM** (người quản lý tủ): quản lý tủ…" → "FCM"; "Owner (một người dùng duy nhất)." → "Owner".
+    // Tách đoạn vai theo ActorSeparatorRegex nhưng bỏ qua dấu phân cách nằm TRONG ngoặc: che phần trong
+    // ngoặc bằng ký tự trung tính cùng độ dài để vị trí khớp vẫn trỏ đúng vào chuỗi gốc.
+    private static IEnumerable<string> SplitOutsideParentheses(string text)
+    {
+        var masked = new char[text.Length];
+        var depth = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is '(' or '（') depth++;
+            masked[i] = depth > 0 ? '\u0001' : c;
+            if (c is ')' or '）' && depth > 0) depth--;
+        }
+
+        var start = 0;
+        foreach (Match sep in ActorSeparatorRegex().Matches(new string(masked)))
+        {
+            yield return text[start..sep.Index];
+            start = sep.Index + sep.Length;
+        }
+        yield return text[start..];
+    }
+
+    // "**FCM** (người quản lý tủ): quản lý tủ…" → "FCM";"Owner (một người dùng duy nhất)." → "Owner".
     // Tên actor là phần trước dấu ':' (hoặc gạch dài) đầu tiên, bỏ chú thích trong ngoặc; dòng không có
     // dấu tách mà dài (một câu mô tả, không phải tên) thì bỏ — dè dặt như AddPermissionRoles.
     private static void AddActor(List<string> actors, string raw)

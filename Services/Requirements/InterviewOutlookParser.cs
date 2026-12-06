@@ -80,9 +80,10 @@ public static class InterviewOutlookParser
     /// Chuẩn hoá trạng thái một mục; giá trị lạ ⇒ <see cref="OpenQuestionEntry.Open"/>. Fail-open có chủ
     /// ý và ngược chiều với <c>CoverageMapParser.NormalizeStatus</c> (giá trị lạ ⇒ [CHƯA HỎI], tức chặn
     /// cổng): ở đây đọc hụt một trạng thái chỉ tốn thêm một câu hỏi, còn đọc nhầm thành "đã trả lời" là
-    /// im lặng bỏ mất một điểm chưa ai chốt — mà không tầng nào phía sau bắt được nữa.
+    /// im lặng bỏ mất một điểm chưa ai chốt — mà không tầng nào phía sau bắt được nữa. Mở cho
+    /// <see cref="CoveragePatch"/> để mục vá đổi trạng thái đi qua cùng bộ chuẩn hoá.
     /// </summary>
-    private static string NormalizeStatus(string? raw)
+    public static string NormalizeStatus(string? raw)
     {
         var status = (raw ?? string.Empty).Trim().ToUpperInvariant();
         return status is "ĐÃ TRẢ LỜI" or "DA TRA LOI" ? OpenQuestionEntry.Answered : OpenQuestionEntry.Open;
@@ -129,11 +130,17 @@ public static class InterviewOutlookParser
     /// Đây là chỗ DUY NHẤT mục ĐÃ TRẢ LỜI được in ra, và đó là lý do chúng còn nằm trong danh sách: model
     /// phải thấy câu nào đã đóng thì mới không dựng lại nó ở lượt sau.
     /// </para>
+    /// <para>
+    /// <paramref name="numbered"/> đánh số <c>#n</c> (từ 1, theo đúng thứ tự danh sách) để lượt chắt lọc trỏ
+    /// tới một câu cũ trong bản vá của nó — xem <see cref="CoveragePatch.MergeQuestions"/>.
+    /// </para>
     /// </summary>
-    public static string ToTaggedText(IEnumerable<OpenQuestionEntry> items)
-        => Bullets(items.Select(x =>
+    public static string ToTaggedText(IEnumerable<OpenQuestionEntry> items, bool numbered = false)
+        => Bullets(items.Select((x, i) =>
         {
             var head = string.IsNullOrWhiteSpace(x.Group) ? x.Text : $"[{x.Group}] {x.Text}";
+            if (numbered)
+                head = $"#{i + 1} {head}";
             if (x.IsOpen)
                 return head;
 

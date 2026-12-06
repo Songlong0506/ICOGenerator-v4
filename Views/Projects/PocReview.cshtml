@@ -155,6 +155,11 @@
      data-project-id="@Model.ProjectId"
      data-locked="@(pocAccepted ? "true" : "false")"
      data-accept-url="@Url.Action("AcceptPoc", "Projects")"
+     @* Máy kiểm còn đỏ (kịch bản nghiệm thu gãy / lỗi JS ngay lúc tải trang — cùng thước với PocUatGate):
+        hộp xác nhận nghiệm thu nói rõ trước khi người dùng khoá nội dung. Chỉ CẢNH BÁO, không chặn — người
+        duyệt vẫn là người quyết, như cổng UAT không hủy run khi hết ngạch tự sửa. *@
+     data-check-failing="@(Model.Verification is { RuntimeRan: true } v
+         ? v.UatIssues.Count + v.OpenIssues.Count(ICOGenerator.Services.Artifacts.PocJsErrors.IsPageLoadError) : 0)"
      data-withdraw-accept-url="@Url.Action("WithdrawPocAcceptance", "Projects")"
      data-comments-url="@Url.Action("PocComments", "Projects", new { projectId = Model.ProjectId })"
      data-add-url="@Url.Action("AddPocComment", "Projects")"

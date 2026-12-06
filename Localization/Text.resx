@@ -1304,6 +1304,9 @@
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.17" xml:space="preserve">
     <value>Không đọc được AI Design Spec sau khi yêu cầu soạn lại. Chưa có spec nào được lưu — hãy chạy lại bước sinh AI Design Spec.</value>
   </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.18" xml:space="preserve">
+    <value>Bản thiết kế màn hình và bảng phân quyền lệch nhau ở {0} điểm — AI Design Spec giữ đúng bảng phân quyền và ghi từng điểm lệch vào mục Assumptions để bạn xác nhận.</value>
+  </data>
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.2" xml:space="preserve">
     <value>Product Brief đã duyệt không tồn tại cho phiên bản {0}.</value>
   </data>

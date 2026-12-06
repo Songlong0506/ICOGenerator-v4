@@ -114,6 +114,11 @@ Your task:
     // organizationContext (có thể rỗng): spec là ĐẦU VÀO DUY NHẤT của bước dựng POC, nên tên phòng ban/
     // chức danh/người thật phải vào spec (mục Sample Data) thì dữ liệu mẫu của POC mới "trông như của
     // công ty mình" thay vì "Nguyễn Văn A / Phòng X" chung chung.
+    //
+    // Prompt này chỉ CHỞ DỮ LIỆU: mỗi khối một dòng tiêu đề nói nó là gì. Luật "khối X thì làm gì ở mục nào của
+    // spec" sống MỘT chỗ ở system prompt (ai-design-spec.v1.md, mục "Đầu vào" + định dạng từng mục). Trước đây
+    // mỗi khối mang theo một đoạn "Bắt buộc với bảng này…" nhắc lại system prompt, cộng một đoạn "Your task" nhắc
+    // lại lần nữa — cùng một luật "không thêm màn/bước/vai" có mặt tới năm lần trong một lời gọi.
     public string BuildAiDesignSpec(
         Project project,
         string approvedProductBrief,
@@ -123,7 +128,9 @@ Your task:
         string? permissionMatrix = null,
         string? flowMap = null,
         string? uxBlueprint = null,
-        string? reportMap = null)
+        string? reportMap = null,
+        string? patternGuide = null,
+        string? permissionConflicts = null)
     {
         return $$"""
 Project:
@@ -134,16 +141,8 @@ Project Description:
 {{OrganizationSection(organizationContext)}}
 Approved Product Brief (source of truth, non-technical):
 {{approvedProductBrief}}
-{{FlowMapSection(flowMap)}}{{UxBlueprintSection(uxBlueprint)}}{{ReportMapSection(reportMap)}}{{NotificationSection}}{{PermissionMatrixSection(permissionMatrix)}}{{RealSampleDataSection(realSampleData)}}
-Current AI Design Spec preview:
-{{currentAiDesignSpec}}
-
-Your task:
-- Write the AI Design Spec (technical, structured) so the Developer Agent can build a POC.
-- It must describe the SAME product as the approved Product Brief (matching screens/features); only the wording differs.
-- Do NOT add features or screens that are not in the approved Product Brief.
-- When the organization context above names real departments/roles/people relevant to this project, use those REAL names in the spec's sample data (seed records, example approvers, department dropdowns) so the POC demo feels like THIS organization — do NOT invent generic placeholder names for things the context already names.
-- Return JSON only.
+{{FlowMapSection(flowMap)}}{{UxBlueprintSection(uxBlueprint)}}{{PatternGuideSection(patternGuide)}}{{ReportMapSection(reportMap)}}{{PermissionMatrixSection(permissionMatrix)}}{{PermissionConflictSection(permissionConflicts)}}{{RealSampleDataSection(realSampleData)}}{{CurrentSpecSection(currentAiDesignSpec)}}
+Hãy viết AI Design Spec theo đúng khung và luật ở system prompt. Chỉ trả về JSON.
 """;
     }
 
@@ -164,8 +163,6 @@ Your task:
 Bảng phân quyền người dùng ĐÃ CHỐT (họ tự chọn từng ô ở cuối buổi phỏng vấn — đây là YÊU CẦU, không phải giả định):
 {permissionMatrix.Trim()}
 
-Bắt buộc với bảng này: đưa nguyên nó vào mục "## 6b. Permission Matrix" của spec; ở mục "## 6. Screens To Generate" ghi rõ mỗi màn hình vai nào vào được và nút/hành động nào ẩn với vai nào; và PHẠM VI DỮ LIỆU ("của mình"/"của đơn vị"/"tất cả") phải thành hành vi lọc thật của danh sách ở chính màn hình đó trong mục "## 6. Screens To Generate" chứ không chỉ là một câu mô tả. TUYỆT ĐỐI không thêm vai trò hay quyền nào ngoài bảng.
-
 """;
     }
 
@@ -185,13 +182,11 @@ Bắt buộc với bảng này: đưa nguyên nó vào mục "## 6b. Permission 
 Bảng luồng nghiệp vụ người dùng ĐÃ CHỐT (họ rà từng bước — đây là YÊU CẦU, không phải giả định):
 {flowMap.Trim()}
 
-Bắt buộc với bảng này: mỗi bước ở trên phải thành một chuyển trạng thái ở mục "## 8. Business Rules" (ai làm gì → từ trạng thái nào sang trạng thái nào, lấy trạng thái sau từ `outcome` của bước), kèm điều kiện chuyển nếu có. Các luồng NGOẠI LỆ cũng phải có quy tắc riêng — đó là phần POC hay bỏ sót nhất. Mỗi bước phải có nút/hành động tương ứng ở đúng màn hình trong mục "## 6. Screens To Generate". TUYỆT ĐỐI không thêm bước nào ngoài bảng.
-
 """;
     }
 
-    // Khối "bản thiết kế UX": màn hình theo pattern library, từng hành động đặt ở đâu, điều hướng theo vai và
-    // hành trình của từng luồng. Rỗng thì biến mất.
+    // Khối "bản thiết kế UX": màn hình theo pattern library, từng hành động đặt ở đâu và hành trình của từng
+    // luồng. Rỗng thì biến mất.
     //
     // Vì sao nó cần ở đây dù mục "## 6. Screens To Generate" vẫn sinh được từ Product Brief: Brief là văn xuôi,
     // nên số màn hình và chỗ đặt từng nút là thứ model tự nghĩ lại mỗi lần sinh. Bản thiết kế là danh sách có
@@ -206,8 +201,6 @@ Bắt buộc với bảng này: mỗi bước ở trên phải thành một chuy
 
 Bản thiết kế UX của ứng dụng (đã kiểm tự động theo pattern library — đây là THIẾT KẾ ĐÃ CHỐT, không phải gợi ý):
 {uxBlueprint.Trim()}
-
-Bắt buộc với bản thiết kế này: mục "## 6. Screens To Generate" có ĐÚNG các màn hình trên, đúng thứ tự, mỗi màn một heading "### 6.n. <Tên màn hình>" (chép nguyên tên) — không thêm, không bỏ, không gộp, không tách. Ở mỗi màn: mô tả bố cục theo đúng DẠNG màn (danh sách / master-detail / hàng chờ / danh mục gom tab…), và MỖI hành động thành một nút/khối mang đúng nhãn «…» ở đúng vị trí ghi kèm (thanh công cụ, trên từng dòng, đầu khung chi tiết…), nút CHÍNH thì nổi bật, nút "chỉ hiện khi trạng thái X" thì chỉ hiện ở bản ghi đang ở trạng thái đó, "mở modal" thì là modal. Màn ghi "KHÔNG có mục menu" thì không đưa vào menu — nó mở từ màn danh sách của đối tượng. Mục "## 5. Navigation Structure" theo đúng điều hướng theo vai ở trên (hệ thống sẽ ghi đè mục này bằng bản chuẩn).
 
 """;
     }
@@ -229,21 +222,8 @@ Bắt buộc với bản thiết kế này: mục "## 6. Screens To Generate" c�
 Bảng báo cáo / thống kê người dùng ĐÃ CHỐT (họ tự rà từng dòng — đây là YÊU CẦU, không phải giả định):
 {reportMap.Trim()}
 
-Bắt buộc với bảng này: mỗi báo cáo ở trên phải CÓ MẶT ở mục "## 6. Screens To Generate", đúng CHỖ ĐỨNG bảng ghi cho nó, và không được bỏ báo cáo nào. Các báo cáo được GOM trên màn hình tổng quan là các KHỐI riêng của MỘT màn hình đó (không tách thành nhiều màn hình, và không trộn hai báo cáo vào một khối); báo cáo ghi "chỉ là Ô ĐẾM" là một thẻ số bấm vào thì mở màn hình làm việc đang giữ các bản ghi đó, đã lọc sẵn; báo cáo ghi là MỘT MÀN HÌNH riêng thì có màn hình riêng. Phần "lấy số từ" (nếu có) cho biết số liệu đến từ bản ghi nào — báo cáo tính số từ đúng các bản ghi đó (cùng dữ liệu mẫu với các màn hình khác), TUYỆT ĐỐI không dựng thêm bộ dữ liệu riêng cho báo cáo. Phần "gộp/lọc theo" phải thành BỘ LỌC THẬT của màn hình chứa báo cáo, không chỉ là một câu mô tả. Quyền xem lấy theo bảng phân quyền của màn hình chứa báo cáo, không tự suy ra từ tên báo cáo. Báo cáo nào người dùng đã BỎ thì TUYỆT ĐỐI không dựng lại.
-
 """;
     }
-
-    // Thông báo / nhắc nhở — người nhận CHƯA CHỐT. Buổi phỏng vấn không chốt ai nhận email (sản phẩm của nó
-    // là một POC không gửi email thật), và không có khối này thì bước sinh spec tự viết ra một quy tắc gửi
-    // mail — mà mặc định im lặng của mọi tầng phía sau là gửi cho tất cả, tức ca "cả nhà máy nhận email".
-    // Khối buộc spec ghi chỗ trống đó thành một GIẢ ĐỊNH có tên, để đội Dev thấy và xác nhận với người dùng
-    // sau POC thay vì code theo một người nhận do model đoán.
-    private const string NotificationSection = """
-
-Thông báo / nhắc nhở — người nhận email CHƯA CHỐT: buổi phỏng vấn cố ý không hỏi ai nhận email ở sự kiện nào (sản phẩm của nó là bản demo, không gửi email thật). Product Brief có nhắc tới thông báo nào thì ghi nó thành quy tắc ở "## 8. Business Rules" theo ĐÚNG chữ của Brief — người nhận nào Brief nêu đích danh thì giữ, còn lại ghi "người nhận: chưa chốt". TUYỆT ĐỐI không tự thêm sự kiện gửi mail nào Brief không nói, và không tự suy người nhận thành cả một vai trò hay "mọi người liên quan". Thêm đúng một bullet vào "## 10. Assumptions": `- Người nhận email của từng sự kiện chưa chốt — đội Dev xác nhận với người dùng sau khi duyệt POC`. Kênh gửi duy nhất là email.
-
-""";
 
     // Khối "dữ liệu thật của người dùng": trích từ chính file Excel/CSV/Word họ đính kèm khi phỏng vấn.
     // Spec là đầu vào DUY NHẤT của bước dựng POC, nên đây là đường duy nhất để bản demo hiện lên đúng
@@ -256,8 +236,53 @@ Thông báo / nhắc nhở — người nhận email CHƯA CHỐT: buổi phỏn
 
         return $"""
 
-Dữ liệu THẬT trích từ tài liệu người dùng đính kèm (bảng tính/tài liệu của chính họ). Dùng các giá trị này làm DỮ LIỆU MẪU của spec (các bản ghi seed ở mục Screens To Generate): lấy đúng tên cột/tên danh mục/giá trị có thật ở đây thay vì bịa tên chung chung. Chỉ lấy phần LIÊN QUAN tới phạm vi Product Brief; đây là dữ liệu để demo, KHÔNG phải yêu cầu mới — TUYỆT ĐỐI không vì thấy một cột lạ mà thêm màn hình/tính năng ngoài Product Brief:
+Dữ liệu THẬT trích từ tài liệu người dùng đính kèm (bảng tính/tài liệu của chính họ — dùng làm dữ liệu mẫu, không phải yêu cầu mới):
 {realSampleData.Trim()}
+
+""";
+    }
+
+    // Cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế (SpecPatternGuide chọn từ
+    // ai-design-spec-patterns.v1.md). Đứng ngay sau bản thiết kế vì nó đọc cùng lúc với danh sách màn.
+    private static string PatternGuideSection(string? patternGuide)
+    {
+        if (string.IsNullOrWhiteSpace(patternGuide))
+            return string.Empty;
+
+        return $"""
+
+Cách đặc tả các dạng màn có trong bản thiết kế:
+{patternGuide.Trim()}
+
+""";
+    }
+
+    // Điểm lệch máy phát hiện giữa bản thiết kế UX và bảng phân quyền (SpecPermissionConflicts). Không có khối
+    // này thì model tự phân xử hai bảng "đã chốt" nói ngược nhau — mỗi lần một kiểu, và người dùng không thấy.
+    private static string PermissionConflictSection(string? permissionConflicts)
+    {
+        if (string.IsNullOrWhiteSpace(permissionConflicts))
+            return string.Empty;
+
+        return $"""
+
+Điểm lệch giữa bản thiết kế UX và bảng phân quyền (máy phát hiện — người dùng CHƯA quyết):
+{permissionConflicts.Trim()}
+
+""";
+    }
+
+    // Spec hiện có của phiên bản (chỉ có khi chạy lại bước này). Lần sinh đầu luôn rỗng ⇒ khối biến mất thay vì
+    // để lại một tiêu đề trống.
+    private static string CurrentSpecSection(string currentAiDesignSpec)
+    {
+        if (string.IsNullOrWhiteSpace(currentAiDesignSpec))
+            return string.Empty;
+
+        return $"""
+
+AI Design Spec hiện có của phiên bản này (bản lần trước — viết lại cho đúng, không chỉ chép lại):
+{currentAiDesignSpec.Trim()}
 
 """;
     }

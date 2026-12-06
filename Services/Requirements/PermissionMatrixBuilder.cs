@@ -46,8 +46,8 @@ public static class PermissionMatrixBuilder
     /// <summary>Trần số dòng của bảng — luôn ≥ trần tác vụ của bản thiết kế (<see cref="UxInventoryBuilder.MaxTasks"/>).</summary>
     public const int MaxRows = 80;
 
-    /// <summary>Trần số vai trò = số CỘT. Quá số này thì bảng không đọc nổi trên màn hình thường.</summary>
-    public const int MaxRoles = 8;
+    /// <summary>Trần số vai trò = số CỘT (xem <see cref="InterviewTableLimits"/>); popup cuộn ngang khi nhiều cột.</summary>
+    public const int MaxRoles = InterviewTableLimits.MaxRoles;
 
     private const int MaxTextChars = 200;
     private const int MaxEvidenceChars = 300;

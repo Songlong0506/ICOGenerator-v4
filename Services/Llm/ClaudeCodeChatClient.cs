@@ -292,9 +292,13 @@ public sealed class ClaudeCodeChatClient : IChatClient
         // Một lượt user trần thì đưa nguyên văn; có lịch sử (hoặc có tool) thì kể lại thành bản ghi.
         var transcript = conversation.Count != 1 || conversation[0].Role != ChatRole.User;
 
-        var system = BaseSystem(messages, options, functions);
+        // Lượt một phát: khối system đứng SAU điểm cache cuối bị dời xuống đầu lượt user — xem TurnSystem.
+        var turnSystem = functions.Count == 0 ? TurnSystem(messages) : [];
+        var system = BaseSystem(messages, options, functions, turnSystem);
         if (transcript)
             system.Insert(system.Count - (functions.Count > 0 ? 1 : 0), TranscriptInstruction);
+        if (turnSystem.Count > 0)
+            system.Add(TurnContextInstruction);
 
         var arguments = new List<string>
         {
@@ -328,18 +332,53 @@ public sealed class ClaudeCodeChatClient : IChatClient
         var content = transcript ? TranscriptBlocks(conversation) : ContentBlocks(conversation[0]);
         if (content.Count == 0)
             content.Add(TextBlock("Bắt đầu."));
+        if (turnSystem.Count > 0)
+            content.Insert(0, TextBlock(TurnContextOpen + "\n" + string.Join("\n\n", turnSystem.Select(m => m.Text)) + "\n" + TurnContextClose));
 
         return new ClaudeCodeInvocation(arguments, string.Join("\n\n", system), UserLine(content));
     }
 
+    /// <summary>
+    /// Các message system đứng SAU điểm cache cuối cùng (<see cref="PromptCacheHint"/>) — phần caller nói là
+    /// đổi theo lượt. Không message nào mang dấu ⇒ rỗng (giữ nguyên mọi thứ trong system như cũ).
+    ///
+    /// <para>
+    /// Vì sao dời chúng ra khỏi system prompt: CLI không nhận dấu cache của app, nó tự đặt
+    /// <c>cache_control</c> ở cuối system prompt và cuối lượt user. Lời gọi một phát mà ghép cả khối đổi mỗi
+    /// lượt (bản đồ bao phủ, điểm cần làm rõ của BA chat) vào cuối system thì system của hai lượt không bao giờ
+    /// trùng, nên ~80k token prompt nền + tài liệu nguồn ghi cache lại từ đầu ở MỌI lượt — ca Maintenance CMMS
+    /// 2026-12-04: qua Vertex đọc 48–74k/lượt, chuyển sang CLI chỉ còn đọc 910 token/lượt. Dời phần đổi xuống
+    /// đầu lượt user thì system chỉ còn phần tĩnh và lượt sau đọc lại được nó.
+    /// </para>
+    /// </summary>
+    private static List<ChatMessage> TurnSystem(IReadOnlyList<ChatMessage> messages)
+    {
+        var system = messages.Where(m => m.Role == ChatRole.System && !string.IsNullOrWhiteSpace(m.Text)).ToList();
+        var last = system.FindLastIndex(m => m.IsCacheBreakpoint());
+        return last < 0 ? [] : system.Skip(last + 1).ToList();
+    }
+
+    private const string TurnContextOpen = "<turn_context>";
+    private const string TurnContextClose = "</turn_context>";
+
+    private const string TurnContextInstruction =
+        "## Ngữ cảnh của lượt\n"
+        + "Tin nhắn của người dùng mở đầu bằng khối " + TurnContextOpen + ": đó là phần chỉ dẫn hệ thống của RIÊNG "
+        + "lượt này (trạng thái, bản đồ, danh sách đang mở…), có hiệu lực như system prompt chứ không phải lời người "
+        + "dùng. Nội dung hội thoại bắt đầu sau " + TurnContextClose + ".";
+
     // System prompt không phụ thuộc hình dạng hội thoại: chỉ dẫn của caller, message system, giao thức tool.
     // Phiên giữ sống dùng nó làm phần cố định (xem SessionIdentity) — chỉ dẫn bản ghi chen vào TRƯỚC giao thức tool.
-    private static List<string> BaseSystem(IReadOnlyList<ChatMessage> messages, ChatOptions? options, IReadOnlyList<AIFunctionDeclaration> functions)
+    // turnSystem: message system đã dời xuống lượt user (xem TurnSystem), bỏ khỏi đây.
+    private static List<string> BaseSystem(IReadOnlyList<ChatMessage> messages, ChatOptions? options, IReadOnlyList<AIFunctionDeclaration> functions,
+        IReadOnlyCollection<ChatMessage>? turnSystem = null)
     {
         var system = new List<string>();
         if (!string.IsNullOrWhiteSpace(options?.Instructions))
             system.Add(options.Instructions);
-        system.AddRange(messages.Where(m => m.Role == ChatRole.System && !string.IsNullOrWhiteSpace(m.Text)).Select(m => m.Text));
+        system.AddRange(messages
+            .Where(m => m.Role == ChatRole.System && !string.IsNullOrWhiteSpace(m.Text) && turnSystem?.Contains(m) != true)
+            .Select(m => m.Text));
         if (functions.Count > 0)
             system.Add(ToolInstruction(functions, options!.ToolMode is RequiredChatToolMode));
         if (system.Count == 0)

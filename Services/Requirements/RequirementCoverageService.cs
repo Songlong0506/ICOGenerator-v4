@@ -138,13 +138,18 @@ public class RequirementCoverageService
             return Current(project, distillFailed: true);
         }
 
-        var items = CoverageMapParser.ToItems(new CoverageMapDocument { Items = distilled.Items }).ToList();
-        var questions = Canonicalize(InterviewOutlookParser.ToOpenQuestions(distilled.Questions)).ToList();
-
-        // Danh sách câu hỏi CŨ (của lượt trước) — đọc TRƯỚC khi ghi đè cột: trọng tài chỉ được xoá với lý do
-        // "answered" những câu distiller CHÉP LẠI từ đây, không phải câu nó vừa viết mới (xem
-        // CoverageQuestionGuard.IsCarriedOver).
+        // Danh sách câu hỏi CŨ (của lượt trước) — đọc TRƯỚC khi ghi đè cột. Hai việc: nó là nền để ráp bản vá
+        // (số thứ tự #n model trỏ tới là vị trí trong ĐÚNG danh sách này, cùng thứ tự với khối echo của
+        // BuildQuestionNote), và trọng tài chỉ được xoá với lý do "answered" những câu CÓ SẴN từ đây, không
+        // phải câu distiller vừa viết mới (xem CoverageQuestionGuard.IsCarriedOver).
         var previousQuestions = InterviewOutlookParser.ParseOpenQuestions(project.OpenQuestions);
+
+        // Lượt distill trả BẢN VÁ — chỉ phần đổi ở lượt này; ráp lên bản đang lưu (xem CoveragePatch).
+        var items = CoveragePatch.MergeItems(
+            CoverageMapParser.Parse(project.RequirementCoverageMap),
+            CoverageMapParser.ToItems(new CoverageMapDocument { Items = distilled.Items }));
+        var questions = Canonicalize(InterviewOutlookParser.ToOpenQuestions(
+            CoveragePatch.MergeQuestions(previousQuestions, distilled.Questions, distilled.Dropped))).ToList();
 
         // CHỤP hai cột + con trỏ TRƯỚC khi ghi đè — thứ duy nhất cho đường "✎ sửa" trả bản đồ về trước lượt
         // vừa gộp (xem CoverageUndoSnapshot). Đứng trước MỌI phép gán bên dưới.
@@ -341,7 +346,7 @@ public class RequirementCoverageService
         var existingItems = CoverageMapParser.Parse(project.RequirementCoverageMap);
         if (existingItems.Count > 0)
         {
-            sb.AppendLine("## Bản đồ hiện có (gộp/cập nhật cùng các lượt mới bên dưới)");
+            sb.AppendLine("## Bản đồ hiện có (chỉ xuất lại những dòng mà các lượt mới bên dưới làm thay đổi)");
             sb.AppendLine(CoverageMapParser.Serialize(existingItems));
             sb.AppendLine();
         }
@@ -392,11 +397,14 @@ public class RequirementCoverageService
         var distilled = value ?? LlmJson.TryDeserialize<CoverageDistillDocument>(
             result.Content, options: CoverageMapParser.SerializerOptions);
 
-        // Không đọc ra dòng nào ⇒ coi như lời gọi hỏng: caller fail-open (giữ bản cũ, không dời con trỏ) và
-        // thử lại một lần. Ghi đè bản đồ đang có bằng một bản rỗng là xoá trắng tiến độ khai thác. Danh
-        // sách câu hỏi RỖNG thì ngược lại — đó là một câu trả lời hợp lệ ("không còn gì phải hỏi"), nên nó
-        // không được tính là lỗi.
-        return distilled == null || CoverageMapParser.ToItems(new CoverageMapDocument { Items = distilled.Items }).Count == 0
+        // Không đọc ra JSON nào ⇒ coi như lời gọi hỏng: caller fail-open (giữ bản cũ, không dời con trỏ) và
+        // thử lại một lần. Một bản vá KHÔNG có dòng nào thì hợp lệ khi đã có bản đồ — lượt này không đổi
+        // dòng nào, chỉ (có thể) đổi câu hỏi; còn lượt đầu tiên (chưa có bản đồ) mà không ra dòng nào thì vẫn
+        // là hỏng: không có gì để vá lên, và lưu một bản đồ rỗng là giả vờ đã gộp xong các lượt này.
+        if (distilled == null)
+            return null;
+
+        return existingItems.Count == 0 && CoverageMapParser.ToItems(new CoverageMapDocument { Items = distilled.Items }).Count == 0
             ? null
             : distilled;
     }
@@ -475,6 +483,9 @@ public class RequirementCoverageService
     // Và nó in cả mục ĐÃ TRẢ LỜI. Đó là lý do các mục ấy còn nằm trong danh sách thay vì bị xoá: distiller
     // chỉ thấy hội thoại của các lượt MỚI, nên một câu hỏi đã đóng từ mười lượt trước mà biến mất khỏi đầu
     // vào là một câu hỏi nó sẽ dựng lại y nguyên.
+    //
+    // Mỗi mục mang số thứ tự #n: lượt distill trả BẢN VÁ, và một câu cũ đổi trạng thái được trỏ bằng số đó
+    // thay vì chép lại cả câu (CoveragePatch.MergeQuestions đọc số theo đúng thứ tự này).
     private static string BuildQuestionNote(Project project)
     {
         var questions = InterviewOutlookParser.ParseOpenQuestions(project.OpenQuestions);
@@ -483,8 +494,8 @@ public class RequirementCoverageService
 
         var sb = new StringBuilder();
         sb.AppendLine();
-        sb.AppendLine("## Danh sách câu hỏi hiện có (mỗi mục gắn nhãn nhóm; mục đã đóng ghi rõ → [ĐÃ TRẢ LỜI])");
-        sb.AppendLine(InterviewOutlookParser.ToTaggedText(questions));
+        sb.AppendLine("## Danh sách câu hỏi hiện có (mỗi mục có số thứ tự #n để trỏ tới khi vá, gắn nhãn nhóm; mục đã đóng ghi rõ → [ĐÃ TRẢ LỜI])");
+        sb.AppendLine(InterviewOutlookParser.ToTaggedText(questions, numbered: true));
         return sb.ToString();
     }
 

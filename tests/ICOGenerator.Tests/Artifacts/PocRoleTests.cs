@@ -49,7 +49,7 @@ public class PocRoleTests
     public void ParseList_DropsDuplicatesAndBlanks_AndCapsTheList()
     {
         Assert.Equal(new[] { "Admin" }, Parse("""["Admin","  ","admin"]"""));
-        Assert.Equal(PocRole.MaxRoles, Parse("""["r1","r2","r3","r4","r5","r6","r7","r8","r9","r10"]""").Count);
+        Assert.Equal(PocRole.MaxRoles, Parse("""["r1","r2","r3","r4","r5","r6","r7","r8","r9","r10","r11","r12","r13","r14","r15"]""").Count);
     }
 
     [Fact]

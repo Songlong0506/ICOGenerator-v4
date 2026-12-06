@@ -20,7 +20,7 @@
                 <option value="">All</option>
                 <option value="Draft">Draft</option>
                 <option value="Waiting">Waiting</option>
-                <option value="Apply">Apply</option>
+                <option value="Apply">Applied</option>
             </select>
             <select data-notes-filter-version data-caption="Product Brief Version" aria-label="Filter by Product Brief Version">
                 <option value="">All</option>
@@ -58,7 +58,7 @@
     @* Popup Add Note — cũng là popup của đường ghim phần tử trên bản demo (khi đó dòng "ghi chú cho" thay
        cho dropdown Screen, vì phần tử đã thuộc một màn hình). Danh sách Screen lấy từ CHÍNH bản demo
        (data-view — GetPocReviewQuery.Screens): PocComment.PageView lưu đúng nhãn đó và annotator mở màn
-       hình/vẽ pin theo nó. "Chung" (giá trị rỗng) cho ghi chú không thuộc màn hình nào. *@
+       hình/vẽ pin theo nó. "General" (giá trị rỗng) cho ghi chú không thuộc màn hình nào. *@
     <div class="modal-backdrop hidden" data-notes-modal>
         <div class="modal poc-note-modal" role="dialog" aria-modal="true" aria-labelledby="pocNoteModalTitle">
             <button type="button" class="x" data-notes-cancel aria-label="Close">&times;</button>
@@ -71,7 +71,7 @@
                 <div data-notes-screen-field>
                     <label for="pocNoteScreen">Screen</label>
                     <select id="pocNoteScreen" data-notes-screen>
-                        <option value="">Chung</option>
+                        <option value="">General</option>
                         @foreach (var screen in screens)
                         {
                             <option value="@screen">@screen</option>

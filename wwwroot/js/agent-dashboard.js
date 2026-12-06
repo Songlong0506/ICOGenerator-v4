@@ -1441,7 +1441,7 @@ pollAgentStats();
             const retryBtn = document.getElementById('dg-retry-btn');
             const restartBtn = document.getElementById('dg-restart-btn');
             if (retryBtn && !retryBtn.disabled)
-                retryBtn.textContent = kept > 0 ? `↻ Continue from step ${kept + 1}` : '↻ Retry this step';
+                retryBtn.textContent = kept > 0 ? `↻ Resume (keep ${kept} agent turn${kept > 1 ? 's' : ''} done)` : '↻ Retry this step';
             if (restartBtn) restartBtn.style.display = kept > 0 ? '' : 'none';
         } else if (data.isCompleted) {
             bannerEl.innerHTML = `<div class="dg-msg ok">✓ All steps completed. <a href="${appUrl('/Projects/DownloadSource')}?projectId=${PROJECT_ID}">⬇ Download source code</a></div>`;
