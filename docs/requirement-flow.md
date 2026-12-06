@@ -318,6 +318,12 @@ Hai hệ quả của cùng thay đổi:
 
 Ngay sau upload, `BAChatService.AcknowledgeSourcesAsync` chạy **một** lượt BA (`source-ack.v3.md`) cho mọi loại nguồn — bảng tính, Word, PDF, HTML, ảnh. Lượt đó nói ngay BA hiểu tài liệu ra sao, nêu các **phát hiện** nối tài liệu với điều người dùng đã kể, rồi kết bằng **đúng một câu hỏi khai thác** để buổi phỏng vấn đi tiếp. Người dùng gửi file để BA hiểu công việc của họ, không phải để duyệt bài đọc của BA.
 
+Lượt này viết markdown nhẹ (gạch đầu dòng, **chữ đậm** cho tên file/nhóm phát hiện) nên bong bóng BA không
+hiện chữ thô: `renderBaMarkdown` (`requirements.js`) dựng đúng ba thứ an toàn trên chuỗi ĐÃ escape — chữ đậm,
+mã inline, dòng tiêu đề `#` thành dòng đậm — cho cả bong bóng server vẽ lúc tải trang lẫn câu trả lời vừa chốt
+của lượt chat; gạch đầu dòng và xuống dòng để `pre-wrap` lo. Không gán `textContent`: người dùng thấy nguyên
+dấu `**`.
+
 Thiết kế trước đó chia ba lượt cho một file Excel: lượt upload chỉ bày bảng cột bắt người dùng tích, người dùng bấm "Gửi bảng cột", rồi lượt sau mới kể lại file kèm cụm "Chỗ chưa chắc" và hỏi "hiểu vậy đúng chưa?". Ca thật (file quản lý tủ locker): ba lượt trôi qua mà BA chưa nói được điều gì người dùng chưa biết, trong khi file đầy bằng chứng cho đúng ba nỗi đau họ vừa kể — Status để trống ở phần lớn số tủ (*"data không được update"*), khoảng 160 dòng có tên mà thiếu mã nhân viên (*"nghỉ việc phải dò tay"*), một người giữ nhiều tủ. Vì vậy ba thứ **bị cấm** ở lượt này, prompt gọi đích danh từng thứ:
 
 - **Không có cụm "Chỗ chưa chắc".** Mỗi mục ở đó thành một việc tồn đốt một lượt phỏng vấn thật. Điều chưa chắc được xử theo ba bậc: thứ tự kiểm được thì tự kiểm (44330 là số ngày kiểu Excel), thứ phải đoán thì viết thành **giả định khẳng định** *"mình hiểu là…"* ngay trong gạch đầu dòng của nó — người dùng thấy sai thì nói, thấy đúng thì không ai phải bấm gì — và đúng một điều chặn nhiều thứ nhất thì thành câu hỏi kết.
@@ -789,9 +795,11 @@ sửa đắt tới mức không ai đi, và cái sai thì đi tiếp vào tài l
 quyết định câm mà bảng sinh ra để chặn — và ở đây có một
 đường hỏng riêng: `NormalizeSteps` đếm **cả bước đã bỏ** rồi `break` khi chạm `MaxStepsPerFlow`, nên phép
 đếm phía trình duyệt cũng phải đếm cả dòng đã bỏ; đếm theo con số khác con số server dùng là vẫn còn đúng
-cái đường bị nuốt im lặng mà trần này sinh ra để bịt. `MaxFlows` chặn ở nút **+ thêm luồng**;
+cái đường bị nuốt im lặng mà trần này sinh ra để bịt. Ba trần luồng/ngoại lệ/vai sống ở **một** chỗ,
+`InterviewTableLimits` (10 luồng, 4 ngoại lệ, 12 vai), và tới trình duyệt qua khối từ vựng
+(`REQUIREMENTS_VOCAB.limits`) — không chép số sang JS. `MaxFlows` chặn ở nút **+ thêm luồng**;
 `MaxExceptionFlows` chặn ngay **tại ô chọn loại** (chọn quá trần thì ô bật về *luồng chính* kèm một câu
-giải thích) chứ không đợi lúc gửi, vì quá trần thì `BuildCore` bỏ hẳn luồng ngoại lệ thứ tư — mà ngoại lệ
+giải thích) chứ không đợi lúc gửi, vì quá trần thì `BuildCore` bỏ hẳn luồng ngoại lệ vượt trần — mà ngoại lệ
 là phần khó lấy nhất của cả buổi. `MinStepsPerFlow`, tên rỗng và trùng tên thì chặn ở **nút Gửi**
 (`validateFlowMap`): cả ba đều bị `BuildCore` `continue` qua không một lời nào, mà bảng thì biến mất ngay
 sau khi gửi nên người dùng cũng không còn chỗ nào để thấy mình vừa mất gì.
@@ -1000,7 +1008,7 @@ bản demo nên cũng tiếng Anh, giữ vốn từ nghiệp vụ (`Recall Locke
 | Lượt chat BA | màn + việc của màn + nhãn hành động, gắn nhãn *"thiết kế, KHÔNG phải lời người dùng"*; chế độ yêu cầu thay đổi chỉ nhận mục lục màn | `UxBlueprintRenderer.RenderChatBlock` / `RenderScreenIndex`, khối `BAChatPromptBlocks.ConfirmedUxBlueprint` |
 | Lượt distill bản đồ bao phủ | cùng khối chat | `RequirementCoverageService` |
 | Product Brief | mục *"Các màn hình chính"* là ĐÚNG các màn của bản thiết kế, kể bằng lời dễ hiểu | `UxBlueprintRenderer.RenderBriefBlock` trong khối trạng thái đã chắt (`ProductBriefDraftService.BuildDistilledState`) |
-| AI Design Spec | dạng màn, vai, từng hành động + vị trí/độ nổi/điều kiện/form, menu theo vai, hành trình | `UxBlueprintRenderer.RenderSpecBlock` → `RequirementPromptBuilder.UxBlueprintSection` |
+| AI Design Spec | dạng màn, vai, từng hành động + vị trí/độ nổi/điều kiện/form, hành trình — **không** có menu theo vai (§5 do code chèn sau lượt này, model chỉ ghi một dòng giữ chỗ) và không có "lý do thiết kế"; kèm cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế (`SpecPatternGuide` chọn từng mục của `ai-design-spec-patterns.v1.md`) | `UxBlueprintRenderer.RenderSpecBlock` → `RequirementPromptBuilder.UxBlueprintSection` + `PatternGuideSection` |
 | AI Design Spec (sau khi sinh) | §5 điều hướng ghi đè bằng bản chuẩn; chèn §6c **UX Blueprint** (mỗi hành động một dòng khuôn cố định) và §6d **UX Journeys** | `UxSpecSections.Apply` (tất định, chạy lại không nhân đôi) |
 | Đối chiếu spec | màn của bản thiết kế thiếu ở §6, hoặc §6 có màn ngoài bản thiết kế ⇒ vào báo cáo của vòng sửa parity | `SpecBriefParityChecker.CheckBlueprint` |
 | POC / audit / UAT / chấm hình | dựng theo §6c; audit kiểm TỪNG nhãn hành động có trên POC; kịch bản nghiệm thu đi theo §6d; UiUx chấm cả bố cục lệch dạng màn / nút sai vùng | xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo) |
@@ -1135,7 +1143,7 @@ Cơ chế đi qua năm chỗ:
 | Bản đồ bao phủ — `CoverageUnaskedGroupGuard` | ở mọi lượt distill: xoá mọi câu hỏi của nhóm; `[KHÔNG ÁP DỤNG]` (ứng dụng một người dùng, người dùng nói không cần báo ai) thì giữ; còn lại ⇒ `[RÕ]`, giữ nguyên `known` của distiller (lời người dùng tự kể) và **không ghi thêm chữ nào**. Hệ quả nhìn thấy: dòng này hiện là đã xong trên panel tiến độ ngay từ lượt distill đầu |
 | Panel tiến độ — `CoverageMapItem.Note` | tooltip của dòng kết bằng chú thích *"Người nhận email của từng sự kiện chưa chốt ở buổi phỏng vấn — đội Dev xác nhận …"* (resource `CoverageGroup.UnaskedNote.<khoá>`, không có ở dòng `[KHÔNG ÁP DỤNG]`). Đây là chữ của GIAO DIỆN, không lưu vào bản đồ: `known` chỉ chở lời người dùng, nên lượt distill và bước soạn Brief không cần được dặn "đừng chép câu này" |
 | Product Brief — `product-brief.v3.md`, `product-brief-review.v2.md` | không dùng van thoát `needsClarification` vì thiếu người nhận; thông báo người dùng tự kể ghi ở "Quy tắc cần nhớ" đúng như họ nói. Bước tự soát không bắt lỗi "thiếu người nhận email" |
-| AI Design Spec — `RequirementPromptBuilder.NotificationSection` | khối *"người nhận email CHƯA CHỐT"* luôn đi kèm: thông báo nào Brief có nhắc thì thành quy tắc ở `## 8. Business Rules` theo đúng chữ Brief, người nhận Brief không nêu thì ghi "chưa chốt"; cấm tự thêm sự kiện gửi mail hay tự suy người nhận thành cả một vai trò; và đúng một bullet ở `## 10. Assumptions` — chỗ đội Dev đọc thấy trước khi làm code |
+| AI Design Spec — `ai-design-spec.v1.md` (mục `## 8. Business Rules` + `## 10. Assumptions`) | luật *"người nhận email CHƯA CHỐT"* nằm ở system prompt (trước là khối `NotificationSection` gắn vào mọi prompt người dùng): thông báo nào Brief có nhắc thì thành quy tắc ở `## 8. Business Rules` theo đúng chữ Brief, người nhận Brief không nêu thì ghi "chưa chốt"; cấm tự thêm sự kiện gửi mail hay tự suy người nhận thành cả một vai trò; và đúng một bullet ở `## 10. Assumptions` — chỗ đội Dev đọc thấy trước khi làm code |
 
 Kênh gửi duy nhất vẫn là email (xem `organization-platform.v1.md`).
 
@@ -1243,8 +1251,10 @@ bộ của BA, xem [Đính chính một nhóm](#đính-chính-một-nhóm-đư�
   và trên màn hình, "không có quyền" với "không hỏi" trông giống hệt nhau.
 - **Bộ CỘT là một bảng người dùng tự sửa được** (bảng *"Vai trò"* đứng ngay trên các bảng của popup — dòng tác vụ
   gom theo màn nhà của nó — dạng danh sách sửa trực tiếp). Thêm / sửa chữ / xóa
-  một dòng ở đó là thêm / đổi tên / bỏ **một cột trên MỌI bảng**, và ô đã chọn đi theo tên mới. Trần **8
-  vai** (`PermissionMatrixBuilder.MaxRoles`) là giới hạn đọc được. Xóa một vai đang có quyền đòi **cú bấm × thứ
+  một dòng ở đó là thêm / đổi tên / bỏ **một cột trên MỌI bảng**, và ô đã chọn đi theo tên mới. Trần **12
+  vai** (`InterviewTableLimits.MaxRoles`, popup cuộn ngang khi nhiều cột) — cùng con số với khối VIEW AS của
+  POC. Con số lấy theo dự án nhiều vai thật (CMMS nhà máy: 11–12 vai) — trần thấp hơn buộc BA nhồi nhiều vai vào
+  một cột, và bản demo mất luôn vai bị nhồi (không ai xem được dashboard cấp nhà máy). Xóa một vai đang có quyền đòi **cú bấm × thứ
   hai** kèm số ô sẽ mất; xóa vai cuối cùng bị chặn.
 - **Có cột ĐIỀU KIỆN.** Ràng buộc mà bốn nấc phạm vi không chở nổi (*"chỉ đăng ký được khóa nằm trong danh sách
   bắt buộc của mình"*, *"chỉ sửa khi chưa submit"*) có chỗ riêng ở mức dòng. Đây là loại ràng buộc đổi ngược lại
@@ -1265,7 +1275,7 @@ bộ của BA, xem [Đính chính một nhóm](#đính-chính-một-nhóm-đư�
 | Đầu đọc | Việc |
 |---|---|
 | `BAChatService` | gắn khối *"Bảng phân quyền của ứng dụng"* vào **mọi** lượt chat sau ⇒ BA thôi hỏi lại, thôi bắt xác nhận lần nữa, thôi dựng yêu cầu trái với bảng |
-| `RequirementPromptBuilder.BuildAiDesignSpec` | đưa bảng vào mục `## 6b. Permission Matrix` của spec, và bắt phạm vi dữ liệu thành **hành vi lọc thật** của từng màn ở `## 6. Screens To Generate` chứ không phải một câu mô tả. Đây là đường DUY NHẤT để phân quyền tới được POC ở dạng máy đọc được |
+| `RequirementPromptBuilder.BuildAiDesignSpec` | đưa bảng vào mục `## 6b. Permission Matrix` của spec, và bắt phạm vi dữ liệu thành **hành vi lọc thật** của từng màn ở `## 6. Screens To Generate` chứ không phải một câu mô tả. Đây là đường DUY NHẤT để phân quyền tới được POC ở dạng máy đọc được. Đi kèm là khối **điểm lệch** với bản thiết kế UX (`SpecPermissionConflicts`, tất định): tác vụ bản thiết kế giao cho một vai NGƯỜI mà bảng không cho vai nào làm, và vai có màn/menu mà không có quyền nào. Luật phân xử cố định ở system prompt — §6b vẫn chép đúng bảng, KHÔNG tự cấp quyền; mỗi điểm lệch thành một bullet ở `## 10. Assumptions` để người dùng xác nhận — và bước sinh spec báo số điểm lệch ra tiến độ. Ca thật (PTW): «Approve as Delegate» và «Confirm LOTO» có trên màn, hai vai Delegated Approver / Bosch Electrician có menu riêng, mà hai dòng của bảng để trống |
 
 Chưa có bảng (chưa bấm "Write Requirement" lần nào, hoặc lời gọi soạn lỗi) ⇒ ngữ cảnh chat mang lệnh "đừng hỏi
 lẻ" thay cho khối bảng, và lần bấm sau soạn lại. `DesignPreparationServiceTests`, `PermissionMatrixGateTests`,
@@ -1522,9 +1532,12 @@ nhất. Nay nội dung bị cắt ngắn dần từ trường dài nhất, nên 
 
 ### Một lượt distill, hai cột: bản đồ trạng thái và danh sách câu hỏi
 
-`RequirementCoverageService` gọi model **một lần** và nhận về `CoverageDistillDocument` — `items` (12 dòng
-bản đồ) và `questions` (danh sách câu hỏi) — rồi ghi ra hai cột: `Project.RequirementCoverageMap` và
-`Project.OpenQuestions`, cùng một con trỏ lượt `CoverageHarvestedTurnCount`, cùng một `SaveChangesAsync`.
+`RequirementCoverageService` gọi model **một lần** và nhận về `CoverageDistillDocument` — một **bản vá**
+gồm `items` (các dòng bản đồ đổi ở lượt này), `questions` (câu hỏi mới + câu cũ đổi trạng thái) và
+`dropped` (câu cũ phải bỏ) — ráp nó lên trạng thái đang lưu (`CoveragePatch`, xem
+[mục ngay dưới](#lượt-distill-trả-bản-vá-không-trả-ảnh-chụp)) rồi ghi ra hai cột:
+`Project.RequirementCoverageMap` và `Project.OpenQuestions`, cùng một con trỏ lượt
+`CoverageHarvestedTurnCount`, cùng một `SaveChangesAsync`.
 
 **Vì sao một lời gọi chứ không hai.** Hai danh sách này ràng buộc nhau chặt tới mức chúng chỉ đúng khi
 được viết cùng nhau: *một nhóm còn câu hỏi `MỞ` thì dòng của nó không được `[RÕ]`*. Trước đây bản đồ được
@@ -1544,6 +1557,34 @@ bao giờ nhìn thấy bản đồ. Cái giá là ba tầng chữa cháy chồng
 
 Gộp lại thì độ trễ biến mất cùng cả tầng hoà giải: `CoveragePendingGuard` rút về đúng một việc — áp bất
 biến trên một tài liệu có thể tự mâu thuẫn — và không còn tham số "bản đồ trước" nào.
+
+#### Lượt distill trả bản vá, không trả ảnh chụp
+
+Model chỉ xuất phần **đổi** ở lượt này; thứ nó không nhắc tới được giữ nguyên:
+
+| Trường | Nghĩa | Ráp thế nào (`CoveragePatch`) |
+|---|---|---|
+| `items` | Dòng bản đồ đổi ở lượt này, xuất **nguyên dòng** (`known` đầy đủ sau lượt) | Thay nguyên dòng, khớp theo `key` (thiếu thì theo nhãn, `IsSameGroup`); dòng chưa có thì nối vào cuối. Lượt đầu tiên (chưa có bản đồ) xuất đủ 11 dòng |
+| `questions` | Câu MỚI (`id` = 0) hoặc câu cũ đổi trạng thái / viết lại (`id` = số `#n` của khối echo) | `id` trỏ câu cũ ⇒ trường chữ rỗng là giữ nguyên, trạng thái theo mục vá (mở lại thì xoá `answer`). `id` = 0 mà câu chữ trùng một câu cũ (`CoverageQuestionGuard.Comparable`) ⇒ coi là sửa câu đó, không đẻ bản trùng |
+| `dropped` | Số `#n` các câu cũ không còn đúng | Bỏ hẳn; số ngoài khoảng bị lờ đi. Câu đã trả lời thì **đánh dấu**, không bỏ |
+
+Khối echo *"Danh sách câu hỏi hiện có"* đánh số `#n` (`InterviewOutlookParser.ToTaggedText(numbered: true)`),
+và đường ghi ráp lên đúng danh sách đã echo — cả hai đọc `Project.OpenQuestions` trước khi ghi đè.
+
+**Vì sao.** Ảnh chụp bắt model chép lại cả 11 dòng lẫn mọi câu hỏi ở mỗi lượt, nên output lớn dần theo độ
+dài buổi phỏng vấn trong khi phần thật sự đổi chỉ là một hai dòng. Ca thật (*E2E PTW Contractor Safety*,
+2026-12-05): 4,4k → 10,5k token output, 26s → 57s trong 15 lượt, rồi vượt mốc ~60s mà gateway `aoai-farm`
+cắt kết nối (nó giữ cả phản hồi lại tới khi model trả lời xong). Từ đó **mọi** lượt distill đều lỗi, con trỏ
+không dời nên đầu vào lượt sau còn dài hơn, và mỗi lượt chat mất thêm ~4 phút cho bốn lần thử vô ích. Bản
+vá giữ output gần như không đổi theo độ dài buổi.
+
+**Hệ quả phụ:** một dòng hay một câu hỏi model quên chép lại không còn biến mất trong im lặng — bỏ một câu
+nay phải nói thẳng bằng `dropped`. Một bản vá không có dòng nào là câu trả lời hợp lệ khi đã có bản đồ (lượt
+này không đổi dòng nào); chỉ ở lượt đầu tiên nó mới bị coi là hỏng.
+
+**Ảnh chụp đầy đủ vẫn đọc được** — prompt cũ còn ghi đè ở Prompt Studio, hoặc model lỡ chép lại hết: dòng
+chép lại là thay bằng chính nó, câu hỏi chép lại khớp câu cũ theo câu chữ. Khác biệt duy nhất: mục bị bỏ
+sót không còn bị xoá.
 
 **Một nhóm được phép có NHIỀU câu hỏi.** Ô `nextQuestion` cũ của dòng bản đồ chỉ chứa được MỘT câu, nên
 prompt phải dặn *"nhiều mục cùng nhóm thì gộp thành MỘT câu hỏi cho điểm quan trọng nhất"* — đúng hình dạng
@@ -2419,11 +2460,22 @@ Hai bảng **`OrgUnits`/`Associates`** (đồng bộ hằng ngày từ employee-
   chọn** ở modal New Project; `CreateProjectUseCase` chỉ nhận mã có thật trong OrgUnits, thiếu/mã lạ ⇒
   `OrgUnitRequired`, không tạo project): orgUnit + manager + department cha + HoD. Dự án tạo từ trước khi
   field này thành bắt buộc vẫn có thể trống ⇒ **fail-open** như dưới đây.
+- **`BuildDocumentContextAsync`** là bản cho các bước **soạn tài liệu sau Approve** (AI Design Spec, tài liệu
+  kỹ thuật): hai khối hằng số trên được thay bằng bản tóm sự thật `BusinessAnalyst/organization-facts.v1.md`
+  (phạm vi nhà máy, chỉ email, chỉ SSO, orgUnit/nhân sự từ COMPAS, Admin có sẵn — ~1.500 ký tự thay cho
+  ~18.000), bức tranh tổ chức đi qua khung `organization-context-doc.v1.md` (cùng dữ liệu, cùng cache, bỏ phần
+  "cách dùng" của buổi phỏng vấn), và ghi chú đơn vị yêu cầu kết bằng *"Đây là đơn vị chủ quản của dự án"*
+  thay vì *"vẫn xác nhận lại trong hội thoại"*. Lý do: hai khối hằng số viết cho buổi PHỎNG VẤN — cấm hỏi gì,
+  cấm gợi ý chip nào, các ca thật trên màn hình chat — và chiếm ~24% prompt sinh spec (log `BAAiDesignSpec`
+  của dự án PTW) ở một bước không hỏi ai. Bản tóm còn chốt một điểm mà bản phỏng vấn để ngỏ: Admin chỉ vào
+  bảng phân quyền/bộ chọn vai của bản demo khi bảng phân quyền đã chốt có vai đó (bản phỏng vấn nói *"Admin
+  được làm mọi tác vụ"*, đụng luật *"không thêm vai"* của spec). Sự thật nằm ở **hai chỗ chép tay** — sửa một
+  sự thật ở `organization-scope`/`organization-platform` thì sửa cả `organization-facts`.
 - Nơi tiêu thụ: `BAChatService.ChatAsync` (system message nền — BA hiểu tên phòng/vai trò, gợi ý
   bằng tên phòng thật, hỏi luồng duyệt đúng ngôn ngữ manager/HoD, biết external KHÔNG nằm trong dữ liệu HR),
-  và các lời gọi soạn/soát/sửa Product Brief + Technical Docs (`RequirementPromptBuilder` — tài liệu dùng
-  đúng tên phòng ban/HoD thật thay vì "TBD"; khối context đưa cả vào vòng tự soát để reviewer không coi tên
-  thật là "tự thêm"). Trang **Usage** thêm bảng "Usage by department" (roll-up orgUnit của project về
+  các lời gọi soạn/soát/sửa Product Brief (`BuildCombinedContextAsync` — khối context đưa cả vào vòng tự soát
+  để reviewer không coi tên thật là "tự thêm"), và AI Design Spec + Technical Docs (`BuildDocumentContextAsync`
+  — tài liệu dùng đúng tên phòng ban/HoD thật thay vì "TBD"). Trang **Usage** thêm bảng "Usage by department" (roll-up orgUnit của project về
   department gần nhất). **Fail-open toàn tuyến**: bảng trống/lỗi ⇒ mọi luồng chạy như trước.
 
 ---

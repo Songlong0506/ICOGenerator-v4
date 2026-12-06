@@ -314,7 +314,7 @@ Checkpoint bị xoá khi task `Completed` (sau khi trạng thái đó đã lưu)
   phần suy luận ẩn (mang chữ ký của model đã sinh ra nó) bị gỡ khỏi hội thoại trước khi gửi.
 
 UI gọi đúng tên việc sắp làm: `GetWorkflowStatusQuery` trả `ResumableSteps`, và khi nó > 0 thì nút chính
-đổi thành **"↻ Continue from step N"** và nút phụ **Run from scratch** ở Agent Dashboard; trang Requirements
+đổi thành **"↻ Resume (keep N agent turns done)"** và nút phụ **Run from scratch** ở Agent Dashboard; trang Requirements
 (tiếng Việt) hiện cùng hai nút là "↻ Chạy tiếp từ bước N" / "Chạy lại từ đầu", kèm dòng "Đã giữ lại N bước…".
 
 ---
@@ -387,9 +387,15 @@ lượt agent POC xong ──► AUDIT CHỐT ──còn kịch bản UAT gãy�
 - **Audit chốt do cổng gọi** (`WorkspaceTools.AuditPocForGateAsync` — cùng lượt audit với tool
   `AuditPocContent`, trả bản chụp có cấu trúc thay vì báo cáo chữ), không tin lần audit cuối của agent: agent
   có thể sửa tiếp sau lần đó, hoặc không audit.
-- **Thước là `PocVerificationSummary.UatIssues`** (`PocUatCoverage.CheckUat`): đúng bộ UAT, mỗi kịch bản gãy
-  một dòng gộp mọi tầng gãy. Luồng end-to-end agent tự đặt thêm **không** chặn — người dùng không bao giờ
-  thấy chúng; chúng vẫn nằm trong báo cáo cho agent và trong "điểm chưa đạt".
+- **Thước là `PocVerificationSummary.UatIssues`** (`PocUatCoverage.CheckUat`) **cộng lỗi JS ngay lúc tải
+  trang** (`PocJsErrors.IsPageLoadError` — dòng `[(tải trang)] …` của tầng runtime, đứng đầu danh sách gửi vòng
+  sửa): đúng bộ UAT, mỗi kịch bản gãy một dòng gộp mọi tầng gãy. Lỗi tải trang chặn kể cả khi mọi kịch bản
+  đạt — script chết ở lần render đầu thì các màn dựng sau chỗ đó trống, và người mở demo gặp nó trước mọi
+  kịch bản. Luồng end-to-end agent tự đặt thêm **không** chặn — người dùng không bao giờ thấy chúng; chúng
+  vẫn nằm trong báo cáo cho agent và trong "điểm chưa đạt".
+- **Lỗi JS gộp theo nội dung, bỏ qua nhãn màn hình**: lượt lái UAT tải lại trang ở mỗi kịch bản nên cùng
+  một lỗi lúc tải trang bị ghi dưới nhãn `[UAT: …]` của từng kịch bản; `PocJsErrors.WithoutScreen` gộp chúng
+  về một dòng (dưới nhãn của lần đầu), để số issue trên nút "Technical details" đếm lỗi chứ không đếm lần tải.
 - **Vòng tự sửa chạy NGAY TRONG task POC**, không enqueue task mới: nó không phải một bước người duyệt được
   hỏi tới, và **không tiêu lượt "Request revision"** của người dùng (`MaxRevisionRounds` đếm task có
   `RevisionFeedback`). Prompt = prompt POC gốc + bộ UAT + quy ước trình bày + khối
@@ -404,7 +410,8 @@ lượt agent POC xong ──► AUDIT CHỐT ──còn kịch bản UAT gãy�
   đã qua cổng.
 - **Hết ngạch thì KHÔNG hủy run** — cùng luật với [cổng biên dịch](#cổng-biên-dịch-implementation--buildfix):
   bản demo vẫn sang cổng duyệt, kèm mốc "error" trên feed và mục "Cổng kịch bản nghiệm thu (UAT)" trong bàn
-  giao liệt kê các kịch bản còn gãy (tab "Automated checks" của POC Review cũng hiện chúng). Vòng sửa hỏng (model
+  giao liệt kê các kịch bản còn gãy (tab "Automated checks" của POC Review cũng hiện chúng). Hộp xác nhận
+  "Approve POC" ở POC Review cũng nói trước số mục còn đỏ theo đúng thước này (chỉ cảnh báo, không chặn). Vòng sửa hỏng (model
   lỗi, hết ngân sách) ⇒ dừng tự sửa nhưng vẫn chấm lại một lần.
 - **Fail-open khi không đo được**: chưa có bản demo, dự án không có bộ UAT, hoặc trình duyệt headless không chạy
   (`RuntimeRan = false`) ⇒ bỏ qua cổng, không mở vòng sửa mù. Audit tự hỏng cũng vậy — cổng hỏng khác demo hỏng.

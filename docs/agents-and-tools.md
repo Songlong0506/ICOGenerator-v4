@@ -132,7 +132,7 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
 | Nhóm | Tool | Chức năng |
 |---|---|---|
 | `WorkspaceTools` | `ListFiles` | Liệt kê file trong workspace |
-| | `ReadFile(relativePath, offset)` | Đọc file (<200KB trả full; lớn hơn phân trang theo `offset`). File POC thì luôn đánh số dòng và gập CSS/script của shell — xem [ghi chú bên dưới](#file-poc-gập-cssscript-của-shell-khi-đọctìm) |
+| | `ReadFile(relativePath, offset, limit)` | Đọc file (<200KB trả full; lớn hơn phân trang theo `offset`; `limit` > 0 ⇒ chỉ đọc đúng ngần ấy dòng từ `offset`, không gắn nhãn "truncated" — dùng với khoảng dòng của `GetPocOutline`). File POC thì luôn đánh số dòng và gập CSS/script của shell — xem [ghi chú bên dưới](#file-poc-gập-cssscript-của-shell-khi-đọctìm) |
 | | `WriteFile(relativePath, content)` | Ghi một file |
 | | `WriteFiles(files[])` | Ghi **nhiều file một lần** — quan trọng cho bước Implementation để không đốt hết budget từng file lẻ |
 | | `SearchFiles(keyword)` | Tìm file theo **đường dẫn** chứa keyword |
@@ -141,6 +141,7 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
 | | `SetPocContent` / `AppendPocContent` | Ghi/nối vùng HTML tính năng (`POC_CONTENT`) của `04_Implementation/poc-demo.html` — nối vài call (mỗi call gom vài màn hình) để không bị cắt token. |
 | | `SetPocScript` / `AppendPocScript` | Ghi/nối vùng JS nghiệp vụ (`POC_SCRIPT`) — hiện thực business rules thật (tính toán, chuyển trạng thái, mô phỏng vai). `audit: true` chạy luôn `AuditPocContent` sau khi ghi và nối báo cáo vào kết quả |
 | | `FixPocAndAudit(edits[], appendContent, appendScript)` | MỘT call cho cả vòng sửa POC: nhiều cặp `{find, replace}` (mỗi `find` khớp đúng một chỗ trong vùng nội dung/script, không đụng shell) + nối section/JS thiếu, rồi **tự chạy `AuditPocContent`** và trả báo cáo. Thay chuỗi `ReplaceInFile` lẻ để agent loop đỡ một lượt (gửi lại cả lịch sử) cho mỗi chỗ sửa — xem [workspace-and-poc.md](workspace-and-poc.md#dựng-poc-bằng-agent-nhiều-bước-gom-việc-vào-ít-lượt) |
+| | `GetPocOutline()` | Bản đồ `poc-demo.html` theo SỐ DÒNG THẬT: từng màn (`section.page-view[data-view]`), từng modal, từng khai báo cấp cao của `POC_SCRIPT` (hàm, mảng/đối tượng dữ liệu) — `PocOutline.Build`, hàm thuần. Cho vòng sửa: đọc đúng khối của màn/hàm cần sửa bằng `ReadFile(offset, limit)` thay vì lật cả file (ca CMMS: 10 lượt đọc liền nhau đẩy context 94k → 168k token rồi lượt vá bị gateway cắt) |
 | | `AuditPocContent` | Tự soát POC: menu thiếu section, id trùng, modal trỏ id không tồn tại, CRUD lệch field, script rỗng, **độ phủ so với AI Design Spec** — agent phải sửa hết ISSUE rồi audit lại (tối đa 3 vòng) |
 | `CommandTools` | `RunCommand(command, workingDirectory)` | Chạy lệnh shell **trong whitelist `Commands:Allowed`**, timeout `Commands:TimeoutSeconds` (120s). `workingDirectory` là đường dẫn **tương đối** so với workspace (rỗng = gốc workspace) — đường DUY NHẤT để `dotnet build`/`npm` chạy đúng thư mục dự án, vì toán tử shell và `cd` đều bị chặn |
 | `GitTools`\* | `GitStatus(repoPath)`, `GitDiff(repoPath)` | trạng thái / diff --stat của MỘT repo |

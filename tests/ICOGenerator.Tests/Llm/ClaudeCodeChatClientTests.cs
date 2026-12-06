@@ -113,6 +113,46 @@ public class ClaudeCodeChatClientTests
         Assert.Contains("\"name\":\"read_file\"", invocation.SystemPrompt);
     }
 
+    // CLI tự đặt cache_control ở cuối system prompt: khối đổi mỗi lượt mà nằm trong system thì system của hai
+    // lượt BA chat không bao giờ trùng (ca Maintenance CMMS: chỉ đọc lại 910 token/lượt). Phần sau điểm cache
+    // cuối đi xuống đầu lượt user, system chỉ còn phần tĩnh — giống hệt nhau giữa hai lượt.
+    [Fact]
+    public void System_blocks_after_the_last_cache_breakpoint_move_to_the_user_turn_so_the_system_prompt_stays_cacheable()
+    {
+        static List<ChatMessage> Turn(string coverage, params ChatMessage[] history) =>
+        [
+            new ChatMessage(ChatRole.System, "Prompt nền.").AsCacheBreakpoint(),
+            new ChatMessage(ChatRole.System, "Tài liệu nguồn."),
+            new ChatMessage(ChatRole.System, "Bộ nhớ.").AsCacheBreakpoint(),
+            new ChatMessage(ChatRole.System, coverage),
+            new ChatMessage(ChatRole.System, "Điểm cần làm rõ."),
+            .. history,
+        ];
+
+        var first = ClaudeCodeChatClient.BuildInvocation(Model, Turn("Bản đồ 1", new ChatMessage(ChatRole.User, "Xin chào")), null);
+        var second = ClaudeCodeChatClient.BuildInvocation(Model, Turn("Bản đồ 2",
+            new ChatMessage(ChatRole.User, "Xin chào"), new ChatMessage(ChatRole.Assistant, "Chào bạn"), new ChatMessage(ChatRole.User, "Tiếp")), null);
+
+        Assert.StartsWith("Prompt nền.\n\nTài liệu nguồn.\n\nBộ nhớ.\n\n", first.SystemPrompt);
+        Assert.DoesNotContain("Bản đồ", first.SystemPrompt);
+        Assert.DoesNotContain("Bản đồ", second.SystemPrompt);
+        Assert.Contains("## Ngữ cảnh của lượt", first.SystemPrompt);
+
+        var content = JsonNode.Parse(second.StdinLine)!["message"]!["content"]!.AsArray();
+        Assert.Equal("<turn_context>\nBản đồ 2\n\nĐiểm cần làm rõ.\n</turn_context>", content[0]!["text"]!.GetValue<string>());
+        Assert.StartsWith("<turn role=\"user\">\nXin chào", content[1]!["text"]!.GetValue<string>());
+
+        // Không có dấu ⇒ như cũ: mọi message system ở lại system prompt.
+        var unmarked = ClaudeCodeChatClient.BuildInvocation(Model,
+            [new ChatMessage(ChatRole.System, "A"), new ChatMessage(ChatRole.System, "B"), new ChatMessage(ChatRole.User, "x")], null);
+        Assert.Equal("A\n\nB", unmarked.SystemPrompt);
+
+        // Lượt có tool chạy trên phiên giữ sống: system là phần cố định của phiên, không tách.
+        var agent = ClaudeCodeChatClient.BuildInvocation(Model, Turn("Bản đồ 1", new ChatMessage(ChatRole.User, "x")), WithTool());
+        Assert.Contains("Bản đồ 1", agent.SystemPrompt);
+        Assert.DoesNotContain("<turn_context>", agent.StdinLine);
+    }
+
     [Fact]
     public void Structured_output_goes_through_json_schema_unless_real_tools_are_advertised()
     {

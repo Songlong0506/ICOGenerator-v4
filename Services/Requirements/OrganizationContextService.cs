@@ -17,6 +17,10 @@ namespace ICOGenerator.Services.Requirements;
 /// (<see cref="BuildPlatformNote"/>) chặn BA hỏi/gợi ý những thứ nhà máy đã chốt sẵn (kênh thông báo, cách
 /// đăng nhập, nguồn của dữ liệu orgUnit/nhân sự, vai Admin có sẵn gán vai cho người dùng).
 ///
+/// Các bước SOẠN TÀI LIỆU (AI Design Spec, tài liệu kỹ thuật) nhận một bản khác của cùng khối,
+/// <see cref="BuildDocumentContextAsync"/>: cùng dữ liệu HR, nhưng hai khối hằng số thay bằng bản tóm sự thật
+/// (<see cref="BuildDocumentFactsNote"/>) và bỏ các chỉ dẫn viết cho buổi phỏng vấn.
+///
 /// Nguyên tắc dữ liệu: prompt CHỈ nhận dữ liệu GỘP (tên đơn vị, số lượng, chức danh) — KHÔNG bao giờ đưa
 /// thông tin cá nhân nhạy cảm của Associates (ngày sinh, điện thoại, email, địa chỉ đón) vào prompt. Tên
 /// người thật chỉ xuất hiện ở vai trò quản lý (HoD/manager) — thứ vốn ghi công khai trong tài liệu dự án.
@@ -28,9 +32,11 @@ namespace ICOGenerator.Services.Requirements;
 public partial class OrganizationContextService
 {
     private const string TemplatePath = "BusinessAnalyst/organization-context.v2.md";
+    private const string DocumentTemplatePath = "BusinessAnalyst/organization-context-doc.v1.md";
+    private const string DocumentFactsTemplatePath = "BusinessAnalyst/organization-facts.v1.md";
     private const string ScopeTemplatePath = "BusinessAnalyst/organization-scope.v1.md";
     private const string PlatformTemplatePath = "BusinessAnalyst/organization-platform.v1.md";
-    private const string CacheKey = "OrganizationContext.BaContext";
+    private const string CacheKey = "OrganizationContext.Picture";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
     // Đủ để BA nhận diện các nhóm nghề chính trong nhà máy mà phần chức danh vẫn gọn một đoạn.
     private const int TopPositionCount = 12;
@@ -59,15 +65,35 @@ public partial class OrganizationContextService
     /// Bức tranh tổ chức dùng chung (cache): template tĩnh + department/HoD/quy mô/chức danh render từ DB.
     /// Trả null khi chưa có dữ liệu OrgUnits hoặc khi render lỗi — caller cứ bỏ qua phần ngữ cảnh này.
     /// </summary>
-    public virtual async Task<string?> BuildBaContextAsync(CancellationToken cancellationToken = default)
+    public virtual Task<string?> BuildBaContextAsync(CancellationToken cancellationToken = default)
+        => RenderPictureAsync(TemplatePath, cancellationToken);
+
+    /// <summary>
+    /// Cùng bức tranh tổ chức với <see cref="BuildBaContextAsync"/> (cùng dữ liệu, cùng cache) nhưng qua khung
+    /// cho bước soạn tài liệu — bỏ phần "cách dùng" viết cho buổi phỏng vấn. Null như bản kia.
+    /// </summary>
+    public virtual Task<string?> BuildBaDocumentContextAsync(CancellationToken cancellationToken = default)
+        => RenderPictureAsync(DocumentTemplatePath, cancellationToken);
+
+    private async Task<string?> RenderPictureAsync(string templatePath, CancellationToken cancellationToken)
     {
         try
         {
-            return await _cache.GetOrCreateAsync(CacheKey, entry =>
+            var picture = await _cache.GetOrCreateAsync(CacheKey, entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-                return RenderBaContextAsync(cancellationToken);
+                return LoadPictureAsync(cancellationToken);
             });
+            if (picture == null)
+                return null;
+
+            // Khối comment HTML đầu template là ghi chú cho người sửa file — cắt bỏ TRƯỚC khi thay placeholder
+            // (comment được phép nhắc tên placeholder mà không bị chèn dữ liệu trùng), model không thấy nó.
+            var template = HtmlCommentRegex().Replace(_prompts.Get(templatePath), string.Empty);
+            return template.Trim()
+                .Replace("{{DEPARTMENTS}}", picture.Departments)
+                .Replace("{{POSITIONS}}", picture.Positions)
+                .Replace("{{TOTALS}}", picture.Totals);
         }
         catch (Exception ex)
         {
@@ -103,6 +129,13 @@ public partial class OrganizationContextService
     public virtual string? BuildPlatformNote() => ReadStaticBlock(PlatformTemplatePath, "nền tảng đã chốt");
 
     /// <summary>
+    /// Bản cho bước soạn tài liệu của hai khối hằng số trên: chỉ còn các SỰ THẬT (phạm vi nhà máy, chỉ email, chỉ
+    /// SSO, orgUnit/nhân sự từ COMPAS, Admin có sẵn) — không còn luật "cấm hỏi / cấm gợi ý chip" viết cho buổi
+    /// phỏng vấn (~18.000 ký tự mà bước soạn tài liệu không dùng tới). Fail-open như hai khối kia.
+    /// </summary>
+    public virtual string? BuildDocumentFactsNote() => ReadStaticBlock(DocumentFactsTemplatePath, "nền tảng đã chốt (tài liệu)");
+
+    /// <summary>
     /// Đọc một khối ngữ cảnh TĨNH từ template và cắt khối comment HTML đầu file (ghi chú dành cho người
     /// sửa file, không phải chỉ dẫn cho model). Trả null khi rỗng hoặc đọc lỗi — caller cứ bỏ qua khối này.
     /// </summary>
@@ -125,7 +158,13 @@ public partial class OrganizationContextService
     /// và department cha (đi ngược <c>TargetResponsible</c>) + HoD. Trả null khi project chưa gắn đơn vị,
     /// mã không còn tồn tại, hoặc tra cứu lỗi (fail-open).
     /// </summary>
-    public virtual async Task<string?> BuildProjectUnitNoteAsync(string? orgUnitCode, CancellationToken cancellationToken = default)
+    public virtual Task<string?> BuildProjectUnitNoteAsync(string? orgUnitCode, CancellationToken cancellationToken = default)
+        => BuildProjectUnitNoteAsync(orgUnitCode,
+            "- Mặc định ngữ cảnh nghiệp vụ/người dùng xoay quanh đơn vị này; vẫn xác nhận lại trong hội thoại, không tự suy rộng.",
+            cancellationToken);
+
+    // closingLine: dòng chốt khác nhau giữa buổi phỏng vấn (còn xác nhận lại được) và bước soạn tài liệu (đã chốt).
+    private async Task<string?> BuildProjectUnitNoteAsync(string? orgUnitCode, string closingLine, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(orgUnitCode))
             return null;
@@ -157,7 +196,7 @@ public partial class OrganizationContextService
                 if (department != null)
                     sb.AppendLine($"- Thuộc department {department.DisplayName} — HoD: {ManagerLabel(department.ManagerId)}.");
             }
-            sb.Append("- Mặc định ngữ cảnh nghiệp vụ/người dùng xoay quanh đơn vị này; vẫn xác nhận lại trong hội thoại, không tự suy rộng.");
+            sb.Append(closingLine);
             return sb.ToString();
         }
         catch (Exception ex)
@@ -194,11 +233,27 @@ public partial class OrganizationContextService
             BuildPlatformNote(),
             await BuildProjectUnitNoteAsync(projectOrgUnitCode, cancellationToken));
 
+    /// <summary>
+    /// Khối ngữ cảnh tổ chức cho các bước SOẠN TÀI LIỆU (AI Design Spec, tài liệu kỹ thuật): bản tóm sự thật thay
+    /// cho hai khối hằng số, bức tranh tổ chức qua khung tài liệu, và ghi chú đơn vị yêu cầu như một điều đã chốt.
+    /// Hai khối hằng số đủ lời viết cho buổi phỏng vấn — cấm hỏi gì, cấm gợi ý chip nào, các ca thật trên màn hình
+    /// chat — và chiếm ~24% prompt sinh spec ở log BAAiDesignSpec 2026-12-06 (dự án PTW) mà bước này không hỏi ai.
+    /// </summary>
+    public async Task<string> BuildDocumentContextAsync(string? projectOrgUnitCode, CancellationToken cancellationToken = default)
+        => Combine(
+            BuildDocumentFactsNote(),
+            await BuildBaDocumentContextAsync(cancellationToken),
+            await BuildProjectUnitNoteAsync(projectOrgUnitCode, "- Đây là đơn vị chủ quản của dự án.", cancellationToken));
+
     /// <summary>Ghép các phần ngữ cảnh tổ chức (bỏ phần trống) thành một khối; trả chuỗi rỗng khi không có gì.</summary>
     private static string Combine(params string?[] sections)
         => string.Join("\n\n", sections.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    private async Task<string?> RenderBaContextAsync(CancellationToken cancellationToken)
+    // Dữ liệu đã render của bức tranh tổ chức, CHƯA ghép khung — cache phần này để hai khung (phỏng vấn / tài
+    // liệu) dùng chung một lần truy vấn.
+    private sealed record OrgPicture(string Departments, string Positions, string Totals);
+
+    private async Task<OrgPicture?> LoadPictureAsync(CancellationToken cancellationToken)
     {
         var units = (await _orgChart.GetAsync(cancellationToken)).Units;
         if (units.Count == 0)
@@ -258,13 +313,7 @@ public partial class OrganizationContextService
 
         var totals = $"### Quy mô\nToàn bộ dữ liệu HR hiện có {units.Count} orgUnit và {totalHeadcount} nhân sự internal đang hoạt động (KHÔNG gồm nhân viên external thuê ngoài).";
 
-        // Khối comment HTML đầu template là ghi chú cho người sửa file — cắt bỏ TRƯỚC khi thay placeholder
-        // (comment được phép nhắc tên placeholder mà không bị chèn dữ liệu trùng), model không thấy nó.
-        var template = HtmlCommentRegex().Replace(_prompts.Get(TemplatePath), string.Empty);
-        return template.Trim()
-            .Replace("{{DEPARTMENTS}}", deptSection.ToString().TrimEnd())
-            .Replace("{{POSITIONS}}", positionSection.ToString())
-            .Replace("{{TOTALS}}", totals);
+        return new OrgPicture(deptSection.ToString().TrimEnd(), positionSection.ToString(), totals);
     }
 
     private static (int SubUnitCount, int Headcount) MeasureSubtree(

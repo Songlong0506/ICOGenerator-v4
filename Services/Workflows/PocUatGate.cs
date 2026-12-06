@@ -41,9 +41,11 @@ public sealed record PocUatGateOutcome(
 /// bước Implementation.
 /// </para>
 /// <para>
-/// Thước là <see cref="PocVerificationSummary.UatIssues"/> của MỘT lượt audit do chính cổng gọi (không tin
-/// lần audit cuối của agent: agent có thể sửa tiếp sau lần đó, hoặc không audit). Chỉ bộ UAT, không gồm luồng
-/// end-to-end agent tự đặt thêm: bộ UAT là thứ người dùng sẽ bấm thử, luồng kia không ai ngoài agent thấy.
+/// Thước là <see cref="PocVerificationSummary.UatIssues"/> CỘNG lỗi JS ngay lúc tải trang
+/// (<see cref="PocJsErrors.IsPageLoadError"/>) của MỘT lượt audit do chính cổng gọi (không tin lần audit cuối
+/// của agent: agent có thể sửa tiếp sau lần đó, hoặc không audit). Không gồm luồng end-to-end agent tự đặt
+/// thêm: bộ UAT là thứ người dùng sẽ bấm thử, luồng kia không ai ngoài agent thấy. Lỗi tải trang thì người
+/// dùng gặp trước mọi kịch bản — để nó lọt qua là đưa cho người duyệt một bản demo có màn trống.
 /// </para>
 /// <para>
 /// Hết ngạch thì KHÔNG hủy run — cùng luật với cổng biên dịch: bản demo đã dựng vẫn có giá trị, người duyệt
@@ -67,9 +69,16 @@ public static class PocUatGate
         if (!summary.RuntimeRan)
             return Unverified(roundsUsed, summary.RuntimeSkipReason ?? Loc.T("PocUatGate.NoRuntime"));
 
-        return summary.UatIssues.Count == 0
+        // Lỗi JS ngay lúc tải trang cũng chặn, và đứng ĐẦU danh sách: script chết ở lần render đầu thì các
+        // màn dựng sau chỗ đó trống/sai — người mở demo gặp nó trước mọi kịch bản. Nó chỉ nằm trong
+        // OpenIssues (trộn mọi tầng), nên lọc theo đúng dạng dòng tầng runtime ghi ra (PocJsErrors).
+        var blocking = summary.OpenIssues.Where(PocJsErrors.IsPageLoadError)
+            .Concat(summary.UatIssues)
+            .ToList();
+
+        return blocking.Count == 0
             ? new PocUatGateOutcome(PocUatGateStatus.Passed, roundsUsed, summary.UatTotal, Array.Empty<string>())
-            : new PocUatGateOutcome(PocUatGateStatus.StillFailing, roundsUsed, summary.UatTotal, summary.UatIssues.ToList());
+            : new PocUatGateOutcome(PocUatGateStatus.StillFailing, roundsUsed, summary.UatTotal, blocking);
     }
 
     /// <summary>

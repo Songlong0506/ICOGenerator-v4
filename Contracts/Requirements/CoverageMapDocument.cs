@@ -33,14 +33,37 @@ public class CoverageMapDocument
 /// sách luôn cũ hơn bản đồ đúng một lượt, và cổng "Write Requirement" bày ra một câu hỏi người dùng vừa
 /// trả lời xong. Ghi chung một lượt thì độ trễ đó biến mất, và cùng với nó là cả tầng hoà giải hai bên.
 /// </para>
+/// <para>
+/// <b>Đây là một BẢN VÁ, không phải ảnh chụp.</b> Model chỉ xuất phần ĐỔI ở lượt này — dòng bản đồ thay đổi
+/// (nguyên dòng), câu hỏi mới hoặc câu hỏi cũ đổi trạng thái (trỏ bằng số thứ tự <c>#n</c> của khối echo),
+/// số thứ tự các câu phải bỏ — còn <c>CoveragePatch</c> ráp nó lên trạng thái đang lưu. Bản ảnh chụp bắt
+/// model chép lại cả 11 dòng lẫn mọi câu hỏi ở MỖI lượt, nên output lớn dần theo độ dài buổi phỏng vấn: ca
+/// <i>E2E PTW Contractor Safety</i> (2026-12-05) đi từ 4,4k lên 10,5k token output (26s → 57s) trong 15
+/// lượt, rồi vượt mốc ~60s mà gateway <c>aoai-farm</c> cắt kết nối — từ đó MỌI lượt distill đều lỗi, con
+/// trỏ không nhích, và đầu vào của lượt sau còn dài hơn.
+/// </para>
 /// </summary>
 public class CoverageDistillDocument
 {
-    [Description("Đúng 11 nhóm thông tin, giữ nguyên thứ tự và tên nhóm của checklist.")]
+    [Description("CHỈ những dòng bản đồ THAY ĐỔI ở lượt này, mỗi dòng xuất NGUYÊN VẸN (key, label, core, status và TOÀN BỘ known). Dòng không đổi thì KHÔNG xuất. Chưa có bản đồ hiện có ⇒ xuất đủ 11 dòng.")]
     public List<CoverageMapEntry> Items { get; set; } = new();
 
-    [Description("Mọi câu hỏi của cuộc phỏng vấn: mục còn phải hỏi (MỞ) và mục đã được trả lời (ĐÃ TRẢ LỜI). Một nhóm được phép có nhiều câu hỏi.")]
-    public List<OpenQuestionEntry> Questions { get; set; } = new();
+    [Description("CHỈ câu hỏi MỚI (id = 0) và câu hỏi CŨ có thay đổi (id = số thứ tự #n trong danh sách câu hỏi hiện có) — đổi trạng thái sang ĐÃ TRẢ LỜI, mở lại, hoặc viết lại câu chữ. Câu không đổi thì KHÔNG xuất.")]
+    public List<CoverageQuestionChange> Questions { get; set; } = new();
+
+    [Description("Số thứ tự #n các câu hỏi cũ phải BỎ HẲN vì không còn đúng nữa. Câu đã được trả lời thì KHÔNG bỏ mà đánh ĐÃ TRẢ LỜI. Không có ⇒ mảng rỗng.")]
+    public List<int> Dropped { get; set; } = new();
+}
+
+/// <summary>
+/// Một mục của bản vá danh sách câu hỏi (<see cref="CoverageDistillDocument.Questions"/>): một câu hỏi MỚI
+/// (<see cref="Id"/> = 0) hoặc phần ĐỔI của một câu đang có (<see cref="Id"/> = số thứ tự <c>#n</c> của nó
+/// trong khối echo). Ở mục trỏ câu cũ, trường chữ để rỗng nghĩa là giữ nguyên — xem <c>CoveragePatch</c>.
+/// </summary>
+public class CoverageQuestionChange : OpenQuestionEntry
+{
+    [Description("Số thứ tự #n của câu hỏi trong danh sách câu hỏi hiện có; 0 nếu là câu hỏi MỚI.")]
+    public int Id { get; set; }
 }
 
 /// <summary>Một nhóm thông tin trong <see cref="CoverageMapDocument"/>.</summary>

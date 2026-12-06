@@ -11,8 +11,8 @@ namespace ICOGenerator.Services.Artifacts;
 /// </summary>
 public static class PocRole
 {
-    /// <summary>Trần số vai: một bản demo nhiều hơn thế là danh sách người dùng, không phải danh sách vai.</summary>
-    public const int MaxRoles = 8;
+    /// <summary>Trần số vai của VIEW AS — bằng trần cột bảng phân quyền (<see cref="InterviewTableLimits"/>).</summary>
+    public const int MaxRoles = InterviewTableLimits.MaxRoles;
 
     private const int MaxLabelLength = 40;
 

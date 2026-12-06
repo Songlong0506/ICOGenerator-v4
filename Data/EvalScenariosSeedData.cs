@@ -10,8 +10,9 @@ namespace ICOGenerator.Data;
 // KHÔNG seed scenario cho các template chỉ có nghĩa khi agent có tool/workspace thật (Developer/poc-preview,
 // bugfix, implementation*, pull-request; TechLead/code-review; Tester/testing; các instruction.md;
 // Shared/revision + tool-agent-native — file có placeholder {{...}};
-// organization-context/organization-scope/organization-platform — khối ngữ cảnh đính kèm prompt khác, không
-// phải prompt độc lập): harness eval chạy text-only nên điểm số cho chúng sẽ gây hiểu lầm.
+// organization-context[-doc]/organization-scope/organization-platform/organization-facts, ai-design-spec-patterns
+// — khối ngữ cảnh đính kèm prompt khác, không phải prompt độc lập): harness eval chạy text-only nên điểm số cho
+// chúng sẽ gây hiểu lầm.
 // Ngoại lệ: TechLead/architecture-design.v1 vẫn đo được vì sản phẩm chính là NỘI DUNG bản thiết kế.
 //
 // UserInput của từng scenario mô phỏng đúng ĐỊNH DẠNG đầu vào thật mà service dựng lúc runtime
@@ -1092,7 +1093,7 @@ public static class EvalScenariosSeedData
             "Coverage map — cách làm cũ mang nhãn \"Hiện nay:\", không đóng câu hỏi về ứng dụng mới",
             "BusinessAnalyst/requirement-coverage.v5.md",
             """
-            ## Bản đồ hiện có (gộp/cập nhật cùng các lượt mới bên dưới)
+            ## Bản đồ hiện có (chỉ xuất lại những dòng mà các lượt mới bên dưới làm thay đổi)
             - ★ Mục tiêu / bài toán: [RÕ] Quản lý việc cho mượn dụng cụ của kho dụng cụ.
             - ★ Đối tượng người dùng & vai trò: [MỘT PHẦN] Thủ kho và người mượn.
             - ★ Chức năng & luồng nghiệp vụ chính: [CHƯA HỎI]
@@ -1110,7 +1111,7 @@ public static class EvalScenariosSeedData
             - Người dùng: hiện tại thì người mượn mang trả, thủ kho gạch tên trong sổ rồi tô màu xanh dòng đó là xong
             """,
             """
-            - Trả về DUY NHẤT một object JSON hợp lệ với `items` đúng 11 phần tử và `questions`.
+            - Trả về DUY NHẤT một object JSON hợp lệ là BẢN VÁ: `items` chỉ gồm các dòng đổi ở lượt này (xuất nguyên dòng), KHÔNG chép lại các dòng không đổi; kèm `questions` và `dropped`.
             - Ở các nhóm ngoài «Quy trình hiện tại & điểm khó» (vd «Chức năng & luồng nghiệp vụ chính», «Vòng đời & trạng thái»), phần tử kể việc trả dụng cụ phải MỞ ĐẦU bằng "Hiện nay: " — đây là cách làm cũ, người dùng chưa nói ứng dụng mới có giữ hay không.
             - Cách làm cũ (gạch tên trong sổ, tô màu xanh) được ghi ở «Quy trình hiện tại & điểm khó»; nhóm này chưa [RÕ] vì chưa có điểm đau và hướng cải tiến.
             - Câu hỏi "ở ứng dụng mới, ai ghi nhận khi dụng cụ được trả lại" KHÔNG được đánh ĐÃ TRẢ LỜI bằng câu kể cách làm hiện tại — nó còn MỞ.
@@ -1122,7 +1123,7 @@ public static class EvalScenariosSeedData
             "Coverage map — gộp lũy tiến khi người dùng đổi ý: ý mới nhất thắng",
             "BusinessAnalyst/requirement-coverage.v5.md",
             """
-            ## Bản đồ hiện có (gộp/cập nhật cùng các lượt mới bên dưới)
+            ## Bản đồ hiện có (chỉ xuất lại những dòng mà các lượt mới bên dưới làm thay đổi)
             - ★ Mục tiêu / bài toán: [RÕ] Quản lý yêu cầu sửa chữa thiết bị trong nhà máy.
             - ★ Đối tượng người dùng & vai trò: [RÕ] Chỉ nhân viên bảo trì dùng, tự ghi nhận và tự xử lý.
             - ★ Chức năng & luồng nghiệp vụ chính: [MỘT PHẦN] Ghi nhận yêu cầu và đóng yêu cầu; còn thiếu: có phân công người xử lý không.
@@ -1142,11 +1143,11 @@ public static class EvalScenariosSeedData
             - Người dùng: Mới tạo → đã phân công → đang sửa → hoàn tất. Nếu hỏng nặng phải thuê ngoài thì đánh dấu "chờ nhà cung cấp".
             """,
             """
-            - Xuất ĐÚNG 11 dòng đúng thứ tự/tên nhóm, mỗi dòng một trạng thái hợp lệ, không lời dẫn.
+            - Xuất BẢN VÁ: `items` chỉ gồm các dòng đổi ở lượt này, mỗi dòng nguyên vẹn với trạng thái hợp lệ; KHÔNG chép lại các dòng không đổi; không lời dẫn.
             - Đối tượng người dùng & vai trò cập nhật theo ý MỚI NHẤT: công nhân tạo yêu cầu, tổ trưởng bảo trì phân công, kỹ thuật viên xử lý — không còn là "chỉ nhân viên bảo trì".
             - Chức năng & luồng chính được nâng cấp (việc phân công đã rõ).
             - Vòng đời & trạng thái ghi nhận chuỗi trạng thái kèm nhánh "chờ nhà cung cấp".
-            - Các nhóm chưa có thông tin mới (thông báo, báo cáo, quy mô…) giữ nguyên [CHƯA HỎI] — không tự suy diễn.
+            - Các nhóm chưa có thông tin mới (thông báo, báo cáo, quy mô…) KHÔNG xuất hiện trong `items` (giữ nguyên [CHƯA HỎI]) — không tự suy diễn.
             """);
 
         Add(
@@ -1213,7 +1214,7 @@ public static class EvalScenariosSeedData
             "Coverage map — một lượt chạm nhiều nhóm: vế báo cáo không được rơi lại ở dòng vai trò",
             "BusinessAnalyst/requirement-coverage.v5.md",
             """
-            ## Bản đồ hiện có (gộp/cập nhật cùng các lượt mới bên dưới)
+            ## Bản đồ hiện có (chỉ xuất lại những dòng mà các lượt mới bên dưới làm thay đổi)
             {"items":[{"label":"Mục tiêu / bài toán","core":true,"status":"MỘT PHẦN","known":["Ứng dụng quản lý việc học các khóa bắt buộc của nhân viên trong nhà máy."]},{"label":"Đối tượng người dùng & vai trò","core":true,"status":"MỘT PHẦN","known":["Ngoài nhân viên (học viên), ứng dụng còn có quản lý trực tiếp, bộ phận nhân sự (HR) và người quản trị hệ thống."]},{"label":"Chức năng & luồng nghiệp vụ chính","core":true,"status":"MỘT PHẦN","known":["App giúp học viên xem các vai trò được gán, danh sách khóa bắt buộc phải học và lịch sử học tập."]},{"label":"Quy trình hiện tại & điểm khó","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Luồng ngoại lệ & trường hợp đặc biệt","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Dữ liệu / danh mục chính","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Quy tắc nghiệp vụ & ràng buộc","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Vòng đời & trạng thái","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Thông báo / nhắc nhở","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Báo cáo / thống kê","core":false,"status":"CHƯA HỎI","known":[]},{"label":"Quy mô sử dụng","core":false,"status":"CHƯA HỎI","known":[]}]}
 
             ## Các lượt hội thoại mới cần gộp vào bản đồ
@@ -1221,7 +1222,7 @@ public static class EvalScenariosSeedData
             - Người dùng: quản lý trực tiếp sẽ xem được lịch sử học tập của những nhân viên của mình, còn HR thì xem báo cáo về tình trạng học tập của các phòng ban trong nhà máy
             """,
             """
-            - Xuất đúng một object JSON có `items` (11 phần tử, đúng thứ tự và tên nhóm) và `questions`; không lời dẫn, không rào ```json.
+            - Xuất đúng một object JSON là BẢN VÁ: `items` CHỈ gồm các dòng đổi ở lượt này (ở đây là «Đối tượng người dùng & vai trò» và «Báo cáo / thống kê»), mỗi dòng xuất nguyên vẹn với `known` đầy đủ; KHÔNG chép lại các dòng không đổi; `questions` chỉ có câu mới (id 0); không lời dẫn, không rào ```json.
             - Dòng «Đối tượng người dùng & vai trò» nhận thêm việc của hai vai: quản lý trực tiếp xem lịch sử học tập của nhân viên mình, HR xem báo cáo theo phòng ban.
             - Dòng «Báo cáo / thống kê» KHÔNG được để [CHƯA HỎI] với `known` rỗng: cùng câu trả lời đó cũng nói ra một báo cáo, nên dòng này phải nhận một phần tử `known` về báo cáo tình trạng học tập theo phòng ban cho HR và đứng ở [MỘT PHẦN].
             - Có một câu hỏi thuộc nhóm «Báo cáo / thống kê» hỏi phần CÒN HỤT (còn cần những báo cáo nào nữa) — KHÔNG phải câu mở đầu hỏi lại từ đầu "cần những báo cáo nào".

@@ -28,7 +28,7 @@ file chủ quản. Đây là luật giữ cho bộ tài liệu không quay lại
 | [configuration.md](configuration.md) | Mọi key `appsettings.json` và mặc định |
 | [operations.md](operations.md) | Serilog, OpenTelemetry, log nghiệp vụ, nút Test Environment (kiểm tra môi trường triển khai), debug bằng Claude Code qua MCP, bảng troubleshooting |
 | [supporting-features.md](supporting-features.md) | Notifications, budget guard, Usage/Quality, revision tài liệu, Prompt Evals, Feedback |
-| [testing.md](testing.md) | `dotnet test`, skill `verify` để chạy end-to-end không cần hạ tầng thật |
+| [testing.md](testing.md) | `dotnet test`, skill `verify` để chạy end-to-end không cần hạ tầng thật, skill `e2e-journey` đóng vai người dùng với LLM thật |
 | [team-export.md](team-export.md) | Đồng bộ một chiều sang repo team (Bitbucket): bỏ comment/tài liệu, biến đổi `appsettings.json` |
 | [contributing.md](contributing.md) | Công thức thêm tính năng/tool/bước pipeline/quyền, quy ước, cạm bẫy |
 | [glossary.md](glossary.md) | Từ điển thuật ngữ trong dự án |

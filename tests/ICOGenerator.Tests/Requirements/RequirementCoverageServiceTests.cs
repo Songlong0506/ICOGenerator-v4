@@ -285,8 +285,126 @@ public class RequirementCoverageServiceTests : IDisposable
         await NewSut(db, llm).UpdateAndLoadAsync(trackedProject, trackedBa, _model);
 
         Assert.Contains("Danh sách câu hỏi hiện có", llm.LastUserMessage, StringComparison.Ordinal);
-        // Kèm nhãn nhóm: distiller phải giữ mục ở ĐÚNG nhóm, không phải đoán nhóm lần thứ hai.
-        Assert.Contains("[Vòng đời & trạng thái] chưa rõ kết quả Complete", llm.LastUserMessage, StringComparison.Ordinal);
+        // Kèm nhãn nhóm: distiller phải giữ mục ở ĐÚNG nhóm, không phải đoán nhóm lần thứ hai. Và kèm số thứ
+        // tự: bản vá trỏ tới câu cũ bằng đúng số này.
+        Assert.Contains("#1 [Vòng đời & trạng thái] chưa rõ kết quả Complete", llm.LastUserMessage, StringComparison.Ordinal);
+    }
+
+    // ── Lượt distill trả BẢN VÁ (CoveragePatch) ──────────────────────────────────────────────────────
+    //
+    // Ca thật (E2E PTW Contractor Safety, 2026-12-05): bản ảnh chụp bắt model chép lại cả bản đồ lẫn mọi câu
+    // hỏi ở mỗi lượt, output lớn dần tới khi vượt mốc ~60s mà gateway cắt kết nối, và từ đó không lượt
+    // distill nào qua được nữa. Bản vá chỉ chở phần đổi; các test dưới chốt phần ráp ở đường ghi.
+
+    private const string TwoRowMap =
+        "- ★ Mục tiêu / bài toán: [RÕ] App cấp giấy phép làm việc cho nhà thầu.\n"
+        + "- Vòng đời & trạng thái: [MỘT PHẦN] Giấy phép có trạng thái Nháp.";
+
+    private static readonly string? TwoOpenQuestions = InterviewOutlookParser.SerializeOpenQuestions(new[]
+    {
+        new OpenQuestionEntry { Group = "Vòng đời & trạng thái", Text = "ở ứng dụng mới, giấy phép đi qua những trạng thái nào" },
+        new OpenQuestionEntry { Group = "Quy mô sử dụng", Text = "mỗi ngày có khoảng bao nhiêu giấy phép" }
+    });
+
+    private async Task<(RequirementCoverageService.CoverageUpdate Coverage, FakeLlm Llm, Project Tracked)> PatchAsync(CoverageDistillDocument patch)
+    {
+        var (project, ba) = await SeedAsync(turns: 2, existingMap: CoverageMapFixture.Map(TwoRowMap), existingQuestions: TwoOpenQuestions);
+        var llm = new FakeLlm { Structured = patch };
+
+        await using var db = NewDb();
+        var trackedProject = await db.Projects.FirstAsync(p => p.Id == project.Id);
+        var trackedBa = await db.Agents.FirstAsync(a => a.Id == ba.Id);
+
+        return (await NewSut(db, llm).UpdateAndLoadAsync(trackedProject, trackedBa, _model), llm, trackedProject);
+    }
+
+    // Dòng model không xuất được GIỮ NGUYÊN, dòng nó xuất thay nguyên dòng — và thứ tự không đổi.
+    [Fact]
+    public async Task APatchedRow_ReplacesOnlyThatRow_AndKeepsTheOthersInPlace()
+    {
+        var (coverage, _, _) = await PatchAsync(new CoverageDistillDocument
+        {
+            Items =
+            {
+                new CoverageMapEntry
+                {
+                    Key = "lifecycle", Label = "Vòng đời & trạng thái", Status = "RÕ",
+                    Known = { "Giấy phép có trạng thái Nháp.", "Nháp → Chờ duyệt → Đã cấp / Bị từ chối." }
+                }
+            },
+            Questions = { new CoverageQuestionChange { Id = 1, Status = OpenQuestionEntry.Answered, Answer = "Nháp → Chờ duyệt → Đã cấp" } }
+        });
+
+        var items = CoverageMapParser.Parse(coverage.Map);
+        Assert.Equal(new[] { "Mục tiêu / bài toán", "Vòng đời & trạng thái" }, items.Select(x => x.Label));
+        Assert.Equal(new[] { "App cấp giấy phép làm việc cho nhà thầu." }, items[0].Known);
+        Assert.Equal("RÕ", items[1].Status);
+        Assert.Equal(2, items[1].Known.Count);
+    }
+
+    // Câu cũ trỏ bằng #n: trường chữ để rỗng là giữ nguyên câu chữ + nhóm, chỉ trạng thái đổi. Câu không
+    // nhắc tới thì còn nguyên, câu mới nối vào cuối.
+    [Fact]
+    public async Task AQuestionPatchedById_KeepsItsWording_AndUntouchedQuestionsSurvive()
+    {
+        var (coverage, _, _) = await PatchAsync(new CoverageDistillDocument
+        {
+            Questions =
+            {
+                new CoverageQuestionChange { Id = 1, Status = OpenQuestionEntry.Answered, Answer = "Nháp → Chờ duyệt → Đã cấp" },
+                new CoverageQuestionChange { Group = "Luồng ngoại lệ", Text = "ở ứng dụng mới, giấy phép bị từ chối thì nhà thầu làm gì" }
+            }
+        });
+
+        Assert.Equal(3, coverage.Questions.Count);
+        var answered = coverage.Questions[0];
+        Assert.False(answered.IsOpen);
+        Assert.Equal("ở ứng dụng mới, giấy phép đi qua những trạng thái nào", answered.Text);
+        Assert.Equal("Vòng đời & trạng thái", answered.Group);
+        Assert.Equal("mỗi ngày có khoảng bao nhiêu giấy phép", coverage.Questions[1].Text);
+        // Câu mới cũng qua phép chốt nhãn nhóm như mọi câu khác.
+        Assert.Equal("Luồng ngoại lệ & trường hợp đặc biệt", coverage.Questions[2].Group);
+    }
+
+    // `dropped` là đường DUY NHẤT để bỏ một câu; số ngoài khoảng bị lờ đi — một con số bịa ra không xoá được
+    // câu hỏi nào.
+    [Fact]
+    public async Task DroppedIds_RemoveOnlyTheQuestionsTheyPointAt()
+    {
+        var (coverage, _, _) = await PatchAsync(new CoverageDistillDocument { Dropped = { 2, 0, 7 } });
+
+        Assert.Equal("ở ứng dụng mới, giấy phép đi qua những trạng thái nào", Assert.Single(coverage.Questions).Text);
+    }
+
+    // Bản vá không đổi dòng nào là câu trả lời HỢP LỆ khi đã có bản đồ: không thử lại, con trỏ vẫn dời.
+    [Fact]
+    public async Task AnEmptyPatch_OverAnExistingMap_IsASuccess()
+    {
+        var (coverage, llm, tracked) = await PatchAsync(new CoverageDistillDocument());
+
+        Assert.Equal(1, llm.Calls);
+        Assert.False(coverage.DistillFailed);
+        Assert.Equal(2, tracked.CoverageHarvestedTurnCount);
+        Assert.Equal(2, CoverageMapParser.Parse(coverage.Map).Count);
+        Assert.Equal(2, coverage.Questions.Count);
+    }
+
+    // …còn ở lượt ĐẦU TIÊN (chưa có bản đồ) thì vẫn là hỏng: không có gì để vá lên.
+    [Fact]
+    public async Task AnEmptyPatch_WithNoMapYet_FailsOpen()
+    {
+        var (project, ba) = await SeedAsync(turns: 2);
+        var llm = new FakeLlm { Structured = new CoverageDistillDocument() };
+
+        await using var db = NewDb();
+        var trackedProject = await db.Projects.FirstAsync(p => p.Id == project.Id);
+        var trackedBa = await db.Agents.FirstAsync(a => a.Id == ba.Id);
+
+        var coverage = await NewSut(db, llm).UpdateAndLoadAsync(trackedProject, trackedBa, _model);
+
+        Assert.Equal(2, llm.Calls);
+        Assert.True(coverage.DistillFailed);
+        Assert.Equal(0, trackedProject.CoverageHarvestedTurnCount);
     }
 
     // Chưa có câu hỏi nào ⇒ không nhồi một tiêu đề rỗng vào prompt của mọi lượt chat.
@@ -453,7 +571,13 @@ public class RequirementCoverageServiceTests : IDisposable
             Structured = new CoverageDistillDocument
             {
                 Items = { new CoverageMapEntry { Label = "Mục tiêu / bài toán", Core = true, Status = "MỘT PHẦN", Known = { "app kho" } } },
-                Questions = { question }
+                Questions =
+                {
+                    new CoverageQuestionChange
+                    {
+                        Group = question.Group, Text = question.Text, Status = question.Status, Answer = question.Answer
+                    }
+                }
             }
         };
 

@@ -111,6 +111,27 @@ public class PocSpecTests
     }
 
     [Fact]
+    public void Parse_StripsScopeFromEveryRole_NotOnlyTheLast()
+    {
+        // Mỗi vai mang phạm vi riêng: gỡ ngoặc một lần trên cả chuỗi từng sinh ra vai
+        // "Maintenance Shift Leader (của đơn vị)", chiếm suất MaxRoles và đẩy vai thật ra ngoài. Ngoặc MÔ TẢ
+        // đứng trước ngoặc phạm vi vẫn thuộc tên vai, và dấu phẩy trong ngoặc không tách vai.
+        var spec = PocSpec.Parse("""
+            ## 6b. Permission Matrix
+            - PM-1 (Dashboard): xem báo cáo — Maintenance Shift Leader (của đơn vị), Line Leader (của đơn vị), TEF Head (tất cả)
+            - PM-2 (Work Order List): tra cứu — Operator (của mình), Maintenance Shift Leader (tất cả), Maintenance Technician (của mình)
+            - PM-3 (Master Data): lịch ca — PC (Production Control, Admin) (tất cả)
+            """);
+
+        Assert.Equal(
+            new[] { "Maintenance Shift Leader", "Line Leader", "TEF Head", "Operator", "Maintenance Technician", "PC (Production Control, Admin)" },
+            spec.Roles);
+        // VIEW AS ghi tên ngắn: vai viết tắt 2 chữ vẫn phải được nhận là vai của spec.
+        Assert.True(spec.IsKnownRole("PC"));
+        Assert.False(spec.IsKnownRole("Nguyen Van A"));
+    }
+
+    [Fact]
     public void Parse_IgnoresPermissionPlaceholderAndMalformedLines()
     {
         var spec = PocSpec.Parse("""

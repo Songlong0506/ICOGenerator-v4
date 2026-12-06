@@ -176,8 +176,9 @@ public class WorkspaceTools
     private const int MaxFullReadBytes = 200 * 1024;
 
     [Description("Read a file from the current workspace. Files under 200 KB are returned in full. Only larger files are paginated: pass offset (a line number) to read the next chunk, and the response will end with '[truncated: use offset=N to continue reading]' telling you the exact next line. " +
+        "Pass limit (a number of lines) to read ONLY that many lines from offset — e.g. one screen or one function whose line range GetPocOutline gave you (offset = startLine - 1, limit = lineCount). " +
         "A POC file (04_Implementation/poc-demo.html) is always returned with real line numbers and the template's own <style> and shell <script> folded into one line each — they are read-only, so only the menu/topbar, the POC_CONTENT region and the POC_SCRIPT region are shown.")]
-    public async Task<string> ReadFile(string relativePath, int offset = 0)
+    public async Task<string> ReadFile(string relativePath, int offset = 0, int limit = 0)
     {
         EnsureWorkspace();
         var fullPath = GetSafeFullPath(relativePath);
@@ -189,7 +190,7 @@ public class WorkspaceTools
         // lượt đọc từ đầu phải lội qua ~2.300 dòng CSS mới tới nội dung, và bản demo nhỏ (< 200 KB) bị đổ
         // nguyên cả file (~50k token, phần lớn là shell agent không được sửa) vào context.
         var shell = IsHtml(fullPath) ? PocTemplate.ShellLineRanges(text) : Array.Empty<PocShellBlock>();
-        if (shell.Count == 0 && fileSize <= MaxFullReadBytes)
+        if (shell.Count == 0 && fileSize <= MaxFullReadBytes && limit <= 0)
             return text;
 
         var lines = SplitLines(text);
@@ -201,7 +202,9 @@ public class WorkspaceTools
         if (shell.Count > 0 && offset == 0)
             sb.Append("[POC file: the template's shell CSS/script are folded (read-only — edit only the menu, POC_CONTENT and POC_SCRIPT); line numbers are the real ones]\n");
         var i = offset;
-        while (i < lines.Count)
+        // limit > 0: đọc đúng một khoảng dòng (một màn / một hàm theo GetPocOutline) rồi dừng.
+        var stopAt = limit > 0 ? Math.Min(lines.Count, offset + limit) : lines.Count;
+        while (i < stopAt)
         {
             var block = shell.FirstOrDefault(b => b.Contains(i + 1));
             var line = block is null
@@ -218,7 +221,8 @@ public class WorkspaceTools
             i = block is null ? i + 1 : block.EndLine;
         }
 
-        if (i < lines.Count)
+        // Dừng vì hết `limit` là đúng ý người gọi — không gắn nhãn "truncated" (model sẽ tưởng phải đọc tiếp).
+        if (i < lines.Count && (limit <= 0 || i < stopAt))
             sb.Append($"\n...[truncated: use offset={i} to continue reading]");
 
         return sb.ToString();
@@ -582,6 +586,21 @@ public class WorkspaceTools
     /// đã có trong báo cáo audit (<see cref="PocScriptErrorLocator"/>); sửa là <c>FixPocAndAudit</c>. Vòng chỉnh
     /// sửa thì giữ đủ tool: model chưa thấy bản demo đang có nên phải đọc được nó.
     /// </summary>
+    /// <summary>
+    /// Bản đồ của bản demo theo số dòng thật (màn hình, modal, hàm/dữ liệu của script) — xem
+    /// <see cref="PocOutline"/>. Dành cho vòng SỬA: model không nhớ bản demo, có bản đồ thì đọc đúng khoảng dòng
+    /// của màn cần sửa thay vì lật cả file từng trang (mỗi trang nằm lại trong context của mọi lượt sau).
+    /// </summary>
+    [Description("Get a compact MAP of the POC (04_Implementation/poc-demo.html) with REAL line numbers: every screen (page-view section), every modal, and every top-level function/data declaration of the POC_SCRIPT region. " +
+        "Call this FIRST in a revision/fix round, then read only the blocks you need with ReadFile(relativePath, offset = startLine - 1, limit = lineCount) — do NOT page through the whole file.")]
+    public async Task<string> GetPocOutline()
+    {
+        EnsureWorkspace();
+        var fullPath = GetSafeFullPath(PocTemplate.MockupRelativePath);
+        if (!File.Exists(fullPath)) return $"File not found: {PocTemplate.MockupRelativePath}";
+        return PocOutline.Build(await File.ReadAllTextAsync(fullPath), PocTemplate.MockupRelativePath);
+    }
+
     public static readonly IReadOnlyList<string> PocBuildToolNames =
     [
         nameof(SetPocContent), nameof(AppendPocContent), nameof(SetPocScript), nameof(AppendPocScript),

@@ -466,9 +466,14 @@
         };
 
         // Server báo đã hết (run kết thúc): tự đóng để EventSource không reconnect vô ích.
-        es.addEventListener('end', function () {
+        // Nhưng `end` không phải lúc nào cũng trùng với lúc run thật sự xong (stream đóng khi run còn
+        // Queued/vừa chuyển bước): đọc lại mà thấy run vẫn chạy thì chuyển sang polling — đọc một lần rồi
+        // thôi là panel kẹt ở "Agent đang xử lý…" tới khi người dùng F5.
+        es.addEventListener('end', async function () {
             es.close();
-            if (runId === leadRunId(panel)) refreshStatus(panel);
+            if (runId !== leadRunId(panel)) return;
+            const data = await refreshStatus(panel);
+            if (data && isActiveStatus(data.runStatus)) pollRun(panel, runId);
         });
 
         es.onerror = function () {

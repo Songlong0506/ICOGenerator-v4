@@ -313,11 +313,17 @@
         confirmModal.classList.remove("hidden");
     }
 
+    // Máy kiểm còn đỏ ⇒ hộp xác nhận nói trước (cùng thước với cổng UAT ở worker). Chỉ cảnh báo, không chặn.
+    const checkFailing = parseInt(root.dataset.checkFailing || "0", 10) || 0;
+    const acceptWarning = checkFailing > 0
+        ? ` Warning: the automated check still reports ${checkFailing} failing item(s) (scenario or page-load error) — see Technical details before approving.`
+        : "";
+
     bindAcceptanceButton(
         "pocAcceptBtn",
         root.dataset.acceptUrl,
         "Approve this demo?",
-        "After approval, POC notes and the BA chat on the Requirement screen are locked until you click \"Withdraw Approve\".",
+        "After approval, POC notes and the BA chat on the Requirement screen are locked until you click \"Withdraw Approve\"." + acceptWarning,
         "Approve POC");
 
     bindAcceptanceButton(

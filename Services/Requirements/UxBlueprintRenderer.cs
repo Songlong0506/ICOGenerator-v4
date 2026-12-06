@@ -78,8 +78,13 @@ public static class UxBlueprintRenderer
 
     /// <summary>
     /// Khối cho lượt sinh AI Design Spec: đủ chi tiết để spec dựng đúng từng màn (dạng màn, ai vào, từng hành
-    /// động đặt ở đâu, nổi bật tới đâu, hiện theo trạng thái nào, mở form kiểu gì), điều hướng theo vai và hành
-    /// trình của từng luồng.
+    /// động đặt ở đâu, nổi bật tới đâu, hiện theo trạng thái nào, mở form kiểu gì) và hành trình của từng luồng.
+    ///
+    /// <para>
+    /// Cố ý KHÔNG có điều hướng theo vai và "lý do thiết kế": §5 của spec do <see cref="UxSpecSections"/> thay
+    /// trọn bằng cây menu của bản thiết kế sau lượt này, nên gửi cây đó cho model chỉ để nó chép lại một mục sẽ bị
+    /// vứt; còn lý do thiết kế giải thích VÌ SAO màn có hình dạng đó — việc của lượt thiết kế, không phải của spec.
+    /// </para>
     /// </summary>
     public static string? RenderSpecBlock(string? json)
     {
@@ -101,13 +106,7 @@ public static class UxBlueprintRenderer
                 sb.AppendLine($"  - tab: {string.Join(", ", screen.Tabs)}");
             foreach (var action in screen.Actions)
                 sb.AppendLine($"  - {ActionLine(bp, action)}");
-            if (screen.Rationale.Length > 0)
-                sb.AppendLine($"  - lý do thiết kế: {screen.Rationale}");
         }
-
-        sb.AppendLine();
-        sb.AppendLine("### Điều hướng theo vai");
-        sb.Append(RenderNavigationTree(bp));
 
         var journeys = bp.Journeys.Where(j => j.Steps.Count > 0).ToList();
         if (journeys.Count > 0)
@@ -121,7 +120,7 @@ public static class UxBlueprintRenderer
         return sb.ToString().TrimEnd();
     }
 
-    /// <summary>Cây menu theo vai, dạng bullet lồng — dùng cho khối spec và cho mục §5 chèn tất định.</summary>
+    /// <summary>Cây menu theo vai, dạng bullet lồng — mục §5 của spec chèn tất định (UxSpecSections).</summary>
     public static string RenderNavigationTree(UxBlueprint bp)
     {
         var sb = new StringBuilder();

@@ -31,6 +31,43 @@ public class PocUatGateTests
     }
 
     [Fact]
+    public void Evaluate_PageLoadJsError_BlocksEvenWhenEveryScenarioPasses()
+    {
+        // Script chết ở lần render đầu ⇒ màn dựng sau chỗ đó trống. Kịch bản UAT có thể vẫn "đạt" (chúng chạy
+        // trên màn khác), nên chỉ nhìn UatIssues là đưa cho người duyệt một bản demo có màn trống.
+        var summary = Summary(3);
+        summary.OpenIssues = new List<string>
+        {
+            "[(tải trang)] console.error: TypeError: Cannot read properties of undefined (reading 'map')",
+            "[PM Order List] Lỗi JS: nút chết",           // lỗi khi bấm một màn — không thuộc cổng này
+            "Thiếu màn hình X"                            // issue tĩnh — không thuộc cổng này
+        };
+
+        var outcome = PocUatGate.Evaluate(summary);
+
+        Assert.Equal(PocUatGateStatus.StillFailing, outcome.Status);
+        Assert.Equal(new[] { summary.OpenIssues[0] }, outcome.RemainingFailures);
+    }
+
+    [Fact]
+    public void Evaluate_PageLoadErrorsComeBeforeScenarioFailures()
+    {
+        var summary = Summary(3, "Kịch bản A chưa đạt");
+        summary.OpenIssues = new List<string> { "[(tải trang)] Lỗi JS: x is not defined" };
+
+        var outcome = PocUatGate.Evaluate(summary);
+
+        Assert.Equal(new[] { "[(tải trang)] Lỗi JS: x is not defined", "Kịch bản A chưa đạt" }, outcome.RemainingFailures);
+    }
+
+    [Theory]
+    [InlineData("[UAT: Báo hỏng] console.error: TypeError: boom", "console.error: TypeError: boom")]
+    [InlineData("[(tải trang)] Lỗi JS: boom", "Lỗi JS: boom")]
+    [InlineData("Lỗi không nhãn", "Lỗi không nhãn")]
+    public void PocJsErrors_WithoutScreen_StripsOnlyTheScreenLabel(string issue, string expected) =>
+        Assert.Equal(expected, PocJsErrors.WithoutScreen(issue));
+
+    [Fact]
     public void Evaluate_AFailingScenario_IsStillFailing()
     {
         var outcome = PocUatGate.Evaluate(Summary(3, "Kịch bản A chưa đạt"));

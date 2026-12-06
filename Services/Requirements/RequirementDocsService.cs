@@ -80,13 +80,21 @@ public class RequirementDocsService
             throw new InvalidOperationException(Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.2", versionName));
 
         // Spec là đầu vào duy nhất của bước dựng POC — đưa bối cảnh tổ chức (phòng ban/chức danh thật)
-        // vào đây để dữ liệu mẫu của POC mang tên thật của đơn vị yêu cầu. Fail-open: không có dữ liệu
-        // HR thì khối này rỗng, prompt như cũ.
-        var organizationContext = await _orgContext.BuildCombinedContextAsync(project.OrgUnitCode, cancellationToken);
+        // vào đây để dữ liệu mẫu của POC mang tên thật của đơn vị yêu cầu. Bản cho bước soạn tài liệu: chỉ sự
+        // thật của nền tảng, không có luật phỏng vấn (xem BuildDocumentContextAsync). Fail-open: không có dữ
+        // liệu HR thì chỉ còn khối nền tảng.
+        var organizationContext = await _orgContext.BuildDocumentContextAsync(project.OrgUnitCode, cancellationToken);
 
         // Dữ liệu mẫu THẬT từ file người dùng đính kèm (Excel/CSV/Word) — để POC dựng từ spec demo bằng
         // đúng danh mục của họ. Chỉ đọc, fail-open: không có file nào thì khối này rỗng và prompt như cũ.
         var realSampleData = await BuildRealSampleDataAsync(projectId, cancellationToken);
+
+        // Chỗ bản thiết kế UX và bảng phân quyền nói ngược nhau (nút không ai được bấm, vai có menu mà không có
+        // quyền) — đưa vào prompt cùng luật phân xử cố định, và báo ra tiến độ để người dùng thấy.
+        var permissionConflicts = SpecPermissionConflicts.Find(project.UxBlueprint, project.PermissionMatrix);
+        var permissionConflictBlock = permissionConflicts.Count > 0 ? string.Join("\n", permissionConflicts) : null;
+        if (permissionConflictBlock != null)
+            Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.18", permissionConflicts.Count), permissionConflictBlock);
 
         var prompt = _promptBuilder.BuildAiDesignSpec(
             project,
@@ -104,11 +112,15 @@ public class RequirementDocsService
             // có — đó là việc của bước đề xuất kiến trúc sau khi POC được duyệt, xem ai-design-spec.v1.md.
             // Fail-open như trên: chưa chốt ⇒ khối rỗng, prompt như cũ.
             FlowMapBuilder.RenderConfirmedBlock(project.FlowMap),
-            // Bản thiết kế UX: màn hình theo pattern, hành động + vị trí, điều hướng theo vai, hành trình.
+            // Bản thiết kế UX: màn hình theo pattern, hành động + vị trí, hành trình (điều hướng theo vai thì
+            // không — §5 do UxSpecSections chèn tất định sau lượt này).
             UxBlueprintRenderer.RenderSpecBlock(project.UxBlueprint),
             // Bảng báo cáo — các màn hình báo cáo đã có tên trong phạm vi, nhưng chỉ khối này chở được
             // chúng lấy số từ đâu và gộp/lọc theo chiều nào.
-            ReportMapBuilder.RenderConfirmedBlock(project.ReportMap));
+            ReportMapBuilder.RenderConfirmedBlock(project.ReportMap),
+            // Cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế — không có bản thiết kế ⇒ rỗng.
+            SpecPatternGuide.Select(_promptTemplateService.Get(SpecPatternGuide.TemplatePath), project.UxBlueprint),
+            permissionConflictBlock);
 
         var messages = new List<ChatMessage>
         {
@@ -177,12 +189,16 @@ public class RequirementDocsService
         {
             Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.6"), parityReport);
 
+            // Vòng sửa chỉ xin PHẦN CẦN THÊM rồi app ghép vào đúng mục (SpecSectionPatcher) — không bắt model
+            // xuất lại toàn bộ spec. Xuất lại cả spec là output dài nhất tuyến (ca CMMS: 74k token, 5,7 phút) cho
+            // vài màn/quy tắc bị thiếu, đủ dài để gateway cắt giữa chừng, và mỗi lần viết lại là một cơ hội đổi
+            // hỏng phần vốn đã đúng.
             var fixPrompt = prompt
-                + "\n\n## BẢN AI DESIGN SPEC VỪA SINH (chưa đạt — cần sửa)\n"
+                + "\n\n## BẢN AI DESIGN SPEC VỪA SINH (chưa đạt — cần bổ sung)\n"
                 + result.AiDesignSpec.Content
                 + "\n\n## KẾT QUẢ ĐỐI CHIẾU TỰ ĐỘNG VỚI PRODUCT BRIEF\n"
                 + parityReport
-                + "\n\nHãy xuất lại TOÀN BỘ AI Design Spec: bổ sung ĐẦY ĐỦ mọi mục bị thiếu nêu trên theo đúng hướng dẫn của từng phần, giữ nguyên các phần đã đúng. Vẫn trả JSON đúng format cũ.";
+                + "\n\n" + SpecPatchInstruction;
 
             var fixMessages = new List<ChatMessage>
             {
@@ -190,18 +206,17 @@ public class RequirementDocsService
                 new(ChatRole.User, fixPrompt)
             };
 
-            var (fixCall, fixStructured) = await _llm.ChatStructuredAsync<BAAiDesignSpecResult>(
-                model, fixMessages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpecParityFix", workflowRunId), onToken, cancellationToken);
+            var (fixCall, fixPatch) = await _llm.ChatStructuredAsync<BAAiDesignSpecPatch>(
+                model, fixMessages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpecParityFix", workflowRunId), onToken: null, cancellationToken);
 
             if (fixCall.IsSuccess)
             {
-                // Đọc hỏng ở vòng sửa thì giữ bản vòng đầu. Vòng này phải xuất lại toàn bộ spec nên là
-                // output dài nhất tuyến; model bị cắt giữa chừng là chuyện thường — xem TryParseAiDesignSpec.
-                var fixedResult = _responseParser.ReadAiDesignSpec(fixStructured, fixCall.Content);
+                var patch = fixPatch ?? LlmJson.TryDeserialize<BAAiDesignSpecPatch>(fixCall.Content ?? string.Empty);
+                var patched = SpecSectionPatcher.Apply(result.AiDesignSpec.Content, patch?.Additions);
 
-                if (fixedResult != null)
+                if (patched.Applied > 0)
                 {
-                    result = fixedResult;
+                    result.AiDesignSpec.Content = patched.Spec;
                     var remaining = JoinReports(
                         SpecBriefParityChecker.Check(productBrief, result.AiDesignSpec.Content),
                         SpecBriefParityChecker.CheckBlueprint(project.UxBlueprint, result.AiDesignSpec.Content));
@@ -211,7 +226,8 @@ public class RequirementDocsService
                 }
                 else
                 {
-                    Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.12"), fixCall.Content);
+                    // Không ghép được phần nào (JSON hỏng, sai mục) ⇒ giữ bản vòng đầu, như trước.
+                    Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.12"), ResponseHead(fixCall.Content));
                 }
             }
             else
@@ -238,6 +254,16 @@ public class RequirementDocsService
         var kept = reports.Where(r => !string.IsNullOrWhiteSpace(r)).ToList();
         return kept.Count == 0 ? null : string.Join("\n\n", kept);
     }
+
+    // Yêu cầu của vòng sửa spec: chỉ trả phần CẦN THÊM, ghép theo số mục (xem SpecSectionPatcher).
+    internal const string SpecPatchInstruction =
+        "Hãy BỔ SUNG các mục bị thiếu nêu trên. KHÔNG xuất lại toàn bộ spec: chỉ trả về những phần cần THÊM, "
+        + "mỗi phần gắn với MỘT mục mức 2 đã có trong spec. Trả về MỘT đối tượng JSON gồm `assistantMessage` "
+        + "(một câu) và `additions` — mảng các đối tượng `{ \"section\": \"<tiêu đề mức 2 của mục nhận phần thêm, "
+        + "chép đúng như trong spec, vd ## 6. Screens To Generate>\", \"markdown\": \"<Markdown nối vào CUỐI mục "
+        + "đó>\" }`. Phần thêm phải đúng khuôn của các phần tử cùng loại đã có trong mục (màn hình mới là một khối "
+        + "### 6.n với số kế tiếp; quy tắc mới là dòng - BR-n với số kế tiếp, không trùng số đã dùng). Không sửa, "
+        + "không lặp lại phần đã có. Không thêm chữ ngoài JSON.";
 
     // Lời nhắc định dạng nối vào cuối lượt hỏi lại spec. Nêu đúng lỗi đã gặp: nội dung bị bọc trong thẻ tham số
     // của lời gọi tool thay vì là một chuỗi JSON.
@@ -297,8 +323,8 @@ public class RequirementDocsService
         Report("thinking", Loc.T("RequirementDocsService.GenerateTechnicalDocsAsync.3"));
 
         // BRD/SRS có mục stakeholder/đơn vị liên quan: đưa bối cảnh tổ chức + đơn vị yêu cầu để các mục đó
-        // mang tên phòng ban/HoD thật từ HR thay vì "TBD".
-        var organizationContext = await _orgContext.BuildCombinedContextAsync(project.OrgUnitCode, cancellationToken);
+        // mang tên phòng ban/HoD thật từ HR thay vì "TBD". Bản cho bước soạn tài liệu, như AI Design Spec.
+        var organizationContext = await _orgContext.BuildDocumentContextAsync(project.OrgUnitCode, cancellationToken);
 
         var prompt = _promptBuilder.BuildTechnicalDocs(
             project,

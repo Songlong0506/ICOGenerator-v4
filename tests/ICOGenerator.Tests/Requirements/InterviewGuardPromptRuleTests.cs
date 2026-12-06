@@ -150,17 +150,31 @@ public class InterviewGuardPromptRuleTests
         Assert.Contains("KHÔNG có câu hỏi kiểu ma trận quyền", prompt, StringComparison.Ordinal);
     }
 
-    // Danh sách câu hỏi ra đời CÙNG bản đồ trong lượt này, nên prompt phải dạy hai luật giữ nó sống: xuất
-    // lại TOÀN BỘ (nó là ảnh chụp lũy tiến — mục không xuất lại là mục biến mất), và mục đã được trả lời
-    // thì ĐÁNH DẤU chứ không xoá (xoá là mời chính lượt sau dựng lại đúng câu ấy).
+    // Danh sách câu hỏi ra đời CÙNG bản đồ trong lượt này, nên prompt phải dạy ba luật giữ nó sống: chỉ xuất
+    // BẢN VÁ (mục không nhắc tới được giữ nguyên — chép lại cả danh sách ở mọi lượt là thứ đẩy output qua
+    // mốc timeout của gateway, xem CoveragePatch), mục cũ trỏ bằng số #n chứ không viết lại thành mục mới,
+    // và mục đã được trả lời thì ĐÁNH DẤU chứ không xoá (xoá là mời chính lượt sau dựng lại đúng câu ấy).
     [Fact]
     public void CoveragePrompt_TellsTheDistillerHowToCarryTheQuestionListForward()
     {
         var prompt = ReadPrompt(CoveragePromptKey);
 
         Assert.Contains("## `questions` — danh sách câu hỏi của cuộc phỏng vấn", prompt, StringComparison.Ordinal);
-        Assert.Contains("xuất lại TOÀN BỘ, kể cả mục cũ", prompt, StringComparison.Ordinal);
+        Assert.Contains("Đây là BẢN VÁ — chỉ xuất mục MỚI và mục cũ CÓ THAY ĐỔI", prompt, StringComparison.Ordinal);
+        Assert.Contains("trỏ bằng đúng số `#n` của nó", prompt, StringComparison.Ordinal);
         Assert.Contains("Được trả lời rồi thì ĐÁNH DẤU, đừng xoá", prompt, StringComparison.Ordinal);
+    }
+
+    // Bản đồ cũng là bản vá: dòng đổi xuất NGUYÊN dòng (hệ thống thay cả dòng, nên xuất mỗi phần tử mới là
+    // xoá phần tử cũ), dòng không đổi thì không xuất, trừ lượt đầu tiên.
+    [Fact]
+    public void CoveragePrompt_AsksForAPatch_NotASnapshot()
+    {
+        var prompt = ReadPrompt(CoveragePromptKey);
+
+        Assert.Contains("Chỉ xuất phần ĐỔI — không chép lại phần không đổi", prompt, StringComparison.Ordinal);
+        Assert.Contains("Dòng nào đổi thì xuất NGUYÊN dòng đó", prompt, StringComparison.Ordinal);
+        Assert.Contains("xuất **đủ 11 dòng**", prompt, StringComparison.Ordinal);
     }
 
     // Một nhóm được phép có NHIỀU câu hỏi — ô `nextQuestion` cũ chỉ chứa được một, nên prompt phải dặn gộp

@@ -69,7 +69,11 @@ public static class CoverageMapFixture
             {
                 Label = x.Label, Core = x.IsCore, Status = x.Status, Known = x.Known.ToList()
             }).ToList(),
+            // Không kèm id: đúng hình dạng một ẢNH CHỤP đầy đủ, thứ CoveragePatch phải đọc được như một bản vá
+            // (câu chép lại khớp câu cũ theo câu chữ).
             Questions = Questions(bulletText)
+                .Select(q => new CoverageQuestionChange { Group = q.Group, Text = q.Text, Status = q.Status, Answer = q.Answer })
+                .ToList()
         }, ReplyOptions);
     }
 

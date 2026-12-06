@@ -425,7 +425,7 @@ public class PocCommentUseCaseTests : IDisposable
         }
     }
 
-    // Popup "Add Note" ghi chú KHÔNG neo phần tử nào: chỉ có màn hình (hoặc "Chung" = rỗng) + nội dung.
+    // Popup "Add Note" ghi chú KHÔNG neo phần tử nào: chỉ có màn hình (hoặc "General" = rỗng) + nội dung.
     [Fact]
     public async Task Add_AcceptsAScreenOnlyNote_WithoutAnyElementAnchor()
     {

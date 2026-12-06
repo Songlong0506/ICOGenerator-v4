@@ -18,7 +18,9 @@ namespace ICOGenerator.Tests.Requirements;
 // (5) bản render được cache — dữ liệu đổi sau đó không làm đổi kết quả trong cùng cache;
 // (6) ghi chú đơn vị yêu cầu: orgUnit con chỉ ra manager + department cha + HoD; mã lạ ⇒ null;
 // (7) khối ngữ cảnh gộp LUÔN mở đầu bằng ranh giới phạm vi (nhà máy Đồng Nai) — kể cả khi chưa có
-// dữ liệu HR — vì đó là thứ chặn BA gợi ý những phạm vi không có thật ("Toàn Bosch Việt Nam").
+// dữ liệu HR — vì đó là thứ chặn BA gợi ý những phạm vi không có thật ("Toàn Bosch Việt Nam");
+// (8) khối ngữ cảnh cho bước SOẠN TÀI LIỆU thay hai khối hằng số (luật phỏng vấn) bằng bản tóm sự thật, dùng
+// khung tài liệu cho bức tranh tổ chức, và ghi đơn vị yêu cầu như điều đã chốt.
 public class OrganizationContextServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -173,6 +175,36 @@ public class OrganizationContextServiceTests : IDisposable
             $"Thứ tự khối ngữ cảnh sai: scope={scopeIndex}, platform={platformIndex}, picture={pictureIndex}, unitNote={unitNoteIndex}.");
     }
 
+    [Fact]
+    public async Task BuildDocumentContext_SwapsInterviewConstantsForFacts_AndUsesDocumentFrame()
+    {
+        await SeedOrgTreeAsync();
+
+        await using var db = NewDb();
+        var context = await NewSut(db).BuildDocumentContextAsync(LeafUnitCode);
+
+        Assert.Contains(StubPrompts.FactsText, context);
+        Assert.DoesNotContain(StubPrompts.ScopeText, context);
+        Assert.DoesNotContain(StubPrompts.PlatformText, context);
+        // Cùng dữ liệu HR, qua khung tài liệu.
+        Assert.Contains(StubPrompts.DocumentFrame, context);
+        Assert.Contains("HcP/TEF (mã 100)", context);
+        Assert.DoesNotContain("{{DEPARTMENTS}}", context);
+        // Đơn vị yêu cầu là điều đã chốt, không còn "xác nhận lại trong hội thoại".
+        Assert.Contains("Đây là đơn vị chủ quản của dự án.", context);
+        Assert.DoesNotContain("trong hội thoại", context);
+        Assert.DoesNotContain("ghi chú cho người sửa file", context);
+    }
+
+    [Fact]
+    public async Task BuildDocumentContext_WithoutOrgData_StillCarriesFacts()
+    {
+        await using var db = NewDb();
+        var context = await NewSut(db).BuildDocumentContextAsync(projectOrgUnitCode: null);
+
+        Assert.Equal(StubPrompts.FactsText, context);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
@@ -251,6 +283,8 @@ public class OrganizationContextServiceTests : IDisposable
     {
         public const string ScopeText = "## Ranh giới phạm vi\nChỉ nhà máy Bosch Đồng Nai.";
         public const string PlatformText = "## Nền tảng đã chốt\nChỉ có kênh email.";
+        public const string FactsText = "## Nền tảng đã chốt (sự thật)\n- Chỉ email.";
+        public const string DocumentFrame = "## Bối cảnh tổ chức (khung tài liệu)";
 
         public StubPrompts() : base(null!) { }
 
@@ -258,6 +292,8 @@ public class OrganizationContextServiceTests : IDisposable
         {
             "BusinessAnalyst/organization-scope.v1.md" => "<!-- ghi chú cho người sửa file -->\n" + ScopeText,
             "BusinessAnalyst/organization-platform.v1.md" => "<!-- ghi chú cho người sửa file -->\n" + PlatformText,
+            "BusinessAnalyst/organization-facts.v1.md" => "<!-- ghi chú cho người sửa file -->\n" + FactsText,
+            "BusinessAnalyst/organization-context-doc.v1.md" => "<!-- ghi chú cho người sửa file -->\n" + DocumentFrame + "\n\n{{DEPARTMENTS}}\n\n{{POSITIONS}}\n\n{{TOTALS}}",
             _ => "## Bối cảnh tổ chức\n\n{{DEPARTMENTS}}\n\n{{POSITIONS}}\n\n{{TOTALS}}"
         };
     }

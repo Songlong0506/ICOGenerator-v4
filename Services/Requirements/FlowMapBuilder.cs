@@ -37,11 +37,11 @@ namespace ICOGenerator.Services.Requirements;
 /// </summary>
 public static class FlowMapBuilder
 {
-    /// <summary>Trần số luồng. Nhiều hơn thì bảng không rà nổi trong một lượt, và phần thừa luôn là luồng bịa.</summary>
-    public const int MaxFlows = 6;
+    /// <summary>Trần số luồng — con số sống ở <see cref="InterviewTableLimits"/> để trình duyệt chặn cùng con số.</summary>
+    public const int MaxFlows = InterviewTableLimits.MaxFlows;
 
-    /// <summary>Trần số luồng NGOẠI LỆ. Prompt xin 1–2; trần rộng hơn một chút để không cắt oan.</summary>
-    public const int MaxExceptionFlows = 3;
+    /// <summary>Trần số luồng NGOẠI LỆ (xem <see cref="InterviewTableLimits"/>). Prompt xin 1–2 mỗi nghiệp vụ.</summary>
+    public const int MaxExceptionFlows = InterviewTableLimits.MaxExceptionFlows;
 
     /// <summary>Trần số bước một luồng. Dài hơn là bản mô tả thao tác chứ không còn là luồng nghiệp vụ.</summary>
     public const int MaxStepsPerFlow = 10;

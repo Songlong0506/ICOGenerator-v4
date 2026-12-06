@@ -175,8 +175,9 @@ public static class CoverageQuestionGuard
     }
 
     // Dạng so khớp của một câu: gộp khoảng trắng, chữ thường, bỏ ký hiệu đầu dòng của khối bản đồ ("·", "-")
-    // và dấu câu ở hai đầu — model chép lại một dòng hay kèm hoặc rơi mất mấy ký tự đó.
-    private static string Comparable(string? text)
+    // và dấu câu ở hai đầu — model chép lại một dòng hay kèm hoặc rơi mất mấy ký tự đó. CoveragePatch dùng
+    // chung để nhận ra câu hỏi cũ mà model chép lại thay vì trỏ bằng số thứ tự.
+    internal static string Comparable(string? text)
     {
         var oneLine = string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return oneLine.Trim('·', '-', '*', ' ', '.', ';', ',', '"', '“', '”').ToLowerInvariant();

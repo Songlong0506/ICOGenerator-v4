@@ -1,0 +1,21 @@
+{
+  "project": {
+    "name": "Maintenance CMMS",
+    "org": "HcP/TEF",
+    "desc": "Quản lý bảo trì thiết bị nhà máy: báo hỏng, lệnh công việc, bảo trì định kỳ, phụ tùng, KPI"
+  },
+  "persona": "cmms.persona.md",
+  "opening": "Chào bạn, mình là trưởng bộ phận bảo trì (TEF) của nhà máy Bosch Hồ Chí Minh. Mình muốn làm ứng dụng web quản lý bảo trì thiết bị (CMMS) cho toàn nhà máy, khoảng 1.200 máy ở 3 xưởng MFO, MFW, MFE và khu tiện ích. Hiện operator gọi điện/Zalo báo hỏng, trưởng ca ghi sổ giấy và giao việc miệng, KTV điền phiếu giấy rồi thư ký nhập Excel; kế hoạch bảo trì định kỳ (PM) nằm trong Excel nên hay trễ; phụ tùng ghi phiếu xuất giấy nên lệch kho. Mình cần biết máy dừng bao lâu, tính MTBF/MTTR, PM trễ thì ai cũng thấy, kho không lệch và có lịch sử sửa chữa từng máy. Người dùng gồm operator, ~40 kỹ thuật viên chia 3 ca, trưởng ca bảo trì, trưởng line, trưởng bộ phận TEF, kỹ sư độ tin cậy, thủ kho, plant manager và trưởng xưởng.",
+  "attachments": ["files/Ke_hoach_PM_2026.xlsx", "files/Nhat_ky_sua_chua_Q4_2026.xlsx"],
+  "attachMessage": "Mình gửi 2 file: kế hoạch PM năm 2026 (x là tháng cần làm, ✓ là đã làm) và nhật ký phiếu sửa chữa quý 4 thư ký nhập từ phiếu giấy.",
+  "maxTurns": 30,
+  "briefNotes": "auto",
+  "poc": {
+    "notes": "auto",
+    "shareTo": "Nguyen",
+    "guestNote": { "screen": "Maintenance Dashboard", "text": "Là trưởng xưởng, tôi cần xem dashboard chỉ của xưởng mình, có xu hướng downtime theo tuần và top 5 máy dừng lâu nhất." },
+    "allFix": true
+  },
+  "approvePoc": true,
+  "pocTimeout": 9000
+}

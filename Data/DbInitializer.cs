@@ -142,7 +142,7 @@ public static class DbInitializer
             [AgentRoleKey.Developer] =
             [
                 "ListFiles", "ReadFile", "WriteFile", "WriteFiles", "ReplaceInFile", "SearchFiles", "SearchInFiles",
-                "SetPocContent", "AppendPocContent", "SetPocScript", "AppendPocScript", "AuditPocContent", "FixPocAndAudit",
+                "SetPocContent", "AppendPocContent", "SetPocScript", "AppendPocScript", "AuditPocContent", "FixPocAndAudit", "GetPocOutline",
                 "RunCommand", "GitStatus", "GitCommit", "CreateBranch", "PushBranch", "OpenPullRequest"
             ],
             [AgentRoleKey.Tester] = ["ListFiles", "ReadFile", "WriteFile", "SearchFiles", "SearchInFiles", "RunCommand"],

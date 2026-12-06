@@ -176,6 +176,22 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         return liveBubble;
     }
 
+    // Lời BA là markdown nhẹ (prompt đọc file xin gạch đầu dòng và chữ đậm) nhưng bong bóng là <p> pre-wrap:
+    // gán textContent thì người dùng thấy nguyên dấu `**`. Chỉ dựng ĐÚNG ba thứ an toàn trên chuỗi ĐÃ escape —
+    // chữ đậm, mã inline, dòng tiêu đề `#` thành dòng đậm; gạch đầu dòng và xuống dòng để pre-wrap lo.
+    function renderBaMarkdown(p, text) {
+        if (!p) return;
+        p.innerHTML = escapeHtml(text || "")
+            .replace(/^#{1,4}\s+(.+)$/gm, "<strong>$1</strong>")
+            .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+            .replace(/`([^`\n]+?)`/g, "<code>$1</code>");
+    }
+
+    // Bong bóng server vẽ sẵn (tải trang / F5) cũng là text thô — dựng lại một lần.
+    chatMessages?.querySelectorAll(".req-msg.ba:not(.chat-error) > p:first-child").forEach(p => {
+        if (/\*\*|`|^#{1,4}\s/m.test(p.textContent)) renderBaMarkdown(p, p.textContent);
+    });
+
     function setThinkingText(text) {
         const el = document.getElementById("thinkingText");
         if (el) el.textContent = text;
@@ -701,7 +717,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // bảng ở khối "bảng phân quyền" của mọi lượt chat sau, và bước soạn tài liệu đọc thẳng cột đã lưu.
     const permModal = document.getElementById("permissionModal");
     const permMapPanel = document.getElementById("permissionMatrix");
-    const MAX_PERM_ROLES = 8; // = PermissionMatrixBuilder.MaxRoles
+    const MAX_PERM_ROLES = (REQ_VOCAB.limits || {}).maxPermRoles || 12; // = InterviewTableLimits.MaxRoles
 
     function permMapRows() {
         if (!permMapPanel) return [];
@@ -1238,8 +1254,8 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // họ đọc được lý do ngay lúc bấm.
     const MAX_FLOW_STEPS = 10;              // = FlowMapBuilder.MaxStepsPerFlow
     const MIN_FLOW_STEPS = 2;               // = FlowMapBuilder.MinStepsPerFlow
-    const MAX_FLOWS = 6;                    // = FlowMapBuilder.MaxFlows
-    const MAX_EXCEPTION_FLOWS = 3;          // = FlowMapBuilder.MaxExceptionFlows
+    const MAX_FLOWS = (REQ_VOCAB.limits || {}).maxFlows || 10;                     // = InterviewTableLimits.MaxFlows
+    const MAX_EXCEPTION_FLOWS = (REQ_VOCAB.limits || {}).maxExceptionFlows || 4;   // = InterviewTableLimits.MaxExceptionFlows
 
     const flowMapPanel = initTablePanel(
         "flowMapPanel", "flowMapSendBtn", "flowMapMsg", "flowJson",
@@ -2451,7 +2467,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         if (data.ok) {
             // Bản preview đã stream có thể khác bản chốt (lời mời bị cổng readiness thay bằng câu hỏi)
             // → luôn thay bằng bản chốt.
-            p.textContent = data.reply || "";
+            renderBaMarkdown(p, data.reply || "");
             renderSuggestions(data.suggestions, data.suggestionsMultiSelect === true);
             setComposerOpenEnded(data.openEnded === true);
             renderCoverage(data.coverage, data.coverageStale === true);

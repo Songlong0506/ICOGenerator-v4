@@ -45,6 +45,35 @@ public sealed record PocRuntimeReport(
 /// layout vỡ vẫn pass). Chỉ bật khi có agent UI/UX vision để không chụp phí.
 /// </para>
 /// </summary>
+/// <summary>
+/// Dòng lỗi JS của tầng runtime: <c>[màn hình] Lỗi JS: …</c> / <c>[màn hình] console.error: …</c>. Một chỗ cho
+/// cả chỗ ghi (<see cref="PlaywrightPocRuntimeChecker"/>) lẫn chỗ đọc (<see cref="Workflows.PocUatGate"/>).
+/// </summary>
+public static class PocJsErrors
+{
+    /// <summary>Nhãn "màn hình" của lỗi bắn ra ngay lần mở bản demo, trước khi bấm gì.</summary>
+    public const string PageLoadScreen = "(tải trang)";
+
+    /// <summary>
+    /// Lỗi JS ngay lúc tải trang: thường là script chết giữa chừng ở lần render đầu, nên mọi màn dựng sau
+    /// chỗ đó trống hoặc sai — loại lỗi người mở demo gặp đầu tiên.
+    /// </summary>
+    public static bool IsPageLoadError(string issue) =>
+        issue.StartsWith($"[{PageLoadScreen}] ", StringComparison.Ordinal)
+        && (issue.Contains("] Lỗi JS:", StringComparison.Ordinal) || issue.Contains("] console.error:", StringComparison.Ordinal));
+
+    /// <summary>
+    /// Phần lỗi KHÔNG kèm nhãn màn hình. Lượt lái UAT tải lại trang ở mỗi kịch bản, nên cùng một lỗi lúc tải
+    /// trang được ghi lại dưới nhãn "[UAT: …]" của từng kịch bản — chống trùng theo chuỗi đầy đủ không gộp
+    /// được, và một lỗi thành hàng chục dòng (badge "Automated checks" thổi phồng).
+    /// </summary>
+    public static string WithoutScreen(string issue)
+    {
+        var end = issue.StartsWith('[') ? issue.IndexOf("] ", StringComparison.Ordinal) : -1;
+        return end < 0 ? issue : issue[(end + 2)..];
+    }
+}
+
 public interface IPocRuntimeChecker
 {
     /// <param name="uatScenarios">
@@ -180,7 +209,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         // Gom lỗi JS thật: pageerror (exception chưa bắt) + console.error KHÔNG PHẢI lỗi tải tài nguyên
         // (Bootstrap nạp từ CDN — môi trường offline sẽ fail các request đó nhưng không phải lỗi của POC).
         var errors = new List<string>();
-        var currentScreen = "(tải trang)";
+        var currentScreen = PocJsErrors.PageLoadScreen;
         page.PageError += (_, message) =>
         {
             lock (errors) errors.Add($"[{currentScreen}] Lỗi JS: {FirstLine(message)}");
@@ -359,9 +388,10 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         // mở demo nhất khi được gửi link.
         await RunMobilePassAsync(browser, url, screens, issues, screenshots, captureScreenshots, cancellationToken);
 
-        // Distinct: lượt lái UAT tải lại trang nhiều lần, nên một lỗi JS lúc tải trang sẽ được ghi lại ở
-        // mỗi lượt — người sửa chỉ cần thấy nó MỘT lần.
-        lock (errors) issues.AddRange(errors.Distinct(StringComparer.Ordinal));
+        // Chống trùng theo nội dung lỗi, BỎ QUA nhãn màn hình: lượt lái UAT tải lại trang ở mỗi kịch bản nên
+        // một lỗi lúc tải trang được ghi lại dưới nhãn của từng kịch bản — người sửa chỉ cần thấy nó MỘT lần,
+        // dưới nhãn của lần đầu (thường là "(tải trang)", đúng nơi nó sinh ra).
+        lock (errors) issues.AddRange(errors.DistinctBy(PocJsErrors.WithoutScreen, StringComparer.Ordinal));
         // Đứng ĐẦU danh sách: một lỗi cú pháp làm chết cả script, mọi issue khác chỉ là hệ quả của nó.
         issues.InsertRange(0, errorLocations);
         return new PocRuntimeReport(

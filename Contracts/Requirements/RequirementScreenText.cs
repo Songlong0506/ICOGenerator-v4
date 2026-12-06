@@ -196,6 +196,14 @@ public static class RequirementScreenText
 
         // Hai bộ trên là MÃ (không phụ thuộc ngôn ngữ). Chữ người dùng đọc ở ô chọn và trong tin nhắn gửi
         // bảng là NHÃN của chúng — mã → nhãn theo ngôn ngữ đang dùng.
+        // Trần kích thước bảng — nút thêm dòng ở trình duyệt chặn đúng con số server dùng khi chuẩn hoá.
+        ["limits"] = new Dictionary<string, int>
+        {
+            ["maxFlows"] = InterviewTableLimits.MaxFlows,
+            ["maxExceptionFlows"] = InterviewTableLimits.MaxExceptionFlows,
+            ["maxPermRoles"] = InterviewTableLimits.MaxRoles
+        },
+
         ["permScopeLabels"] = PermissionScope.Granted.ToDictionary(x => x, PermissionScope.Label),
         ["flowKindLabels"] = FlowKind.All.ToDictionary(x => x, x => FlowKind.Label(x)),
 

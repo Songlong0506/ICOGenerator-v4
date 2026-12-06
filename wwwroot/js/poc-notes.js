@@ -13,6 +13,12 @@
     // Ba trạng thái người dùng thấy (server tính sẵn — PocNoteDisplayStatus). Thứ tự = thứ tự trong bộ lọc.
     const DISPLAY_STATUSES = ["Draft", "Waiting", "Apply"];
 
+    // Nhãn hiển thị của trạng thái. Mã "Apply" giữ nguyên (bộ lọc, server so theo mã) nhưng người dùng đọc
+    // "Apply" như một nút bấm — hiện thành "Applied".
+    function statusLabel(s) {
+        return s === "Apply" ? "Applied" : (s || "");
+    }
+
     // Chi tiết đường đi của ghi chú — tooltip của ô Status. Ba trạng thái là đủ cho câu hỏi "đến đâu rồi",
     // nhưng người hỏi tiếp "ai đang cầm nó" cần chữ này, và nó nằm ngay trên ô họ đang trỏ vào.
     function statusDetail(c, guest) {
@@ -160,7 +166,7 @@
 
         function screenCell(c) {
             if (c.target === "Brief") return "Product Brief";
-            return c.pageView || "Chung";
+            return c.pageView || "General";
         }
 
         function itemCell(c) {
@@ -204,7 +210,7 @@
                     <td class="poc-note-text">${escapeHtml(c.comment)}</td>
                     <td class="poc-note-date">${escapeHtml(formatTime(c.createdAt))}</td>
                     <td class="poc-note-user">${escapeHtml(c.createdBy || "?")}</td>
-                    <td class="poc-note-status"><span class="poc-status ${(c.displayStatus || "").toLowerCase()}" title="${escapeHtml(statusDetail(c, guest))}">${escapeHtml(c.displayStatus || "")}</span></td>
+                    <td class="poc-note-status"><span class="poc-status ${(c.displayStatus || "").toLowerCase()}" title="${escapeHtml(statusDetail(c, guest))}">${escapeHtml(statusLabel(c.displayStatus))}</span></td>
                     <td class="actions-col"><div class="row-actions">${actionCell(c)}</div></td>
                 </tr>`;
         }
@@ -225,7 +231,7 @@
         }
 
         // ===== Popup Add Note =====
-        // MỘT popup cho cả hai đường ghi chú: bấm "Add Note" (chọn màn hình, hoặc "Chung") và ghim một phần
+        // MỘT popup cho cả hai đường ghi chú: bấm "Add Note" (chọn màn hình, hoặc "General") và ghim một phần
         // tử trên bản demo (màn hình + phần tử đã biết, chỉ còn gõ nội dung).
 
         function ensureScreenOption(view) {

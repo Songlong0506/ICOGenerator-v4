@@ -22,3 +22,20 @@ trôi lệch chữ ký đủ để build sinh cảnh báo.
 3. Seed trạng thái workflow bằng SQL nếu cần (enum lưu TEXT; **datetime format EF: `YYYY-MM-DD HH:MM:SS.ffffff`, dấu cách không phải 'T'**).
 4. Cần nhiều tình huống trên **cùng một điểm xuất phát** (cùng buổi phỏng vấn BA, cùng file nguồn, cùng các bảng đã chốt) thì nhân bản dự án ở trang Projects thay vì seed tay: nút nhân bản mỗi dòng, chọn "bản sao đầy đủ" (rẽ nhánh từ đúng chặng đang đứng) hoặc "chỉ phần yêu cầu" (chạy lại delivery từ đầu). Bản sao không mang theo log gọi model, link chia sẻ POC và task đang dở — xem [workspace-and-poc.md](workspace-and-poc.md#nhân-bản-dự-án-thử-nhiều-tình-huống-trên-cùng-một-điểm-xuất-phát).
 5. Lái UI bằng Playwright; selector cổng duyệt: `#delivery-gate`, `#dg-approve-form`, `#dg-revise-btn`, `#revise-modal`... Gate poll ~2.5s, worker nhặt task ~2s.
+
+## Đóng vai người dùng với LLM thật — skill `e2e-journey`
+
+`.claude/skills/e2e-journey/` lái trọn hành trình tạo project → chat BA → Write Requirement → ghi chú Brief →
+Approve → POC → ghim ghi chú / Share / khách ghi chú / gửi Dev sửa → Approve POC, trên một instance riêng
+(`LocalRole=Admin`) và model thật, rồi ra báo cáo chi phí, thời gian từng giai đoạn, lời gọi hỏng và kết quả tự
+kiểm POC (đọc thẳng `AgentModelCallLogs`). Khác `verify` (stub LLM, kiểm một thay đổi): skill này đo **chất
+lượng và giới hạn** của cả tuyến trên một đề bài nghiệp vụ thật.
+
+Hai điểm thiết kế để lặp lại nhiều lần mà rẻ:
+
+- **Người dùng giả lập** là một model nhỏ chạy qua `claude -p` (tắt tool/setting/MCP, system prompt riêng ⇒ ~450
+  token vào, ~0,002 USD/lượt), trả lời theo một file **persona** — chế độ `autopilot` chạy cả hành trình trong một
+  lệnh. Agent điều khiển chỉ đọc báo cáo cuối thay vì nhìn từng lượt.
+- **Không chụp màn hình mặc định**: widget đang chờ (lựa chọn, câu hỏi gộp, bảng luồng, cổng Write) được đọc từ
+  DOM thành vài dòng chữ; nội dung dài (Brief, chữ từng màn POC, transcript) ghi ra file trong thư mục run. Chờ
+  Spec/POC bằng `GET /AgentDashboard/WorkflowStatus` thay vì nhìn trang.
