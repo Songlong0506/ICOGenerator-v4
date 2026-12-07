@@ -219,7 +219,7 @@ sinh coi như mất. `UpdateProjectUseCase` giữ hai bên khớp nhau bằng ba
   đổi** (true), không chặn việc sửa — cùng tinh thần best-effort với lúc tạo project.
 
 ### Nhân bản dự án (thử nhiều tình huống trên cùng một điểm xuất phát)
-`POST /Projects/Clone` (`CloneProjectUseCase`, quyền `ProjectsCreate` + `IProjectAccessGuard`) tạo một dự
+`POST /Projects/Clone` (`CloneProjectUseCase`, quyền `ProjectsClone` + `IProjectAccessGuard`) tạo một dự
 án mới từ một dự án đã có, để thử nhánh khác mà không phải phỏng vấn lại buổi BA đã tốn tiền model. Hai
 phạm vi, chọn ngay ở modal:
 

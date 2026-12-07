@@ -171,12 +171,13 @@ public class ProjectsController : Controller
         return BackToList();
     }
 
-    // Nhân bản một dự án để thử nhiều tình huống khác nhau trên cùng một điểm xuất phát. Quyền là
-    // ProjectsCreate (kết quả là một project MỚI) chứ không phải ProjectsEdit — dự án gốc không bị đụng
-    // tới; [RequireProjectAccess] lo vế còn lại: chỉ nhân bản được project mình có quyền mở.
+    // Nhân bản một dự án để thử nhiều tình huống khác nhau trên cùng một điểm xuất phát. Quyền riêng
+    // ProjectsClone (bật/tắt độc lập với ProjectsCreate ở popup Permissions) chứ không phải ProjectsEdit —
+    // dự án gốc không bị đụng tới; [RequireProjectAccess] lo vế còn lại: chỉ nhân bản được project mình có
+    // quyền mở.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [RequirePermission(AppPermission.ProjectsCreate)]
+    [RequirePermission(AppPermission.ProjectsClone)]
     [RequireProjectAccess("vm.ProjectId", Message = "Project.NotFound")]
     public async Task<IActionResult> Clone(
         CloneProjectVm vm,
