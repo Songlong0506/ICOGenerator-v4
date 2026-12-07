@@ -716,8 +716,9 @@
 
     let links = [];
 
+    // Link tuyệt đối để copy gửi người ngoài — phải giữ base path (app chạy dưới virtual directory IIS).
     function shareUrl(token) {
-        return `${location.origin}/poc-share/${token}`;
+        return location.origin + appUrl(`/poc-share/${token}`);
     }
 
     function say(text, isError) {
