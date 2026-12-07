@@ -17,7 +17,7 @@ public static class PermissionCatalog
     public static IReadOnlyList<PermissionScreen> Screens { get; } = new[]
     {
         new PermissionScreen("Projects", AppPermission.ProjectsView,
-            new[] { AppPermission.ProjectsView, AppPermission.ProjectsCreate, AppPermission.ProjectsEdit, AppPermission.ProjectsViewAll,
+            new[] { AppPermission.ProjectsView, AppPermission.ProjectsCreate, AppPermission.ProjectsClone, AppPermission.ProjectsEdit, AppPermission.ProjectsViewAll,
                 AppPermission.ProjectsOpenMockup,
                 AppPermission.PocModelExperiment }),
         new PermissionScreen("Requirements", AppPermission.RequirementsView,

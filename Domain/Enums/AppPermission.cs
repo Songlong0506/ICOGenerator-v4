@@ -13,6 +13,9 @@ public enum AppPermission
     ProjectsView,
     [Description("Create")]
     ProjectsCreate,
+    // Nhân bản dự án — tách khỏi ProjectsCreate để cấp/thu riêng (tạo mới mà không nhân bản, hoặc ngược lại).
+    [Description("Clone")]
+    ProjectsClone,
     [Description("Update (name, description, org unit)")]
     ProjectsEdit,
     [Description("View all projects (not just own)")]

@@ -90,10 +90,10 @@
     // một lượt gọi. Cấp quyền ở màn hình Roles & Permissions; ngoài ra ProjectsController.Update còn qua
     // IProjectAccessGuard nên User thường chỉ sửa được project của chính mình.
     var canEditProject = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsEdit);
-    // Nhân bản tạo ra một project MỚI nên nó đứng sau ProjectsCreate, không phải ProjectsEdit (dự án gốc
-    // không bị đụng tới). ProjectsController.Clone còn qua IProjectAccessGuard nên User thường chỉ nhân
-    // bản được project của chính mình.
-    var canCloneProject = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsCreate);
+    // Nhân bản có quyền riêng ProjectsClone (không phải ProjectsEdit — dự án gốc không bị đụng tới).
+    // ProjectsController.Clone còn qua IProjectAccessGuard nên User thường chỉ nhân bản được project của
+    // chính mình.
+    var canCloneProject = await Permissions.HasPermissionAsync(User, AppPermission.ProjectsClone);
     // Ba nút điều hướng cũng tra quyền MỘT LẦN cho cả trang (trước đây mỗi dòng tra lại ba lượt).
     // Phân quyền theo ma trận Roles & Permissions, không hardcode vai trò. Nút Requirements và Agent
     // Dashboard đi theo chính quyền gác controller đích (RequirementsView / AgentsView) — không có cờ hiển
