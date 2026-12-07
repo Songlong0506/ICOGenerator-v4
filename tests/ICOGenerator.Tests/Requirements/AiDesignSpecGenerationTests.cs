@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -135,10 +136,162 @@ public class AiDesignSpecGenerationTests : IDisposable
         Assert.Null(await SavedSpecAsync());
     }
 
-    private async Task<string> GenerateAsync(ScriptedLlm llm)
+    // ===== Sinh theo nhiều lượt khi có bản thiết kế UX: khung + nhóm màn song song, §6b tất định =====
+
+    private static readonly string[] DesignedScreens =
+        { "Permit List", "Permit Detail", "New Permit", "Approval Queue", "LOTO Board", "Contractor Registry", "Reports" };
+
+    [Fact]
+    public async Task WithBlueprint_WritesSkeleton_ThenScreenBatchesInParallel_AndAssemblesSection6InOrder()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm();
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        // 7 màn ⇒ 3 nhóm (3, 2, 2), một lượt khung trước, không lượt sửa nào (§6 khớp đúng bản thiết kế).
+        Assert.Equal("BAAiDesignSpec", llm.Purposes[0]);
+        Assert.Equal(3, llm.Purposes.Count(p => p == "BAAiDesignSpecScreens"));
+        Assert.Equal(4, llm.Purposes.Count);
+        Assert.True(llm.MaxConcurrentBatches > 1, "các nhóm màn phải chạy song song");
+        Assert.EndsWith(RequirementDocsService.SpecSkeletonInstruction, llm.SkeletonPrompt);
+
+        // Mỗi nhóm: cùng tiền tố prompt với lượt khung (cache) + bản khung (có §8) + đúng các màn của nhóm.
+        var skeletonPrefix = llm.SkeletonPrompt[..^RequirementDocsService.SpecSkeletonInstruction.Length].TrimEnd();
+        Assert.All(llm.BatchPrompts, p =>
+        {
+            Assert.StartsWith(skeletonPrefix, p);
+            Assert.Contains("- BR-1: Permit chuyển Draft → Submitted", p);
+        });
+        Assert.Contains(llm.BatchPrompts, p => p.Contains("- Permit List\n- Permit Detail\n- New Permit\n"));
+
+        // §6 ghép theo đúng thứ tự + tên bản thiết kế, số do code đánh; dòng giữ chỗ của khung đã bị thay.
+        var expected = DesignedScreens.Select((n, i) => $"### 6.{i + 1}. {n}").ToList();
+        var headings = spec.Split('\n').Where(l => l.StartsWith("### 6.")).ToList();
+        Assert.Equal(expected, headings);
+        Assert.Contains("- Route: /loto-board", spec);
+        Assert.DoesNotContain("Hệ thống ghép đặc tả từng màn", spec);
+        Assert.Contains("- BR-1: Permit chuyển Draft → Submitted", spec);
+
+        // §6b đến từ bảng phân quyền, không từ model; đứng ngay sau §6 và trước §6c.
+        Assert.DoesNotContain("PM-99", spec);
+        Assert.Contains("- PM-1 (Permit List): Create permit — Bosch PIC (của mình), HSE Officer (tất cả)", spec);
+        Assert.True(spec.IndexOf("### 6.7. Reports", StringComparison.Ordinal) < spec.IndexOf("## 6b. Permission Matrix", StringComparison.Ordinal));
+        Assert.True(spec.IndexOf("## 6b. Permission Matrix", StringComparison.Ordinal) < spec.IndexOf(UxSpecSections.BlueprintHeading, StringComparison.Ordinal));
+        Assert.Equal(1, CountOccurrences(spec, "## 6b."));
+
+        // Spec lưu đúng bản đã ghép.
+        Assert.Contains("### 6.7. Reports", await SavedSpecAsync());
+    }
+
+    [Fact]
+    public async Task WithBlueprint_WithoutScopeFactory_RunsBatchesSequentially()
+    {
+        await SeedDesignAsync(withMatrix: false);
+        var llm = new SplitLlm();
+
+        var spec = await GenerateAsync(llm, parallel: false);
+
+        Assert.Equal(1, llm.MaxConcurrentBatches);
+        Assert.Equal(3, llm.Purposes.Count(p => p == "BAAiDesignSpecScreens"));
+        // Chưa chốt bảng phân quyền ⇒ §6b là đúng một bullet "- Không có", do code viết.
+        Assert.Contains("## 6b. Permission Matrix\n- Không có\n", spec);
+        Assert.DoesNotContain("PM-99", spec);
+    }
+
+    [Fact]
+    public async Task FailedBatch_IsRetriedOnce_OnItsOwn()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm { FailuresFor = { ["Approval Queue"] = 1 } };
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        Assert.Equal(1, llm.Purposes.Count(p => p == "BAAiDesignSpecScreensRetry"));
+        Assert.Equal(3, llm.Purposes.Count(p => p == "BAAiDesignSpecScreens"));
+        Assert.Contains("### 6.4. Approval Queue", spec);
+    }
+
+    [Fact]
+    public async Task BatchStillFailingAfterRetry_FailsTheStep_AndSavesNoSpec()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm { FailuresFor = { ["Approval Queue"] = 2 } };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => GenerateAsync(llm, parallel: true));
+
+        Assert.Contains("screen batch", ex.Message);
+        Assert.Equal(1, llm.Purposes.Count(p => p == "BAAiDesignSpecScreensRetry"));
+        Assert.Null(await SavedSpecAsync());
+    }
+
+    [Fact]
+    public async Task WithoutBlueprint_KeepsSingleCall_AndStillRendersSection6b()
+    {
+        var llm = new ScriptedLlm(
+            """{"assistantMessage": "Đã tạo.", "aiDesignSpecContent": "# AI Design Spec\n## 6. Screens To Generate\n### 6.1. JD List\n## 6b. Permission Matrix\n- PM-1 (JD List): xem — Ai Đó (tất cả)\n## 7. UI/UX Direction\n- card"}""");
+
+        var spec = await GenerateAsync(llm);
+
+        Assert.Equal(new[] { "BAAiDesignSpec" }, llm.Purposes);
+        Assert.DoesNotContain(RequirementDocsService.SpecSkeletonInstruction, llm.LastUserMessages[0]);
+        Assert.DoesNotContain("Ai Đó", spec);
+        Assert.Contains("## 6b. Permission Matrix\n- Không có\n\n## 7. UI/UX Direction", spec);
+    }
+
+    private static int CountOccurrences(string text, string value)
+    {
+        var count = 0;
+        for (var i = text.IndexOf(value, StringComparison.Ordinal); i >= 0; i = text.IndexOf(value, i + value.Length, StringComparison.Ordinal))
+            count++;
+        return count;
+    }
+
+    private async Task SeedDesignAsync(bool withMatrix)
+    {
+        var bp = new UxBlueprint
+        {
+            Version = 2,
+            Tasks = { new UxTask { Id = "T-01", Name = "Create permit", Actors = { "Bosch PIC" } } },
+            Screens = DesignedScreens.Select((name, i) => new UxScreen
+            {
+                Id = $"S-{i + 1:00}",
+                Name = name,
+                Pattern = UxPattern.List,
+                Audience = { "Bosch PIC" },
+                Actions = i == 0 ? new List<UxAction> { new() { Task = "T-01", Label = "New Permit", Placement = UxPlacement.Toolbar } } : new List<UxAction>()
+            }).ToList()
+        };
+
+        await using var db = NewDb();
+        var project = await db.Projects.FirstAsync(p => p.Id == _projectId);
+        project.UxBlueprint = UxBlueprintBuilder.Serialize(bp);
+        if (withMatrix)
+        {
+            project.PermissionMatrix = System.Text.Json.JsonSerializer.Serialize(new List<PermissionMatrixRow>
+            {
+                new()
+                {
+                    TaskId = "T-01", Screen = "Permit List", Function = "Create permit",
+                    Grants =
+                    {
+                        new PermissionGrant { Role = "Bosch PIC", Scope = PermissionScope.Own },
+                        new PermissionGrant { Role = "HSE Officer", Scope = PermissionScope.All },
+                        new PermissionGrant { Role = "Contractor", Scope = PermissionScope.None }
+                    }
+                }
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<string> GenerateAsync(ILlmClient llm, bool parallel = false)
     {
         await using var db = NewDb();
-        return await NewSut(db, llm).GenerateAiDesignSpecAsync(_projectId, Version);
+        IServiceScopeFactory? scopes = parallel
+            ? new ServiceCollection().AddSingleton(llm).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>()
+            : null;
+        return await NewSut(db, llm, scopes).GenerateAiDesignSpecAsync(_projectId, Version);
     }
 
     private async Task<string?> SavedSpecAsync()
@@ -150,7 +303,7 @@ public class AiDesignSpecGenerationTests : IDisposable
             .FirstOrDefaultAsync();
     }
 
-    private RequirementDocsService NewSut(AppDbContext db, ILlmClient llm)
+    private RequirementDocsService NewSut(AppDbContext db, ILlmClient llm, IServiceScopeFactory? scopes = null)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["AgentWorkspace:RootPath"] = _workspaceRoot })
@@ -175,7 +328,8 @@ public class AiDesignSpecGenerationTests : IDisposable
             new OrganizationContextService(db, prompts,
                 new OrgChartProvider(db, new MemoryCache(new MemoryCacheOptions())),
                 new MemoryCache(new MemoryCacheOptions()), NullLogger<OrganizationContextService>.Instance),
-            new BAAgentResolver(db));
+            new BAAgentResolver(db),
+            scopes);
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());
@@ -213,6 +367,79 @@ public class AiDesignSpecGenerationTests : IDisposable
                 ? (T?)(object)StructuredValue
                 : LlmJson.TryDeserialize<T>(content, requireKnownProperty: true);
             return Task.FromResult((new LlmCallResult { IsSuccess = true, Content = content }, value));
+        }
+    }
+
+    // Model giả cho đường nhiều lượt: lượt khung trả bản khung (kèm một §6b tự viết để chứng minh nó bị thay),
+    // lượt nhóm màn đọc danh sách màn trong lời dặn cuối prompt và trả một khối `### <tên>` cho mỗi màn. Đếm số
+    // lượt nhóm chạy đồng thời. FailuresFor[màn] = số lần nhóm chứa màn đó thất bại trước khi thành công.
+    private sealed class SplitLlm : ILlmClient
+    {
+        private readonly object _gate = new();
+        private int _running;
+        public readonly List<string> Purposes = new();
+        public readonly List<string> BatchPrompts = new();
+        public readonly Dictionary<string, int> FailuresFor = new();
+        public string SkeletonPrompt = "";
+        public int MaxConcurrentBatches;
+
+        private const string Skeleton =
+            "# AI Design Spec\n## 1. Project Goal\nPTW\n## 2. Target Users / Actors\n- Bosch PIC: người xin giấy phép\n"
+            + "## 6. Screens To Generate\n(Hệ thống ghép đặc tả từng màn ở các lượt sau)\n"
+            + "## 6b. Permission Matrix\n- PM-99 (Permit List): bịa — Ai Đó (tất cả)\n"
+            + "## 7. UI/UX Direction\n- enterprise dashboard\n"
+            + "## 8. Business Rules\n- BR-1: Permit chuyển Draft → Submitted khi Bosch PIC bấm «Submit»\n"
+            + "## 9. Developer Instructions\n- POC một file\n## 10. Assumptions\n- Không có";
+
+        public Task<LlmCallResult> ChatWithLogAsync(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(new LlmCallResult { IsSuccess = false, ErrorMessage = "not used in this test" });
+
+        public async Task<(LlmCallResult Result, T? Value)> ChatStructuredAsync<T>(AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, Action<string>? onToken = null, CancellationToken cancellationToken = default) where T : class
+        {
+            var user = messages.Last(m => m.Role == ChatRole.User).Text;
+            lock (_gate) Purposes.Add(logContext.Purpose);
+
+            if (logContext.Purpose == "BAAiDesignSpec")
+            {
+                SkeletonPrompt = user;
+                var content = System.Text.Json.JsonSerializer.Serialize(new { assistantMessage = "Đã tạo khung.", aiDesignSpecContent = Skeleton });
+                return (new LlmCallResult { IsSuccess = true, Content = content }, LlmJson.TryDeserialize<T>(content, requireKnownProperty: true));
+            }
+
+            if (!logContext.Purpose.StartsWith("BAAiDesignSpecScreens", StringComparison.Ordinal))
+                return (new LlmCallResult { IsSuccess = false, ErrorMessage = "not scripted" }, null);
+
+            var marker = user.IndexOf("LƯỢT NÀY CHỈ VIẾT ĐẶC TẢ", StringComparison.Ordinal);
+            var names = user[marker..].Split('\n').Skip(1).TakeWhile(l => l.StartsWith("- ")).Select(l => l[2..]).ToList();
+
+            lock (_gate)
+            {
+                BatchPrompts.Add(user);
+                _running++;
+                MaxConcurrentBatches = Math.Max(MaxConcurrentBatches, _running);
+            }
+            try
+            {
+                await Task.Delay(100, cancellationToken);
+            }
+            finally
+            {
+                lock (_gate) _running--;
+            }
+
+            lock (_gate)
+            {
+                var failing = names.FirstOrDefault(n => FailuresFor.TryGetValue(n, out var left) && left > 0);
+                if (failing != null)
+                {
+                    FailuresFor[failing]--;
+                    return (new LlmCallResult { IsSuccess = false, ErrorMessage = "gateway closed the connection" }, null);
+                }
+            }
+
+            var markdown = string.Join("\n", names.Select(n => $"### {n}\n- Route: /{n.ToLowerInvariant().Replace(' ', '-')}\n- Dẫn chiếu BR-1"));
+            var json = System.Text.Json.JsonSerializer.Serialize(new { assistantMessage = "Đã viết.", screensMarkdown = markdown });
+            return (new LlmCallResult { IsSuccess = true, Content = json }, LlmJson.TryDeserialize<T>(json, requireKnownProperty: true));
         }
     }
 

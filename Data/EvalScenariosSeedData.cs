@@ -1515,7 +1515,7 @@ public static class EvalScenariosSeedData
             - Trả về DUY NHẤT một object JSON {assistantMessage, aiDesignSpecContent}; đủ các mục từ "## 1. Project Goal" tới "## 10. Assumptions", không có mục mô hình dữ liệu/API/ví dụ tính thử.
             - Mục 6 CHỈ gồm màn hình bám theo Brief (danh sách việc; được phép tách form thêm việc thành modal của màn hình đó) — KHÔNG tự thêm Login/đăng ký tài khoản, Settings, Dashboard, báo cáo hay phân quyền (ứng dụng một người dùng, không đăng nhập).
             - Mục 8 có rule dạng "- BR-n:" cho quy tắc: việc quá hạn tô đỏ và lên đầu danh sách.
-            - Mục 6b ghi đúng một bullet "- Không có" và không thiết kế đa người dùng (app cá nhân).
+            - Mục 6b chỉ là dòng giữ chỗ "(Hệ thống chèn từ bảng phân quyền)" (hệ thống tự dựng mục này) và không thiết kế đa người dùng (app cá nhân).
             - Không thêm tính năng ngoài Brief ở bất kỳ mục nào.
             """);
 
