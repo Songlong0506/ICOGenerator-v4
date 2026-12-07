@@ -316,7 +316,7 @@
     // Máy kiểm còn đỏ ⇒ hộp xác nhận nói trước (cùng thước với cổng UAT ở worker). Chỉ cảnh báo, không chặn.
     const checkFailing = parseInt(root.dataset.checkFailing || "0", 10) || 0;
     const acceptWarning = checkFailing > 0
-        ? ` Warning: the automated check still reports ${checkFailing} failing item(s) (scenario or page-load error) — see Technical details before approving.`
+        ? ` Warning: the automated check still reports ${checkFailing} failing item(s) (broken scenario, page-load error, layout issue or sample data that disagrees across screens) — see Technical details before approving.`
         : "";
 
     bindAcceptanceButton(

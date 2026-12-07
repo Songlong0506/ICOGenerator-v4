@@ -77,6 +77,29 @@ public class SpecSectionPatcherTests
         Assert.Equal(Spec.Replace("\r\n", "\n"), result.Spec);
     }
 
+    // Quy tắc Brief mà một BR đã nói tới: gắn thành dòng thụt lề dưới đúng BR đó, không đẻ BR mới — parser vẫn
+    // chỉ thấy MỘT rule, và rule kế tiếp vẫn nguyên.
+    [Fact]
+    public void Apply_BrTarget_AttachesNestedLineUnderThatRule()
+    {
+        const string spec = "## 8. Business Rules\n- BR-1: Lệnh chỉ đóng khi xác nhận OK.\n  - Ghi Closed By.\n- BR-2: Lệnh PM tạo trước hạn.\n\n## 9. Out Of Scope\n- Không có\n";
+
+        var result = SpecSectionPatcher.Apply(spec, new[] { Add("BR-1", "- Không đóng được lệnh còn vật tư chưa trả") });
+
+        Assert.Equal(1, result.Applied);
+        Assert.Contains("  - Ghi Closed By.\n  - Không đóng được lệnh còn vật tư chưa trả\n- BR-2:", result.Spec);
+        Assert.Equal(2, PocSpec.Parse(result.Spec).Rules.Count);
+    }
+
+    [Fact]
+    public void Apply_UnknownBrTarget_IsSkipped()
+    {
+        var result = SpecSectionPatcher.Apply(Spec, new[] { Add("BR-9", "- X") });
+
+        Assert.Equal(0, result.Applied);
+        Assert.Equal(1, result.Skipped);
+    }
+
     [Fact]
     public void Apply_LastSection_AppendsAtEndOfFile()
     {

@@ -134,6 +134,9 @@ namespace ICOGenerator.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DissentSuggestions")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FlowMap")
                         .HasColumnType("nvarchar(max)");
 

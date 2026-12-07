@@ -19,8 +19,9 @@ namespace ICOGenerator.Services.Requirements;
 ///
 /// <para>
 /// Khuôn: mỗi TÁC VỤ một bullet cột 0 <c>- PM-n (&lt;màn&gt;): &lt;tác vụ&gt; — &lt;vai&gt; (&lt;phạm vi&gt;), …</c>
-/// (<c>PocSpec</c> đọc vai ở đoạn sau gạch dài cuối cùng); bên dưới, các bullet thụt lề nói phạm vi thành
-/// ĐIỀU KIỆN LỌC cụ thể cho từng vai, điều kiện của dòng, và các vai bị ẩn. Tác vụ chưa vai nào có quyền ghi
+/// (<c>PocSpec</c> đọc vai ở đoạn sau gạch dài cuối cùng); bên dưới, các bullet thụt lề nói phạm vi CÓ LỌC
+/// («của mình», «của đơn vị») thành ĐIỀU KIỆN LỌC cụ thể, và điều kiện của dòng. Vai bị ẩn không liệt kê từng
+/// dòng — câu dẫn đầu mục nói một lần: vai vắng mặt ở dòng là vai bị ẩn. Tác vụ chưa vai nào có quyền ghi
 /// vai trong ngoặc (<c>(chưa vai nào có quyền)</c>) để parser không đọc nhầm thành tên vai.
 /// Chưa chốt bảng ⇒ đúng một bullet <c>- Không có</c> (như luật cũ của prompt khi thiếu khối bảng phân quyền).
 /// </para>
@@ -41,9 +42,8 @@ public static partial class PermissionSpecSection
             return sb.ToString();
         }
 
-        sb.Append("(Bảng phân quyền người dùng đã chốt — hệ thống chèn nguyên văn. Vai KHÔNG có mặt ở một dòng là vai KHÔNG được làm việc đó: POC ẩn nút/khối tương ứng với vai ấy. Phạm vi dữ liệu là ĐIỀU KIỆN LỌC THẬT của danh sách/hành động, ghi ở các dòng thụt lề.)").Append('\n');
+        sb.Append("(Bảng phân quyền người dùng đã chốt — hệ thống chèn nguyên văn. Vai KHÔNG có mặt ở một dòng là vai KHÔNG được làm việc đó: POC ẩn nút/khối tương ứng với vai ấy. Phạm vi dữ liệu là ĐIỀU KIỆN LỌC THẬT của danh sách/hành động: «tất cả» = không lọc; «của mình», «của đơn vị» ghi điều kiện lọc ở dòng thụt lề. Dòng «(chưa vai nào có quyền)»: hành động vẫn đặt trên màn như bản thiết kế nhưng ẩn với mọi vai.)").Append('\n');
 
-        var allRoles = PermissionMatrixBuilder.Roles(permissionMatrixJson);
         var n = 0;
         foreach (var row in rows)
         {
@@ -57,18 +57,13 @@ public static partial class PermissionSpecSection
                 : "(chưa vai nào có quyền)";
             sb.Append($"- PM-{n} ({screen}): {row.Function.Trim()} — {who}").Append('\n');
 
-            foreach (var grant in granted)
+            // Chỉ phạm vi CÓ lọc mới cần dòng điều kiện; «tất cả» đã nói đủ ở dòng chính. Không liệt kê "ẩn với"
+            // từng vai: câu dẫn đầu mục đã nói vai vắng mặt là vai bị ẩn — liệt kê lại cho mọi dòng chỉ làm §6b
+            // phình gấp đôi (ca PTW: 19k ký tự cho 52 dòng).
+            foreach (var grant in granted.Where(g => FilterCondition(g.Scope) != null))
                 sb.Append($"  - {grant.Role.Trim()}: {FilterCondition(grant.Scope)}").Append('\n');
             if (!string.IsNullOrWhiteSpace(row.Condition))
                 sb.Append($"  - Điều kiện: {row.Condition.Trim()}").Append('\n');
-
-            var hidden = allRoles
-                .Where(r => !granted.Any(g => string.Equals(g.Role.Trim(), r, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
-            if (granted.Count == 0)
-                sb.Append("  - Không vai nào trong bộ chọn vai làm được việc này: hành động vẫn đặt trên màn như bản thiết kế nhưng ẩn với mọi vai.").Append('\n');
-            else if (hidden.Count > 0)
-                sb.Append($"  - Ẩn với: {string.Join(", ", hidden)}").Append('\n');
         }
 
         return sb.ToString();
@@ -117,12 +112,12 @@ public static partial class PermissionSpecSection
         => Level2Regex().IsMatch(line)
            && (SectionNumber(line) == "6b" || line.Contains("permission matrix", StringComparison.OrdinalIgnoreCase));
 
-    // Phạm vi → điều kiện lọc cụ thể mà màn hình POC áp cho vai đó.
-    private static string FilterCondition(string scope) => scope.Trim() switch
+    // Phạm vi → điều kiện lọc cụ thể mà màn hình POC áp cho vai đó; null với «tất cả» (không lọc gì).
+    private static string? FilterCondition(string scope) => scope.Trim() switch
     {
         PermissionScope.Own => $"{PermissionScope.Label(PermissionScope.Own)} — lọc: chỉ bản ghi do chính người đang xem tạo/đứng tên",
         PermissionScope.Unit => $"{PermissionScope.Label(PermissionScope.Unit)} — lọc: bản ghi của nhân sự/đơn vị mà người đang xem phụ trách",
-        PermissionScope.All => $"{PermissionScope.Label(PermissionScope.All)} — không lọc: toàn bộ bản ghi",
+        PermissionScope.All => null,
         var other => other
     };
 

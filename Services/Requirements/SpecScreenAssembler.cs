@@ -141,6 +141,68 @@ public static partial class SpecScreenAssembler
         return string.Join("\n", lines).TrimEnd() + "\n";
     }
 
+    public const string AssumptionsHeading = "## 10. Assumptions";
+
+    /// <summary>
+    /// Nối các giả định mà lượt nhóm màn tự đưa vào cuối §10 — mỗi điều một bullet cột 0, bỏ điều đã có (so mờ như
+    /// đối chiếu quy tắc: lượt nhóm màn hay nói lại một giả định của bản khung bằng chữ khác) và bỏ dòng
+    /// <c>- Không có</c> khi có ít nhất một điều mới. Bản khung không có §10 ⇒ thêm mục ở cuối.
+    /// </summary>
+    public static string AppendAssumptions(string? spec, IEnumerable<string>? assumptions)
+    {
+        var content = spec ?? string.Empty;
+        var lines = content.Replace("\r\n", "\n").TrimEnd().Split('\n').ToList();
+
+        var start = lines.FindIndex(l => PermissionSpecSection.SectionNumber(l) == "10");
+        var end = start >= 0 ? NextLevel2(lines, start + 1) : lines.Count;
+        var known = start >= 0
+            // "- Không có" không phải một giả định: để nó trong tập so trùng thì mọi câu có chữ "không" đều khớp.
+            ? lines.Skip(start + 1).Take(end - start - 1).Where(IsTopBullet).Select(BulletText).Where(t => !IsNone(t)).ToList()
+            : new List<string>();
+
+        var added = new List<string>();
+        foreach (var raw in assumptions ?? Enumerable.Empty<string>())
+        {
+            var text = BulletText(raw ?? string.Empty);
+            if (text.Length == 0 || IsNone(text) || known.Concat(added).Any(k => TextSimilarity.Matches(k, text)))
+                continue;
+            added.Add(text);
+        }
+        if (added.Count == 0)
+            return content;
+
+        var bullets = added.Select(a => "- " + a).ToList();
+        if (start < 0)
+        {
+            lines.Add(string.Empty);
+            lines.Add(AssumptionsHeading);
+            lines.AddRange(bullets);
+            return string.Join("\n", lines).TrimEnd() + "\n";
+        }
+
+        // Dòng "- Không có" của bản khung không còn đúng khi đã có giả định.
+        for (var i = end - 1; i > start; i--)
+        {
+            if (IsTopBullet(lines[i]) && IsNone(BulletText(lines[i])))
+            {
+                lines.RemoveAt(i);
+                end--;
+            }
+        }
+
+        var at = end;
+        while (at > start + 1 && lines[at - 1].Trim().Length == 0)
+            at--;
+        lines.InsertRange(at, bullets);
+        return string.Join("\n", lines).TrimEnd() + "\n";
+    }
+
+    private static bool IsTopBullet(string line) => line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal);
+
+    private static string BulletText(string line) => line.Trim().TrimStart('-', '*', '+').Trim();
+
+    private static bool IsNone(string text) => text.TrimEnd('.').Equals("Không có", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsAfterSix(string number)
     {
         var digits = new string(number.TakeWhile(char.IsDigit).ToArray());

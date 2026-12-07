@@ -216,8 +216,11 @@ public static class MarkdownDocxWriter
 
     private static void AppendCover(Body body, DocxDocumentMeta meta, string? subject)
     {
-        // Tên dự án và tên sản phẩm ở đầu tài liệu thường là một: in cả hai thì trang bìa lặp chính nó.
-        if (string.Equals(subject?.Trim(), meta.ProjectName.Trim(), StringComparison.OrdinalIgnoreCase))
+        // Tên dự án và tên sản phẩm ở đầu tài liệu thường là một: in cả hai thì trang bìa lặp chính nó. Cũng vậy
+        // khi heading mở đầu chỉ là tên loại tài liệu ("# AI Design Spec" — khung spec ghim đúng dòng đó): bìa đã
+        // in loại tài liệu, giữ lại thì ra "AI Design Spec" hai lần và ô "Tài liệu" ghi "AI Design Spec — AI Design Spec".
+        if (string.Equals(subject?.Trim(), meta.ProjectName.Trim(), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(subject?.Trim(), meta.Title.Trim(), StringComparison.OrdinalIgnoreCase))
             subject = null;
 
         body.AppendChild(Spacer(1400));

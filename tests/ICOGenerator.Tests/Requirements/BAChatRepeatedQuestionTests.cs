@@ -561,6 +561,86 @@ public class BAChatRepeatedQuestionTests : IDisposable
         Assert.Equal(new[] { "Đồng ý", "Tôi muốn khác" }, result.Suggestions);
     }
 
+    // ==== CHIP BẤT ĐỒNG — do trọng tài phán, giao diện đọc nhãn ====
+    // Vế "khác" của bộ chip xin chốt: bấm vào thì UI mở ô nhập tại chỗ thay vì gửi ngay một câu bác trần.
+    // Trước đây requirements.js dò bằng một bảng cụm tiếng Việt (DISSENT_CHIP_CUES); nay trọng tài phán theo
+    // nghĩa, code giữ chốt HÌNH DẠNG: chỉ nhãn chip đang có trên hàng (khớp theo khoá, không phân biệt hoa
+    // thường), và nhãn được LƯU để F5 vẫn render đúng.
+    [Fact]
+    public async Task ADissentChipTheJudgeNames_IsFlagged_AndSavedWithTheTurn()
+    {
+        var llm = new FakeLlm(PartialMap)
+        {
+            ChatReply = new BAChatReply
+            {
+                Message = "I understand each JD maps to exactly one position, right?",
+                Suggestions = new List<string> { "Agreed", "No, it works differently" }
+            }
+        };
+        var judge = new StubInterviewJudge
+        {
+            Turn = new TurnJudgeVerdict
+            {
+                DissentChips = { new TurnJudgeChips { Question = 1, Chips = { "no, it works differently", "A chip that does not exist" } } }
+            }
+        };
+
+        await using var db = NewDb();
+        var result = await NewSut(db, llm, judge).ChatAsync(_projectId, "JDs are per position");
+
+        Assert.Equal(new[] { "No, it works differently" }, result.DissentSuggestions);
+        var saved = db.AgentConversations.AsNoTracking()
+            .Where(c => c.ProjectId == _projectId && c.Role == "assistant")
+            .OrderBy(c => c.CreatedAt).ToList().Last();
+        Assert.Equal(new[] { "No, it works differently" }, JsonSerializer.Deserialize<List<string>>(saved.DissentSuggestions!));
+    }
+
+    // Trọng tài vắng ⇒ không nhãn ⇒ bấm là gửi ngay (đúng hành vi trước khi có ô nhập tại chỗ). Thẻ hỏi gộp
+    // không đọc nhãn này: mỗi câu trên thẻ đã có sẵn ô "Ý khác" luôn mở.
+    [Fact]
+    public async Task WithoutAVerdict_OrOnABatchTurn_NoChipIsFlaggedAsDissent()
+    {
+        var single = new FakeLlm(PartialMap)
+        {
+            ChatReply = new BAChatReply
+            {
+                Message = "Mình hiểu là mỗi JD chỉ gán cho một vị trí, đúng không ạ?",
+                Suggestions = new List<string> { "Đồng ý", "Tôi muốn khác" }
+            }
+        };
+        await using (var db = NewDb())
+        {
+            var result = await NewSut(db, single, new StubInterviewJudge()).ChatAsync(_projectId, "JD gán theo vị trí");
+            Assert.Empty(result.DissentSuggestions);
+            var saved = db.AgentConversations.AsNoTracking()
+                .Where(c => c.ProjectId == _projectId && c.Role == "assistant")
+                .OrderBy(c => c.CreatedAt).ToList().Last();
+            Assert.Null(saved.DissentSuggestions);
+        }
+
+        var batch = new FakeLlm(PartialMap)
+        {
+            ChatReply = new BAChatReply
+            {
+                Message = "Mình hỏi 2 điểm:",
+                Questions = new List<BAChatQuestion>
+                {
+                    new() { Group = "Quy mô sử dụng", Question = "Áng chừng bao nhiêu nhân viên?", Suggestions = new List<string> { "Dưới 500", "Trên 500" } },
+                    new() { Group = "Quy tắc nghiệp vụ", Question = "Mình hiểu là làm tròn lên, đúng không?", Suggestions = new List<string> { "Đồng ý", "Tôi muốn khác" } }
+                }
+            }
+        };
+        var judge = new StubInterviewJudge
+        {
+            Turn = new TurnJudgeVerdict { DissentChips = { new TurnJudgeChips { Question = 1, Chips = { "Trên 500" } } } }
+        };
+        await using (var db = NewDb())
+        {
+            var result = await NewSut(db, batch, judge).ChatAsync(_projectId, "Cần app theo dõi giờ làm");
+            Assert.Empty(result.DissentSuggestions);
+        }
+    }
+
     [Fact]
     public async Task AnEmptyChip_IsDroppedFromTheRightRowOfABatchTurn()
     {

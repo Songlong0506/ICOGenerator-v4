@@ -56,6 +56,7 @@ public class JudgeAuditTests : IDisposable
         const string legacyFiveFieldAnswer = """
             ```json
             { "repeats": [2, 2, 0], "emptyChips": [ { "question": 1, "chips": ["  Khác ", ""] } ],
+              "dissentChips": [ { "question": 0, "chips": ["Không, tính khác"] }, { "question": 2, "chips": ["Không, tính khác"] } ],
               "yesNoChips": [], "userMentionsExistingSource": true, "asksForFile": false }
             ```
             """;
@@ -65,7 +66,7 @@ public class JudgeAuditTests : IDisposable
 
         Assert.Equal(new[] { "repeats: Q2" }, repeats.Select(c => c.ToString()));
         Assert.Equal(
-            new[] { "emptyChips: Q1 · Khác", "userMentionsExistingSource: có" },
+            new[] { "dissentChips: Q2 · Không, tính khác", "emptyChips: Q1 · Khác", "userMentionsExistingSource: có" },
             signals.Select(c => c.ToString()).OrderBy(x => x, StringComparer.Ordinal));
     }
 

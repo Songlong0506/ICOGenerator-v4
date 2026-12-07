@@ -155,11 +155,14 @@
      data-project-id="@Model.ProjectId"
      data-locked="@(pocAccepted ? "true" : "false")"
      data-accept-url="@Url.Action("AcceptPoc", "Projects")"
-     @* Máy kiểm còn đỏ (kịch bản nghiệm thu gãy / lỗi JS ngay lúc tải trang — cùng thước với PocUatGate):
-        hộp xác nhận nghiệm thu nói rõ trước khi người dùng khoá nội dung. Chỉ CẢNH BÁO, không chặn — người
-        duyệt vẫn là người quyết, như cổng UAT không hủy run khi hết ngạch tự sửa. *@
+     @* Máy kiểm còn đỏ (kịch bản nghiệm thu gãy / lỗi JS ngay lúc tải trang — cùng thước với PocUatGate —
+        cộng lỗi giao diện mức FAILING của Visual QA và số liệu mẫu lệch giữa các màn): hộp xác nhận nghiệm
+        thu nói rõ trước khi người dùng khoá nội dung. Chỉ CẢNH BÁO, không chặn — người duyệt vẫn là người
+        quyết, như cổng UAT không hủy run khi hết ngạch tự sửa. Visual/lệch số không vào PocUatGate (cổng đó
+        chỉ chặn trên kịch bản), nhưng người nghiệm thu thì phải biết: đó chính là thứ khách thấy khi demo. *@
      data-check-failing="@(Model.Verification is { RuntimeRan: true } v
-         ? v.UatIssues.Count + v.OpenIssues.Count(ICOGenerator.Services.Artifacts.PocJsErrors.IsPageLoadError) : 0)"
+         ? v.UatIssues.Count + v.OpenIssues.Count(ICOGenerator.Services.Artifacts.PocJsErrors.IsPageLoadError)
+           + v.VisualIssues.Count + v.CrossScreenIssues.Count : 0)"
      data-withdraw-accept-url="@Url.Action("WithdrawPocAcceptance", "Projects")"
      data-comments-url="@Url.Action("PocComments", "Projects", new { projectId = Model.ProjectId })"
      data-add-url="@Url.Action("AddPocComment", "Projects")"
@@ -508,10 +511,15 @@
                                     Sample data inconsistent across screens: @verif.CrossScreenIssues.Count spot(s)
                                 </li>
                             }
+                            @* Issue visual (FAILING: bảng cắt cột, màn trống, mobile vỡ) nằm ở VisualIssues; chỉ đếm
+                               VisualWarnings thì dòng này ghi "4 minor warning(s)" trong khi 6 lỗi FAILING nằm khuất
+                               dưới danh sách issue — người duyệt đọc dòng tóm tắt và tưởng giao diện ổn. *@
                             @if (verif.VisualRan)
                             {
-                                <li class="@(verif.VisualWarnings.Any() ? "" : "poc-verif-ok")">
-                                    The UI/UX agent reviewed a screenshot of each screen@(verif.VisualWarnings.Any() ? $" — {verif.VisualWarnings.Count} minor warning(s)" : "")
+                                <li class="@(verif.VisualIssues.Any() ? "poc-verif-bad" : verif.VisualWarnings.Any() ? "" : "poc-verif-ok")">
+                                    The UI/UX agent reviewed a screenshot of each screen@(verif.VisualIssues.Any()
+                                        ? $" — {verif.VisualIssues.Count} layout issue(s) still failing" + (verif.VisualWarnings.Any() ? $", {verif.VisualWarnings.Count} minor warning(s)" : "")
+                                        : verif.VisualWarnings.Any() ? $" — {verif.VisualWarnings.Count} minor warning(s)" : "")
                                 </li>
                             }
                         }

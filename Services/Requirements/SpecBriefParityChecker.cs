@@ -27,7 +27,12 @@ public static partial class SpecBriefParityChecker
     /// Trả về báo cáo lệch (để nối vào prompt vòng sửa) hoặc <c>null</c> khi không phát hiện lệch /
     /// không đủ dữ liệu để so (Brief thiếu mục tương ứng, spec không parse được).
     /// </summary>
-    public static string? Check(string? productBrief, string? aiDesignSpec)
+    /// <param name="screens">
+    /// <c>false</c> khi dự án có bản thiết kế UX: mục "Các màn hình chính" của Brief khi đó LÀ các màn của bản
+    /// thiết kế, nên tầng màn hình trùng việc với <see cref="CheckBlueprint"/> — tệ hơn, Brief kể tên lệch một chút
+    /// là tầng này dặn "thêm heading `### 6.n`", tức thêm một màn ngoài bản thiết kế mà CheckBlueprint cấm.
+    /// </param>
+    public static string? Check(string? productBrief, string? aiDesignSpec, bool screens = true)
     {
         var spec = PocSpec.Parse(aiDesignSpec);
 
@@ -38,10 +43,69 @@ public static partial class SpecBriefParityChecker
             return null;
 
         var sb = new StringBuilder();
-        AppendScreenGap(sb, productBrief, spec);
-        AppendRuleGap(sb, productBrief, spec);
+        if (screens)
+            AppendScreenGap(sb, productBrief, spec);
+        AppendRuleGap(sb, productBrief, RuleBlocks(aiDesignSpec));
 
         return sb.Length == 0 ? null : sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Mỗi rule của <c>## 8. Business Rules</c> là MỘT khối: dòng <c>- BR-n: …</c> cột 0 cộng mọi dòng thụt lề
+    /// bên dưới, nối thành một chuỗi. So Brief với cả khối chứ không chỉ dòng đầu: spec hay viết luật ở dòng chính
+    /// rồi tách chi tiết xuống dòng thụt lề ("thiếu chữ ký bắt buộc thì không Active" nằm dưới BR-10), và so mỗi
+    /// dòng đầu thì quy tắc Brief bị báo "rơi rụng" oan — vòng sửa sau đó viết lại nó thành một BR trùng ở cuối mục
+    /// (ca PTW: BR-32…BR-45 chép lại BR-3…BR-28).
+    /// </summary>
+    internal static IReadOnlyList<string> RuleBlocks(string? aiDesignSpec)
+    {
+        var blocks = new List<string>();
+        if (string.IsNullOrWhiteSpace(aiDesignSpec))
+            return blocks;
+
+        StringBuilder? current = null;
+        var inRules = false;
+        foreach (var raw in aiDesignSpec.Replace("\r\n", "\n").Split('\n'))
+        {
+            var heading = Level2HeadingRegex().Match(raw.Trim());
+            if (heading.Success && !raw.TrimStart().StartsWith("###", StringComparison.Ordinal))
+            {
+                Flush();
+                inRules = IsRulesHeading(heading.Groups[1].Value);
+                continue;
+            }
+            if (!inRules || raw.Trim().Length == 0)
+                continue;
+
+            var top = BulletRegex().Match(raw);
+            if (top.Success)
+            {
+                Flush();
+                current = new StringBuilder(top.Groups[1].Value.Replace("**", string.Empty).Trim());
+            }
+            else if (current != null && char.IsWhiteSpace(raw[0]))
+            {
+                current.Append(' ').Append(raw.Trim().TrimStart('-', '*', '+').Trim());
+            }
+        }
+        Flush();
+        return blocks;
+
+        void Flush()
+        {
+            if (current != null && current.Length > 0)
+                blocks.Add(current.ToString());
+            current = null;
+        }
+    }
+
+    // "## 8. Business Rules" — theo số mục do khung spec ghim, hoặc theo chữ (spec cũ / đánh số lệch).
+    private static bool IsRulesHeading(string heading)
+    {
+        var text = heading.Trim();
+        return SectionEightRegex().IsMatch(text)
+               || text.Contains("business rule", StringComparison.OrdinalIgnoreCase)
+               || HasCue(text, "Cues.Heading.Rules");
     }
 
     /// <summary>
@@ -104,22 +168,22 @@ public static partial class SpecBriefParityChecker
     // Tầng 2 — quy tắc nghiệp vụ. Rule là CÂU chứ không phải nhãn ngắn nên không so bằng nhau được:
     // spec diễn đạt lại cùng một quy tắc bằng từ ngữ kỹ thuật hơn là chuyện bình thường và không phải
     // lỗi. Dùng TextSimilarity (đủ tỷ lệ từ chung là coi như đã có) để chỉ báo thứ THẬT SỰ biến mất.
-    private static void AppendRuleGap(StringBuilder sb, string? productBrief, PocSpec spec)
+    private static void AppendRuleGap(StringBuilder sb, string? productBrief, IReadOnlyList<string> specRules)
     {
         var briefRules = ParseBriefRules(productBrief);
-        if (briefRules.Count == 0 || spec.Rules.Count == 0)
+        if (briefRules.Count == 0 || specRules.Count == 0)
             return;
 
         var missing = briefRules
-            .Where(b => !spec.Rules.Any(s => TextSimilarity.Matches(b, s)))
+            .Where(b => !specRules.Any(s => TextSimilarity.Matches(b, s)))
             .ToList();
         if (missing.Count == 0)
             return;
 
-        sb.AppendLine("QUY TẮC NGHIỆP VỤ RƠI RỤNG — các quy tắc sau có trong mục \"Quy tắc cần nhớ\" của Product Brief nhưng KHÔNG có bullet tương ứng trong \"## 8. Business Rules\" của AI Design Spec. Đây là thứ POC phải demo được thành hành vi thật (tính toán, chặn khi không hợp lệ, đổi trạng thái), nên thiếu ở spec là bản demo chạy sai nghiệp vụ mà không cổng nào phía sau thấy:");
+        sb.AppendLine("QUY TẮC NGHIỆP VỤ RƠI RỤNG — máy không tìm thấy BR nào trong \"## 8. Business Rules\" của AI Design Spec dùng cùng từ ngữ với các quy tắc sau của mục \"Quy tắc cần nhớ\" (Product Brief). Đây là thứ POC phải demo được thành hành vi thật (tính toán, chặn khi không hợp lệ, đổi trạng thái):");
         foreach (var rule in missing)
             sb.AppendLine($"- {rule}");
-        sb.AppendLine("Bổ sung cho MỖI quy tắc trên một bullet `- BR-n: <phát biểu rule>` ở mục \"## 8. Business Rules\" (một dòng, demo được).");
+        sb.AppendLine("Máy so theo TỪ NGỮ nên hay báo oan quy tắc đã có nhưng viết bằng tên tiếng Anh/kỹ thuật. Với MỖI quy tắc trên: nếu một BR đã nói cùng nội dung (kể cả chỉ một phần) thì KHÔNG viết BR mới — gắn phần còn thiếu vào ĐÚNG BR đó (section = `BR-n`), một dòng nhắc lại ý của Brief bằng từ ngữ của Brief; CHỈ khi không BR nào nói tới mới thêm một bullet `- BR-n: <phát biểu rule>` ở mục \"## 8. Business Rules\". Hai BR nói cùng một luật là hai nguồn sự thật — Developer không biết theo bản nào khi chúng lệch nhau.");
         sb.AppendLine();
     }
 
@@ -205,4 +269,7 @@ public static partial class SpecBriefParityChecker
 
     [GeneratedRegex(@"^[-*+]\s+(.+)$")]
     private static partial Regex BulletRegex();
+
+    [GeneratedRegex(@"^8\b\.?")]
+    private static partial Regex SectionEightRegex();
 }

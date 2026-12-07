@@ -435,6 +435,11 @@ public class ProjectsController : Controller
     // Cần quyền quản lý requirement: đây là hành động đẩy pipeline/sửa tài liệu, không phải ghim ghi chú.
     // Rào chắn của đường chỉnh demo giữ nguyên — chỉ tác động khi run đang chờ ở ĐÚNG bước POC, không
     // duyệt/không đẩy bước kế, vẫn đếm chung trần DeliveryPipeline.MaxRevisionRounds.
+    //
+    // Chạy với CancellationToken.None, KHÔNG phải RequestAborted (cùng lý do với lượt chat BA): đường tài
+    // liệu gọi LLM soạn tin nhắn ngay trong request, mất vài giây tới cả chục giây. Người dùng bấm Gửi rồi
+    // đóng tab/chuyển trang thì RequestAborted hủy lời gọi giữa chừng ⇒ 500 và ghi chú vẫn Open, tức lượt
+    // gửi mất trắng mà người dùng tưởng đã đi. Đã bấm gửi thì phải chạy cho xong.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.RequirementsManage)]
@@ -446,7 +451,7 @@ public class ProjectsController : Controller
             fixIds ?? Array.Empty<Guid>(),
             requirementIds ?? Array.Empty<Guid>(),
             designIds ?? Array.Empty<Guid>(),
-            HttpContext.RequestAborted);
+            CancellationToken.None);
 
         return report.Status switch
         {

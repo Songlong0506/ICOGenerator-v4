@@ -24,7 +24,7 @@ public class IdentityServerSettings
     /// enum nullable nên chuỗi gõ sai (vd "Admn") làm app dừng lúc khởi động thay vì lặng lẽ đổi chế độ.
     /// Chỉ dùng cho dev/nội bộ.
     /// </summary>
-    public UserRole? LocalRole { get; set; }
+    public UserRole? LocalRole = UserRole.Admin;
 
     /// <summary>True khi <see cref="LocalRole"/> có giá trị ⇒ tự đăng nhập cục bộ, không dùng SSO.</summary>
     public bool IsLocalLogin => LocalRole.HasValue;

@@ -346,6 +346,8 @@ public class RequirementsController : Controller
                             // (cặp hỏi–đáp này trong suốt với cổng — xem OffTopicExchange).
                             offTopic = result.OffTopic,
                             suggestionsMultiSelect = result.SuggestionsMultiSelect,
+                            // Chip BẤT ĐỒNG: bấm thì mở ô nhập tại chỗ (cùng nhãn server render lúc tải trang).
+                            dissentSuggestions = result.DissentSuggestions,
                             // Lượt hỏi MỘT câu MỞ (xin lời kể): không có chip, client đổi gợi ý ở ô nhập
                             // thành lời mời kể tự do.
                             openEnded = result.OpenEnded,

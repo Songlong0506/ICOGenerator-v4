@@ -30,7 +30,7 @@ public abstract class JudgeAuditSubject
             RepeatClaims),
         new Typed<TurnSignalVerdict>(
             InterviewJudge.SignalPurpose,
-            new[] { "emptyChips", "yesNoChips", "userMentionsExistingSource", "asksForFile" },
+            new[] { "emptyChips", "dissentChips", "yesNoChips", "userMentionsExistingSource", "asksForFile" },
             SignalClaims),
         new Typed<CoverageQuestionVerdict>(
             InterviewJudge.CoveragePurpose,
@@ -69,6 +69,9 @@ public abstract class JudgeAuditSubject
         foreach (var group in v.EmptyChips.Where(g => g.Question > 0))
             foreach (var chip in group.Chips.Select(OneLine).Where(c => c.Length > 0).Distinct())
                 yield return new("emptyChips", $"Q{group.Question} · {chip}");
+        foreach (var group in v.DissentChips.Where(g => g.Question > 0))
+            foreach (var chip in group.Chips.Select(OneLine).Where(c => c.Length > 0).Distinct())
+                yield return new("dissentChips", $"Q{group.Question} · {chip}");
         foreach (var n in v.YesNoChips.Where(n => n > 0).Distinct())
             yield return new("yesNoChips", $"Q{n}");
         if (v.UserMentionsExistingSource)

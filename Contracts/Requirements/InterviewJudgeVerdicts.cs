@@ -11,7 +11,7 @@ namespace ICOGenerator.Contracts.Requirements;
 ///
 /// <para>
 /// Gộp từ HAI lời gọi riêng (xem <c>InterviewJudge.JudgeTurnAsync</c>): <see cref="TurnRepeatVerdict"/> — phán
-/// quyết khó, cần cả sổ "đã hỏi" — và <see cref="TurnSignalVerdict"/> — bốn phán quyết dễ, chỉ đọc lượt hiện
+/// quyết khó, cần cả sổ "đã hỏi" — và <see cref="TurnSignalVerdict"/> — năm phán quyết dễ, chỉ đọc lượt hiện
 /// tại. Lớp này không phải kiểu structured output của lời gọi nào.
 /// </para>
 ///
@@ -33,6 +33,12 @@ public class TurnJudgeVerdict
     public bool RepeatsJudged { get; set; }
 
     public List<TurnJudgeChips> EmptyChips { get; set; } = new();
+
+    /// <summary>
+    /// Chip BẤT ĐỒNG — bấm vào thì giao diện mở ô nhập tại chỗ thay vì gửi ngay (xem
+    /// <c>AgentConversation.DissentSuggestions</c>). Không xoá gì, nên phán sai chỉ tốn thêm một cú bấm.
+    /// </summary>
+    public List<TurnJudgeChips> DissentChips { get; set; } = new();
     public List<int> YesNoChips { get; set; } = new();
     public bool UserMentionsExistingSource { get; set; }
     public bool AsksForFile { get; set; }
@@ -43,6 +49,7 @@ public class TurnJudgeVerdict
         Repeats = repeat?.Repeats ?? new(),
         RepeatsJudged = repeat != null,
         EmptyChips = signal?.EmptyChips ?? new(),
+        DissentChips = signal?.DissentChips ?? new(),
         YesNoChips = signal?.YesNoChips ?? new(),
         UserMentionsExistingSource = signal?.UserMentionsExistingSource ?? false,
         AsksForFile = signal?.AsksForFile ?? false
@@ -61,7 +68,7 @@ public class TurnRepeatVerdict
 }
 
 /// <summary>
-/// Bốn phán quyết DỄ của lượt (prompt <c>BusinessAnalyst/turn-signal-judge.v1.md</c>, mục đích
+/// Năm phán quyết DỄ của lượt (prompt <c>BusinessAnalyst/turn-signal-judge.v1.md</c>, mục đích
 /// <c>BATurnSignalJudge</c>): chỉ đọc lượt BA và lượt người dùng hiện tại, không cần sổ "đã hỏi" — nên chạy
 /// trên model của suất trọng tài (<c>ModelSlot.Judge</c>, màn AI Models) khi đã khai.
 /// </summary>
@@ -69,6 +76,9 @@ public class TurnSignalVerdict
 {
     [Description("Các chip KHÔNG chở câu trả lời nào ('Khác', 'Tự nhập', 'Other', 'Để tôi mô tả rõ hơn'...). Không có ⇒ mảng rỗng.")]
     public List<TurnJudgeChips> EmptyChips { get; set; } = new();
+
+    [Description("Các chip BÁC lại điều BA vừa đề xuất / phát lại mà CHƯA nói phương án thay thế là gì ('Tôi muốn khác', 'Không, tính khác', 'Chưa đúng', 'No, it works differently'...) — bấm vào thì người dùng còn phải nói thêm. Không có ⇒ mảng rỗng.")]
+    public List<TurnJudgeChips> DissentChips { get; set; } = new();
 
     [Description("SỐ THỨ TỰ của những câu hỏi mà bộ chip chỉ là MỘT CẶP có / không (một chip phủ nhận, một chip khẳng định). Không câu nào ⇒ mảng rỗng.")]
     public List<int> YesNoChips { get; set; } = new();
@@ -80,13 +90,13 @@ public class TurnSignalVerdict
     public bool AsksForFile { get; set; }
 }
 
-/// <summary>Các chip rỗng của MỘT câu hỏi trong lượt BA.</summary>
+/// <summary>Các chip (rỗng, hoặc bất đồng) của MỘT câu hỏi trong lượt BA.</summary>
 public class TurnJudgeChips
 {
     [Description("Số thứ tự của câu hỏi chứa các chip này.")]
     public int Question { get; set; }
 
-    [Description("Chép NGUYÊN VĂN từng chip rỗng.")]
+    [Description("Chép NGUYÊN VĂN từng chip.")]
     public List<string> Chips { get; set; } = new();
 }
 

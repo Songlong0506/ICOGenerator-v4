@@ -14,4 +14,10 @@ public class BAAiDesignSpecScreensResult
 
     // Markdown các khối màn, mỗi khối mở bằng `### <Tên màn đúng như bản thiết kế>` (không số — app đánh số).
     public string ScreensMarkdown { get; set; } = "";
+
+    // Giả định MỚI mà lượt này tự đưa khi đặc tả field/validation (bắt buộc hay không, chọn từ danh sách hay gõ
+    // tay…) — mỗi phần tử một câu nghiệp vụ. Bản khung viết §10 TRƯỚC khi có chi tiết từng màn, nên thiếu trường
+    // này thì các giả định cấp field không có chỗ nào để vào; app nối chúng vào §10 và bỏ trùng
+    // (SpecScreenAssembler.AppendAssumptions). Mảng chuỗi phẳng, không object lồng.
+    public List<string> Assumptions { get; set; } = new();
 }

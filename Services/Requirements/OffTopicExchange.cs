@@ -103,6 +103,7 @@ public static class OffTopicExchange
         {
             draft.SuggestionsJson = pendingAsk.Suggestions;
             draft.SuggestionsMultiSelect = pendingAsk.SuggestionsMultiSelect;
+            draft.DissentChips = ConversationTurnRenderer.ParseSuggestions(pendingAsk.DissentSuggestions);
         }
         else
         {

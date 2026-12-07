@@ -74,6 +74,7 @@ public static partial class PocAudit
         var coveredScreens = CheckSpecCoverage(spec, navLeaves, sections, issues);
         CheckBlueprintActions(dom, scriptBody, spec, issues, warnings);
         CheckScreenPatterns(dom, spec, issues, warnings);
+        CheckDashboardReconciliation(scriptBody, spec, issues);
         var declaredRoles = CheckRoles(dom, spec, issues, warnings);
 
         // Dữ liệu mẫu: chạy trên vùng POC_CONTENT của bản GỐC (không phải bản đã strip
@@ -147,6 +148,28 @@ public static partial class PocAudit
         ("calendar", ".calendar",
             "a static <div class=\"calendar\" id=\"…\"> drawn by window.pocCalendar(target, { events, onEventClick }) (POC prompt, \"MÀN LỊCH\")")
     ];
+
+    // Số trên dashboard là TỔNG HỢP (đếm theo khách, cộng tiền theo tháng) nên PocCrossScreenConsistency — vốn
+    // so cùng MỘT bản ghi giữa hai bảng — không bao giờ thấy chúng lệch: ca thật, "Late 8D Customer Report"
+    // ghi Ford 1 claim trễ trong khi danh sách có nhiều claim Ford trễ 19–31 ngày, self-test vẫn 33/33 PASS.
+    // So tổng hợp một cách tất định thì đoán mò ngữ nghĩa cột ("Late" lọc theo gì?) ⇒ báo động giả. Nên
+    // bắt POC TỰ chứng minh: mỗi màn dashboard một mục 'DASH-n' trong pocSelfTest() đọc số ĐANG HIỂN THỊ rồi
+    // so với số đếm lại từ mảng dữ liệu của màn danh sách; runtime chạy nó như mọi rule và báo FAIL.
+    private static readonly Regex DashAssertionRegex = new(@"['""`]DASH-\d+", RegexOptions.Compiled);
+
+    private static void CheckDashboardReconciliation(string scriptBody, PocSpec spec, List<string> issues)
+    {
+        if (scriptBody.Length == 0)
+            return; // empty script is already an issue/warning of CheckScript
+        var dashboards = spec.Patterns
+            .Where(p => string.Equals(p.Pattern, "dashboard", StringComparison.OrdinalIgnoreCase))
+            .Select(p => p.Screen)
+            .ToList();
+        if (dashboards.Count == 0 || DashAssertionRegex.IsMatch(scriptBody))
+            return;
+
+        issues.Add($"Dashboard screen(s) {string.Join(", ", dashboards.Select(d => $"'{d}'"))} have no reconciliation self-test — add to window.pocSelfTest() at least one entry per dashboard {{ rule: 'DASH-1', pass, detail }} that READS the numbers the dashboard actually renders (KPI values, per-row counts/amounts of its report tables) and compares them with the same figures recomputed independently by filtering the records the list screens show (same status/date/owner conditions). Viewers cross-check the dashboard against the list within seconds; a count that disagrees discredits the whole demo.");
+    }
 
     private static void CheckScreenPatterns(IHtmlDocument dom, PocSpec spec, List<string> issues, List<string> warnings)
     {

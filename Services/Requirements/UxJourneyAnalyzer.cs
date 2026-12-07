@@ -1,4 +1,5 @@
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Artifacts;
 using static ICOGenerator.Services.Requirements.RequirementText;
 
 namespace ICOGenerator.Services.Requirements;
@@ -35,17 +36,32 @@ public static class UxJourneyAnalyzer
                     continue;
                 }
 
-                var task = TaskFor(blueprint, step.Action, step.Actor);
-                var (screen, action) = task == null ? (null, null) : ScreenFor(blueprint, task, step.Actor);
-                journey.Steps.Add(new UxJourneyStep
+                var task = TaskFor(blueprint, step.Action, step.Actor, flow.Name);
+                AddStep(journey, blueprint, step.Action, step.Actor, task);
+
+                // Một bước luồng hay gói HAI thao tác nối tiếp ("sửa rồi gửi duyệt lại", "trưởng ca duyệt thay"
+                // cả hai bước duyệt): các tác vụ khác của cùng bước, cùng người làm, bắt đầu đúng ở trạng thái tác
+                // vụ trước để lại là bước kế của hành trình — thiếu chúng thì kịch bản nghiệm thu dừng giữa luồng.
+                // Tác vụ cùng trạng thái đầu là phương án THAY THẾ (duyệt thường / duyệt việc hàn), không nối.
+                var used = new HashSet<string>(StringComparer.Ordinal);
+                while (task != null && used.Add(task.Id))
                 {
-                    Step = step.Action.Trim(),
-                    Actor = step.Actor.Trim(),
-                    Task = task?.Id ?? string.Empty,
-                    Screen = screen?.Name ?? string.Empty,
-                    Action = action?.Label ?? string.Empty
-                });
+                    var previous = task;
+                    task = Candidates(blueprint, step.Action)
+                        .Where(t => !used.Contains(t.Id) && Follows(previous, t)
+                                    && t.Actors.Any(a => Normalize(a) == Normalize(step.Actor)))
+                        .OrderByDescending(t => FlowNameScore(t, flow.Name))
+                        .FirstOrDefault();
+                    if (task != null)
+                        AddStep(journey, blueprint, step.Action, step.Actor, task);
+                }
             }
+
+            // Thao tác đã được nối vào bước trước mà luồng cũng có bước riêng cho nó ⇒ hai dòng y hệt liền nhau.
+            journey.Steps = journey.Steps
+                .Where((s, i) => i == 0 || s.Task.Length == 0 || s.Outside
+                                 || s.Task != journey.Steps[i - 1].Task || Normalize(s.Actor) != Normalize(journey.Steps[i - 1].Actor))
+                .ToList();
 
             Count(journey, blueprint);
             result.Add(journey);
@@ -88,16 +104,85 @@ public static class UxJourneyAnalyzer
         return sa.Entry == UxEntry.Drilldown || sb.Entry == UxEntry.Drilldown;
     }
 
-    /// <summary>Tác vụ phụ trách bước luồng: ưu tiên tác vụ mà người làm bước đó là một actor của nó.</summary>
-    public static UxTask? TaskFor(UxBlueprint blueprint, string action, string actor)
+    private static void AddStep(UxJourney journey, UxBlueprint blueprint, string stepText, string actor, UxTask? task)
+    {
+        var (screen, action) = task == null ? (null, null) : ScreenFor(blueprint, task, actor);
+        journey.Steps.Add(new UxJourneyStep
+        {
+            Step = stepText.Trim(),
+            Actor = actor.Trim(),
+            Task = task?.Id ?? string.Empty,
+            Screen = screen?.Name ?? string.Empty,
+            Action = action?.Label ?? string.Empty
+        });
+    }
+
+    /// <summary>
+    /// Tác vụ phụ trách bước luồng: ưu tiên tác vụ mà người làm bước đó là một actor của nó; còn hoà thì tác vụ
+    /// có tên gần tên LUỒNG nhất. Lý do: cùng một chữ bước ("EHS duyệt") thường được nhiều tác vụ nhận — duyệt
+    /// thường, duyệt việc hàn, duyệt vệ sinh bể — và lấy tác vụ đầu tiên thì hành trình "Giấy phép việc hàn" dẫn
+    /// người nghiệm thu tới nút «Approve Permit» vốn không hiện với giấy phép hàn (ca PTW).
+    /// </summary>
+    public static UxTask? TaskFor(UxBlueprint blueprint, string action, string actor, string? flowName = null)
+    {
+        var candidates = Candidates(blueprint, action);
+        var byActor = candidates.Where(t => t.Actors.Any(a => Normalize(a) == Normalize(actor))).ToList();
+        var pool = byActor.Count > 0 ? byActor : candidates;
+        if (pool.Count == 0)
+            return null;
+
+        // Khớp NGUYÊN VĂN bước luồng đứng trước khớp "chứa nhau" ("Gửi duyệt lại" là bước của tác vụ gửi lại, không
+        // phải của tác vụ sửa có bước "Sửa rồi gửi duyệt lại"). Sắp xếp ổn định: hoà điểm thì giữ tác vụ đầu tiên.
+        var key = Normalize(action);
+        return pool
+            .OrderByDescending(t => t.FlowSteps.Any(s => Normalize(s) == key))
+            .ThenByDescending(t => FlowNameScore(t, flowName))
+            .First();
+    }
+
+    private static List<UxTask> Candidates(UxBlueprint blueprint, string action)
     {
         var key = Normalize(action);
-        var candidates = blueprint.Tasks.Where(t => t.FlowSteps.Any(s =>
+        return blueprint.Tasks.Where(t => t.FlowSteps.Any(s =>
         {
             var n = Normalize(s);
             return n.Length > 0 && (n.Contains(key, StringComparison.Ordinal) || key.Contains(n, StringComparison.Ordinal));
         })).ToList();
-        return candidates.FirstOrDefault(t => t.Actors.Any(a => Normalize(a) == Normalize(actor))) ?? candidates.FirstOrDefault();
+    }
+
+    // Số từ (> 2 ký tự) tên tác vụ có chung với tên luồng.
+    private static int FlowNameScore(UxTask task, string? flowName)
+    {
+        var flow = Words(flowName);
+        return flow.Count == 0 ? 0 : Words(task.Name).Count(flow.Contains);
+    }
+
+    private static HashSet<string> Words(string? text) =>
+        TextSimilarity.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => w.Length > 2)
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// <paramref name="next"/> là thao tác KẾ TIẾP của <paramref name="previous"/> (không phải phương án thay thế):
+    /// sửa/tạo xong thì chuyển trạng thái từ chính trạng thái bản ghi đang đứng (sửa đề nghị Rejected → gửi lại),
+    /// hoặc chuyển trạng thái tiếp từ trạng thái tác vụ trước vừa đưa tới (duyệt thay bước 1 → duyệt thay bước 2).
+    /// </summary>
+    private static bool Follows(UxTask previous, UxTask next)
+    {
+        if (next.Kind != UxTaskKind.Transition)
+            return false;
+        var from = Normalize(next.FromState);
+        if (from.Length == 0)
+            return false;
+
+        if (previous.Kind != UxTaskKind.Transition)
+        {
+            var at = Normalize(previous.ToState).Length > 0 ? previous.ToState : previous.FromState;
+            return Normalize(at) == from;
+        }
+
+        var to = Normalize(previous.ToState);
+        return to.Length > 0 && to != Normalize(previous.FromState) && to == from;
     }
 
     /// <summary>Màn (và hành động) nơi <paramref name="actor"/> làm tác vụ: ưu tiên màn mà vai đó vào được.</summary>

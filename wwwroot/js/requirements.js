@@ -216,7 +216,8 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // dời #suggestionList xuống dưới bubble mới nhất vì các lượt streaming được chèn vào sau nó trong DOM.
     // multiSelect = true: chip chuyển sang chế độ TOGGLE (chọn nhiều) + nút "Gửi các lựa chọn" — dùng cho
     // câu hỏi kiểu "gồm những vai trò nào?" mà một đáp án là không đủ.
-    function renderSuggestions(suggestions, multiSelect) {
+    // dissent = các chip BẤT ĐỒNG do server gắn nhãn (xem isDissentChip).
+    function renderSuggestions(suggestions, multiSelect, dissent) {
         if (!suggestionList) return;
 
         if (!Array.isArray(suggestions) || suggestions.length === 0) {
@@ -228,8 +229,9 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         // Checkbox chỉ hiển thị ở chế độ chọn nhiều (CSS ẩn nó khi data-multi != "true"),
         // nên vẫn render span trong mọi trường hợp để markup JS/server đồng nhất.
         const ariaSelected = multiSelect ? ` aria-selected="false"` : "";
+        const dissentSet = new Set(Array.isArray(dissent) ? dissent : []);
         suggestionList.innerHTML = suggestions.map((s, i) => `
-            <button type="button" class="suggestion-option" role="option"${ariaSelected} data-suggestion="${escapeHtml(s)}">
+            <button type="button" class="suggestion-option" role="option"${ariaSelected}${dissentSet.has(s) ? ` data-dissent="true"` : ""} data-suggestion="${escapeHtml(s)}">
                 <span class="suggestion-option-check" aria-hidden="true"></span>
                 <span class="suggestion-option-text">${escapeHtml(s)}</span>
                 <span class="suggestion-option-key">${i + 1}</span>
@@ -401,32 +403,15 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
 
     // ==== Nhận diện chip BẤT ĐỒNG ====
     // Thuần giao diện: nó chỉ quyết định cú bấm MỒI Ô NHẬP hay GỬI NGAY, không đụng gì tới nội dung được
-    // lưu — nên nó ở đây (một chỗ, dùng chung cho cả hai đường render) chứ không phải ở BAChatReplyParser,
-    // nơi dành cho các chốt chặn làm ĐỔI câu trả lời trước khi nó lên màn hình.
+    // lưu. Chip nào bất đồng là câu hỏi về NGHĨA nên server phán (lượt trọng tài, hoặc chính cơ chế khi nó
+    // tự soạn bộ chip xin chốt — BAChatService.ApplyDissentChipVerdict) rồi gắn nhãn data-dissent lên chip,
+    // ở cả hai đường render. Ở đây KHÔNG dò chữ: một bảng cụm tiếng Việt câm với mọi ngôn ngữ khác.
     //
-    // Sửa MỘT CHIỀU, và giá của hai kiểu sai lệch nhau hẳn: nhận nhầm ⇒ người dùng tốn thêm một cú bấm
-    // "Gửi" (ô để trống vẫn gửi nguyên chip); bỏ sót ⇒ đúng bằng hành vi hôm nay. Không có chiều ngược lại
-    // nào — không cú bấm nào bị chặn, không chip nào bị xoá.
-    const DISSENT_CHIP_CUES = [
-        "tính khác", "cách khác", "cách tính khác", "phương án khác", "phương án nào khác",
-        "muốn khác", "làm khác", "ý khác", "khác cơ", "khác với",
-        "sửa lại", "chỉnh lại", "tính lại", "chưa đúng", "không đúng", "không phải vậy", "chưa chính xác"
-    ];
-
-    function isDissentChip(text) {
-        const t = (text || "").trim().toLowerCase().replace(/[.…!?,;:\s]+$/, "");
-        if (!t) return false;
-        // "Không, tính khác" / "Không, khác" — bắt cả các biến thể mà cụm cố định ở trên không phủ hết.
-        if (t.startsWith("không") && t.includes("khác")) return true;
-        // Chip KẾT BẰNG "khác" — bắt theo HÌNH DẠNG, vì "Quy tắc khác", "Trạng thái khác", "Cách xử lý
-        // khác" là cùng một chip đội ba cái tên và danh sách cụm cố định ở trên không bao giờ phủ hết.
-        // BAChatService.ApplyEmptyChipVerdict (theo phán quyết của lượt trọng tài) đã xoá phần lớn chúng, nhưng nó CỐ Ý dừng lại khi xoá xong
-        // còn dưới 2 chip — tức bộ hai chip prompt kê sẵn ở lượt xin chốt (["Đồng ý", "Tôi muốn khác"])
-        // lên màn hình nguyên vẹn, và đó đúng là bộ mà cú bấm "khác" tốn kém nhất. Ở đây bắt RỘNG hơn
-        // parser được: nhận nhầm một chip có nội dung thật ("Chuyển sang phòng ban khác") chỉ tốn thêm một
-        // cú bấm "Gửi", còn parser thì xoá hẳn chip nên phải hẹp.
-        if (/(^|\s)khác$/.test(t)) return true;
-        return DISSENT_CHIP_CUES.some(cue => t.includes(cue));
+    // Sai lệch chỉ một chiều, và rẻ: không nhãn (trọng tài vắng/lỡ) ⇒ bấm là gửi ngay; nhãn nhầm ⇒ người
+    // dùng tốn thêm một cú bấm "Gửi" (ô để trống vẫn gửi nguyên chip). Không cú bấm nào bị chặn, không
+    // chip nào bị xoá.
+    function isDissentChip(option) {
+        return option?.dataset.dissent === "true";
     }
 
     // ==== Thẻ hỏi GỘP (2–4 câu hỏi độc lập trong cùng một lượt BA) ====
@@ -2468,7 +2453,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             // Bản preview đã stream có thể khác bản chốt (lời mời bị cổng readiness thay bằng câu hỏi)
             // → luôn thay bằng bản chốt.
             renderBaMarkdown(p, data.reply || "");
-            renderSuggestions(data.suggestions, data.suggestionsMultiSelect === true);
+            renderSuggestions(data.suggestions, data.suggestionsMultiSelect === true, data.dissentSuggestions);
             setComposerOpenEnded(data.openEnded === true);
             renderCoverage(data.coverage, data.coverageStale === true);
             // Bảng chốt của lượt chat (nay chỉ còn bảng luồng). Không dựng trong `bubble` mà vào panel cố
@@ -2862,7 +2847,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
 
         // Chip BẤT ĐỒNG: mở ô nhập ngay tại chỗ thay vì gửi đi một lượt "Không, tính khác" trần. Xem khối
         // "Ô Ý khác" phía trên cho lý do đầy đủ.
-        if (isDissentChip(text)) {
+        if (isDissentChip(option)) {
             primeOtherInput(text);
             return;
         }
@@ -3303,6 +3288,42 @@ async function loadDocPreview(previewEl) {
     if (!tray || !listEl || !sendBtn || !content) return;
 
     const notes = []; // { quote, note }
+
+    // Nháp ghi chú chưa gửi nằm trong localStorage, khoá theo project + DẤU NỘI DUNG bản draft
+    // (data-draft-stamp). Trước đây chúng chỉ sống trong mảng `notes` ⇒ lỡ F5 hay đóng tab là mất trắng
+    // cả chục ghi chú dài. Khoá theo dấu chứ không theo Id vì bản draft được ghi đè cùng Id: BA soạn lại
+    // xong thì ghi chú của bản cũ không được bám sang bản mới (đoạn trích của chúng có khi không còn nữa).
+    // Phạm vi là Id của bản draft (mỗi project một dòng draft, ghi đè tại chỗ), không phải
+    // REQUIREMENTS_PROJECT_ID — biến đó được gán ở script inline SAU file này, lúc khởi tạo còn rỗng.
+    const draftEl = content.querySelector('.doc-render[data-annotatable="true"]');
+    const draftStamp = draftEl?.dataset.draftStamp || "";
+    const notesKeyPrefix = `briefNotes:${draftEl?.dataset.docId || ""}:`;
+    const notesKey = draftEl && draftStamp ? notesKeyPrefix + draftStamp : null;
+
+    function saveNotes() {
+        if (!notesKey) return;
+        try {
+            if (notes.length) localStorage.setItem(notesKey, JSON.stringify(notes));
+            else localStorage.removeItem(notesKey);
+        } catch { /* chế độ riêng tư / hết quota: chỉ là không giữ được nháp qua F5 */ }
+    }
+
+    function restoreNotes() {
+        if (!notesKey) return;
+        try {
+            // Dọn nháp của các bản draft cũ của project này — chúng không bao giờ được nạp lại nữa.
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(notesKeyPrefix) && k !== notesKey) localStorage.removeItem(k);
+            }
+            const saved = JSON.parse(localStorage.getItem(notesKey) || "[]");
+            if (Array.isArray(saved)) {
+                saved.filter(n => n && typeof n.note === "string")
+                    .forEach(n => notes.push({ quote: String(n.quote || ""), note: n.note }));
+            }
+        } catch { /* nháp hỏng ⇒ bỏ qua */ }
+    }
+
     let addBtn = null;
     let notePopover = null;
     let pendingQuote = "";
@@ -3325,8 +3346,8 @@ async function loadDocPreview(previewEl) {
         tray.hidden = notes.length === 0;
 
         // Ô hành động chính bên phải chỉ chứa MỘT nút: còn ghi chú chưa gửi thì đó là "Gửi ghi chú cho
-        // BA sửa", hết ghi chú thì trả lại Approve. Ghi chú chỉ nằm trong mảng `notes` của trang này
-        // cho tới khi gửi, mà Approve là form POST cả trang — bấm Approve lúc khay còn ghi chú là mất
+        // BA sửa", hết ghi chú thì trả lại Approve. Ghi chú chỉ nằm phía trình duyệt (mảng `notes` +
+        // nháp localStorage) cho tới khi gửi, mà Approve là form POST cả trang — bấm Approve lúc khay còn ghi chú là mất
         // trắng chúng và POC dựng từ bản draft chưa sửa. Đây là chốt chặn cố ý, đừng đổi thành cảnh
         // báo `confirm()`: approve kèm ghi chú chưa gửi không có ca dùng đúng nào. Muốn approve thật
         // thì xoá ghi chú bằng nút thùng rác — bỏ ghi chú là một hành động có ý thức, không âm thầm.
@@ -3425,6 +3446,7 @@ async function loadDocPreview(previewEl) {
             window.getSelection().removeAllRanges();
             if (val) {
                 notes.push({ quote, note: val });
+                saveNotes();
                 renderNotes();
                 // Khay có trần chiều cao và ghi chú mới nối vào CUỐI danh sách: không cuộn xuống thì
                 // từ ghi chú thứ n trở đi, lưu xong chẳng thấy gì đổi ngoài con số ở tiêu đề.
@@ -3500,11 +3522,14 @@ async function loadDocPreview(previewEl) {
     }
 
     syncAddNoteBtn();
+    restoreNotes();
+    if (notes.length) renderNotes();
 
     listEl.addEventListener("click", function (e) {
         const del = e.target.closest(".brief-note-del");
         if (!del) return;
         notes.splice(Number(del.dataset.i), 1);
+        saveNotes();
         renderNotes();
     });
 
@@ -3523,6 +3548,9 @@ async function loadDocPreview(previewEl) {
             const resp = await fetch(appUrl("/Requirements/ReviseBrief"), { method: "POST", body: fd });
             const data = await resp.json();
             if (data.ok) {
+                // Ghi chú đã thành một lượt trong hội thoại ⇒ bỏ nháp, không nạp lại sau reload.
+                notes.length = 0;
+                saveNotes();
                 // Brief đang được soạn lại (workflow nền) — reload để thấy tiến độ + bản mới.
                 location.reload();
             } else {

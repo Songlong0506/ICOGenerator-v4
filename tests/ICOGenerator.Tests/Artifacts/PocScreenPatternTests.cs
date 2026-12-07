@@ -108,4 +108,45 @@ public class PocScreenPatternTests
         Assert.False(UxDesignService.SameInventory(current, inventory));
         Assert.True(UxDesignService.SameInventory(inventory, inventory));
     }
+
+    // ---- Đối chiếu dashboard ↔ danh sách (PocAudit.CheckDashboardReconciliation) ----
+    // Số dashboard là tổng hợp nên PocCrossScreenConsistency (so cùng MỘT bản ghi) mù với chúng; POC phải tự
+    // chứng minh bằng một mục 'DASH-n' trong pocSelfTest().
+
+    private static string DocWithScript(string screen, string script) =>
+        PocTemplate.ReplaceScript(Doc(screen, "<div class=\"kpi\">3</div>"), script)!;
+
+    [Fact]
+    public void DashboardWithoutReconciliationSelfTest_IsAnIssue()
+    {
+        var outcome = PocAudit.RunDetailed(
+            DocWithScript("Claim Dashboard", "function pocSelfTest(){ return [{ rule: 'BR-1', pass: true }]; }"),
+            SpecWith("Claim Dashboard", UxPattern.Dashboard));
+
+        Assert.Contains(outcome.Issues, i => i.Contains("'Claim Dashboard' have no reconciliation self-test", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("{ rule: 'DASH-1', pass: true }")]
+    [InlineData("{ rule: \"DASH-2\", pass: true }")]
+    [InlineData("{ rule: `DASH-1`, pass: true }")]
+    public void DashboardWithReconciliationSelfTest_PassesTheGate(string entry)
+    {
+        var outcome = PocAudit.RunDetailed(
+            DocWithScript("Claim Dashboard", "function pocSelfTest(){ return [" + entry + "]; }"),
+            SpecWith("Claim Dashboard", UxPattern.Dashboard));
+
+        Assert.DoesNotContain(outcome.Issues, i => i.Contains("reconciliation self-test", StringComparison.Ordinal));
+    }
+
+    // Không có màn dashboard thì không đòi gì — luật chỉ áp cho màn mang số tổng hợp.
+    [Fact]
+    public void NonDashboardScreen_NeedsNoReconciliationSelfTest()
+    {
+        var outcome = PocAudit.RunDetailed(
+            DocWithScript("Claim List", "function pocSelfTest(){ return []; }"),
+            SpecWith("Claim List", UxPattern.List));
+
+        Assert.DoesNotContain(outcome.Issues, i => i.Contains("reconciliation self-test", StringComparison.Ordinal));
+    }
 }

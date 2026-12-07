@@ -241,6 +241,7 @@ public class CloneProjectUseCase
                 Message = turn.Message,
                 Suggestions = turn.Suggestions,
                 SuggestionsMultiSelect = turn.SuggestionsMultiSelect,
+                DissentSuggestions = turn.DissentSuggestions,
                 Questions = turn.Questions,
                 ColumnMap = turn.ColumnMap,
                 FlowMap = turn.FlowMap,

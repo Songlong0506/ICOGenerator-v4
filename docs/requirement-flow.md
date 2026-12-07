@@ -934,7 +934,13 @@ thư viện của shell — xem [workspace-and-poc.md](workspace-and-poc.md#poc-
 **Lịch là màn nhà của bản ghi xếp theo ngày.** `UxObject.IsScheduled` (lượt danh mục đặt: mỗi bản ghi gắn một ngày/khung giờ và người dùng hỏi "ngày nào có gì, còn trống không" — đặt phòng, lớp học, ca làm; KHÔNG phải khi ngày chỉ là một thông tin như ngày tạo đơn) là căn cứ để lượt thiết kế chọn `calendar` thay cho `list`. Chỉ là tín hiệu cho prompt, không có luật lint: người dùng chủ yếu XỬ LÝ từng đơn (duyệt nghỉ phép) thì danh sách vẫn đúng hơn, và một lint không phân biệt được hai ca đó. Cờ cộng bằng `|=` và làm `SameInventory` trả false như `IsDocument`. Prompt cũng nêu điều kiện cho `list-detail` (xử lý lần lượt từng bản ghi, phải đọc chi tiết để quyết) và `wizard` (việc nhập chia được thành các bước có thứ tự tự nhiên, thường từ ~12 thông tin) — POC dựng cả ba bằng khối của shell, xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 **Đổi màn được ĐẾM**, không chỉ được dặn (`UxJourneyAnalyzer`): với mỗi luồng, chuỗi bước → tác vụ → màn đặt nó
-(ưu tiên màn mà người làm vào được); `ScreenSwitches` đếm số lần CÙNG một người phải đổi màn giữa hai bước liên
+(ưu tiên màn mà người làm vào được). Chọn tác vụ cho một bước (`TaskFor`): tác vụ có người làm bước đó là actor →
+tác vụ khớp NGUYÊN VĂN bước luồng → tác vụ có tên chung nhiều từ nhất với tên LUỒNG — vì cùng một chữ bước
+("EHS duyệt") thường được nhiều tác vụ nhận (duyệt thường / duyệt việc hàn / duyệt vệ sinh bể), và lấy tác vụ đầu
+tiên thì hành trình "việc hàn" dẫn tới nút không hiện với giấy phép hàn. Một bước luồng gói hai thao tác nối tiếp
+("sửa rồi gửi duyệt lại", trưởng ca duyệt thay cả hai bước) thành hai bước hành trình: tác vụ khác của cùng bước,
+cùng người làm, là chuyển trạng thái bắt đầu đúng ở trạng thái tác vụ trước để lại (`Follows`); tác vụ cùng trạng
+thái đầu là phương án thay thế, không nối. `ScreenSwitches` đếm số lần CÙNG một người phải đổi màn giữa hai bước liên
 tiếp, `Handoffs` đếm số lần bàn giao vai. Bộ chỉ số (`UxMetrics`): số màn, màn trên mỗi đối tượng nghiệp vụ, menu
 dài nhất, đổi màn trung bình mỗi luồng, màn mỏng, nhà trùng, tác vụ chưa có chỗ, số lỗi/cảnh báo — chính bộ này
 là baseline của Prompt Evals (xem [supporting-features.md](supporting-features.md#prompt-evals--golden-set--llm-judge)).
@@ -1010,8 +1016,8 @@ bản demo nên cũng tiếng Anh, giữ vốn từ nghiệp vụ (`Recall Locke
 | Product Brief | mục *"Các màn hình chính"* là ĐÚNG các màn của bản thiết kế, kể bằng lời dễ hiểu | `UxBlueprintRenderer.RenderBriefBlock` trong khối trạng thái đã chắt (`ProductBriefDraftService.BuildDistilledState`) |
 | AI Design Spec | dạng màn, vai, từng hành động + vị trí/độ nổi/điều kiện/form, hành trình — **không** có menu theo vai (§5 do code chèn sau lượt này, model chỉ ghi một dòng giữ chỗ) và không có "lý do thiết kế"; kèm cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế (`SpecPatternGuide` chọn từng mục của `ai-design-spec-patterns.v1.md`) | `UxBlueprintRenderer.RenderSpecBlock` → `RequirementPromptBuilder.UxBlueprintSection` + `PatternGuideSection` |
 | AI Design Spec (khi sinh) | §6 viết theo nhóm màn của bản thiết kế, đúng thứ tự + tên, số `### 6.n` do code đánh | `SpecScreenAssembler` (xem [Approve requirement và sinh AI Design Spec](#approve-requirement-và-sinh-ai-design-spec)) |
-| AI Design Spec (sau khi sinh) | §5 điều hướng ghi đè bằng bản chuẩn; chèn §6c **UX Blueprint** (mỗi hành động một dòng khuôn cố định) và §6d **UX Journeys** | `UxSpecSections.Apply` (tất định, chạy lại không nhân đôi) |
-| Đối chiếu spec | màn của bản thiết kế thiếu ở §6, hoặc §6 có màn ngoài bản thiết kế ⇒ vào báo cáo của vòng sửa parity | `SpecBriefParityChecker.CheckBlueprint` |
+| AI Design Spec (sau khi sinh) | §5 điều hướng ghi đè bằng bản chuẩn; chèn §6c **UX Blueprint** (mỗi hành động một dòng khuôn cố định) và §6d **UX Journeys** — hành trình TÍNH LẠI từ bảng luồng lúc sinh spec (không dùng bản lưu lúc thiết kế, để cách chọn tác vụ mới áp cho cả bản thiết kế cũ; khối prompt dùng cùng bản tính lại đó — `UxSpecSections.ForSpec`); bước của "Hệ thống" ghi việc hệ thống làm, không ghi "bấm" | `UxSpecSections.Apply` (tất định, chạy lại không nhân đôi) |
+| Đối chiếu spec | §6 do code ghép đúng tên bản thiết kế, màn thiếu được viết bù (`BAAiDesignSpecScreensRefill`); sau khi ghép, màn của bản thiết kế còn thiếu (hoặc màn ngoài bản thiết kế) được báo ra tiến độ — fail-open | `SpecScreenAssembler`, `SpecBriefParityChecker.CheckBlueprint` |
 | POC / audit / UAT / chấm hình | dựng theo §6c; audit kiểm TỪNG nhãn hành động có trên POC; kịch bản nghiệm thu đi theo §6d; UiUx chấm cả bố cục lệch dạng màn / nút sai vùng | xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo) |
 
 #### Vì sao bảng luồng và bản thiết kế không có dấu ✓ bằng chứng
@@ -1460,14 +1466,14 @@ Nay thứ được rút ngắn là **số vòng đi-về**, không phải độ 
 - **Hai nhóm ĐÓNG ĐƯỢC BẰNG MỘT CÚ BẤM có luật riêng, chặn TẤT ĐỊNH ở `InterviewQuestionRules`.** «Luồng ngoại lệ & trường hợp đặc biệt» và «Báo cáo / thống kê» là hai nhóm duy nhất mà một câu phủ định của người dùng đưa dòng bản đồ thẳng tới `[KHÔNG ÁP DỤNG]` — trạng thái **không có đường quay lại**: cổng bỏ qua dòng đó và BA bị cấm hỏi lại. Nghĩa là một chip *"Không có trường hợp đặc biệt"* đóng vĩnh viễn đúng cái nhóm mà prompt gọi là lỗ hổng lớn nhất của tài liệu yêu cầu. Ca thật (JD Libary 5, lượt 22–23): BA gộp ba câu vào một thẻ, câu ngoại lệ và câu báo cáo đều dùng cặp chip có/không; người dùng bấm hai chip phủ định và cả hai nhóm đóng tới hết buổi — trong khi chính hội thoại ấy đã kể một đường hỏng ở lượt 9 (bị reject thì Manager sửa rồi submit lại) và hai điểm đau ở lượt 7 chính là một màn hình tra cứu. Hai luật, cả hai chỉ **mở rộng** chỗ trả lời: bộ chip **dạng có/không** của cả hai nhóm bị **xóa sạch**, câu thành câu mở; và câu **mở** của nhóm ngoại lệ (model khai `openEnded`, hoặc vừa bị xóa cặp chip có/không) lỡ nằm trong lượt gộp thì **các câu đi kèm bị bỏ cùng câu dẫn của lượt** (nó vốn nằm trong danh sách "bắt buộc hỏi một mình", và các câu bị bỏ là các câu RẺ — nhóm của chúng chưa nhúc nhích nên lượt sau hỏi lại không mất gì; câu dẫn thì nói về cả cụm nên đứng trên một câu là nói sai). Luật hỏi-một-mình xét **hình dạng câu hỏi, không chỉ nhãn nhóm**: câu ĐÓNG có chip cụ thể của nhóm ngoại lệ **ở lại lượt gộp** — mỗi chip là một câu trả lời trọn vẹn, không chip nào đóng nhóm, và nó qua đúng phép thử gộp. Ca thật (Locker management, log BAChat 2026-11-15): bốn câu đóng rời nhau, trong đó *"Một nhân viên có được giữ nhiều tủ cùng lúc không?"* mang nhãn nhóm ngoại lệ với ba chip cụ thể — khi luật còn xét theo nhãn, ba câu kia bị bỏ và người dùng thấy câu dẫn *"mình hỏi nhanh mấy điểm rời nhau"* trên đúng một câu hỏi. Phép thử bắt đúng hình dạng (đúng hai chip, một mở đầu bằng *"không"*, một bằng *"có"*) nên bộ hai chip ở lượt xin chốt (`["Đúng rồi", "Không, tính khác"]`) — nơi vế "không" là một nhánh trả lời thật — không bị đụng tới. `InterviewQuestionRulesTests` chốt các ranh giới này.
 - **Lượt tóm tắt kiểm chứng luôn có nút để bấm.** Lượt này là câu ĐÓNG (gật, hoặc đòi sửa) nên `BAChatService` gắn sẵn `SummaryCheckSuggestions` (`["Đúng rồi, tiếp tục", "Tôi muốn sửa lại"]`) khi model quên chip. **Nhận ra nhịp này bằng cờ `summaryCheck` do MODEL khai**, cùng đường với `openEnded`/`multiSelect`: trước đây nó được đoán bằng một bảng cụm từ tiếng Việt (*"tóm tắt lại"*, *"mình hiểu đúng"*…) cộng một dấu hỏi, và bảng ấy bắt quá tay thì gắn hai chip xác nhận vào một câu hỏi khai thác thật — người dùng bấm *"Đúng rồi, tiếp tục"* và điều BA vừa hỏi không bao giờ được trả lời. Cái giá của việc bỏ phanh (model quên cờ nên lượt tóm tắt không có chip) là cái giá đã biết và đã chấp nhận, y như với `openEnded`; lưới của nó là `SummaryCheckFlagRuleTests` giữ prompt còn dạy cờ. Không có hai nhánh bày sẵn thì model trượt sang hỏi **độ đầy đủ** của cả buổi phỏng vấn — ca thật (JD Libary 5, lượt 20): *"anh/chị thấy đã đầy đủ chưa?"* nhận về *"đầy đủ rồi"* trong khi bản đồ còn hai nhóm `[CHƯA HỎI]`, và bốn lượt hỏi tiếp sau đó đọc như hỏi thừa. Người dùng không nhìn thấy bản đồ bao phủ nên họ không có cách nào trả lời câu đó; prompt vì vậy cấm hỏi độ đầy đủ và chỉ cho xin xác nhận **cách hiểu**. Lệnh cấm ấy nằm ở hai mục, nhưng chỗ dễ thủng lại từng là mục thứ ba: phần hướng dẫn cờ `ready` từng nêu một VÍ DỤ câu mời bấm nút, và một ví dụ được model chép lại mạnh hơn mọi lệnh cấm — ví dụ ở đó từng chính là câu *"anh/chị thấy đã đầy đủ chưa?"*, và model chép gần như nguyên văn (log BAChat 2026-09-06, lượt 45: lời mời bị cổng readiness thay vì bản đồ còn 6 dòng chưa `[RÕ]`). Nay lượt `ready` có `message` rỗng ([lời mời không có bong bóng riêng](#lời-mời-không-có-bong-bóng-riêng)) nên mục `ready` không còn câu mời mẫu nào để model chép.
 - **Khung chat KHÔNG BAO GIỜ hiện ra một khối JSON, chặn TẤT ĐỊNH ở `BAChatReplyParser`.** Nhánh dự phòng của parser vốn là *"đọc không được thì coi cả phản hồi là text hiển thị"* — đúng cho một model trả văn xuôi, nhưng thảm hoạ cho một phản hồi CÓ hình dạng JSON mà hỏng: ca thật (dự án JD Libary, lượt 6) là nguyên khối `{"message":"C\u1EA3m \u01A1n…","suggestions":[…],"ready":false}` nằm trong bong bóng chat như một lượt trả lời của BA — người dùng đọc phải sổ sách của hệ thống, chip thì mất, và các tầng chắt lọc phía sau (bản đồ bao phủ, triển vọng phỏng vấn) đọc khối đó như lời BA vừa nói ra. Ba lớp, hẹp dần: `LlmJson` [sửa dãy thoát hỏng rồi đọc lại](llm-and-prompts.md#giải-phẫu-servicesllm-một-trách-nhiệm-một-file) (lượt về nguyên vẹn, còn cả chip) → sửa không xong mà text bắt đầu bằng `{` hoặc hàng rào ``` thì parser **vớt lấy phần `message`**, dùng lại chính `BAChatTokenFilter` (máy trạng thái vốn đã bóc `message` để stream "BA đang gõ", cố ý khoan dung: dãy `\u` hỏng thì bỏ qua, chuỗi chưa đóng thì lấy tới hết — nên bản xem trước lúc gõ và bản chốt lúc lưu không thể nói hai điều khác nhau) → vớt không ra chữ nào thì trả lượt **RỖNG**, để [chốt chặn lượt câm](#cổng-chất-lượng-phía-yêu-cầu-đủ) thay bằng bước kế tiếp tất định suy từ bản đồ. Một câu hỏi khô cứng vẫn hơn một khối JSON.
-- **Chip RỖNG bị XÓA — trọng tài phán, `BAChatService.ApplyEmptyChipVerdict` thi hành.** Chip mà toàn bộ nội dung chỉ là *"không phải mấy cái kia"* hoặc *"để tôi tự nói"* — *"Khác"*, *"Tự nhập"*, *"Other"*, các bản đội lốt nghiệp vụ *"Quy tắc khác"*, *"Trạng thái khác"*, *"Cách xử lý khác"*, và chip **tự-mô-tả** *"Mình mô tả cụ thể hơn"*, *"Để tôi kể rõ hơn"* — nói **đúng bằng** ô *"Ý khác"* nằm ngay dưới mọi hàng chip, chỉ thiếu đúng phần đắt nhất: nội dung. Mà ở lượt một câu **bấm chip là GỬI NGAY**, nên cú bấm đó gửi đi một lượt user rỗng (*"Quy tắc khác"* — quy tắc gì thì không ai biết) trong khi bản đồ bao phủ tính là nhóm đó đã hỏi VÀ đã trả lời: đúng ca *"câu trả lời rỗng"* mà prompt cảnh báo, chỉ khác là lần này chính bộ chip bày sẵn cái bẫy. Prompt chat cấm chip này từ lâu nhưng model né được chỉ bằng cách thêm một danh từ vào trước, hoặc chép ví dụ JSON mẫu thay vì đọc luật — ca thật đã gặp trên màn hình. Chip nào rỗng là phán quyết `emptyChips` của [lượt trọng tài](#lượt-trọng-tài-interviewjudge) (*"Chuyển sang phòng ban khác"*, *"Chưa có quy trình cố định"*, *"Mô tả công việc theo vai trò"* chở câu trả lời thật ⇒ giữ). Code giữ lại **hai chốt hình dạng** để phép xoá không quá tay: chỉ xoá chip khớp **nguyên văn** một chip đang có, và **xóa xong phải còn ≥ 2 chip** — thứ giữ nguyên vẹn bộ HAI chip mà prompt kê sẵn ở lượt xin chốt (`["Đồng ý", "Tôi muốn khác"]`): ở đó vế *"khác"* không phải lối thoát mà là một trong hai **nhánh trả lời**, xóa đi là biến câu hỏi thành cái gật bắt buộc. Đúng bộ chip đó lại là bộ mà cú bấm *"khác"* tốn kém nhất, nên tầng dưới đỡ tiếp: `isDissentChip` mở ô nhập tại chỗ thay vì gửi (mục kế). **Đừng tìm `DropBareOtherChips` / `MetaChipHeads` / `IsSelfDescribeChip` trong `BAChatReplyParser` — đã gỡ:** sáu bảng cụm tiếng Việt, cố ý hẹp nên lọt lưới thường xuyên và câm hẳn với *"Other"*; parser nay không tự xoá chip nào vì mặt chữ của nó (`BAChatSuggestionChipTests`).
-- **Chip BẤT ĐỒNG mở ô tự nhập TẠI CHỖ, không gửi ngay.** Prompt kê sẵn ba bộ chip có vế từ chối — `["Đúng rồi", "Không, tính khác"]` (chốt ví dụ số / kịch bản luồng), `["Đồng ý", "Tôi muốn khác"]` (xin chốt một phương án), `["Đúng rồi, tiếp tục", "Tôi muốn sửa lại"]` (nhịp tóm tắt kiểm chứng) — và cả ba đều thuộc nhóm **bắt buộc hỏi một mình**, tức các lượt đắt nhất của cuộc phỏng vấn. Nhưng ở lượt hỏi một câu, **bấm chip là GỬI NGAY**, nên vế từ chối gửi đi một lượt user RỖNG NỘI DUNG: phủ định mà không kèm cái đúng. Giá phải trả là trọn một vòng LLM chỉ để BA hỏi lại *"vậy anh/chị tính thế nào?"*, trong khi nhóm bị đụng tới đã rớt khỏi `[RÕ]` mà không có thông tin nào thay thế — và **lượt quay lại duy nhất** mà mỗi nhóm được phép (xem mục trên) bị tiêu đúng vào đó; câu trả lời thật thì đang nằm sẵn trong đầu người dùng đúng giây họ bấm "Không". Nay `requirements.js` nhận diện chip bất đồng (`isDissentChip`) rồi **mở ô nhập ngay trong hàng chip** thay vì gửi. Bốn điều ràng buộc thiết kế này:
+- **Chip RỖNG bị XÓA — trọng tài phán, `BAChatService.ApplyEmptyChipVerdict` thi hành.** Chip mà toàn bộ nội dung chỉ là *"không phải mấy cái kia"* hoặc *"để tôi tự nói"* — *"Khác"*, *"Tự nhập"*, *"Other"*, các bản đội lốt nghiệp vụ *"Quy tắc khác"*, *"Trạng thái khác"*, *"Cách xử lý khác"*, và chip **tự-mô-tả** *"Mình mô tả cụ thể hơn"*, *"Để tôi kể rõ hơn"* — nói **đúng bằng** ô *"Ý khác"* nằm ngay dưới mọi hàng chip, chỉ thiếu đúng phần đắt nhất: nội dung. Mà ở lượt một câu **bấm chip là GỬI NGAY**, nên cú bấm đó gửi đi một lượt user rỗng (*"Quy tắc khác"* — quy tắc gì thì không ai biết) trong khi bản đồ bao phủ tính là nhóm đó đã hỏi VÀ đã trả lời: đúng ca *"câu trả lời rỗng"* mà prompt cảnh báo, chỉ khác là lần này chính bộ chip bày sẵn cái bẫy. Prompt chat cấm chip này từ lâu nhưng model né được chỉ bằng cách thêm một danh từ vào trước, hoặc chép ví dụ JSON mẫu thay vì đọc luật — ca thật đã gặp trên màn hình. Chip nào rỗng là phán quyết `emptyChips` của [lượt trọng tài](#lượt-trọng-tài-interviewjudge) (*"Chuyển sang phòng ban khác"*, *"Chưa có quy trình cố định"*, *"Mô tả công việc theo vai trò"* chở câu trả lời thật ⇒ giữ). Code giữ lại **hai chốt hình dạng** để phép xoá không quá tay: chỉ xoá chip khớp **nguyên văn** một chip đang có, và **xóa xong phải còn ≥ 2 chip** — thứ giữ nguyên vẹn bộ HAI chip mà prompt kê sẵn ở lượt xin chốt (`["Đồng ý", "Tôi muốn khác"]`): ở đó vế *"khác"* không phải lối thoát mà là một trong hai **nhánh trả lời**, xóa đi là biến câu hỏi thành cái gật bắt buộc. Đúng bộ chip đó lại là bộ mà cú bấm *"khác"* tốn kém nhất, nên tầng dưới đỡ tiếp: chip mang nhãn bất đồng mở ô nhập tại chỗ thay vì gửi (mục kế). **Đừng tìm `DropBareOtherChips` / `MetaChipHeads` / `IsSelfDescribeChip` trong `BAChatReplyParser` — đã gỡ:** sáu bảng cụm tiếng Việt, cố ý hẹp nên lọt lưới thường xuyên và câm hẳn với *"Other"*; parser nay không tự xoá chip nào vì mặt chữ của nó (`BAChatSuggestionChipTests`).
+- **Chip BẤT ĐỒNG mở ô tự nhập TẠI CHỖ, không gửi ngay.** Prompt kê sẵn ba bộ chip có vế từ chối — `["Đúng rồi", "Không, tính khác"]` (chốt ví dụ số / kịch bản luồng), `["Đồng ý", "Tôi muốn khác"]` (xin chốt một phương án), `["Đúng rồi, tiếp tục", "Tôi muốn sửa lại"]` (nhịp tóm tắt kiểm chứng) — và cả ba đều thuộc nhóm **bắt buộc hỏi một mình**, tức các lượt đắt nhất của cuộc phỏng vấn. Nhưng ở lượt hỏi một câu, **bấm chip là GỬI NGAY**, nên vế từ chối gửi đi một lượt user RỖNG NỘI DUNG: phủ định mà không kèm cái đúng. Giá phải trả là trọn một vòng LLM chỉ để BA hỏi lại *"vậy anh/chị tính thế nào?"*, trong khi nhóm bị đụng tới đã rớt khỏi `[RÕ]` mà không có thông tin nào thay thế — và **lượt quay lại duy nhất** mà mỗi nhóm được phép (xem mục trên) bị tiêu đúng vào đó; câu trả lời thật thì đang nằm sẵn trong đầu người dùng đúng giây họ bấm "Không". Nay chip bất đồng mang nhãn `data-dissent` và `requirements.js` (`isDissentChip`) **mở ô nhập ngay trong hàng chip** thay vì gửi. Các điều ràng buộc thiết kế này:
   - **Tin nhắn đi ra là `chip — lời viết thêm`**, giữ lại vế phủ định: bỏ đi thì *"làm tròn xuống"* đứng trơ trọi và các tầng chắt lọc không còn biết nó đang bác lại cách tính nào.
   - **Ô KHÔNG bắt buộc** — để trống rồi bấm gửi thì tin nhắn đúng bằng chip như trước, và dòng nhắc dưới nút nói rõ điều đó. Bắt gõ mới đi tiếp được sẽ đẩy một phần người dùng sang bấm "Đúng rồi" cho xong: đổi một lượt cụt lấy một **xác nhận giả**, thứ đắt hơn hẳn vì mọi tầng sau tin nó là thật.
   - **Hàng chip luôn có ô "Ý khác", và ô đó MỞ SẴN** — không nấp sau một cái nút. Một hàng chip đọc như tập đáp án ĐÓNG: không có ô này thì người dùng có ý riêng chỉ còn cách bỏ qua chip rồi tự tìm xuống khung chat, thao tác mà phần lớn người dùng nghiệp vụ không nghĩ ra. Một viên nút *"✎ Ý khác"* cũng **không** sửa được điều đó — nó không nói được gì mà cái ô mở sẵn không tự nói, nhưng vẫn bắt người ta NGHĨ RA là còn lối thoát ở đó rồi mới bấm, trong khi người đang rà một hàng đáp án thì đọc lướt chứ không đi tìm nút. Khối này do JS dựng cho **cả hai** đường render (`ensureOtherControls`, như `ensureMultiControls`) chứ không nhân đôi markup sang `Index.cshtml`: nó không mang dữ liệu của lượt nào nên server không có gì để render. Lượt câu MỞ không có chip nên cũng không có ô này — ở đó khung chat đã là chỗ trả lời duy nhất.
   - **Nhãn khoét trên viền, không phải một dòng chữ phía trên ô.** Ô mang **nhãn nổi** — *"Ý khác"* ở **cả hai** chỗ (`.suggestion-other-cap` ở hàng chip lượt-đơn, `.batchq-other-cap` trên thẻ gộp) vì hai ô làm đúng một việc và ghép vào tin nhắn theo đúng một luật; hai tên gọi cho một thứ chỉ bắt người dùng học lại từ đầu ở màn hình thứ hai. Nó giữ danh tính của ô mà không tốn thêm một dòng nào trong một khung chat vốn đã chật. Ô là `textarea` **tự cao theo nội dung** (`autoGrowOtherBox`, trần 200px) chứ không phải ô một dòng: câu trả lời thật ở đây thường dài hơn một dòng, và cuộn ngang để đọc lại thứ mình sắp gửi là đúng lúc không được phép bắt họ làm. Ở chế độ chọn NHIỀU, hàng nút gửi riêng của ô ẩn đi: chữ tự nhập được gộp vào nút *"Gửi các lựa chọn"* như một lựa chọn nữa, hai nút cùng một việc cách nhau hai dòng là mời người dùng bấm nhầm. **Viền xanh của ô là dấu hiệu ĐANG chọn, không phải trang trí**: lúc ô còn rỗng nó mang viền xám của gợi ý chưa chọn (`.suggestion-option` / `.batchq-choice`) và chỉ chuyển xanh khi con trỏ đang ở trong ô hoặc trong ô đã có chữ (`:focus` / `:not(:placeholder-shown)` — không cần JS gắn class theo từng phím gõ). Tô xanh sẵn thì ô đọc như một lựa chọn đang được chọn, và người dùng bấm một gợi ý xong vẫn thấy hai thứ cùng xanh — không còn nhìn ra mình đã chọn cái nào. Nhãn nổi đổi màu theo viền, vì một ô nửa xám nửa xanh lại thành một trạng thái thứ ba không có thật.
-  - **Nhận diện bắt theo HÌNH DẠNG, không chỉ theo cụm cố định.** Ngoài danh sách cụm (`DISSENT_CHIP_CUES`) và biến thể *"Không, … khác"*, mọi chip **kết bằng "khác"** đều tính là bất đồng: *"Quy tắc khác"*, *"Trạng thái khác"*, *"Cách xử lý khác"* là cùng một chip đội ba cái tên, danh sách cụm không bao giờ phủ hết. Ở đây bắt **rộng hơn** parser được, vì hai tầng trả giá khác nhau cho cùng một lần nhận nhầm: JS chỉ tốn thêm một cú bấm *"Gửi"* (ô để trống vẫn gửi nguyên chip), còn parser thì **xóa hẳn** chip nên phải hẹp.
-  - **Nhận diện đặt ở JS, không ở `BAChatReplyParser`.** Nó chỉ quyết định cú bấm MỞ Ô hay GỬI NGAY, không đổi nội dung được lưu — khác hẳn các chốt chặn tất định của parser (`multiSelect`, `openEnded`) vốn sửa chính câu trả lời trước khi nó lên màn hình. Vẫn giữ luật **sửa một chiều**: nhận nhầm ⇒ tốn thêm một cú bấm "Gửi"; bỏ sót ⇒ đúng bằng hành vi cũ. Không cú bấm nào bị chặn, không chip nào bị xoá.
+  - **Chip nào bất đồng là server phán, JS chỉ đọc nhãn.** "Chip này bác lại điều BA vừa nói mà chưa nói cái đúng" là câu hỏi về NGHĨA, nên nó là phán quyết `dissentChips` của [lượt trọng tài](#lượt-trọng-tài-interviewjudge) — đúng với mọi ngôn ngữ (*"No, it works differently"* cũng như *"Không, tính khác"*). Bộ hai chip của nhịp tóm tắt kiểm chứng do **cơ chế** gắn (`ApplySummaryCheckChips`) sau lượt trọng tài nên trọng tài không thấy nó; cơ chế tự soạn bộ chip nên tự gắn nhãn cho vế *"sửa"*. `BAChatService.ApplyDissentChipVerdict` nhận phán quyết của câu số 1 (chỉ hàng chip lượt-đơn — thẻ hỏi gộp luôn có ô *"Ý khác"* mở dưới mỗi câu); lúc lưu chỉ giữ chip **còn nằm trên hàng chốt** (`BAChatTurnDraft.FinalDissentChips`, so theo `AskedQuestionHistory.Key`) rồi ghi vào `AgentConversation.DissentSuggestions`, để F5 vẫn render đúng nhãn. **Đừng tìm `DISSENT_CHIP_CUES` hay phép dò đuôi "khác" trong `requirements.js` — đã gỡ:** một bảng cụm tiếng Việt, câm với mọi ngôn ngữ khác.
+  - **Sai lệch chỉ một chiều.** Nhãn chỉ quyết định cú bấm MỞ Ô hay GỬI NGAY, không đổi nội dung được lưu. Trọng tài vắng/lỗi hoặc lượt không đi qua trọng tài (lượt đọc file, câu hỏi làm rõ của bước soạn Brief, lượt cũ trước khi có cột) ⇒ không nhãn ⇒ bấm là gửi ngay, đúng hành vi trước khi có ô nhập tại chỗ; nhãn nhầm ⇒ tốn thêm một cú bấm "Gửi". Không cú bấm nào bị chặn, không chip nào bị xoá.
 - **Lượt XIN FILE cũng phải đứng một mình.** Xin file không phải câu hỏi nên nó không lọt vào danh sách "hỏi một mình" ở trên, nhưng nó hỏng đúng cùng một kiểu: người dùng đọc xong thì đi tìm file, và vế còn lại của lượt bị nuốt mất. Ca thật, BA vừa xin file Master List vừa hỏi *"hiện nay việc lập kế hoạch và tính số lớp được thực hiện như thế nào và điểm khó chịu nhất là gì?"* — người dùng đính kèm file rồi đáp đúng một dòng (*"làm thủ công, tự tính tay thường bị sai sót, data không đồng bộ"*), tức chỉ chạm vế *điểm khó chịu*; **các bước** của quy trình hiện tại không bao giờ được kể, mà nhóm *Quy trình hiện tại & điểm khó* vẫn được chắt là đã hỏi xong nên BA không quay lại. Prompt tách làm hai lượt: lượt này chỉ xin file (`suggestions` rỗng, `openEnded: true`), đọc xong rồi mới xin lời kể — file thường trả lời hộ một phần câu định hỏi, nên hỏi trước khi đọc file còn là tự bỏ mất lợi thế đó. Không chặn được bằng máy (phân biệt "lời nhờ đính kèm" với "câu hỏi" là việc của model), nên lưới an toàn là điểm chấm trong golden set.
 - **NGUỒN của dữ liệu: hỏi *từ đâu ra*, không hỏi *nối bằng gì*.** Danh sách cấm hỏi kỹ thuật từng gộp luôn *"tích hợp hệ thống ngoài"*, tức cấm cả vế nghiệp vụ — và chỗ hỏng không lộ ra trong hội thoại mà ở cuối đường: tài liệu im lặng về nguồn ⇒ bước soạn tài liệu mặc định là nhập tay ⇒ POC seed một màn hình CRUD đầy nút Thêm/Sửa/Xóa cho danh sách nhân viên mà thực tế HR đổ sang hằng tháng (cùng loại thiệt hại với cột `Revision Number` của hệ cũ nằm lại trong app mới, chỉ khác là sai cả một màn hình). Ranh giới nay tách đôi trong `requirement-chat.v4.md` (mục *"NGUỒN của dữ liệu"*): **nghiệp vụ** = dữ liệu vào ứng dụng bằng đường nào (có người tải file lên / nhập tay / app tự lấy về), cập nhật khi nào, và trong app còn sửa được không; **kỹ thuật, vẫn cấm** = API/webhook/đọc thẳng DB/real-time hay chạy lô/định dạng trao đổi. Quy tắc có **điều kiện kích hoạt**: chỉ hỏi khi CHÍNH người dùng nhắc tới một hệ thống/file đang dùng — cùng câu nói kích hoạt luật xin file, nên thứ tự bắt buộc là lượt đó chỉ xin file, đọc xong mới hỏi nguồn. Phía coverage khoá luôn chiều ngược lại: người dùng chưa hề nhắc tới nguồn nào ⇒ mặc định dữ liệu do chính app quản lý, TUYỆT ĐỐI không giữ dòng ở `[MỘT PHẦN]` với *"còn thiếu: nguồn dữ liệu"* — đó đúng là hình dạng vòng lặp câu hỏi chết mà `CoverageDeadQuestionLoopTests` đã phải dựng lưới một lần. Chốt bằng `BAChatDataSourceRuleTests` + điểm chấm golden set.
 - **Câu hỏi kép mà chip chỉ trả lời được một nửa** (*"những vai trò nào sẽ dùng ứng dụng **và mỗi vai trò chịu trách nhiệm gì**?"* với chip là danh sách vai trò) bị cấm trong prompt — người dùng bấm chip là hết lượt, nửa sau rơi mất trong khi BA tưởng đã hỏi. Chỗ này KHÔNG chặn được bằng máy (tách một câu hỏi làm đôi là việc chỉ model làm đúng), nên lưới an toàn nằm ở tầng chấm điểm: `requirement-coverage.v5.md` nay có chuẩn `[RÕ]` riêng cho **Đối tượng người dùng & vai trò** — phải rõ **mỗi vai trò làm gì**, một danh sách tên vai trò trần chỉ được `[MỘT PHẦN]` kèm *còn thiếu: mỗi vai trò làm/xem được gì*. Nhờ vậy nửa câu trả lời bị chấm là thiếu và BA buộc phải hỏi nốt ở lượt sau, thay vì dựa vào việc BA không bao giờ hỏi câu kép.
@@ -1814,7 +1820,7 @@ khớp nguyên văn, đếm chip, thứ tự guard, cụm máy do prompt ép ngu
 | Điểm gọi | Prompt · mục đích trong AI Call Logs | Phán gì | Ai thi hành |
 |---|---|---|---|
 | `BAChatService.ShapeTurnAsync`, ngay sau khi nhận lượt model và **trước** mọi chốt chặn — lời gọi **khó** | `turn-judge.v1.md` · `BATurnJudge` | `repeats` (câu nào xin lại thông tin người dùng đã đưa — đọc sổ "đã hỏi" kèm câu người dùng đáp) | phanh chống hỏi lại |
-| cùng điểm gọi, **song song** với dòng trên — lời gọi **dễ** | `turn-signal-judge.v1.md` · `BATurnSignalJudge` | `emptyChips` (chip không chở câu trả lời), `yesNoChips` (bộ chip chỉ là một cặp có/không), `userMentionsExistingSource`, `asksForFile` | `ApplyEmptyChipVerdict`, `InterviewQuestionRules.OpenGroupClosingYesNo`, [lượt xin file](#lượt-xin-file-tất-định), chốt chặn lượt câm |
+| cùng điểm gọi, **song song** với dòng trên — lời gọi **dễ** | `turn-signal-judge.v1.md` · `BATurnSignalJudge` | `emptyChips` (chip không chở câu trả lời), `dissentChips` (chip bác lại mà chưa nói cái đúng), `yesNoChips` (bộ chip chỉ là một cặp có/không), `userMentionsExistingSource`, `asksForFile` | `ApplyEmptyChipVerdict`, `ApplyDissentChipVerdict`, `InterviewQuestionRules.OpenGroupClosingYesNo`, [lượt xin file](#lượt-xin-file-tất-định), chốt chặn lượt câm |
 | `RequirementCoverageService.UpdateAndLoadAsync`, sau lượt distill và **trước** chuỗi guard | `coverage-question-judge.v1.md` · `BACoverageQuestionJudge` | `drop` — câu hỏi tồn đọng phải bỏ, lý do `answered` (kèm `evidence` trích nguyên văn) / `hollow` / `not-a-question` | `CoverageQuestionGuard` |
 
 **Vì sao là HAI điểm gọi chứ không gộp làm một.** Lúc bản đồ được chắt thì lượt BA chưa tồn tại; và phán quyết
@@ -1862,7 +1868,8 @@ không phải sự cố. Cả hai lần gọi đều ghi AI Call Logs dưới c�
   hơn nhiều. Chỉ `OperationCanceledException` được ném tiếp: người dùng huỷ lượt thì phải huỷ thật.
 - **Trọng tài chỉ được làm cho thứ gì đó bị XOÁ, và code đọc phán quyết theo kiểu không tin.** Số thứ tự ngoài
   khoảng, lý do lạ, chip không khớp nguyên văn chip nào đang có, `repeats` khi sổ "đã hỏi" còn rỗng — đều bị bỏ
-  qua. Phán quyết không bao giờ nâng trạng thái một dòng, không thêm chip, không viết lại câu nào.
+  qua. Phán quyết không bao giờ nâng trạng thái một dòng, không thêm chip, không viết lại câu nào. Ngoại lệ duy
+  nhất là `dissentChips` — nó không xoá gì mà chỉ gắn nhãn cho giao diện (xem đoạn cuối mục này).
 - **Lưới tất định vẫn chạy bên dưới.** Câu phát lại **nguyên văn** bị `AskedQuestionHistory.IsRepeat` bắt mà không
   cần model, nên ca thô nhất vẫn bị chặn khi trọng tài hỏng.
 
@@ -1880,8 +1887,9 @@ thành câu mở. Thứ tự trong `ShapeTurnAsync` là bắt buộc: mở chip 
 lại (đọc phán quyết theo số thứ tự câu) → `ApplyAskAloneRule`, vì câu ngoại lệ vừa thành câu mở là câu đào, phải
 đứng một mình trong lượt.
 
-**Chỗ CHƯA chuyển sang trọng tài:** `isDissentChip` trong `requirements.js` vẫn nhận chip phản đối của bộ hai
-chip xin chốt bằng cụm tiếng Việt (đoán sai chỉ tốn thêm một cú bấm "Gửi").
+**Chip bất đồng (`dissentChips`) là phán quyết duy nhất KHÔNG xoá gì** — nó chỉ gắn nhãn để giao diện mở ô nhập
+tại chỗ thay vì gửi ngay (xem [chip bất đồng](#lượt-hỏi-gộp-chuẩn-rõ-và-phanh-chống-hỏi-lại)). Phán sai chỉ tốn một cú bấm, nên nó không cần
+chốt "còn ≥ 2 chip" như phép xoá chip rỗng; chốt duy nhất là nhãn chỉ dính vào chip đang có trên hàng.
 
 ### Khoá nhóm của bản đồ bao phủ
 
@@ -2096,6 +2104,16 @@ transcript rồi chạy lại vòng "Write Requirement" — Brief luôn sinh t�
 thẳng file. Vòng đó cho BA trả lời lượt ghi chú TRƯỚC: còn chỗ hở thì BA hỏi trong khung chat và không soạn
 gì — xem [Ngữ cảnh gửi lên model ở vòng soạn Brief](#ngữ-cảnh-gửi-lên-model-ở-vòng-soạn-brief).
 
+**Ghi chú về cách tổ chức màn hình còn được chép vào `UxBlueprint.DesignNotes`** (`ReviseBriefFromNotesUseCase.
+KeepScreenNotesForDesignAsync`) — đúng chỗ góp ý thiết kế từ POC Review đang nằm. Agent UI/UX tổ chức màn từ
+khối JSON (tác vụ, đối tượng, luồng), không đọc hội thoại, nên *"Lab cần màn riêng"*, *"trang việc của tôi,
+không phải bộ lọc"* trước đây chỉ là một câu trong transcript: ca thật, Brief viết "trang riêng, không phải bộ
+lọc" mà danh sách màn vẫn để nó làm tab của Claim List — Brief tự mâu thuẫn. Prompt UI/UX đã có luật
+"`designNotes`: mọi chế độ PHẢI tôn trọng", và vòng soạn tự thiết kế lại vì hội thoại có lượt mới. Lọc bằng
+từ vựng màn hình (`IsAboutScreens`: màn, trang, tab, menu, nút, bộ lọc, giao diện, dashboard…): ghi chú
+nội dung lọt vào sẽ là nhiễu sống mãi trong mọi lần thiết kế sau. Chưa có bản thiết kế thì bỏ qua — lần thiết
+kế đầu đọc cả hội thoại.
+
 **Khay ghi chú đọc như một danh sách, không phải một dòng chữ.** Mỗi ghi chú là MỘT thẻ hai dòng: dòng
 trên nói nó gắn vào đâu (đoạn trích in nghiêng, cắt ở 2 dòng — hoặc nhãn "GHI CHÚ CHUNG" khi `Quote`
 rỗng), dòng dưới là điều người dùng muốn sửa; số thứ tự bên trái để gọi tên từng ghi chú khi trao đổi,
@@ -2119,8 +2137,8 @@ khi còn `draft`, Apply khi bản nháp đã được duyệt) — xem [workspac
 **Còn ghi chú chưa gửi thì không approve được.** Ô hành động ở góc phải chân popup chỉ chứa ĐÚNG MỘT
 nút, `renderNotes` hoán đổi theo số ghi chú đang có: khay rỗng ⇒ "Approve this requirement"; có ≥ 1 ghi
 chú ⇒ "Gửi ghi chú cho BA sửa", form Approve bị ẩn. Lý do là hai đường này không hề gặp nhau ở phía
-server: ghi chú chỉ sống trong mảng `notes` của trang cho tới lúc bấm gửi (chỉ khi GỬI mới thành dòng
-`PocComments`; trước đó không lưu DB, không `localStorage`), còn `ApproveRequirementUseCase.ExecuteAsync`
+server: ghi chú chỉ sống phía trình duyệt cho tới lúc bấm gửi (chỉ khi GỬI mới thành dòng
+`PocComments`; trước đó không lưu DB — chỉ có nháp `localStorage`, xem dưới), còn `ApproveRequirementUseCase.ExecuteAsync`
 chỉ nhận `projectId` rồi promote **nguyên trạng** file draft lên `V{n}` và khởi động AI Design Spec → POC. Nên approve khi khay còn ghi chú luôn
 là thao tác sai: ghi chú mất trắng (Approve là POST cả trang) và POC dựng từ bản chưa sửa — trong khi
 khay hiện "(4)" ngay cạnh nút trông như thể chúng đã được ghi nhận.
@@ -2128,6 +2146,15 @@ khay hiện "(4)" ngay cạnh nút trông như thể chúng đã được ghi nh
 Chặn hẳn chứ **đừng đổi thành `confirm()`**: cảnh báo hợp lý khi cả hai lựa chọn đều có ca dùng đúng,
 còn ở đây "approve kèm ghi chú chưa gửi" không có ca dùng đúng nào. Ai đổi ý thì xoá ghi chú bằng nút
 thùng rác ở từng dòng — bỏ ghi chú thành một hành động có ý thức thay vì một mất mát âm thầm.
+
+**Ghi chú chưa gửi sống qua F5.** Mỗi lần thêm/xoá, khay ghi lại vào `localStorage` dưới khoá
+`briefNotes:{Id bản draft}:{data-draft-stamp}` và nạp lại khi mở trang; gửi thành công thì xoá. Trước đây
+mảng `notes` chỉ nằm trong bộ nhớ trang — lỡ tải lại hay đóng tab là mất trắng cả loạt ghi chú dài (ca thật
+ở một lần chạy e2e). `data-draft-stamp` là 16 ký tự đầu SHA-256 của nội dung bản draft, dựng ở
+`Views/Requirements/Index.cshtml`: bản draft bị **ghi đè cùng Id** mỗi lần BA soạn lại, nên khoá theo Id thôi
+thì ghi chú của bản cũ (đoạn trích có khi không còn) sẽ bám sang bản mới. Nháp của các dấu cũ bị dọn khi
+mở trang. Phạm vi là Id bản draft chứ không phải `REQUIREMENTS_PROJECT_ID` vì biến đó được gán ở script
+inline **sau** `requirements.js`.
 
 ### File .docx sinh ra: Markdown thành tài liệu Word thật
 
@@ -2170,7 +2197,7 @@ Hai chi tiết dễ làm sai nếu sửa lớp này:
 - **Dòng `#` mở đầu đi lên trang bìa** làm phụ đề, không lặp lại ở thân bài — và các mục còn lại được
   **nâng một bậc** để mục cấp cao nhất thành `Heading1`. Prompt Product Brief đặt tên sản phẩm ở `#` và
   các mục ở `##`; giữ nguyên bậc thì cả tài liệu không có `Heading1` nào, mục lục và khung điều hướng của
-  Word thụt vào một cấp vô cớ. Tên sản phẩm trùng tên dự án ⇒ bìa chỉ in một lần.
+  Word thụt vào một cấp vô cớ. Tên sản phẩm trùng tên dự án ⇒ bìa chỉ in một lần; heading mở đầu chỉ là tên loại tài liệu (`# AI Design Spec` của khung spec) ⇒ không thành phụ đề (bìa từng ghi "AI Design Spec — AI Design Spec").
 - **Mục lục là field `TOC` thật** (Word cập nhật số trang khi mở nhờ `updateFields`) nhưng kết quả field
   được điền sẵn danh sách heading, để công cụ không cập nhật field (Google Docs, LibreOffice, khung xem
   trước) không hiển thị một trang trắng. Dưới 3 heading thì bỏ hẳn mục lục.
@@ -2938,6 +2965,20 @@ chưa đủ điều kiện thì sao. Đây không phải đường thứ tư kh�
 soạn đã được một cú submit có chủ ý khởi động. Test: `RequirementReadinessGateTests`
 (`GenerateOrUpdateDraft_UnansweredUserTurn_*`), `BAChatRetryTests` (`AnswerPendingUserTurn_*`).
 
+**Mặc định của lượt đó là NHẬN và mời soạn, không phải hỏi** (mục "LƯỢT YÊU CẦU SỬA TÀI LIỆU" của
+`requirement-chat.v4.md`, bước 4b của thứ tự quyết định). Lượt chat thường được dạy "không giả định ⇒ hỏi cho
+rõ", và đem nguyên phản xạ đó vào lượt ghi chú thì vòng soạn dừng vì những câu suy ra được — ca thật: ghi chú
+sửa tên nhà máy + "không cần hỏi lại anh", BA vẫn hỏi "mọi người có cùng ở nhà máy đó không?", panel báo
+"Chưa đủ thông tin để viết" trong khi người dùng tưởng bản mới đang soạn. BA chỉ hỏi khi một ghi chú có hai
+cách hiểu ra hai tài liệu khác nhau, mâu thuẫn với điều đã chốt, hoặc thêm việc mới không rõ ai/khi nào;
+người dùng đã giao quyền thì BA tự chọn và nêu phương án trong câu trả lời. Test: `BAChatDelegationRuleTests`.
+
+**Người dùng GIAO QUYỀN** ("em là BA, em tự define", "best practice thì em cứ quyết") có mục riêng trong
+cùng prompt: nhớ cho cả buổi rằng họ không rành quy trình hiện tại (không mở chủ đề sau bằng "hiện nay team
+làm thế nào?"), gom các đề xuất gỡ điểm đau vào MỘT lượt `multiSelect` thay vì mỗi lượt một đề xuất (mỗi
+chip vẫn là một chữ ký), dựng đề xuất trên thông lệ của ngành, và phản biện bằng số liệu khi họ chọn một
+phương án hỏng thấy được từ file.
+
 ### Approve requirement và sinh AI Design Spec
 
 ```mermaid
@@ -2952,12 +2993,14 @@ flowchart TD
     H --> K{Bản thiết kế UX có màn?}
     K -- Không --> L[Một lượt BAAiDesignSpec: cả spec]
     K -- Có --> M[Lượt khung BAAiDesignSpec: mọi mục, §6 chỉ dòng giữ chỗ]
-    M --> N[Nhóm ≤ 3 màn chạy song song: BAAiDesignSpecScreens, mỗi nhóm thử lại 1 lần]
+    M --> M2[Đối chiếu QUY TẮC của Brief với §8 khung + một vòng sửa BAAiDesignSpecParityFix]
+    M2 --> N[Nhóm ≤ 3 màn chạy song song: BAAiDesignSpecScreens, mỗi nhóm thử lại 1 lần]
     N -- nhóm vẫn hỏng --> X[Task lỗi, không lưu spec]
-    N --> O[SpecScreenAssembler ghép §6: ### 6.n theo thứ tự bản thiết kế]
-    L --> P[Đối chiếu Brief/bản thiết kế + một vòng sửa BAAiDesignSpecParityFix]
-    O --> P
-    P --> Q[PermissionSpecSection: §6b từ bảng phân quyền]
+    N --> N2[Màn bị bỏ sót: viết bù BAAiDesignSpecScreensRefill]
+    N2 --> O[SpecScreenAssembler ghép §6 theo thứ tự bản thiết kế + nối giả định vào §10]
+    L --> P[Đối chiếu màn hình + quy tắc với Brief + một vòng sửa BAAiDesignSpecParityFix]
+    O --> Q[PermissionSpecSection: §6b từ bảng phân quyền]
+    P --> Q
     Q --> R[UxSpecSections: §5, §6c, §6d]
     R --> I[Lưu AI Design Spec]
     I --> J[Tự khởi động Delivery Workflow]
@@ -2984,20 +3027,41 @@ hỏng còn kéo theo một lần gọi lại không `response_format` của `Ll
   (`SpecScreenAssembler.PlanBatches`: 10 màn ⇒ 3, 3, 2, 2), các nhóm chạy **song song**. Prompt mỗi nhóm = tiền tố
   chung + **bản khung vừa viết** (để dẫn chiếu đúng số `BR-n` của §8 và dùng đúng tên trạng thái/field/vai) + lời
   dặn nêu đích danh các màn của nhóm (`ScreensInstruction`). Trả `BAAiDesignSpecScreensResult
-  {assistantMessage, screensMarkdown}` — mỗi màn một khối `### <Tên màn>` không số. Mỗi nhóm chạy trong một DI
+  {assistantMessage, screensMarkdown, assumptions}` — mỗi màn một khối `### <Tên màn>` không số. Mỗi nhóm chạy trong một DI
   scope riêng: `ILlmClient` ghi call log qua `AppDbContext` của scope, mà DbContext không dùng chung được giữa các
   lời gọi đồng thời (không có scope factory — test dựng tay — thì các nhóm chạy tuần tự). Nhóm không stream token
   lên UI (song song thì chữ đan vào nhau); tiến độ báo theo từng nhóm.
 - **Ghép tất định**: `SpecScreenAssembler` đọc khối của từng nhóm (khớp tên mờ như audit POC, bỏ khối ngoài nhóm,
   heading sâu hơn thành dòng in đậm để `PocSpec` không đếm thành màn ma), rồi thay thân §6 bằng
   `### 6.n. <tên đúng như bản thiết kế>` — số và tên là của code, vì các nhóm không biết số của nhau và
-  `SpecBriefParityChecker.CheckBlueprint` so §6 với đúng tên màn của bản thiết kế. Sau đó mới tới đối chiếu + một
-  vòng sửa (`BAAiDesignSpecParityFix`, trả phần cần thêm), rồi §6b và §5/§6c/§6d.
+  `SpecBriefParityChecker.CheckBlueprint` so §6 với đúng tên màn của bản thiết kế. Rồi tới §6b và §5/§6c/§6d.
+- **Đối chiếu quy tắc chạy NGAY sau lượt khung, trước các nhóm màn.** §8 do lượt khung viết, nên
+  `SpecBriefParityChecker.Check(..., screens: false)` so quy tắc của Brief với bản khung và vòng sửa
+  (`BAAiDesignSpecParityFix`, trả phần cần thêm) vá ngay trên khung. Nhờ vậy BR mà vòng sửa thêm vào có số để các
+  màn dẫn chiếu, và prompt vòng sửa không phải chở cả §6 (ca CMMS: 38k ký tự). Tầng màn hình của Brief **không**
+  so khi có bản thiết kế: "Các màn hình chính" của Brief chính là các màn của bản thiết kế, nên tầng đó chỉ trùng
+  việc với ghép tất định — tệ hơn, Brief kể tên lệch một chút là nó đòi thêm một màn ngoài bản thiết kế.
+- **Màn bị bỏ sót được viết bù, không đi vòng sửa.** Nhóm trả thiếu vài màn (đọc được ít nhất một) thì không tính là
+  hỏng; các màn thiếu được viết bù bằng chính lượt nhóm màn (`BAAiDesignSpecScreensRefill`, cùng tiền tố đọc từ
+  cache) rồi ghép theo đúng thứ tự bản thiết kế. Trước đây chúng đi vòng sửa parity — một lời gọi chở cả spec — và
+  bị nối CUỐI §6 với số kế tiếp, lệch thứ tự menu. Viết bù vẫn hỏng ⇒ fail-open: spec đi tiếp với các màn đã có, và
+  `CheckBlueprint` chạy trên §6 đã ghép (đọc bằng `PocSpec`, đúng parser của audit POC) báo màn còn thiếu ra tiến độ.
+- **Giả định cấp field vào §10.** Lượt khung viết §10 trước khi có chi tiết từng màn, còn các lượt nhóm màn mới là
+  nơi quyết field nào bắt buộc, chọn từ danh sách hay gõ tay. Mỗi nhóm trả các giả định MỚI ở trường `assumptions`;
+  `SpecScreenAssembler.AppendAssumptions` nối chúng vào cuối §10, bỏ điều đã có (so mờ bằng `TextSimilarity`) và
+  bỏ dòng `- Không có`.
+- **§6 không kể lại phần code chèn.** Vị trí, độ nổi, điều kiện trạng thái, cách mở form của từng hành động (§6c) và
+  vai nào được làm nó (§6b) do hệ thống chèn nguyên văn; §6 gọi hành động bằng nhãn «…» rồi chỉ viết điều 6c không
+  có — field của form, validation, điều xảy ra sau khi bấm `(BR-n)`, phạm vi dữ liệu thành hành vi lọc. Ba chỗ nói
+  cùng một điều là output thừa ở đúng phần dài nhất của spec, và là hai nguồn sự thật. Audit POC chỉ đọc hành động
+  từ §6c (`PocSpec.Actions`), nên §6 bớt chữ không làm mất chốt kiểm nào.
+- **Một bản thiết kế cho cả lần sinh.** `UxSpecSections.ForSpec` tính lại hành trình từ bảng luồng đúng một lần; cùng
+  object đó đi vào khối prompt (`UxBlueprintRenderer.RenderSpecBlock`) và vào §6d. Trước đây prompt đọc hành trình
+  lưu lúc thiết kế còn §6d tính lại, nên model viết §6 theo một hành trình còn kịch bản nghiệm thu đi theo hành trình
+  khác.
 - **Hỏng thì không bịa**: một nhóm lỗi gọi hoặc không đọc ra khối nào thì thử lại riêng nhóm đó đúng một lần
   (`BAAiDesignSpecScreensRetry`; sau câu trả lời không đọc được thì nối `ScreensFormatReminder`). Vẫn hỏng ⇒ huỷ
-  các nhóm còn chạy, task lỗi, không lưu spec — cùng nguyên tắc "không có khung dự phòng" của lượt khung. Nhóm trả
-  thiếu vài màn (đọc được ít nhất một) thì không tính là hỏng: đối chiếu bản thiết kế báo màn thiếu và vòng sửa bổ
-  sung.
+  các nhóm còn chạy, task lỗi, không lưu spec — cùng nguyên tắc "không có khung dự phòng" của lượt khung.
 
 Đánh đổi đã chấp nhận: các nhóm không thấy đặc tả của nhau, nên tên cột/field của cùng một thứ ở hai nhóm chỉ
 nhất quán nhờ bản khung (§8 dùng tên hiển thị tiếng Anh mà các màn sẽ dùng — lời dặn lượt khung bắt điều đó) và
@@ -3007,8 +3071,11 @@ bản thiết kế UX chung trong prompt; và mỗi nhóm trả lại tiền inp
 của mục này là "chép đúng bảng phân quyền, không thêm vai, không nới phạm vi" — một phép chép, thứ code làm đúng từng
 chữ còn model thì tốn output (9,9k ký tự ở CMMS) và trôi theo cách diễn đạt. Khuôn: mỗi tác vụ một bullet cột 0
 `- PM-n (<màn>): <tác vụ> — <vai> (<phạm vi>), …` (khuôn `PocSpec` đọc vai cho khối VIEW AS và audit POC); bên dưới
-là các dòng thụt lề nói phạm vi thành điều kiện lọc cụ thể cho từng vai, điều kiện của dòng, và các vai bị ẩn; tác
-vụ chưa vai nào có quyền ghi `(chưa vai nào có quyền)` trong ngoặc để parser không đọc thành tên vai. Mọi §6b
+là các dòng thụt lề nói phạm vi CÓ LỌC («của mình», «của đơn vị») thành điều kiện lọc cụ thể, và điều kiện của
+dòng; tác vụ chưa vai nào có quyền ghi `(chưa vai nào có quyền)` trong ngoặc để parser không đọc thành tên vai.
+Những gì đúng cho mọi dòng — vai vắng mặt là vai bị ẩn, «tất cả» là không lọc, dòng chưa vai nào có quyền thì
+hành động vẫn đặt trên màn nhưng ẩn với mọi vai — nói MỘT lần ở câu dẫn đầu mục, không lặp ở từng dòng (ca PTW:
+lặp như vậy làm §6b dài 19k ký tự cho 52 dòng, phần lớn là "Ẩn với: …" và "tất cả — không lọc"). Mọi §6b
 model hay vòng sửa lỡ viết bị thay. **Chưa chốt bảng phân quyền ⇒ code ghi đúng một bullet `- Không có`** — đúng
 như luật cũ của prompt khi thiếu khối bảng; vai lúc đó lấy từ `## 2. Target Users / Actors` (`PocSpec.Actors`).
 Luật phân xử điểm lệch (`SpecPermissionConflicts`) vẫn ở prompt: chúng quyết định hành vi ở §6 và bullet ở §10.

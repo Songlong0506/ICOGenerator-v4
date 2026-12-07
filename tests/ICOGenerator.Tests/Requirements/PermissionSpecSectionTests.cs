@@ -40,10 +40,20 @@ public class PermissionSpecSectionTests
         Assert.Contains("- PM-1 (Permit List): Create permit — Bosch PIC (của mình), Area Owner (của đơn vị), HSE Officer (tất cả)", section);
         Assert.Contains("  - Bosch PIC: của mình — lọc: chỉ bản ghi do chính người đang xem tạo/đứng tên", section);
         Assert.Contains("  - Area Owner: của đơn vị — lọc: bản ghi của nhân sự/đơn vị mà người đang xem phụ trách", section);
-        Assert.Contains("  - HSE Officer: tất cả — không lọc: toàn bộ bản ghi", section);
         Assert.Contains("  - Điều kiện: chỉ khi chưa submit", section);
-        Assert.Contains("  - Ẩn với: Contractor", section);
         Assert.Contains("- PM-2 (LOTO Board): Confirm LOTO — (chưa vai nào có quyền)", section);
+    }
+
+    // Không lặp lại ở từng dòng thứ câu dẫn đầu mục đã nói: phạm vi «tất cả» không có dòng lọc, không có dòng
+    // "Ẩn với", dòng chưa vai nào có quyền không kèm câu giải thích riêng.
+    [Fact]
+    public void Render_DoesNotRepeatPerRowWhatTheLeadSays()
+    {
+        var section = PermissionSpecSection.Render(Matrix());
+
+        Assert.DoesNotContain("  - HSE Officer:", section);
+        Assert.DoesNotContain("Ẩn với", section);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(section, "ẩn với mọi vai"));
     }
 
     [Fact]

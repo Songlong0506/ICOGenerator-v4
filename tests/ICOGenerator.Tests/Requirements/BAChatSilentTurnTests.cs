@@ -179,6 +179,9 @@ public class BAChatSilentTurnTests : IDisposable
         Assert.Equal(summary, result.Reply);
         Assert.Equal(BAChatService.SummaryCheckSuggestions, result.Suggestions);
         Assert.False(result.OpenEnded);
+        // Vế "sửa" của bộ chip do CƠ CHẾ soạn là chip bất đồng — gắn thẳng, không qua trọng tài (bộ chip
+        // gắn sau lượt trọng tài nên trọng tài không thấy nó).
+        Assert.Equal(new[] { BAChatService.SummaryCheckSuggestions[1] }, result.DissentSuggestions);
     }
 
     // Và ranh giới của nó: một câu hỏi KHAI THÁC thật vẫn được giữ nguyên dù mở đầu bằng đúng cụm mà bảng

@@ -66,8 +66,13 @@ public class AiDesignSpecPromptTests
         Assert.Contains("KHÔNG dựng bộ dữ liệu riêng cho báo cáo", prompt, StringComparison.Ordinal);
         // Đuôi của bảng luồng.
         Assert.Contains("luồng NGOẠI LỆ", prompt, StringComparison.Ordinal);
-        // Đuôi của bảng phân quyền: vai nào vào được, nút nào ẩn với vai nào.
-        Assert.Contains("nút/hành động nào ẩn với vai nào", prompt, StringComparison.Ordinal);
+        // Đuôi của bảng phân quyền: vai nào vào được, nút nào ẩn với vai nào — nay nằm ở §6b/§6c do hệ thống chèn,
+        // §6 không kể lại (một điều một chỗ nói); điều §6 vẫn phải viết là phạm vi dữ liệu thành hành vi lọc.
+        Assert.Contains("Mục 6 KHÔNG kể lại vai nào vào được màn hay nút/hành động nào ẩn với vai nào", prompt, StringComparison.Ordinal);
+        Assert.Contains("hành vi lọc thật", prompt, StringComparison.Ordinal);
+        // Vị trí/độ nổi/điều kiện/form của từng hành động sống ở §6c, không chép vào §6.
+        Assert.Contains("KHÔNG viết lại ở mục 6", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("btn-primary", prompt, StringComparison.Ordinal);
         // Khối điểm lệch mới: giữ bảng phân quyền, ghi từng điểm vào Assumptions.
         Assert.Contains("Điểm lệch giữa bản thiết kế UX và bảng phân quyền", prompt, StringComparison.Ordinal);
         Assert.Contains("KHÔNG tự cấp quyền để lấp chỗ lệch", prompt, StringComparison.Ordinal);
@@ -109,6 +114,10 @@ public class AiDesignSpecPromptTests
         Assert.Contains("`### <Tên màn>`", instruction, StringComparison.Ordinal);
         Assert.Contains("`screensMarkdown`", instruction, StringComparison.Ordinal);
         Assert.Contains("BR-n", instruction, StringComparison.Ordinal);
+        // Không kể lại phần §6b/§6c đã nói; giả định cấp field trả ở trường riêng để vào §10.
+        Assert.Contains("KHÔNG kể lại", instruction, StringComparison.Ordinal);
+        Assert.Contains("`assumptions`", instruction, StringComparison.Ordinal);
+        Assert.Contains("`assumptions`", RequirementDocsService.ScreensFormatReminder, StringComparison.Ordinal);
         Assert.Contains("(Hệ thống ghép đặc tả từng màn ở các lượt sau)", RequirementDocsService.SpecSkeletonInstruction, StringComparison.Ordinal);
     }
 

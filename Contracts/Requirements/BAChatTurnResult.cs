@@ -41,6 +41,12 @@ public class BAChatTurnResult
     public bool SuggestionsMultiSelect { get; set; }
 
     /// <summary>
+    /// Các chip trong <see cref="Suggestions"/> là chip BẤT ĐỒNG — bấm vào thì UI mở ô nhập tại chỗ thay vì
+    /// gửi ngay (xem <c>AgentConversation.DissentSuggestions</c>). Rỗng = mọi chip bấm là gửi.
+    /// </summary>
+    public List<string> DissentSuggestions { get; set; } = new();
+
+    /// <summary>
     /// True khi lượt hỏi MỘT câu này là câu MỞ (xin lời kể/mô tả): không có chip, UI đổi gợi ý ở ô nhập
     /// thành lời mời kể tự do. Chỉ đi theo frame done của lượt vừa chạy — KHÔNG lưu xuống DB, nên sau khi
     /// tải lại trang lời mời đó không còn. Cố tình dừng ở đây: thứ thật sự phải đúng là "không có chip

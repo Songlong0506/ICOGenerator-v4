@@ -14,7 +14,8 @@ public class BAAiDesignSpecPatch
 public class SpecSectionAddition
 {
     // Tiêu đề mức 2 của mục nhận phần thêm, chép đúng như trong spec (vd "## 6. Screens To Generate").
-    // App khớp theo SỐ mục ("6", "8", "6b") nên model đổi chữ của tiêu đề vẫn ghép đúng chỗ.
+    // App khớp theo SỐ mục ("6", "8", "6b") nên model đổi chữ của tiêu đề vẫn ghép đúng chỗ. Hoặc "BR-n": phần thêm
+    // thành dòng thụt lề dưới rule đã có — đường bổ sung một quy tắc Brief mà không đẻ BR trùng.
     public string Section { get; set; } = "";
 
     // Markdown nối vào CUỐI mục đó, đúng khuôn của các phần tử cùng loại đã có trong mục (### 6.n …, - BR-n …).

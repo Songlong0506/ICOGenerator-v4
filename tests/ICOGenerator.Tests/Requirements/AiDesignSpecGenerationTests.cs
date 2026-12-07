@@ -239,6 +239,89 @@ public class AiDesignSpecGenerationTests : IDisposable
         Assert.Contains("## 6b. Permission Matrix\n- Không có\n\n## 7. UI/UX Direction", spec);
     }
 
+    // §8 do lượt khung viết ⇒ đối chiếu quy tắc với Brief và sửa NGAY trên bản khung, trước các lượt nhóm màn: BR
+    // vòng sửa thêm vào phải có mặt trong prompt của mọi nhóm (để màn dẫn chiếu được), và prompt vòng sửa không chở §6.
+    [Fact]
+    public async Task RuleGap_IsFixedOnTheSkeleton_BeforeScreenBatches()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        await SetBriefAsync(Brief + "\n## Business rules\n- Giấy phép hàn phải có người giám sát lửa túc trực");
+        var llm = new SplitLlm { ParityFixRule = "- BR-2: Giấy phép hàn phải có người giám sát lửa túc trực" };
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        Assert.Equal(new[] { "BAAiDesignSpec", "BAAiDesignSpecParityFix" }, llm.Purposes.Take(2));
+        Assert.Equal(3, llm.Purposes.Count(p => p == "BAAiDesignSpecScreens"));
+        Assert.Equal(5, llm.Purposes.Count);
+        Assert.DoesNotContain("### 6.1.", llm.ParityFixPrompt);
+        Assert.All(llm.BatchPrompts, p => Assert.Contains("- BR-2: Giấy phép hàn phải có người giám sát lửa túc trực", p));
+        Assert.Equal(1, CountOccurrences(spec, "- BR-2:"));
+    }
+
+    // Màn mà nhóm của nó bỏ sót được viết bù bằng một lượt nhóm màn riêng — không đi vòng sửa parity (chở cả spec)
+    // và không bị nối cuối §6: thứ tự vẫn là thứ tự bản thiết kế.
+    [Fact]
+    public async Task MissingScreen_IsRefilledOnItsOwn_AndKeepsDesignOrder()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm { Omit = { "Approval Queue" } };
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        Assert.Equal(1, llm.Purposes.Count(p => p == RequirementDocsService.ScreensRefillPurpose));
+        Assert.DoesNotContain("BAAiDesignSpecParityFix", llm.Purposes);
+        var refillPrompt = Assert.Single(llm.RefillPrompts);
+        Assert.Contains("1 MÀN sau", refillPrompt);
+        Assert.Contains("- Approval Queue\n", refillPrompt);
+
+        var expected = DesignedScreens.Select((n, i) => $"### 6.{i + 1}. {n}").ToList();
+        Assert.Equal(expected, spec.Split('\n').Where(l => l.StartsWith("### 6.")).ToList());
+    }
+
+    [Fact]
+    public async Task RefillThatStillMisses_FailsOpen_WithTheScreensWritten()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm { Omit = { "Approval Queue" }, OmitOnRefill = true };
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        Assert.Equal(1, llm.Purposes.Count(p => p == RequirementDocsService.ScreensRefillPurpose));
+        Assert.DoesNotContain("Approval Queue", spec.Split('\n').Where(l => l.StartsWith("### 6.")));
+        Assert.Contains("### 6.4. LOTO Board", spec);
+        Assert.NotNull(await SavedSpecAsync());
+    }
+
+    // Bản khung viết §10 trước khi có chi tiết màn ⇒ giả định cấp field của các lượt nhóm màn được nối vào §10.
+    [Fact]
+    public async Task ScreenBatchAssumptions_AreAppendedToSection10()
+    {
+        await SeedDesignAsync(withMatrix: true);
+        var llm = new SplitLlm
+        {
+            AssumptionsFor =
+            {
+                ["Permit List"] = new[] { "Ngày bắt đầu là bắt buộc khi tạo giấy phép" },
+                ["LOTO Board"] = new[] { "Ngày bắt đầu là bắt buộc khi tạo giấy phép.", "Khoá LOTO chọn từ danh sách khoá đã đăng ký" }
+            }
+        };
+
+        var spec = await GenerateAsync(llm, parallel: true);
+
+        var section10 = spec[spec.IndexOf("## 10. Assumptions", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("- Không có", section10);
+        Assert.Equal(1, CountOccurrences(section10, "Ngày bắt đầu là bắt buộc"));
+        Assert.Contains("- Khoá LOTO chọn từ danh sách khoá đã đăng ký", section10);
+    }
+
+    private async Task SetBriefAsync(string content)
+    {
+        await using var db = NewDb();
+        var doc = await db.ProjectDocuments.FirstAsync(x => x.ProjectId == _projectId && x.FileName == _catalog.ProductBrief.FileName);
+        doc.Content = content;
+        await db.SaveChangesAsync();
+    }
+
     private static int CountOccurrences(string text, string value)
     {
         var count = 0;
@@ -380,6 +463,14 @@ public class AiDesignSpecGenerationTests : IDisposable
         public readonly List<string> Purposes = new();
         public readonly List<string> BatchPrompts = new();
         public readonly Dictionary<string, int> FailuresFor = new();
+        // Màn mà lượt nhóm màn "quên" viết; OmitOnRefill ⇒ lượt viết bù cũng quên.
+        public readonly HashSet<string> Omit = new();
+        public bool OmitOnRefill;
+        public readonly Dictionary<string, string[]> AssumptionsFor = new();
+        // Vòng sửa parity: null ⇒ lời gọi thất bại; có giá trị ⇒ trả đúng một phần thêm vào §8.
+        public string? ParityFixRule;
+        public string ParityFixPrompt = "";
+        public readonly List<string> RefillPrompts = new();
         public string SkeletonPrompt = "";
         public int MaxConcurrentBatches;
 
@@ -406,15 +497,32 @@ public class AiDesignSpecGenerationTests : IDisposable
                 return (new LlmCallResult { IsSuccess = true, Content = content }, LlmJson.TryDeserialize<T>(content, requireKnownProperty: true));
             }
 
+            if (logContext.Purpose == "BAAiDesignSpecParityFix")
+            {
+                ParityFixPrompt = user;
+                if (ParityFixRule == null)
+                    return (new LlmCallResult { IsSuccess = false, ErrorMessage = "parity fix not scripted" }, null);
+                var patch = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    assistantMessage = "Đã bổ sung.",
+                    additions = new[] { new { section = "## 8. Business Rules", markdown = ParityFixRule } }
+                });
+                return (new LlmCallResult { IsSuccess = true, Content = patch }, LlmJson.TryDeserialize<T>(patch, requireKnownProperty: true));
+            }
+
             if (!logContext.Purpose.StartsWith("BAAiDesignSpecScreens", StringComparison.Ordinal))
                 return (new LlmCallResult { IsSuccess = false, ErrorMessage = "not scripted" }, null);
 
+            var refill = logContext.Purpose.StartsWith(RequirementDocsService.ScreensRefillPurpose, StringComparison.Ordinal);
             var marker = user.IndexOf("LƯỢT NÀY CHỈ VIẾT ĐẶC TẢ", StringComparison.Ordinal);
             var names = user[marker..].Split('\n').Skip(1).TakeWhile(l => l.StartsWith("- ")).Select(l => l[2..]).ToList();
 
             lock (_gate)
             {
-                BatchPrompts.Add(user);
+                if (refill)
+                    RefillPrompts.Add(user);
+                else
+                    BatchPrompts.Add(user);
                 _running++;
                 MaxConcurrentBatches = Math.Max(MaxConcurrentBatches, _running);
             }
@@ -437,8 +545,10 @@ public class AiDesignSpecGenerationTests : IDisposable
                 }
             }
 
-            var markdown = string.Join("\n", names.Select(n => $"### {n}\n- Route: /{n.ToLowerInvariant().Replace(' ', '-')}\n- Dẫn chiếu BR-1"));
-            var json = System.Text.Json.JsonSerializer.Serialize(new { assistantMessage = "Đã viết.", screensMarkdown = markdown });
+            var written = names.Where(n => !Omit.Contains(n) || (refill && !OmitOnRefill)).ToList();
+            var markdown = string.Join("\n", written.Select(n => $"### {n}\n- Route: /{n.ToLowerInvariant().Replace(' ', '-')}\n- Dẫn chiếu BR-1"));
+            var assumptions = written.SelectMany(n => AssumptionsFor.TryGetValue(n, out var a) ? a : Array.Empty<string>()).ToArray();
+            var json = System.Text.Json.JsonSerializer.Serialize(new { assistantMessage = "Đã viết.", screensMarkdown = markdown, assumptions });
             return (new LlmCallResult { IsSuccess = true, Content = json }, LlmJson.TryDeserialize<T>(json, requireKnownProperty: true));
         }
     }

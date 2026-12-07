@@ -368,6 +368,18 @@ nó là **cổng**:
 - `PocCrossScreenConsistency` bắt lớp lỗi mà mọi cổng khác mù vì cổng nào cũng xét từng màn riêng:
   cùng một bản ghi hiện ở hai màn với con số/trạng thái khác nhau. Chỉ so khoá **duy nhất trong từng
   bảng** để "một khách hàng có nhiều đơn" không thành báo động giả.
+- **Số TỔNG HỢP của dashboard thì `PocCrossScreenConsistency` mù** — dòng "Ford" của bảng trễ hạn theo
+  khách và các dòng claim của danh sách không chung khoá nào (ca thật: dashboard ghi Ford 1 claim trễ, danh
+  sách có nhiều claim Ford trễ 19–31 ngày, self-test vẫn 33/33 PASS). So tổng hợp tất định thì phải đoán
+  ngữ nghĩa cột ("Late" lọc theo gì?) nên dễ báo động giả. Thay vào đó POC phải tự chứng minh:
+  `PocAudit.CheckDashboardReconciliation` báo ISSUE khi spec có màn `Pattern: dashboard` mà script không
+  có mục `'DASH-n'` nào — mục đó nằm trong `pocSelfTest()`, ĐỌC số dashboard đang hiển thị và so với số
+  đếm lại từ mảng bản ghi của màn danh sách (luật ở mục dashboard của `poc-preview.v1.md`); runtime chạy
+  nó như mọi rule nên lệch là FAIL.
+- **Người nghiệm thu thấy cả lỗi giao diện và lệch số**, không chỉ kịch bản: dòng Visual QA của tab "Máy
+  đã tự kiểm" tô đỏ và đếm `VisualIssues` (issue FAILING — bảng cắt cột, màn trống, mobile vỡ) thay vì chỉ
+  đếm `VisualWarnings`, và cảnh báo của hộp "Approve POC" (`data-check-failing`) cộng thêm
+  `VisualIssues` + `CrossScreenIssues`. Chỉ cảnh báo, không chặn; `PocUatGate` vẫn chỉ chặn trên kịch bản.
 
 ### Cổng kịch bản nghiệm thu: POC chỉ tới tay người dùng khi bộ UAT đạt
 

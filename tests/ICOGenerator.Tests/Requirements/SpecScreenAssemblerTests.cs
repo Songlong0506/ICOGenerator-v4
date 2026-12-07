@@ -58,4 +58,42 @@ public class SpecScreenAssemblerTests
 
         Assert.Contains("- a\n## 6. Screens To Generate\n### 6.1. Permit List\n- x\n\n## 7. UI/UX Direction", spec);
     }
+
+    // Bản khung viết §10 trước khi có chi tiết từng màn ⇒ giả định cấp field của các lượt nhóm màn được nối vào đây,
+    // bỏ điều đã có (kể cả nói bằng chữ khác) và bỏ dòng "- Không có".
+    [Fact]
+    public void AppendAssumptions_AddsNewOnes_DropsDuplicatesAndTheNoneLine()
+    {
+        const string spec = "# AI Design Spec\n## 9. Developer Instructions\n- x\n## 10. Assumptions\n- Không có\n";
+
+        var result = SpecScreenAssembler.AppendAssumptions(spec, new[]
+        {
+            "- Ngày bắt đầu là bắt buộc khi tạo giấy phép",
+            "Ngày bắt đầu là bắt buộc khi tạo giấy phép.",
+            "Không có",
+            "  ",
+            "Nhà thầu chọn từ danh sách nhà thầu đã đăng ký, không gõ tay"
+        });
+
+        Assert.Equal(
+            "# AI Design Spec\n## 9. Developer Instructions\n- x\n## 10. Assumptions\n"
+            + "- Ngày bắt đầu là bắt buộc khi tạo giấy phép\n- Nhà thầu chọn từ danh sách nhà thầu đã đăng ký, không gõ tay\n",
+            result);
+    }
+
+    [Fact]
+    public void AppendAssumptions_KeepsSkeletonBullets_AndSkipsWhatTheSkeletonAlreadySays()
+    {
+        const string spec = "## 10. Assumptions\n- Đơn đã duyệt thì không sửa được nữa\n\n## 11. Extra\n- y\n";
+
+        var result = SpecScreenAssembler.AppendAssumptions(spec, new[] { "Đơn đã duyệt thì không được sửa nữa", "Mã giấy phép do hệ thống tự sinh" });
+
+        Assert.Equal("## 10. Assumptions\n- Đơn đã duyệt thì không sửa được nữa\n- Mã giấy phép do hệ thống tự sinh\n\n## 11. Extra\n- y\n", result);
+        Assert.Equal(spec, SpecScreenAssembler.AppendAssumptions(spec, Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void AppendAssumptions_WithoutSection10_AddsItAtTheEnd()
+        => Assert.Equal("## 9. Developer Instructions\n- x\n\n## 10. Assumptions\n- Mã giấy phép do hệ thống tự sinh\n",
+            SpecScreenAssembler.AppendAssumptions("## 9. Developer Instructions\n- x", new[] { "Mã giấy phép do hệ thống tự sinh" }));
 }

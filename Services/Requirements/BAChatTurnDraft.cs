@@ -25,6 +25,13 @@ internal sealed class BAChatTurnDraft
     public bool SuggestionsMultiSelect { get; set; }
 
     /// <summary>
+    /// Các chip BẤT ĐỒNG của hàng chip lượt-đơn (xem <c>AgentConversation.DissentSuggestions</c>). Chỉ là
+    /// ĐỀ CỬ: lúc lưu, chỉ chip còn nằm trong <see cref="SuggestionsJson"/> chốt mới được giữ
+    /// (<see cref="FinalDissentChips"/>) — các chốt chặn tỉa chip sau đó không phải nhớ dọn danh sách này.
+    /// </summary>
+    public List<string> DissentChips { get; set; } = new();
+
+    /// <summary>
     /// Lượt hỏi MỘT câu MỞ (xin lời kể): không có chip, UI mời gõ vào ô nhập. Các chốt chặn TẤT ĐỊNH đều
     /// thay lượt bằng câu hỏi đóng có sẵn phương án, nên chúng phải hạ cờ này — để sót thì màn hình mời
     /// "kể tự do" ngay dưới một hàng chip.
@@ -141,6 +148,7 @@ internal sealed class BAChatTurnDraft
         JudgedAsFileRequest = false;
         SuggestionsJson = null;
         SuggestionsMultiSelect = false;
+        DissentChips = new List<string>();
         OpenEnded = openEnded;
         SummaryCheck = false;
         InvitesWriteRequirement = invites;
@@ -178,6 +186,7 @@ internal sealed class BAChatTurnDraft
         JudgedAsFileRequest = false;
         SuggestionsJson = null;
         SuggestionsMultiSelect = false;
+        DissentChips = new List<string>();
         OpenEnded = false;
         SummaryCheck = false;
         InvitesWriteRequirement = false;
@@ -189,10 +198,31 @@ internal sealed class BAChatTurnDraft
     /// Gắn bộ chip DỰ PHÒNG cho một lượt là câu hỏi ĐÓNG: lượt nào chỉ cần gật hoặc đính chính thì phải
     /// có nút để bấm, thiếu nút là bắt người dùng gõ tay một câu xác nhận.
     /// </summary>
-    public void SetFallbackSuggestions(IReadOnlyList<string> suggestions)
+    /// <param name="dissent">
+    /// Chip nào trong bộ là vế BÁC. Cơ chế tự soạn bộ chip nên nó BIẾT chắc — không cần hỏi trọng tài, mà
+    /// trọng tài cũng không thấy được bộ này (nó được gắn sau lượt trọng tài).
+    /// </param>
+    public void SetFallbackSuggestions(IReadOnlyList<string> suggestions, IReadOnlyList<string>? dissent = null)
     {
         SuggestionsJson = JsonSerializer.Serialize(suggestions);
         SuggestionsMultiSelect = false;
+        DissentChips = dissent?.ToList() ?? new List<string>();
         OpenEnded = false;
+    }
+
+    /// <summary>
+    /// Các chip bất đồng của bộ chip CHỐT, theo đúng thứ tự trên hàng chip; rỗng khi không có. So theo
+    /// <see cref="AskedQuestionHistory.Key"/> như phép xoá chip rỗng, để một khác biệt hoa/thường hay dấu câu
+    /// của trọng tài không làm rơi nhãn.
+    /// </summary>
+    public List<string> FinalDissentChips()
+    {
+        if (DissentChips.Count == 0 || string.IsNullOrEmpty(SuggestionsJson))
+            return new List<string>();
+
+        var keys = DissentChips.Select(AskedQuestionHistory.Key).Where(k => k.Length > 0).ToHashSet(StringComparer.Ordinal);
+        return ConversationTurnRenderer.ParseSuggestions(SuggestionsJson)
+            .Where(chip => keys.Contains(AskedQuestionHistory.Key(chip)))
+            .ToList();
     }
 }

@@ -82,6 +82,12 @@
         ? ParseSuggestions(lastItem.Conversation.Suggestions)
         : new List<string>();
 
+    // Chip BẤT ĐỒNG của lượt đó (AgentConversation.DissentSuggestions): bấm thì mở ô nhập tại chỗ thay vì
+    // gửi ngay. Nhãn do server gắn — JS không dò chữ (khớp bản JS renderSuggestions).
+    var lastBaDissent = (lastItem?.Conversation is { Role: "assistant" } lastBaTurn)
+        ? ParseSuggestions(lastBaTurn.DissentSuggestions).ToHashSet(StringComparer.Ordinal)
+        : new HashSet<string>(StringComparer.Ordinal);
+
     // Lượt chào đầu tiên (workspace trống) KHÔNG gợi ý: để người dùng tự mô tả ý tưởng dự án.
     // Chỉ khi đã có hội thoại thì mới hiển thị gợi ý cho lượt hỏi mới nhất của BA.
     var displaySuggestions = lastBaSuggestions;
@@ -730,6 +736,7 @@
                             class="suggestion-option"
                             role="option"
                             aria-selected="@(lastSuggestionsMulti ? "false" : null)"
+                            data-dissent="@(lastBaDissent.Contains(suggestion) ? "true" : null)"
                             data-suggestion="@suggestion">
                         <span class="suggestion-option-check" aria-hidden="true"></span>
                         <span class="suggestion-option-text">@suggestion</span>
@@ -1311,8 +1318,12 @@
 
                     @* Bản DRAFT cho phép ghi chú trực tiếp: bôi đen một đoạn → "＋ Ghi chú" → gom lại gửi
                        BA sửa (ReviseBrief). Bản đã duyệt (V{n}) chỉ đọc, không gắn cờ này. *@
+                    @* data-draft-stamp: dấu nội dung bản draft — ghi chú chưa gửi được lưu nháp theo dấu này
+                       (requirements.js, initBriefAnnotator), nên F5 không mất ghi chú, còn bản draft BA vừa
+                       soạn lại (cùng Id, nội dung khác) không kế thừa ghi chú của bản cũ. *@
                     <div class="doc-render"
                          data-doc-id="@doc.Id"
+                         data-draft-stamp="@(doc.VersionName == "draft" ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(doc.Content ?? "")))[..16] : "")"
                          data-loaded="false"
                          data-annotatable="@(doc.VersionName == "draft" && !chatLocked ? "true" : "false")">
                         <p class="doc-loading">Loading…</p>

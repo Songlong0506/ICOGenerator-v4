@@ -68,6 +68,22 @@ public class MarkdownDocxWriterTests : IDisposable
         Assert.Equal(1, styles.Count(x => x.Text == "JD Library 7"));
     }
 
+    // Khung AI Design Spec mở bằng "# AI Design Spec" — đúng tên loại tài liệu bìa đã in. Giữ làm phụ đề thì bìa
+    // ghi "AI Design Spec" hai lần và ô "Tài liệu" thành "AI Design Spec — AI Design Spec".
+    [Fact]
+    public void Create_LeadingTitleEqualToDocumentType_IsNotRepeatedOnTheCover()
+    {
+        var path = Path.Combine(_dir, "AIDesignSpec.docx");
+        MarkdownDocxWriter.Create(path, Meta with { Title = "AI Design Spec" }, "# AI Design Spec\n\n## 1. Project Goal\n\n- x\n");
+
+        var (body, doc) = Open(path);
+        using var _ = doc;
+
+        // Một lần ở dòng tiêu đề bìa, một lần ở ô "Tài liệu" của bảng bìa — không có dòng phụ đề thứ ba.
+        Assert.Equal(2, body.Descendants<Paragraph>().Count(p => p.InnerText == "AI Design Spec"));
+        Assert.DoesNotContain(body.Descendants<Paragraph>(), p => p.InnerText.Contains("AI Design Spec — AI Design Spec"));
+    }
+
     [Fact]
     public void Create_HeadingsAlreadyAtTopLevel_AreNotPromotedAgain()
     {

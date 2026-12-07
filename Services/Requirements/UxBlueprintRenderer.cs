@@ -86,9 +86,11 @@ public static class UxBlueprintRenderer
     /// vứt; còn lý do thiết kế giải thích VÌ SAO màn có hình dạng đó — việc của lượt thiết kế, không phải của spec.
     /// </para>
     /// </summary>
-    public static string? RenderSpecBlock(string? json)
+    public static string? RenderSpecBlock(string? json) => RenderSpecBlock(UxBlueprintBuilder.Parse(json));
+
+    /// <summary>Như trên, trên bản thiết kế đã dựng sẵn — bước sinh spec đưa bản có hành trình tính lại (<see cref="UxSpecSections.ForSpec"/>).</summary>
+    public static string? RenderSpecBlock(UxBlueprint bp)
     {
-        var bp = UxBlueprintBuilder.Parse(json);
         if (bp.Screens.Count == 0)
             return null;
 

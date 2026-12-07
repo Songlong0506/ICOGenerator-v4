@@ -1325,6 +1325,12 @@
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.24" xml:space="preserve">
     <value>Nhóm màn hình {0}/{1} vẫn thất bại sau khi thử lại. Chưa có spec nào được lưu — hãy chạy lại bước sinh AI Design Spec.</value>
   </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.25" xml:space="preserve">
+    <value>Còn {0} màn hình chưa có đặc tả — đang viết bù riêng các màn này…</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.26" xml:space="preserve">
+    <value>Mục màn hình của spec vẫn lệch bản thiết kế UX sau lượt viết bù — tiếp tục với bản hiện có.</value>
+  </data>
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.2" xml:space="preserve">
     <value>Product Brief đã duyệt không tồn tại cho phiên bản {0}.</value>
   </data>

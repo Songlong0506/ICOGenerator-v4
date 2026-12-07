@@ -26,6 +26,13 @@ public class AgentConversation
     // Cờ do model trả trong JSON {multiSelect} và được lưu lại để reload trang vẫn render đúng chế độ.
     public bool SuggestionsMultiSelect { get; set; }
 
+    // JSON array (chuỗi) các chip trong Suggestions là chip BẤT ĐỒNG ("Tôi muốn khác", "Không, tính khác"…):
+    // bấm vào thì UI mở ô nhập tại chỗ thay vì gửi ngay một câu bác trần. Là phán quyết `dissentChips` của
+    // lượt trọng tài, hoặc do cơ chế tự gắn khi chính nó soạn bộ chip (bộ hai chip xin chốt) — UI không dò
+    // chữ, nên đúng với mọi ngôn ngữ. Null = không chip nào (lượt cũ, trọng tài vắng): bấm là gửi ngay.
+    // Chép nguyên văn chip nên mã hóa at rest như Suggestions.
+    public string? DissentSuggestions { get; set; }
+
     // JSON array (chuỗi) các câu hỏi của một lượt hỏi GỘP (BAChatQuestion[]: nhóm + câu hỏi + gợi ý +
     // cờ chọn-nhiều). Chỉ có ở lượt BA hỏi từ 2 câu trở lên; lượt hỏi một câu vẫn dùng Message +
     // Suggestions như cũ. Lưu lại (thay vì dựng lại từ Message) vì hai lý do:

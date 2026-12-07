@@ -89,6 +89,7 @@ public class ReviseBriefFromNotesUseCase
                 Route = PocCommentRoute.Requirement
             });
         }
+        await KeepScreenNotesForDesignAsync(projectId, clean, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         // Lượt user này đi vào transcript → workflow "Write Requirement" cho BA trả lời nó TRƯỚC (còn chỗ hở
@@ -100,6 +101,41 @@ public class ReviseBriefFromNotesUseCase
         await _generateDraft.ExecuteAsync(projectId);
         return ReviseBriefResult.Ok;
     }
+
+    // Ghi chú nói về CÁCH TỔ CHỨC MÀN HÌNH ("Lab cần màn riêng", "trang việc của tôi, không phải bộ lọc")
+    // cũng vào UxBlueprint.DesignNotes — đúng chỗ góp ý thiết kế từ POC Review đang nằm. Lý do: agent UI/UX
+    // tổ chức màn từ một khối JSON (tác vụ, đối tượng, luồng) chứ không đọc hội thoại, nên lời yêu cầu ấy chỉ
+    // còn là một câu trong transcript và bị gom ngược vào màn cũ (ca thật: Brief viết "trang riêng, không phải
+    // bộ lọc" nhưng danh sách màn vẫn để nó làm tab của Claim List — Brief tự mâu thuẫn). Prompt UI/UX đã có
+    // luật "designNotes: mọi chế độ PHẢI tôn trọng", và vòng soạn lại tự thiết kế lại vì hội thoại có lượt
+    // mới. Lọc bằng từ vựng màn hình: ghi chú nội dung ("thiếu mốc 10 ngày") để lọt vào thì chỉ là nhiễu
+    // sống mãi trong mọi lần thiết kế sau. Chưa có bản thiết kế thì thôi — lần thiết kế đầu đọc cả hội thoại.
+    private async Task KeepScreenNotesForDesignAsync(Guid projectId, IReadOnlyList<BriefNote> notes, CancellationToken cancellationToken)
+    {
+        var screenNotes = notes.Where(n => IsAboutScreens(n.Note)).ToList();
+        if (screenNotes.Count == 0)
+            return;
+
+        var project = await _db.Projects.FindAsync(new object[] { projectId }, cancellationToken);
+        if (project == null || !UxBlueprintBuilder.IsDesigned(project.UxBlueprint))
+            return;
+
+        var blueprint = UxBlueprintBuilder.Parse(project.UxBlueprint);
+        foreach (var n in screenNotes)
+        {
+            var text = Clip(n.Note, 1000);
+            if (!blueprint.DesignNotes.Any(d => d.Text == text))
+                blueprint.DesignNotes.Add(new UxDesignNote { Text = text });
+        }
+        project.UxBlueprint = UxBlueprintBuilder.Serialize(blueprint);
+    }
+
+    internal static bool IsAboutScreens(string? note) =>
+        !string.IsNullOrWhiteSpace(note) && ScreenVocabulary.IsMatch(note);
+
+    private static readonly System.Text.RegularExpressions.Regex ScreenVocabulary = new(
+        @"màn hình|\bmàn\b|\btrang\b|\btab\b|\bmenu\b|\bnút\b|bộ lọc|giao diện|\bscreen\b|\bpage\b|\bbutton\b|dashboard",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private static string Clip(string? value, int maxLength)
     {

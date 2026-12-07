@@ -22,12 +22,38 @@ public static partial class UxSpecSections
     public const string BlueprintHeading = "## 6c. UX Blueprint";
     public const string JourneysHeading = "## 6d. UX Journeys";
 
-    /// <summary>Spec đã chèn bản thiết kế. Không có bản thiết kế ⇒ trả nguyên spec.</summary>
-    public static string Apply(string? spec, string? blueprintJson)
+    /// <summary>
+    /// Spec đã chèn bản thiết kế. Không có bản thiết kế ⇒ trả nguyên spec. Có bảng luồng thì §6d tính lại hành
+    /// trình từ bảng luồng + bản thiết kế ngay lúc này (<see cref="UxJourneyAnalyzer.Journeys"/>) thay vì dùng bản
+    /// lưu từ lúc thiết kế — cách chọn tác vụ cho từng bước đã được sửa sau khi nhiều bản thiết kế được lưu, và
+    /// spec sinh lại phải theo cách mới mà không bắt thiết kế lại.
+    /// </summary>
+    public static string Apply(string? spec, string? blueprintJson, string? flowMapJson = null)
+        => Apply(spec, ForSpec(blueprintJson, flowMapJson));
+
+    /// <summary>
+    /// Bản thiết kế dùng cho MỘT lần sinh spec: hành trình tính lại từ bảng luồng (không có bảng luồng hoặc tính
+    /// ra rỗng ⇒ giữ bản lưu). Bước sinh spec gọi đúng một lần rồi đưa cùng object cho khối prompt
+    /// (<see cref="UxBlueprintRenderer.RenderSpecBlock(UxBlueprint)"/>) và cho §6d — hai chỗ tính riêng thì model
+    /// viết §6 theo hành trình cũ còn §6d (kịch bản nghiệm thu đi theo) lại là hành trình mới.
+    /// </summary>
+    public static UxBlueprint ForSpec(string? blueprintJson, string? flowMapJson)
+    {
+        var bp = UxBlueprintBuilder.Parse(blueprintJson);
+        if (bp.Screens.Count > 0 && !string.IsNullOrWhiteSpace(flowMapJson))
+        {
+            var fresh = UxJourneyAnalyzer.Journeys(bp, flowMapJson);
+            if (fresh.Count > 0)
+                bp.Journeys = fresh;
+        }
+        return bp;
+    }
+
+    /// <summary>Như <see cref="Apply(string?, string?, string?)"/>, trên bản thiết kế đã dựng sẵn bằng <see cref="ForSpec"/>.</summary>
+    public static string Apply(string? spec, UxBlueprint? bp)
     {
         var content = spec ?? string.Empty;
-        var bp = UxBlueprintBuilder.Parse(blueprintJson);
-        if (bp.Screens.Count == 0 || content.Trim().Length == 0)
+        if (bp == null || bp.Screens.Count == 0 || content.Trim().Length == 0)
             return content;
 
         var lines = content.Replace("\r\n", "\n").Split('\n').ToList();
@@ -77,9 +103,13 @@ public static partial class UxSpecSections
             sb.AppendLine($"- {journey.Flow}:");
             foreach (var step in journey.Steps)
             {
+                // Bước "Hệ thống" không ai bấm: ghi việc hệ thống làm, không ghi "System: bấm «Show Expired
+                // Permits»" — kịch bản nghiệm thu đi theo dòng này sẽ đi tìm một người không tồn tại.
                 sb.AppendLine(step.Outside
                     ? $"  - {step.Actor}: {step.Step} — ngoài phần mềm"
-                    : $"  - {step.Actor}: bấm «{(step.Action.Length > 0 ? step.Action : step.Step)}» ở {Or(step.Screen)}");
+                    : UxRoles.IsSystem(step.Actor)
+                        ? $"  - {Or(step.Actor)}: {step.Step} — hệ thống tự làm"
+                        : $"  - {step.Actor}: bấm «{(step.Action.Length > 0 ? step.Action : step.Step)}» ở {Or(step.Screen)}");
             }
         }
         return sb.ToString();

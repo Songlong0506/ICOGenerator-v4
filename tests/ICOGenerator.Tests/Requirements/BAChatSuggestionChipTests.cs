@@ -227,7 +227,7 @@ public class BAChatSuggestionChipTests
 
     // Bộ HAI chip ở lượt xin chốt: vế "khác" là một trong hai NHÁNH TRẢ LỜI, không phải lối thoát. Xoá nó
     // là biến câu hỏi thành cái gật bắt buộc — nên ràng buộc "xoá xong còn ≥ 2 chip" giữ nguyên cả bộ, và
-    // việc mở ô nhập tại chỗ để lại cho giao diện (requirements.js: isDissentChip).
+    // việc mở ô nhập tại chỗ để lại cho giao diện, theo nhãn bất đồng của lượt trọng tài (ApplyDissentChipVerdict).
     [Theory]
     [InlineData("Đồng ý", "Tôi muốn khác")]
     [InlineData("Đúng rồi", "Không, tính khác")]

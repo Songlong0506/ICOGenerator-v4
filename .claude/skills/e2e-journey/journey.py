@@ -785,7 +785,7 @@ def cmd_send_notes(a):
                 time.sleep(0.8)
         groups = [l for l in dlg.inner_text().splitlines() if re.match(r"^\s*(🛠|🧭|↩)", l)]
         log("triage: " + " | ".join(g.strip() for g in groups))
-        dlg.locator("button.btn-primary:visible").last.click()
+        dlg.locator("button.btn-primary:visible, button.btn.primary:visible").last.click()
         time.sleep(3)
     mark("poc-notes-sent", allFix=a.all_fix)
 
@@ -966,7 +966,10 @@ def answer_turn(ui, w, persona, model):
         choices = [c + shift for c in raw if 1 <= c + shift <= len(w["options"])]
         if not w["multi"]:
             choices = choices[:1]
-        return lambda: do_pick(ui, choices, (r.get("other") or "").strip() or None)
+        other = (r.get("other") or "").strip() or None
+        if not choices and not other:
+            choices = [1]   # answerer trả JSON rỗng — bấm Gửi khi chưa chọn gì thì nút bị disable, kẹt cả hành trình
+        return lambda: do_pick(ui, choices, other)
     if w["kind"] == "batch":
         q = (f"Đoạn hội thoại gần nhất:\n{tail}\n\nBA hỏi gộp:\n" + json.dumps(w["questions"], ensure_ascii=False)
              + '\n\nTrả về {"answers":[ <cho MỖI câu theo thứ tự: số thứ tự lựa chọn, hoặc chuỗi tự nhập, hoặc [số, "chữ thêm"]> ]}.')

@@ -399,7 +399,7 @@ public class InterviewJudgeTests
     // tại thay cho các bảng cụm tiếng Việt — và phải khai đúng các trường mà code đọc.
     [Theory]
     [InlineData(InterviewJudge.TurnPromptPath, new[] { "repeats", "summaryCheck" })]
-    [InlineData(InterviewJudge.SignalPromptPath, new[] { "emptyChips", "yesNoChips", "userMentionsExistingSource", "asksForFile" })]
+    [InlineData(InterviewJudge.SignalPromptPath, new[] { "emptyChips", "dissentChips", "yesNoChips", "userMentionsExistingSource", "asksForFile" })]
     [InlineData(InterviewJudge.CoveragePromptPath, new[] { "drop", "answered", "hollow", "not-a-question", "evidence" })]
     public void ThePrompts_DeclareTheFieldsTheCodeReads_AndJudgeAnyLanguage(string path, string[] fields)
     {

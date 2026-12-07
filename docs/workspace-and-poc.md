@@ -440,10 +440,25 @@ ngắn, nên so bằng `TextSimilarity` (bằng nhau → chứa nhau → đủ t
 một quy tắc bằng từ ngữ kỹ thuật hơn là chuyện bình thường, và một cổng kêu ở mọi lượt là một cổng sẽ
 bị bỏ qua. `PocUatCoverage` nay dùng chung `TextSimilarity` thay vì bản sao riêng của nó.
 
+**Có bản thiết kế UX thì chỉ còn tầng quy tắc, và nó chạy trên bản khung.** Mục "Các màn hình chính" của Brief
+khi đó chính là các màn của bản thiết kế, và §6 do code ghép đúng tên bản thiết kế (màn bị bỏ sót được viết bù) —
+nên tầng màn hình bị tắt (`Check(..., screens: false)`). §8 do lượt khung viết, nên đối chiếu + vòng sửa chạy
+ngay sau lượt khung, TRƯỚC các lượt nhóm màn: BR thêm vào có số để các màn dẫn chiếu. Luồng nhiều lượt ở
+[requirement-flow.md](requirement-flow.md#approve-requirement-và-sinh-ai-design-spec).
+
+Mỗi quy tắc Brief được so với **cả khối** của từng BR (`SpecBriefParityChecker.RuleBlocks`: dòng `- BR-n:` cột
+0 cộng mọi dòng thụt lề bên dưới), không chỉ dòng đầu — spec hay để luật ở dòng thụt lề của một BR khác, và so
+dòng đầu thì báo oan. Báo oan không vô hại: vòng sửa viết lại quy tắc đó thành một BR mới ở cuối §8, tức hai
+nguồn sự thật cho cùng một luật (ca PTW 2026-12-07: BR-32…BR-45 chép lại BR-3…BR-28 bằng chữ của Brief). Vì so
+theo từ ngữ vẫn có thể báo oan (spec viết bằng tên tiếng Anh), báo cáo và `SpecPatchInstruction` bảo vòng sửa:
+quy tắc mà một BR đã nói tới thì trả phần thêm với `section` = `BR-n` — `SpecSectionPatcher` gắn nó thành dòng
+thụt lề cuối khối của BR đó; chỉ quy tắc thật sự vắng mới thành BR mới.
+
 **Vòng sửa chỉ trả phần cần thêm, app ghép vào đúng mục.** Phát hiện lệch thì BA sửa đúng một vòng, nhưng
 không xuất lại cả spec: vòng sửa trả `BAAiDesignSpecPatch` — mảng `additions`, mỗi phần gắn với một tiêu đề
 mức 2 đã có (`## 6. Screens To Generate`, `## 8. Business Rules`…) — và `SpecSectionPatcher` nối từng phần
-vào CUỐI mục có cùng **số mục** (`6`, `6b`, `8`; khớp theo số vì model hay diễn đạt lại chữ của tiêu đề).
+vào CUỐI mục có cùng **số mục** (`6`, `6b`, `8`; khớp theo số vì model hay diễn đạt lại chữ của tiêu đề),
+hoặc — với `section` = `BR-n` — thành dòng thụt lề dưới rule đó (xem đoạn trên).
 Xuất lại toàn bộ spec là output dài nhất cả tuyến (ca CMMS: 210k token vào, 74k ra, 5,7 phút cho vài màn
 và quy tắc bị thiếu) — đủ dài để gateway cắt giữa chừng, và mỗi lần viết lại là một cơ hội làm hỏng phần
 vốn đã đúng. Phần không tìm được mục bị bỏ chứ không nối bừa vào cuối file (lần đối chiếu lại sẽ báo thiếu

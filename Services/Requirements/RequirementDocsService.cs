@@ -104,6 +104,10 @@ public class RequirementDocsService
         if (permissionConflictBlock != null)
             Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.18", permissionConflicts.Count), permissionConflictBlock);
 
+        // Bản thiết kế cho cả lần sinh này: hành trình tính lại từ bảng luồng MỘT lần, dùng chung cho khối prompt
+        // (model viết §6 theo nó) và cho §6d chèn cuối bước — hai chỗ tính riêng là hai hành trình khác nhau.
+        var blueprint = UxSpecSections.ForSpec(project.UxBlueprint, project.FlowMap);
+
         var prompt = _promptBuilder.BuildAiDesignSpec(
             project,
             productBrief,
@@ -122,7 +126,7 @@ public class RequirementDocsService
             FlowMapBuilder.RenderConfirmedBlock(project.FlowMap),
             // Bản thiết kế UX: màn hình theo pattern, hành động + vị trí, hành trình (điều hướng theo vai thì
             // không — §5 do UxSpecSections chèn tất định sau lượt này).
-            UxBlueprintRenderer.RenderSpecBlock(project.UxBlueprint),
+            UxBlueprintRenderer.RenderSpecBlock(blueprint),
             // Bảng báo cáo — các màn hình báo cáo đã có tên trong phạm vi, nhưng chỉ khối này chở được
             // chúng lấy số từ đâu và gộp/lọc theo chiều nào.
             ReportMapBuilder.RenderConfirmedBlock(project.ReportMap),
@@ -134,7 +138,7 @@ public class RequirementDocsService
         // các lượt viết nhóm màn chạy song song (xem SpecScreenAssembler). Gateway đệm cả câu trả lời và cắt kết
         // nối ở ~8 phút, mà thời gian nằm ở OUTPUT — một lượt viết cả spec 10–15 màn chạm ngưỡng đó. Không có
         // bản thiết kế thì không có danh sách màn để chia ⇒ một lượt như trước.
-        var designedScreens = UxBlueprintBuilder.Parse(project.UxBlueprint).Screens
+        var designedScreens = blueprint.Screens
             .Select(s => s.Name.Trim())
             .Where(n => n.Length > 0)
             .Distinct(StringComparer.Ordinal)
@@ -201,72 +205,65 @@ public class RequirementDocsService
                 + ResponseHead(callResult.Content));
         }
 
-        // Lượt khung xong ⇒ viết thân từng màn theo nhóm (song song), rồi ghép vào §6 theo đúng thứ tự + tên của
-        // bản thiết kế. Nhóm nào hỏng sau một lần thử lại thì cả bước lỗi — không ghép một §6 mất cả một nhóm
-        // (màn lẻ mà một nhóm quên viết thì đối chiếu bản thiết kế bên dưới báo thiếu và vòng sửa bổ sung).
         if (split)
         {
-            var screens = await GenerateScreenBodiesAsync(
-                projectId, ba, model, systemPrompt, prompt, result.AiDesignSpec.Content, designedScreens, Report, workflowRunId, cancellationToken);
-            result.AiDesignSpec.Content = SpecScreenAssembler.Assemble(result.AiDesignSpec.Content, screens);
+            // §8 do lượt KHUNG viết ⇒ đối chiếu quy tắc với Brief và sửa ngay trên bản khung, TRƯỚC các lượt nhóm
+            // màn: BR mà vòng sửa thêm vào có số để các màn dẫn chiếu, và prompt vòng sửa không phải chở cả §6 (ca
+            // CMMS: 38k ký tự). Tầng màn hình của Brief không so (screens: false): Brief kể đúng các màn của bản thiết
+            // kế, và §6 do code ghép đúng tên bản thiết kế — màn thiếu được viết bù ngay dưới đây.
+            result.AiDesignSpec.Content = await FixParityAsync(
+                spec => SpecBriefParityChecker.Check(productBrief, spec, screens: false),
+                result.AiDesignSpec.Content, systemPrompt, prompt, projectId, ba, model, Report, workflowRunId, cancellationToken);
+
+            // Viết thân từng màn theo nhóm (song song). Nhóm nào hỏng sau một lần thử lại thì cả bước lỗi — không
+            // ghép một §6 mất cả một nhóm.
+            var skeleton = result.AiDesignSpec.Content;
+            var plan = SpecScreenAssembler.PlanBatches(designedScreens);
+            Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.20", designedScreens.Count, plan.Count));
+            var written = await GenerateScreenBodiesAsync(
+                projectId, ba, model, systemPrompt, prompt, skeleton, designedScreens, ScreensPurpose, Report, workflowRunId, cancellationToken);
+
+            // Màn mà nhóm của nó bỏ sót ⇒ viết bù RIÊNG các màn đó bằng chính lượt nhóm màn (cùng tiền tố, đọc từ
+            // cache), rồi ghép theo đúng thứ tự bản thiết kế. Không đẩy chúng sang vòng sửa parity: lời gọi đó chở cả
+            // spec, và màn bù bị nối CUỐI §6 với số kế tiếp — lệch thứ tự menu. Viết bù hỏng ⇒ fail-open, đi tiếp với
+            // các màn đã có (như vòng sửa parity trước đây).
+            var missing = designedScreens.Where(n => !written.Bodies.ContainsKey(n)).ToList();
+            if (missing.Count > 0)
+            {
+                Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.25", missing.Count), string.Join(", ", missing));
+                try
+                {
+                    var refill = await GenerateScreenBodiesAsync(
+                        projectId, ba, model, systemPrompt, prompt, skeleton, missing, ScreensRefillPurpose, Report, workflowRunId, cancellationToken);
+                    foreach (var (name, body) in refill.Bodies)
+                        written.Bodies[name] = body;
+                    written.Assumptions.AddRange(refill.Assumptions);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Đã báo lỗi của nhóm ở tiến độ; chốt đối chiếu bản thiết kế bên dưới nói phần còn thiếu.
+                }
+            }
+
+            result.AiDesignSpec.Content = SpecScreenAssembler.Assemble(
+                skeleton,
+                designedScreens.Where(written.Bodies.ContainsKey).Select(n => (n, written.Bodies[n])).ToList());
+
+            // Chốt cuối trên §6 đã ghép, đọc bằng đúng parser của audit POC (PocSpec): màn của bản thiết kế còn thiếu
+            // sau lượt viết bù thì báo ra tiến độ — fail-open, không chặn pipeline.
+            var blueprintGap = SpecBriefParityChecker.CheckBlueprint(project.UxBlueprint, result.AiDesignSpec.Content);
+            if (blueprintGap != null)
+                Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.26"), blueprintGap);
+
+            // Giả định cấp field mà các lượt nhóm màn tự đưa vào §10 — bản khung viết §10 trước khi có chi tiết màn.
+            result.AiDesignSpec.Content = SpecScreenAssembler.AppendAssumptions(result.AiDesignSpec.Content, written.Assumptions);
         }
-
-        // Đối chiếu deterministic Brief ↔ Spec (màn hình, quy tắc nghiệp vụ): thứ gì của
-        // Brief rơi rụng khỏi spec thì cho BA sửa lại ĐÚNG MỘT vòng (kèm báo cáo lệch), vì spec là đầu vào
-        // duy nhất của POC — thiếu ở đây là POC thiếu luôn mà audit POC (chỉ so với spec) không thấy.
-        // Fail-open: vòng sửa lỗi/vẫn lệch thì dùng bản tốt nhất đang có, không chặn pipeline.
-        var parityReport = JoinReports(
-            SpecBriefParityChecker.Check(productBrief, result.AiDesignSpec.Content),
-            SpecBriefParityChecker.CheckBlueprint(project.UxBlueprint, result.AiDesignSpec.Content));
-        if (parityReport != null)
+        else
         {
-            Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.6"), parityReport);
-
-            // Vòng sửa chỉ xin PHẦN CẦN THÊM rồi app ghép vào đúng mục (SpecSectionPatcher) — không bắt model
-            // xuất lại toàn bộ spec. Xuất lại cả spec là output dài nhất tuyến (ca CMMS: 74k token, 5,7 phút) cho
-            // vài màn/quy tắc bị thiếu, đủ dài để gateway cắt giữa chừng, và mỗi lần viết lại là một cơ hội đổi
-            // hỏng phần vốn đã đúng.
-            var fixPrompt = prompt
-                + "\n\n## BẢN AI DESIGN SPEC VỪA SINH (chưa đạt — cần bổ sung)\n"
-                + result.AiDesignSpec.Content
-                + "\n\n## KẾT QUẢ ĐỐI CHIẾU TỰ ĐỘNG VỚI PRODUCT BRIEF\n"
-                + parityReport
-                + "\n\n" + SpecPatchInstruction;
-
-            var fixMessages = new List<ChatMessage>
-            {
-                new(ChatRole.System, systemPrompt),
-                new(ChatRole.User, fixPrompt)
-            };
-
-            var (fixCall, fixPatch) = await _llm.ChatStructuredAsync<BAAiDesignSpecPatch>(
-                model, fixMessages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpecParityFix", workflowRunId), onToken: null, cancellationToken);
-
-            if (fixCall.IsSuccess)
-            {
-                var patch = fixPatch ?? LlmJson.TryDeserialize<BAAiDesignSpecPatch>(fixCall.Content ?? string.Empty);
-                var patched = SpecSectionPatcher.Apply(result.AiDesignSpec.Content, patch?.Additions);
-
-                if (patched.Applied > 0)
-                {
-                    result.AiDesignSpec.Content = patched.Spec;
-                    var remaining = JoinReports(
-                        SpecBriefParityChecker.Check(productBrief, result.AiDesignSpec.Content),
-                        SpecBriefParityChecker.CheckBlueprint(project.UxBlueprint, result.AiDesignSpec.Content));
-                    Report("observation", remaining == null
-                        ? Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.10")
-                        : Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.11"), remaining);
-                }
-                else
-                {
-                    // Không ghép được phần nào (JSON hỏng, sai mục) ⇒ giữ bản vòng đầu, như trước.
-                    Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.12"), ResponseHead(fixCall.Content));
-                }
-            }
-            else
-            {
-                Report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.13"), fixCall.ErrorMessage ?? fixCall.Content);
-            }
+            // Không có bản thiết kế ⇒ một lượt viết cả spec; đối chiếu cả màn hình lẫn quy tắc với Brief.
+            result.AiDesignSpec.Content = await FixParityAsync(
+                spec => SpecBriefParityChecker.Check(productBrief, spec),
+                result.AiDesignSpec.Content, systemPrompt, prompt, projectId, ba, model, Report, workflowRunId, cancellationToken);
         }
 
         // §6b dựng TẤT ĐỊNH từ bảng phân quyền đã chốt (chưa chốt ⇒ "- Không có"), thay mọi §6b model/vòng sửa
@@ -274,8 +271,8 @@ public class RequirementDocsService
         result.AiDesignSpec.Content = PermissionSpecSection.Apply(result.AiDesignSpec.Content, project.PermissionMatrix);
 
         // Chèn TẤT ĐỊNH bản thiết kế UX: §5 điều hướng theo vai, §6c từng hành động + vị trí (audit POC đọc
-        // mục này), §6d hành trình (kịch bản nghiệm thu đi theo). Xem UxSpecSections.
-        result.AiDesignSpec.Content = UxSpecSections.Apply(result.AiDesignSpec.Content, project.UxBlueprint);
+        // mục này), §6d hành trình (kịch bản nghiệm thu đi theo) — cùng bản thiết kế đã đưa vào prompt.
+        result.AiDesignSpec.Content = UxSpecSections.Apply(result.AiDesignSpec.Content, blueprint);
 
         Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.14"));
 
@@ -286,92 +283,146 @@ public class RequirementDocsService
         return result.AiDesignSpec.Content;
     }
 
-    private static string? JoinReports(params string?[] reports)
+    /// <summary>
+    /// Đối chiếu tất định <paramref name="spec"/> với Product Brief (qua <paramref name="check"/>); lệch thì cho BA
+    /// sửa ĐÚNG MỘT vòng, kèm báo cáo lệch — spec là đầu vào duy nhất của POC, thiếu ở đây là POC thiếu luôn mà audit
+    /// POC (chỉ so với spec) không thấy. Fail-open: vòng sửa lỗi/vẫn lệch thì trả bản tốt nhất đang có.
+    /// </summary>
+    private async Task<string> FixParityAsync(
+        Func<string, string?> check, string spec, string systemPrompt, string prompt, Guid projectId, Agent ba, AiModel model,
+        Action<string, string, string?> report, Guid? workflowRunId, CancellationToken cancellationToken)
     {
-        var kept = reports.Where(r => !string.IsNullOrWhiteSpace(r)).ToList();
-        return kept.Count == 0 ? null : string.Join("\n\n", kept);
+        var parityReport = check(spec);
+        if (parityReport == null)
+            return spec;
+
+        report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.6"), parityReport);
+
+        // Vòng sửa chỉ xin PHẦN CẦN THÊM rồi app ghép vào đúng mục (SpecSectionPatcher) — không bắt model xuất lại
+        // toàn bộ spec. Xuất lại cả spec là output dài nhất tuyến (ca CMMS: 74k token, 5,7 phút) cho vài màn/quy tắc
+        // bị thiếu, đủ dài để gateway cắt giữa chừng, và mỗi lần viết lại là một cơ hội đổi hỏng phần vốn đã đúng.
+        var fixPrompt = prompt
+            + "\n\n## BẢN AI DESIGN SPEC VỪA SINH (chưa đạt — cần bổ sung)\n"
+            + spec
+            + "\n\n## KẾT QUẢ ĐỐI CHIẾU TỰ ĐỘNG VỚI PRODUCT BRIEF\n"
+            + parityReport
+            + "\n\n" + SpecPatchInstruction;
+
+        var fixMessages = new List<ChatMessage>
+        {
+            new(ChatRole.System, systemPrompt),
+            new(ChatRole.User, fixPrompt)
+        };
+
+        var (fixCall, fixPatch) = await _llm.ChatStructuredAsync<BAAiDesignSpecPatch>(
+            model, fixMessages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpecParityFix", workflowRunId), onToken: null, cancellationToken);
+
+        if (!fixCall.IsSuccess)
+        {
+            report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.13"), fixCall.ErrorMessage ?? fixCall.Content);
+            return spec;
+        }
+
+        var patch = fixPatch ?? LlmJson.TryDeserialize<BAAiDesignSpecPatch>(fixCall.Content ?? string.Empty);
+        var patched = SpecSectionPatcher.Apply(spec, patch?.Additions);
+        if (patched.Applied == 0)
+        {
+            // Không ghép được phần nào (JSON hỏng, sai mục) ⇒ giữ bản vòng đầu.
+            report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.12"), ResponseHead(fixCall.Content));
+            return spec;
+        }
+
+        var remaining = check(patched.Spec);
+        report("observation", remaining == null
+            ? Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.10")
+            : Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.11"), remaining);
+        return patched.Spec;
     }
 
-    // Purpose của lượt viết nhóm màn và lượt thử lại của nó. Cùng tiền tố BAAiDesignSpec để báo cáo chi phí/thời
-    // gian (journey.py, Usage) gom chung vào bước spec.
+    // Purpose của lượt viết nhóm màn, lượt viết bù màn bị bỏ sót, và lượt thử lại của chúng (purpose + "Retry").
+    // Cùng tiền tố BAAiDesignSpec để báo cáo chi phí/thời gian (journey.py, Usage) gom chung vào bước spec.
     internal const string ScreensPurpose = "BAAiDesignSpecScreens";
-    internal const string ScreensRetryPurpose = "BAAiDesignSpecScreensRetry";
+    internal const string ScreensRetryPurpose = ScreensPurpose + "Retry";
+    internal const string ScreensRefillPurpose = "BAAiDesignSpecScreensRefill";
+
+    // Kết quả viết thân màn: tên màn đúng như bản thiết kế → thân khối, cộng các giả định mà các lượt tự đưa.
+    private sealed record ScreenBodies(Dictionary<string, string> Bodies, List<string> Assumptions);
 
     /// <summary>
     /// Viết thân của mọi màn trong <paramref name="screens"/> theo nhóm (<see cref="SpecScreenAssembler.PlanBatches"/>),
     /// các nhóm chạy SONG SONG khi có scope factory (mỗi nhóm một DI scope ⇒ DbContext riêng cho call log), tuần
-    /// tự khi không có. Mỗi nhóm được thử lại đúng MỘT lần; vẫn hỏng ⇒ huỷ các nhóm còn lại và ném — bước spec lỗi,
-    /// không ghép một §6 thiếu nhóm (cùng nguyên tắc "không có khung dự phòng" của lượt khung).
+    /// tự khi không có. Mỗi nhóm được thử lại đúng MỘT lần; vẫn hỏng ⇒ huỷ các nhóm còn lại và ném.
     /// </summary>
-    /// <returns>(tên màn đúng như bản thiết kế, thân khối) theo thứ tự bản thiết kế; màn mà lượt của nó không viết
-    /// thì vắng mặt — đối chiếu bản thiết kế phía sau báo thiếu và vòng sửa parity bổ sung.</returns>
-    private async Task<List<(string Name, string Body)>> GenerateScreenBodiesAsync(
+    /// <returns>Màn mà lượt của nó không viết thì vắng mặt trong <c>Bodies</c> — caller viết bù.</returns>
+    private async Task<ScreenBodies> GenerateScreenBodiesAsync(
         Guid projectId, Agent ba, AiModel model, string systemPrompt, string prompt, string skeleton,
-        IReadOnlyList<string> screens, Action<string, string, string?> report, Guid? workflowRunId,
+        IReadOnlyList<string> screens, string purpose, Action<string, string, string?> report, Guid? workflowRunId,
         CancellationToken cancellationToken)
     {
         var batches = SpecScreenAssembler.PlanBatches(screens);
-        report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.20", screens.Count, batches.Count), null);
 
         // Tiền tố chung của mọi nhóm: system + prompt dữ liệu + bản khung (gồm §8 Business Rules — các màn dẫn
         // chiếu đúng số BR-n, tên trạng thái/field/vai của khung). Chỉ đoạn dặn cuối cùng khác nhau giữa các nhóm.
         var sharedPrefix = prompt + SkeletonForScreensHeader + skeleton.Trim();
 
-        Task<Dictionary<string, string>> Run(int index, CancellationToken token) =>
-            GenerateScreenBatchAsync(projectId, ba, model, systemPrompt, sharedPrefix, batches[index], index, batches.Count, report, workflowRunId, token);
+        Task<ScreenBodies> Run(int index, CancellationToken token) =>
+            GenerateScreenBatchAsync(projectId, ba, model, systemPrompt, sharedPrefix, batches[index], index, batches.Count, purpose, report, workflowRunId, token);
 
-        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        var found = new ScreenBodies(new Dictionary<string, string>(StringComparer.Ordinal), new List<string>());
+        void Merge(ScreenBodies part)
+        {
+            foreach (var (name, body) in part.Bodies)
+                found.Bodies[name] = body;
+            found.Assumptions.AddRange(part.Assumptions);
+        }
+
         if (_scopeFactory == null)
         {
             for (var i = 0; i < batches.Count; i++)
-                foreach (var (name, body) in await Run(i, cancellationToken))
-                    found[name] = body;
+                Merge(await Run(i, cancellationToken));
+            return found;
         }
-        else
-        {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var tasks = Enumerable.Range(0, batches.Count).Select(async i =>
-            {
-                try
-                {
-                    return await Run(i, cts.Token);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    // Một nhóm hỏng hẳn ⇒ bước đằng nào cũng lỗi: huỷ các nhóm còn đang chạy, khỏi đốt token vô ích.
-                    cts.Cancel();
-                    throw;
-                }
-            }).ToList();
 
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var tasks = Enumerable.Range(0, batches.Count).Select(async i =>
+        {
             try
             {
-                await Task.WhenAll(tasks);
+                return await Run(i, cts.Token);
             }
-            catch when (!cancellationToken.IsCancellationRequested)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // WhenAll ném lỗi của task ĐẦU TIÊN theo thứ tự — có thể chỉ là OperationCanceled của nhóm bị huỷ
-                // theo. Ném lại lỗi thật của nhóm đã hỏng.
-                var failure = tasks.Where(t => t.IsFaulted)
-                    .Select(t => t.Exception!.InnerException)
-                    .FirstOrDefault(e => e is not null and not OperationCanceledException);
-                if (failure != null)
-                    ExceptionDispatchInfo.Throw(failure);
+                // Một nhóm hỏng hẳn ⇒ bước đằng nào cũng lỗi: huỷ các nhóm còn đang chạy, khỏi đốt token vô ích.
+                cts.Cancel();
                 throw;
             }
+        }).ToList();
 
-            foreach (var task in tasks)
-                foreach (var (name, body) in task.Result)
-                    found[name] = body;
+        try
+        {
+            await Task.WhenAll(tasks);
+        }
+        catch when (!cancellationToken.IsCancellationRequested)
+        {
+            // WhenAll ném lỗi của task ĐẦU TIÊN theo thứ tự — có thể chỉ là OperationCanceled của nhóm bị huỷ
+            // theo. Ném lại lỗi thật của nhóm đã hỏng.
+            var failure = tasks.Where(t => t.IsFaulted)
+                .Select(t => t.Exception!.InnerException)
+                .FirstOrDefault(e => e is not null and not OperationCanceledException);
+            if (failure != null)
+                ExceptionDispatchInfo.Throw(failure);
+            throw;
         }
 
-        return screens.Where(found.ContainsKey).Select(name => (name, found[name])).ToList();
+        foreach (var task in tasks)
+            Merge(task.Result);
+        return found;
     }
 
     // Một nhóm màn: gọi, đọc các khối; hỏng (lỗi gọi hoặc không đọc ra khối nào) ⇒ thử lại đúng một lần.
-    private async Task<Dictionary<string, string>> GenerateScreenBatchAsync(
+    private async Task<ScreenBodies> GenerateScreenBatchAsync(
         Guid projectId, Agent ba, AiModel model, string systemPrompt, string sharedPrefix, IReadOnlyList<string> batch,
-        int index, int total, Action<string, string, string?> report, Guid? workflowRunId, CancellationToken cancellationToken)
+        int index, int total, string purpose, Action<string, string, string?> report, Guid? workflowRunId, CancellationToken cancellationToken)
     {
         var names = string.Join(", ", batch);
         var userPrompt = sharedPrefix + "\n\n" + ScreensInstruction(batch);
@@ -393,18 +444,18 @@ public class RequirementDocsService
             };
 
             var (call, value) = await CallInOwnScopeAsync<BAAiDesignSpecScreensResult>(
-                model, messages, new ModelCallLogContext(projectId, ba, retry ? ScreensRetryPurpose : ScreensPurpose, workflowRunId), cancellationToken);
+                model, messages, new ModelCallLogContext(projectId, ba, retry ? purpose + "Retry" : purpose, workflowRunId), cancellationToken);
 
             if (call.IsSuccess)
             {
-                var markdown = ReadScreensMarkdown(value, call.Content);
+                var (markdown, assumptions) = ReadScreens(value, call.Content);
                 var blocks = SpecScreenAssembler.ParseScreenBlocks(markdown, batch);
                 if (blocks.Count > 0)
                 {
                     var missing = batch.Where(n => !blocks.ContainsKey(n)).ToList();
                     report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.22", index + 1, total, blocks.Count, batch.Count),
                         missing.Count > 0 ? string.Join(", ", missing) : null);
-                    return blocks;
+                    return new ScreenBodies(blocks, assumptions);
                 }
                 lastFailure = ResponseHead(call.Content);
                 lastFailureWasUnreadable = true;
@@ -444,16 +495,16 @@ public class RequirementDocsService
         }
     }
 
-    // Markdown các khối màn: trường screensMarkdown; model lỡ trả theo khuôn spec của system prompt
-    // (aiDesignSpecContent) thì đọc trường đó — parser khối chỉ lấy đúng các màn được giao.
-    private string? ReadScreensMarkdown(BAAiDesignSpecScreensResult? structured, string? content)
+    // Markdown các khối màn + giả định: trường screensMarkdown/assumptions; model lỡ trả theo khuôn spec của system
+    // prompt (aiDesignSpecContent) thì đọc trường đó — parser khối chỉ lấy đúng các màn được giao.
+    private (string? Markdown, List<string> Assumptions) ReadScreens(BAAiDesignSpecScreensResult? structured, string? content)
     {
         if (!string.IsNullOrWhiteSpace(structured?.ScreensMarkdown))
-            return structured!.ScreensMarkdown;
+            return (structured!.ScreensMarkdown, structured.Assumptions ?? new List<string>());
         var parsed = LlmJson.TryDeserialize<BAAiDesignSpecScreensResult>(content ?? string.Empty);
         if (!string.IsNullOrWhiteSpace(parsed?.ScreensMarkdown))
-            return parsed!.ScreensMarkdown;
-        return _responseParser.ReadAiDesignSpec(null, content ?? string.Empty)?.AiDesignSpec.Content;
+            return (parsed!.ScreensMarkdown, parsed.Assumptions ?? new List<string>());
+        return (_responseParser.ReadAiDesignSpec(null, content ?? string.Empty)?.AiDesignSpec.Content, new List<string>());
     }
 
     // Lời dặn của lượt KHUNG khi spec sinh theo nhiều lượt: viết mọi mục, §6 chỉ một dòng giữ chỗ.
@@ -463,7 +514,8 @@ public class RequirementDocsService
         + "— KHÔNG viết heading `### 6.n` nào. Đặc tả từng màn được viết ở các lượt riêng, đọc lại đúng bản khung này: "
         + "vì vậy mục 8 phải dùng đúng tên màn của bản thiết kế UX, đúng tên trạng thái/field hiển thị (tiếng Anh, Title "
         + "Case) mà các màn sẽ dùng, và nêu đủ mọi chuyển trạng thái/validation/công thức mà các màn cần dẫn chiếu. "
-        + "Trả về JSON đúng định dạng ở system prompt.";
+        + "Ngoài dòng giữ chỗ đó, KHÔNG mục nào được nhắc chuyện mục 6 viết/ghép ở lượt sau — spec là bản cuối "
+        + "Developer đọc. Trả về JSON đúng định dạng ở system prompt.";
 
     private const string SkeletonForScreensHeader =
         "\n\n## AI Design Spec — BẢN KHUNG ĐÃ VIẾT (mọi mục trừ thân từng màn của mục 6)\n";
@@ -474,14 +526,22 @@ public class RequirementDocsService
         + string.Join("\n", batch.Select(n => "- " + n))
         + "\n\nMỗi màn mở bằng ĐÚNG một dòng heading `### <Tên màn>` chép NGUYÊN tên ở trên (không đánh số — hệ thống "
         + "đánh số), theo sau là các bullet theo luật của mục 6 ở system prompt; trong thân màn KHÔNG dùng heading nào "
-        + "khác. Dẫn chiếu quy tắc bằng đúng số `BR-n` của mục 8 trong bản khung ở trên, dùng đúng tên trạng thái, "
-        + "field và vai của bản khung (cùng một thứ phải mang cùng một tên ở mọi màn). KHÔNG viết màn nào khác, KHÔNG "
-        + "viết lại mục nào khác của spec. Trả về MỘT đối tượng JSON gồm `assistantMessage` (một câu) và "
-        + "`screensMarkdown` (MỘT chuỗi chứa Markdown các khối màn). Không thêm chữ ngoài JSON.";
+        + "khác. Vị trí, độ nổi, điều kiện trạng thái, cách mở form của từng hành động và vai được làm nó đã có trong bản "
+        + "thiết kế UX và bảng phân quyền — hệ thống chèn nguyên văn thành mục 6c và 6b — nên KHÔNG kể lại: gọi hành động "
+        + "bằng đúng nhãn «…» rồi chỉ viết điều bản thiết kế không có (field của form, validation, điều xảy ra sau khi "
+        + "bấm). Dẫn chiếu quy tắc bằng đúng số `BR-n` của mục 8 trong bản khung ở trên — nêu hành vi giao diện rồi ghi "
+        + "`(BR-n)`, KHÔNG chép lại phát biểu của rule; điều mục 10 của bản khung đã nêu thì chỉ ghi `(mục 10)`. Dùng "
+        + "đúng tên trạng thái, field, vai và giá trị danh mục của bản khung (cùng một thứ phải mang cùng một tên ở mọi "
+        + "màn). Giả định MỚI mà lượt này tự đưa (field bắt buộc hay không, chọn từ danh sách hay gõ tay… mà Product "
+        + "Brief không nói và mục 10 của bản khung chưa có) ghi vào `assumptions` — mỗi phần tử một câu nghiệp vụ dễ hiểu "
+        + "theo luật của mục 10, không gạch đầu dòng — còn trong thân màn chỉ ghi `(mục 10)`. KHÔNG viết màn nào khác, "
+        + "KHÔNG viết lại mục nào khác của spec. Trả về MỘT đối tượng JSON gồm `assistantMessage` (một câu), "
+        + "`screensMarkdown` (MỘT chuỗi chứa Markdown các khối màn) và `assumptions` (mảng chuỗi, rỗng nếu không có). "
+        + "Không thêm chữ ngoài JSON.";
 
     internal const string ScreensFormatReminder =
-        "LƯU Ý ĐỊNH DẠNG: lần trả lời trước không đọc được. Trả về MỘT đối tượng JSON hợp lệ gồm đúng hai trường "
-        + "chuỗi `assistantMessage` và `screensMarkdown`; mỗi màn trong `screensMarkdown` mở bằng một dòng `### <Tên màn>`. "
+        "LƯU Ý ĐỊNH DẠNG: lần trả lời trước không đọc được. Trả về MỘT đối tượng JSON hợp lệ gồm hai trường chuỗi "
+        + "`assistantMessage`, `screensMarkdown` và mảng chuỗi `assumptions`; mỗi màn trong `screensMarkdown` mở bằng một dòng `### <Tên màn>`. "
         + "Không lồng object, không dùng thẻ dạng <parameter name=\"…\">, không thêm chữ ngoài JSON.";
 
     // Yêu cầu của vòng sửa spec: chỉ trả phần CẦN THÊM, ghép theo số mục (xem SpecSectionPatcher).
@@ -491,8 +551,10 @@ public class RequirementDocsService
         + "(một câu) và `additions` — mảng các đối tượng `{ \"section\": \"<tiêu đề mức 2 của mục nhận phần thêm, "
         + "chép đúng như trong spec, vd ## 6. Screens To Generate>\", \"markdown\": \"<Markdown nối vào CUỐI mục "
         + "đó>\" }`. Phần thêm phải đúng khuôn của các phần tử cùng loại đã có trong mục (màn hình mới là một khối "
-        + "### 6.n với số kế tiếp; quy tắc mới là dòng - BR-n với số kế tiếp, không trùng số đã dùng). Không sửa, "
-        + "không lặp lại phần đã có. Không thêm chữ ngoài JSON.";
+        + "### 6.n với số kế tiếp; quy tắc mới là dòng - BR-n với số kế tiếp, không trùng số đã dùng). Quy tắc mà một "
+        + "BR đã có nói tới (dù bằng từ ngữ khác) thì KHÔNG viết BR mới: dùng `\"section\": \"BR-n\"` của rule đó, "
+        + "`markdown` là một dòng bổ sung phần còn thiếu — hệ thống gắn nó thành dòng thụt lề dưới BR-n. Không sửa, "
+        + "không lặp lại phần đã có. Không trả phần thêm nào cho mục không thiếu gì. Không thêm chữ ngoài JSON.";
 
     // Lời nhắc định dạng nối vào cuối lượt hỏi lại spec. Nêu đúng lỗi đã gặp: nội dung bị bọc trong thẻ tham số
     // của lời gọi tool thay vì là một chuỗi JSON.

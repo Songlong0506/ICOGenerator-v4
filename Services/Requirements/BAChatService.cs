@@ -1010,6 +1010,7 @@ public class BAChatService
         draft.UserMentionsSource = verdict.UserMentionsExistingSource;
 
         ApplyEmptyChipVerdict(draft, verdict);
+        ApplyDissentChipVerdict(draft, verdict);
         var openedYesNo = InterviewQuestionRules.OpenGroupClosingYesNo(draft.Questions, verdict.YesNoChips);
         ApplyRepeatedQuestionBrake(draft, parsedReply, turn, verdict);
         if (openedYesNo)
@@ -1148,8 +1149,8 @@ public class BAChatService
     /// chỉ xoá chip khớp NGUYÊN VĂN một chip đang có (trọng tài không được phép bịa ra chip để xoá), và
     /// xoá xong phải còn ≥ 2 chip. Bộ HAI chip mà prompt kê sẵn ở lượt xin chốt (["Đồng ý", "Tôi muốn
     /// khác"]) thì vế "khác" là một trong hai nhánh trả lời của chính câu hỏi; xoá nó đi là biến câu hỏi
-    /// thành cái gật bắt buộc. Ở đúng bộ đó, việc mở ô nhập tại chỗ là của giao diện (requirements.js:
-    /// isDissentChip).
+    /// thành cái gật bắt buộc. Ở đúng bộ đó, việc mở ô nhập tại chỗ là của giao diện, theo nhãn
+    /// <see cref="ApplyDissentChipVerdict"/> gắn.
     /// </para>
     /// </summary>
     private static void ApplyEmptyChipVerdict(BAChatTurnDraft draft, TurnJudgeVerdict verdict)
@@ -1176,6 +1177,31 @@ public class BAChatService
         var chips = DropEmptyChips(ParseChips(draft.SuggestionsJson), verdict, 1);
         if (chips != null)
             draft.SuggestionsJson = JsonSerializer.Serialize(chips);
+    }
+
+    /// <summary>
+    /// CHIP BẤT ĐỒNG — "Tôi muốn khác", "Không, tính khác", "Chưa đúng": vế BÁC của một câu xin chốt, bấm
+    /// vào mà gửi ngay thì đi một lượt "Không, tính khác" trần, BA phải hỏi lại "khác thế nào". Giao diện mở
+    /// ô nhập tại chỗ cho chip mang nhãn này (requirements.js: isDissentChip) — nó không dò chữ nữa.
+    ///
+    /// <para>
+    /// Chip nào bất đồng là câu hỏi về NGHĨA nên do <see cref="InterviewJudge"/> phán. Trước đây là một
+    /// bảng cụm tiếng Việt trong requirements.js (DISSENT_CHIP_CUES + dò đuôi "khác") — câm với mọi ngôn
+    /// ngữ khác. Chỉ hàng chip lượt-đơn đọc nhãn này: thẻ hỏi gộp luôn có sẵn ô "Ý khác" mở dưới mỗi câu.
+    /// Trọng tài vắng ⇒ không nhãn ⇒ bấm là gửi ngay — sai lệch duy nhất là tốn một lượt hỏi lại, không
+    /// có cú bấm nào bị chặn hay chip nào bị xoá. Danh sách là đề cử; lúc lưu chỉ giữ chip còn trên hàng
+    /// (<see cref="BAChatTurnDraft.FinalDissentChips"/>).
+    /// </para>
+    /// </summary>
+    private static void ApplyDissentChipVerdict(BAChatTurnDraft draft, TurnJudgeVerdict verdict)
+    {
+        if (draft.Questions.Count > 0)
+            return;
+
+        draft.DissentChips = verdict.DissentChips
+            .Where(x => x.Question == 1)
+            .SelectMany(x => x.Chips)
+            .ToList();
     }
 
     /// <summary>Bộ chip sau khi bỏ chip rỗng của câu số <paramref name="number"/>; <c>null</c> = giữ nguyên.</summary>
@@ -1512,7 +1538,10 @@ public class BAChatService
             && !draft.CarriesTable
             && draft.SummaryCheck)
         {
-            draft.SetFallbackSuggestions(SummaryCheckSuggestions);
+            // Vế "sửa" là vế BÁC — cơ chế tự soạn bộ chip nên biết chắc, không cần (và trọng tài cũng không
+            // thấy được, vì bộ chip gắn sau lượt trọng tài).
+            var chips = SummaryCheckSuggestions;
+            draft.SetFallbackSuggestions(chips, new[] { chips[1] });
         }
     }
 
@@ -1556,7 +1585,8 @@ public class BAChatService
             answeredUserTurn.MentionsSource = draft.UserMentionsSource;
         }
 
-        await _conversationLog.AppendAsync(turn.ProjectId, ba.Id, "assistant", draft.Reply, draft.SuggestionsJson, draft.SuggestionsMultiSelect, questionsJson: questionsJson, flowMapJson: flowMapJson, readinessVerified: readinessVerified, sourceRequested: sourceRequested, offTopic: draft.OffTopic, cancellationToken: cancellationToken);
+        var dissentChips = draft.FinalDissentChips();
+        await _conversationLog.AppendAsync(turn.ProjectId, ba.Id, "assistant", draft.Reply, draft.SuggestionsJson, draft.SuggestionsMultiSelect, dissentChips.Count > 0 ? JsonSerializer.Serialize(dissentChips) : null, questionsJson: questionsJson, flowMapJson: flowMapJson, readinessVerified: readinessVerified, sourceRequested: sourceRequested, offTopic: draft.OffTopic, cancellationToken: cancellationToken);
 
         // Trả bản CHỐT (đúng bản vừa lưu) để endpoint streaming render tại chỗ — bản preview đã stream
         // có thể khác (vd lời mời bị gate thay bằng câu hỏi), client luôn thay preview bằng bản này.
@@ -1570,6 +1600,7 @@ public class BAChatService
             InvitesWriteRequirement = draft.InvitesWriteRequirement,
             OffTopic = draft.OffTopic,
             SuggestionsMultiSelect = draft.SuggestionsMultiSelect,
+            DissentSuggestions = dissentChips,
             OpenEnded = draft.OpenEnded,
             Questions = draft.Questions,
             // Bản đồ ở thời điểm này đã gộp tới lượt user mới nhất (cập nhật đầu lượt); lượt BA vừa trả

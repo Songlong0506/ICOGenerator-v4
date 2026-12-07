@@ -107,6 +107,57 @@ public class ReviseBriefFromNotesUseCaseTests : IDisposable
         Assert.Equal(0, await NewDb().AgentConversations.CountAsync());
     }
 
+    // Ghi chú về TỔ CHỨC MÀN HÌNH phải tới được agent UI/UX — nó tổ chức màn từ khối JSON, không đọc hội
+    // thoại. Ca thật: "Lab cần màn riêng" chỉ nằm trong transcript và bị gom thành tab của Claim List.
+    [Fact]
+    public async Task ExecuteAsync_ScreenNotes_AreKeptAsDesignNotes_ContentNotesAreNot()
+    {
+        await using (var seed = NewDb())
+        {
+            var project = await seed.Projects.SingleAsync(p => p.Id == _projectId);
+            project.UxBlueprint = UxBlueprintBuilder.Serialize(new UxBlueprint
+            {
+                Screens = { new UxScreen { Id = "S-01", Name = "Claim List" } }
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = NewDb();
+        await NewSut(db, new FakeOrchestrator()).ExecuteAsync(_projectId, new List<BriefNote>
+        {
+            new() { Quote = "", Note = "Lab cần một màn hình riêng xếp hàng mẫu theo độ gấp" },
+            new() { Quote = "", Note = "Thiếu mốc hạn nguyên nhân gốc 10 ngày" }
+        });
+
+        await using var verify = NewDb();
+        var saved = UxBlueprintBuilder.Parse((await verify.Projects.SingleAsync(p => p.Id == _projectId)).UxBlueprint);
+        var note = Assert.Single(saved.DesignNotes);
+        Assert.Equal("Lab cần một màn hình riêng xếp hàng mẫu theo độ gấp", note.Text);
+    }
+
+    // Chưa có bản thiết kế ⇒ không dựng một bản rỗng chỉ để chở ghi chú: lần thiết kế đầu đọc cả hội thoại.
+    [Fact]
+    public async Task ExecuteAsync_ScreenNotes_WithoutBlueprint_LeaveItUntouched()
+    {
+        await using var db = NewDb();
+        await NewSut(db, new FakeOrchestrator()).ExecuteAsync(_projectId, new List<BriefNote>
+        {
+            new() { Quote = "", Note = "cần trang riêng cho việc của tôi" }
+        });
+
+        await using var verify = NewDb();
+        Assert.False(UxBlueprintBuilder.IsDesigned((await verify.Projects.SingleAsync(p => p.Id == _projectId)).UxBlueprint));
+    }
+
+    [Theory]
+    [InlineData("mỗi người cần một trang 'việc của tôi hôm nay'", true)]
+    [InlineData("đưa nút Duyệt lên đầu trang chi tiết", true)]
+    [InlineData("gộp hai tab này lại", true)]
+    [InlineData("trạng thái Chờ Lab đặt sai thứ tự", false)]
+    [InlineData("nhà máy ở Hồ Chí Minh, không phải Đồng Nai", false)]
+    public void IsAboutScreens_RecognisesScreenVocabularyOnly(string note, bool expected) =>
+        Assert.Equal(expected, ReviseBriefFromNotesUseCase.IsAboutScreens(note));
+
     private static ReviseBriefFromNotesUseCase NewSut(AppDbContext db, IWorkflowOrchestrator orchestrator) =>
         new(db, new BAConversationLog(db), new BAAgentResolver(db), new GenerateRequirementDraftUseCase(orchestrator));
 
