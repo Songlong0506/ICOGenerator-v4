@@ -1009,6 +1009,7 @@ bản demo nên cũng tiếng Anh, giữ vốn từ nghiệp vụ (`Recall Locke
 | Lượt distill bản đồ bao phủ | cùng khối chat | `RequirementCoverageService` |
 | Product Brief | mục *"Các màn hình chính"* là ĐÚNG các màn của bản thiết kế, kể bằng lời dễ hiểu | `UxBlueprintRenderer.RenderBriefBlock` trong khối trạng thái đã chắt (`ProductBriefDraftService.BuildDistilledState`) |
 | AI Design Spec | dạng màn, vai, từng hành động + vị trí/độ nổi/điều kiện/form, hành trình — **không** có menu theo vai (§5 do code chèn sau lượt này, model chỉ ghi một dòng giữ chỗ) và không có "lý do thiết kế"; kèm cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế (`SpecPatternGuide` chọn từng mục của `ai-design-spec-patterns.v1.md`) | `UxBlueprintRenderer.RenderSpecBlock` → `RequirementPromptBuilder.UxBlueprintSection` + `PatternGuideSection` |
+| AI Design Spec (khi sinh) | §6 viết theo nhóm màn của bản thiết kế, đúng thứ tự + tên, số `### 6.n` do code đánh | `SpecScreenAssembler` (xem [Approve requirement và sinh AI Design Spec](#approve-requirement-và-sinh-ai-design-spec)) |
 | AI Design Spec (sau khi sinh) | §5 điều hướng ghi đè bằng bản chuẩn; chèn §6c **UX Blueprint** (mỗi hành động một dòng khuôn cố định) và §6d **UX Journeys** | `UxSpecSections.Apply` (tất định, chạy lại không nhân đôi) |
 | Đối chiếu spec | màn của bản thiết kế thiếu ở §6, hoặc §6 có màn ngoài bản thiết kế ⇒ vào báo cáo của vòng sửa parity | `SpecBriefParityChecker.CheckBlueprint` |
 | POC / audit / UAT / chấm hình | dựng theo §6c; audit kiểm TỪNG nhãn hành động có trên POC; kịch bản nghiệm thu đi theo §6d; UiUx chấm cả bố cục lệch dạng màn / nút sai vùng | xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo) |
@@ -1275,7 +1276,7 @@ bộ của BA, xem [Đính chính một nhóm](#đính-chính-một-nhóm-đư�
 | Đầu đọc | Việc |
 |---|---|
 | `BAChatService` | gắn khối *"Bảng phân quyền của ứng dụng"* vào **mọi** lượt chat sau ⇒ BA thôi hỏi lại, thôi bắt xác nhận lần nữa, thôi dựng yêu cầu trái với bảng |
-| `RequirementPromptBuilder.BuildAiDesignSpec` | đưa bảng vào mục `## 6b. Permission Matrix` của spec, và bắt phạm vi dữ liệu thành **hành vi lọc thật** của từng màn ở `## 6. Screens To Generate` chứ không phải một câu mô tả. Đây là đường DUY NHẤT để phân quyền tới được POC ở dạng máy đọc được. Đi kèm là khối **điểm lệch** với bản thiết kế UX (`SpecPermissionConflicts`, tất định): tác vụ bản thiết kế giao cho một vai NGƯỜI mà bảng không cho vai nào làm, và vai có màn/menu mà không có quyền nào. Luật phân xử cố định ở system prompt — §6b vẫn chép đúng bảng, KHÔNG tự cấp quyền; mỗi điểm lệch thành một bullet ở `## 10. Assumptions` để người dùng xác nhận — và bước sinh spec báo số điểm lệch ra tiến độ. Ca thật (PTW): «Approve as Delegate» và «Confirm LOTO» có trên màn, hai vai Delegated Approver / Bosch Electrician có menu riêng, mà hai dòng của bảng để trống |
+| `RequirementPromptBuilder.BuildAiDesignSpec` + `PermissionSpecSection` | prompt đưa bảng vào để model biến phạm vi dữ liệu thành **hành vi lọc thật** của từng màn ở `## 6. Screens To Generate` chứ không phải một câu mô tả; mục `## 6b. Permission Matrix` thì code dựng nguyên văn từ bảng sau lượt gọi model (xem [Approve requirement và sinh AI Design Spec](#approve-requirement-và-sinh-ai-design-spec)). Đây là đường DUY NHẤT để phân quyền tới được POC ở dạng máy đọc được. Đi kèm là khối **điểm lệch** với bản thiết kế UX (`SpecPermissionConflicts`, tất định): tác vụ bản thiết kế giao cho một vai NGƯỜI mà bảng không cho vai nào làm, và vai có màn/menu mà không có quyền nào. Luật phân xử cố định ở system prompt — §6b vẫn là đúng bảng (code chèn), KHÔNG tự cấp quyền; mỗi điểm lệch thành một bullet ở `## 10. Assumptions` để người dùng xác nhận — và bước sinh spec báo số điểm lệch ra tiến độ. Ca thật (PTW): «Approve as Delegate» và «Confirm LOTO» có trên màn, hai vai Delegated Approver / Bosch Electrician có menu riêng, mà hai dòng của bảng để trống |
 
 Chưa có bảng (chưa bấm "Write Requirement" lần nào, hoặc lời gọi soạn lỗi) ⇒ ngữ cảnh chat mang lệnh "đừng hỏi
 lẻ" thay cho khối bảng, và lần bấm sau soạn lại. `DesignPreparationServiceTests`, `PermissionMatrixGateTests`,
@@ -2948,10 +2949,66 @@ flowchart TD
     E --> F[StartAiDesignSpecWorkflowAsync]
     F --> G[AgentTask AiDesignSpec Queued]
     G --> H[AgentTaskWorker gọi RequirementDocsService.GenerateAiDesignSpecAsync]
-    H --> I[Lưu AI Design Spec]
+    H --> K{Bản thiết kế UX có màn?}
+    K -- Không --> L[Một lượt BAAiDesignSpec: cả spec]
+    K -- Có --> M[Lượt khung BAAiDesignSpec: mọi mục, §6 chỉ dòng giữ chỗ]
+    M --> N[Nhóm ≤ 3 màn chạy song song: BAAiDesignSpecScreens, mỗi nhóm thử lại 1 lần]
+    N -- nhóm vẫn hỏng --> X[Task lỗi, không lưu spec]
+    N --> O[SpecScreenAssembler ghép §6: ### 6.n theo thứ tự bản thiết kế]
+    L --> P[Đối chiếu Brief/bản thiết kế + một vòng sửa BAAiDesignSpecParityFix]
+    O --> P
+    P --> Q[PermissionSpecSection: §6b từ bảng phân quyền]
+    Q --> R[UxSpecSections: §5, §6c, §6d]
+    R --> I[Lưu AI Design Spec]
     I --> J[Tự khởi động Delivery Workflow]
 ```
 
 Điểm quan trọng: sinh AI Design Spec chạy nền để UI không bị treo trong lúc đợi LLM. Không đọc được câu trả
 lời của model thì hỏi lại một lần rồi báo lỗi — bước này không bao giờ tự dựng spec thay model, xem
 [workspace-and-poc.md](workspace-and-poc.md#parity-brief--spec-soát-hai-tầng-không-chỉ-màn-hình).
+
+**Có bản thiết kế UX thì spec được viết qua nhiều lượt, không lượt nào viết cả spec.** Endpoint model là một
+gateway (`aoai-farm.bosch-temp.com`, Anthropic qua Vertex) **đệm** cả câu trả lời — không byte nào về trước khi
+xong, kể cả `ping` của SSE (`FirstByteMs` rỗng trong call log) — và cắt kết nối ở ~8 phút (có lúc sớm hơn,
+180 s / 300 s). Nút thắt là **output, không phải input**: hai dự án PTW (9 và 10 màn) với prompt 16k–26k token
+đều chết ở ~490–515 s, còn dự án CMMS với prompt 158k token lại xong trong 501 s — với 90.519 token output cho
+một spec ~75k ký tự. Trong spec CMMS đó, `## 6. Screens To Generate` một mình là 38,4k ký tự (12 màn),
+`## 8. Business Rules` 14,8k, `## 6b. Permission Matrix` 9,9k; các mục còn lại vài nghìn ký tự mỗi mục. Mỗi lần
+hỏng còn kéo theo một lần gọi lại không `response_format` của `LlmClient`, nên một lần thử tốn ~16 phút. Vì vậy:
+
+- **Lượt khung** (`BAAiDesignSpec`, cùng JSON phẳng `{assistantMessage, aiDesignSpecContent}`) viết mọi mục do
+  model soạn — §1–4, §7, §8, §9, §10 — còn §6 chỉ một dòng giữ chỗ. Lời dặn
+  (`RequirementDocsService.SpecSkeletonInstruction`) nối vào CUỐI prompt dữ liệu, nên system + prompt dữ liệu là
+  tiền tố chung của mọi lượt (đọc từ cache).
+- **Lượt nhóm màn** (`BAAiDesignSpecScreens`): màn của bản thiết kế, đúng thứ tự, chia thành nhóm ≤ 3 màn đều nhau
+  (`SpecScreenAssembler.PlanBatches`: 10 màn ⇒ 3, 3, 2, 2), các nhóm chạy **song song**. Prompt mỗi nhóm = tiền tố
+  chung + **bản khung vừa viết** (để dẫn chiếu đúng số `BR-n` của §8 và dùng đúng tên trạng thái/field/vai) + lời
+  dặn nêu đích danh các màn của nhóm (`ScreensInstruction`). Trả `BAAiDesignSpecScreensResult
+  {assistantMessage, screensMarkdown}` — mỗi màn một khối `### <Tên màn>` không số. Mỗi nhóm chạy trong một DI
+  scope riêng: `ILlmClient` ghi call log qua `AppDbContext` của scope, mà DbContext không dùng chung được giữa các
+  lời gọi đồng thời (không có scope factory — test dựng tay — thì các nhóm chạy tuần tự). Nhóm không stream token
+  lên UI (song song thì chữ đan vào nhau); tiến độ báo theo từng nhóm.
+- **Ghép tất định**: `SpecScreenAssembler` đọc khối của từng nhóm (khớp tên mờ như audit POC, bỏ khối ngoài nhóm,
+  heading sâu hơn thành dòng in đậm để `PocSpec` không đếm thành màn ma), rồi thay thân §6 bằng
+  `### 6.n. <tên đúng như bản thiết kế>` — số và tên là của code, vì các nhóm không biết số của nhau và
+  `SpecBriefParityChecker.CheckBlueprint` so §6 với đúng tên màn của bản thiết kế. Sau đó mới tới đối chiếu + một
+  vòng sửa (`BAAiDesignSpecParityFix`, trả phần cần thêm), rồi §6b và §5/§6c/§6d.
+- **Hỏng thì không bịa**: một nhóm lỗi gọi hoặc không đọc ra khối nào thì thử lại riêng nhóm đó đúng một lần
+  (`BAAiDesignSpecScreensRetry`; sau câu trả lời không đọc được thì nối `ScreensFormatReminder`). Vẫn hỏng ⇒ huỷ
+  các nhóm còn chạy, task lỗi, không lưu spec — cùng nguyên tắc "không có khung dự phòng" của lượt khung. Nhóm trả
+  thiếu vài màn (đọc được ít nhất một) thì không tính là hỏng: đối chiếu bản thiết kế báo màn thiếu và vòng sửa bổ
+  sung.
+
+Đánh đổi đã chấp nhận: các nhóm không thấy đặc tả của nhau, nên tên cột/field của cùng một thứ ở hai nhóm chỉ
+nhất quán nhờ bản khung (§8 dùng tên hiển thị tiếng Anh mà các màn sẽ dùng — lời dặn lượt khung bắt điều đó) và
+bản thiết kế UX chung trong prompt; và mỗi nhóm trả lại tiền input của cả prompt + bản khung (phần lớn đọc từ cache).
+
+**`## 6b. Permission Matrix` do code viết** (`PermissionSpecSection`, chạy cả khi không có bản thiết kế): luật cũ
+của mục này là "chép đúng bảng phân quyền, không thêm vai, không nới phạm vi" — một phép chép, thứ code làm đúng từng
+chữ còn model thì tốn output (9,9k ký tự ở CMMS) và trôi theo cách diễn đạt. Khuôn: mỗi tác vụ một bullet cột 0
+`- PM-n (<màn>): <tác vụ> — <vai> (<phạm vi>), …` (khuôn `PocSpec` đọc vai cho khối VIEW AS và audit POC); bên dưới
+là các dòng thụt lề nói phạm vi thành điều kiện lọc cụ thể cho từng vai, điều kiện của dòng, và các vai bị ẩn; tác
+vụ chưa vai nào có quyền ghi `(chưa vai nào có quyền)` trong ngoặc để parser không đọc thành tên vai. Mọi §6b
+model hay vòng sửa lỡ viết bị thay. **Chưa chốt bảng phân quyền ⇒ code ghi đúng một bullet `- Không có`** — đúng
+như luật cũ của prompt khi thiếu khối bảng; vai lúc đó lấy từ `## 2. Target Users / Actors` (`PocSpec.Actors`).
+Luật phân xử điểm lệch (`SpecPermissionConflicts`) vẫn ở prompt: chúng quyết định hành vi ở §6 và bullet ở §10.

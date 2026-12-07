@@ -1307,6 +1307,24 @@
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.18" xml:space="preserve">
     <value>Bản thiết kế màn hình và bảng phân quyền lệch nhau ở {0} điểm — AI Design Spec giữ đúng bảng phân quyền và ghi từng điểm lệch vào mục Assumptions để bạn xác nhận.</value>
   </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.19" xml:space="preserve">
+    <value>Đang gọi AI để soạn khung AI Design Spec (mọi mục trừ đặc tả từng màn hình)…</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.20" xml:space="preserve">
+    <value>Đang viết đặc tả {0} màn hình theo {1} nhóm song song…</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.21" xml:space="preserve">
+    <value>Đang viết đặc tả màn hình — nhóm {0}/{1}…</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.22" xml:space="preserve">
+    <value>Nhóm {0}/{1}: đã viết {2}/{3} màn hình.</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.23" xml:space="preserve">
+    <value>Nhóm màn hình {0}/{1} thất bại — đang thử lại một lần…</value>
+  </data>
+  <data name="RequirementDocsService.GenerateAiDesignSpecAsync.24" xml:space="preserve">
+    <value>Nhóm màn hình {0}/{1} vẫn thất bại sau khi thử lại. Chưa có spec nào được lưu — hãy chạy lại bước sinh AI Design Spec.</value>
+  </data>
   <data name="RequirementDocsService.GenerateAiDesignSpecAsync.2" xml:space="preserve">
     <value>Product Brief đã duyệt không tồn tại cho phiên bản {0}.</value>
   </data>

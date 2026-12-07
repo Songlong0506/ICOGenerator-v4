@@ -5,6 +5,8 @@ using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements.Templates;
+using System.Runtime.ExceptionServices;
+using ICOGenerator.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 
@@ -28,6 +30,10 @@ public class RequirementDocsService
     private readonly OrganizationContextService _orgContext;
     private readonly BAAgentResolver _agentResolver;
 
+    // Mỗi lượt viết nhóm màn của spec chạy trong một DI scope riêng (DbContext riêng cho call log/ngân sách) để
+    // các lượt song song không dùng chung một DbContext. Null (test dựng tay) ⇒ các nhóm chạy tuần tự trên _llm.
+    private readonly IServiceScopeFactory? _scopeFactory;
+
     public RequirementDocsService(
         AppDbContext db,
         ILlmClient llm,
@@ -38,7 +44,8 @@ public class RequirementDocsService
         PromptTemplateService promptTemplateService,
         IProjectArtifactCatalog artifactCatalog,
         OrganizationContextService orgContext,
-        BAAgentResolver agentResolver)
+        BAAgentResolver agentResolver,
+        IServiceScopeFactory? scopeFactory = null)
     {
         _db = db;
         _llm = llm;
@@ -50,6 +57,7 @@ public class RequirementDocsService
         _artifactCatalog = artifactCatalog;
         _orgContext = orgContext;
         _agentResolver = agentResolver;
+        _scopeFactory = scopeFactory;
     }
 
     /// <summary>
@@ -122,13 +130,28 @@ public class RequirementDocsService
             SpecPatternGuide.Select(_promptTemplateService.Get(SpecPatternGuide.TemplatePath), project.UxBlueprint),
             permissionConflictBlock);
 
+        // Có bản thiết kế UX ⇒ sinh spec theo NHIỀU lượt: một lượt KHUNG (mọi mục trừ thân từng màn của §6) rồi
+        // các lượt viết nhóm màn chạy song song (xem SpecScreenAssembler). Gateway đệm cả câu trả lời và cắt kết
+        // nối ở ~8 phút, mà thời gian nằm ở OUTPUT — một lượt viết cả spec 10–15 màn chạm ngưỡng đó. Không có
+        // bản thiết kế thì không có danh sách màn để chia ⇒ một lượt như trước.
+        var designedScreens = UxBlueprintBuilder.Parse(project.UxBlueprint).Screens
+            .Select(s => s.Name.Trim())
+            .Where(n => n.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var split = designedScreens.Count > 0;
+
+        var systemPrompt = _promptTemplateService.Get("BusinessAnalyst/ai-design-spec.v1.md");
+        // Lời dặn của lượt khung nối vào CUỐI prompt: system + prompt dữ liệu giữ nguyên làm tiền tố chung của
+        // mọi lượt (khung, nhóm màn, hỏi lại, vòng sửa) để đọc từ cache.
+        var firstPrompt = split ? prompt + "\n\n" + SpecSkeletonInstruction : prompt;
         var messages = new List<ChatMessage>
         {
-            new(ChatRole.System, _promptTemplateService.Get("BusinessAnalyst/ai-design-spec.v1.md")),
-            new(ChatRole.User, prompt)
+            new(ChatRole.System, systemPrompt),
+            new(ChatRole.User, firstPrompt)
         };
 
-        Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.3"));
+        Report("tool", Loc.T(split ? "RequirementDocsService.GenerateAiDesignSpecAsync.19" : "RequirementDocsService.GenerateAiDesignSpecAsync.3"));
 
         var (callResult, structuredSpec) = await _llm.ChatStructuredAsync<BAAiDesignSpecResult>(
             model, messages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpec", workflowRunId), onToken, cancellationToken);
@@ -158,7 +181,7 @@ public class RequirementDocsService
             var retryMessages = new List<ChatMessage>
             {
                 messages[0],
-                new(ChatRole.User, prompt + "\n\n" + SpecFormatReminder)
+                new(ChatRole.User, firstPrompt + "\n\n" + SpecFormatReminder)
             };
             var (retryCall, retryStructured) = await _llm.ChatStructuredAsync<BAAiDesignSpecResult>(
                 model, retryMessages, new ModelCallLogContext(projectId, ba, "BAAiDesignSpecRetry", workflowRunId), onToken: null, cancellationToken);
@@ -176,6 +199,16 @@ public class RequirementDocsService
             throw new InvalidOperationException(
                 "AI Design Spec response could not be read (no spec content after one retry). Response head: "
                 + ResponseHead(callResult.Content));
+        }
+
+        // Lượt khung xong ⇒ viết thân từng màn theo nhóm (song song), rồi ghép vào §6 theo đúng thứ tự + tên của
+        // bản thiết kế. Nhóm nào hỏng sau một lần thử lại thì cả bước lỗi — không ghép một §6 mất cả một nhóm
+        // (màn lẻ mà một nhóm quên viết thì đối chiếu bản thiết kế bên dưới báo thiếu và vòng sửa bổ sung).
+        if (split)
+        {
+            var screens = await GenerateScreenBodiesAsync(
+                projectId, ba, model, systemPrompt, prompt, result.AiDesignSpec.Content, designedScreens, Report, workflowRunId, cancellationToken);
+            result.AiDesignSpec.Content = SpecScreenAssembler.Assemble(result.AiDesignSpec.Content, screens);
         }
 
         // Đối chiếu deterministic Brief ↔ Spec (màn hình, quy tắc nghiệp vụ): thứ gì của
@@ -202,7 +235,7 @@ public class RequirementDocsService
 
             var fixMessages = new List<ChatMessage>
             {
-                new(ChatRole.System, _promptTemplateService.Get("BusinessAnalyst/ai-design-spec.v1.md")),
+                new(ChatRole.System, systemPrompt),
                 new(ChatRole.User, fixPrompt)
             };
 
@@ -236,6 +269,10 @@ public class RequirementDocsService
             }
         }
 
+        // §6b dựng TẤT ĐỊNH từ bảng phân quyền đã chốt (chưa chốt ⇒ "- Không có"), thay mọi §6b model/vòng sửa
+        // lỡ viết. Chạy TRƯỚC UxSpecSections để thứ tự mục là 6, 6b, 6c, 6d, 7. Xem PermissionSpecSection.
+        result.AiDesignSpec.Content = PermissionSpecSection.Apply(result.AiDesignSpec.Content, project.PermissionMatrix);
+
         // Chèn TẤT ĐỊNH bản thiết kế UX: §5 điều hướng theo vai, §6c từng hành động + vị trí (audit POC đọc
         // mục này), §6d hành trình (kịch bản nghiệm thu đi theo). Xem UxSpecSections.
         result.AiDesignSpec.Content = UxSpecSections.Apply(result.AiDesignSpec.Content, project.UxBlueprint);
@@ -254,6 +291,198 @@ public class RequirementDocsService
         var kept = reports.Where(r => !string.IsNullOrWhiteSpace(r)).ToList();
         return kept.Count == 0 ? null : string.Join("\n\n", kept);
     }
+
+    // Purpose của lượt viết nhóm màn và lượt thử lại của nó. Cùng tiền tố BAAiDesignSpec để báo cáo chi phí/thời
+    // gian (journey.py, Usage) gom chung vào bước spec.
+    internal const string ScreensPurpose = "BAAiDesignSpecScreens";
+    internal const string ScreensRetryPurpose = "BAAiDesignSpecScreensRetry";
+
+    /// <summary>
+    /// Viết thân của mọi màn trong <paramref name="screens"/> theo nhóm (<see cref="SpecScreenAssembler.PlanBatches"/>),
+    /// các nhóm chạy SONG SONG khi có scope factory (mỗi nhóm một DI scope ⇒ DbContext riêng cho call log), tuần
+    /// tự khi không có. Mỗi nhóm được thử lại đúng MỘT lần; vẫn hỏng ⇒ huỷ các nhóm còn lại và ném — bước spec lỗi,
+    /// không ghép một §6 thiếu nhóm (cùng nguyên tắc "không có khung dự phòng" của lượt khung).
+    /// </summary>
+    /// <returns>(tên màn đúng như bản thiết kế, thân khối) theo thứ tự bản thiết kế; màn mà lượt của nó không viết
+    /// thì vắng mặt — đối chiếu bản thiết kế phía sau báo thiếu và vòng sửa parity bổ sung.</returns>
+    private async Task<List<(string Name, string Body)>> GenerateScreenBodiesAsync(
+        Guid projectId, Agent ba, AiModel model, string systemPrompt, string prompt, string skeleton,
+        IReadOnlyList<string> screens, Action<string, string, string?> report, Guid? workflowRunId,
+        CancellationToken cancellationToken)
+    {
+        var batches = SpecScreenAssembler.PlanBatches(screens);
+        report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.20", screens.Count, batches.Count), null);
+
+        // Tiền tố chung của mọi nhóm: system + prompt dữ liệu + bản khung (gồm §8 Business Rules — các màn dẫn
+        // chiếu đúng số BR-n, tên trạng thái/field/vai của khung). Chỉ đoạn dặn cuối cùng khác nhau giữa các nhóm.
+        var sharedPrefix = prompt + SkeletonForScreensHeader + skeleton.Trim();
+
+        Task<Dictionary<string, string>> Run(int index, CancellationToken token) =>
+            GenerateScreenBatchAsync(projectId, ba, model, systemPrompt, sharedPrefix, batches[index], index, batches.Count, report, workflowRunId, token);
+
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (_scopeFactory == null)
+        {
+            for (var i = 0; i < batches.Count; i++)
+                foreach (var (name, body) in await Run(i, cancellationToken))
+                    found[name] = body;
+        }
+        else
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var tasks = Enumerable.Range(0, batches.Count).Select(async i =>
+            {
+                try
+                {
+                    return await Run(i, cts.Token);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Một nhóm hỏng hẳn ⇒ bước đằng nào cũng lỗi: huỷ các nhóm còn đang chạy, khỏi đốt token vô ích.
+                    cts.Cancel();
+                    throw;
+                }
+            }).ToList();
+
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch when (!cancellationToken.IsCancellationRequested)
+            {
+                // WhenAll ném lỗi của task ĐẦU TIÊN theo thứ tự — có thể chỉ là OperationCanceled của nhóm bị huỷ
+                // theo. Ném lại lỗi thật của nhóm đã hỏng.
+                var failure = tasks.Where(t => t.IsFaulted)
+                    .Select(t => t.Exception!.InnerException)
+                    .FirstOrDefault(e => e is not null and not OperationCanceledException);
+                if (failure != null)
+                    ExceptionDispatchInfo.Throw(failure);
+                throw;
+            }
+
+            foreach (var task in tasks)
+                foreach (var (name, body) in task.Result)
+                    found[name] = body;
+        }
+
+        return screens.Where(found.ContainsKey).Select(name => (name, found[name])).ToList();
+    }
+
+    // Một nhóm màn: gọi, đọc các khối; hỏng (lỗi gọi hoặc không đọc ra khối nào) ⇒ thử lại đúng một lần.
+    private async Task<Dictionary<string, string>> GenerateScreenBatchAsync(
+        Guid projectId, Agent ba, AiModel model, string systemPrompt, string sharedPrefix, IReadOnlyList<string> batch,
+        int index, int total, Action<string, string, string?> report, Guid? workflowRunId, CancellationToken cancellationToken)
+    {
+        var names = string.Join(", ", batch);
+        var userPrompt = sharedPrefix + "\n\n" + ScreensInstruction(batch);
+        report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.21", index + 1, total), names);
+
+        string? lastFailure = null;
+        var lastFailureWasUnreadable = false;
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            var retry = attempt > 1;
+            var messages = new List<ChatMessage>
+            {
+                new(ChatRole.System, systemPrompt),
+                // Lượt thử lại sau một câu trả lời không đọc được thì nối lời nhắc định dạng; sau lỗi gọi (gateway
+                // cắt) thì gửi lại y nguyên.
+                new(ChatRole.User, retry && lastFailureWasUnreadable
+                    ? userPrompt + "\n\n" + ScreensFormatReminder
+                    : userPrompt)
+            };
+
+            var (call, value) = await CallInOwnScopeAsync<BAAiDesignSpecScreensResult>(
+                model, messages, new ModelCallLogContext(projectId, ba, retry ? ScreensRetryPurpose : ScreensPurpose, workflowRunId), cancellationToken);
+
+            if (call.IsSuccess)
+            {
+                var markdown = ReadScreensMarkdown(value, call.Content);
+                var blocks = SpecScreenAssembler.ParseScreenBlocks(markdown, batch);
+                if (blocks.Count > 0)
+                {
+                    var missing = batch.Where(n => !blocks.ContainsKey(n)).ToList();
+                    report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.22", index + 1, total, blocks.Count, batch.Count),
+                        missing.Count > 0 ? string.Join(", ", missing) : null);
+                    return blocks;
+                }
+                lastFailure = ResponseHead(call.Content);
+                lastFailureWasUnreadable = true;
+            }
+            else
+            {
+                lastFailure = call.ErrorMessage ?? call.Content ?? "LLM call failed";
+                lastFailureWasUnreadable = false;
+            }
+
+            if (!retry)
+                report("observation", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.23", index + 1, total), lastFailure);
+        }
+
+        report("error", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.24", index + 1, total), lastFailure);
+        throw new InvalidOperationException(
+            $"AI Design Spec screen batch {index + 1}/{total} ({names}) failed after one retry: {lastFailure}");
+    }
+
+    // Lời gọi của một nhóm màn trên ILlmClient của scope riêng (xem _scopeFactory). Lỗi ném ra từ client (ngoài
+    // huỷ) quy về một lời gọi hỏng để nhóm được thử lại như mọi lỗi gọi khác.
+    private async Task<(LlmCallResult Result, T? Value)> CallInOwnScopeAsync<T>(
+        AiModel model, List<ChatMessage> messages, ModelCallLogContext logContext, CancellationToken cancellationToken) where T : class
+    {
+        try
+        {
+            if (_scopeFactory == null)
+                return await _llm.ChatStructuredAsync<T>(model, messages, logContext, onToken: null, cancellationToken);
+
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var llm = scope.ServiceProvider.GetRequiredService<ILlmClient>();
+            return await llm.ChatStructuredAsync<T>(model, messages, logContext, onToken: null, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (new LlmCallResult { IsSuccess = false, ErrorMessage = ex.Message }, null);
+        }
+    }
+
+    // Markdown các khối màn: trường screensMarkdown; model lỡ trả theo khuôn spec của system prompt
+    // (aiDesignSpecContent) thì đọc trường đó — parser khối chỉ lấy đúng các màn được giao.
+    private string? ReadScreensMarkdown(BAAiDesignSpecScreensResult? structured, string? content)
+    {
+        if (!string.IsNullOrWhiteSpace(structured?.ScreensMarkdown))
+            return structured!.ScreensMarkdown;
+        var parsed = LlmJson.TryDeserialize<BAAiDesignSpecScreensResult>(content ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(parsed?.ScreensMarkdown))
+            return parsed!.ScreensMarkdown;
+        return _responseParser.ReadAiDesignSpec(null, content ?? string.Empty)?.AiDesignSpec.Content;
+    }
+
+    // Lời dặn của lượt KHUNG khi spec sinh theo nhiều lượt: viết mọi mục, §6 chỉ một dòng giữ chỗ.
+    internal const string SpecSkeletonInstruction =
+        "LƯỢT NÀY CHỈ VIẾT KHUNG SPEC. Viết đủ mọi mục theo khung ở system prompt, NGOẠI TRỪ thân từng màn của "
+        + "\"## 6. Screens To Generate\": mục 6 chỉ ghi đúng một dòng `(Hệ thống ghép đặc tả từng màn ở các lượt sau)` "
+        + "— KHÔNG viết heading `### 6.n` nào. Đặc tả từng màn được viết ở các lượt riêng, đọc lại đúng bản khung này: "
+        + "vì vậy mục 8 phải dùng đúng tên màn của bản thiết kế UX, đúng tên trạng thái/field hiển thị (tiếng Anh, Title "
+        + "Case) mà các màn sẽ dùng, và nêu đủ mọi chuyển trạng thái/validation/công thức mà các màn cần dẫn chiếu. "
+        + "Trả về JSON đúng định dạng ở system prompt.";
+
+    private const string SkeletonForScreensHeader =
+        "\n\n## AI Design Spec — BẢN KHUNG ĐÃ VIẾT (mọi mục trừ thân từng màn của mục 6)\n";
+
+    // Lời dặn của một lượt nhóm màn: đúng các màn được giao, heading không số, dẫn chiếu BR-n của bản khung.
+    internal static string ScreensInstruction(IReadOnlyList<string> batch) =>
+        "LƯỢT NÀY CHỈ VIẾT ĐẶC TẢ CHI TIẾT CỦA " + batch.Count + " MÀN sau của \"## 6. Screens To Generate\", đúng thứ tự:\n"
+        + string.Join("\n", batch.Select(n => "- " + n))
+        + "\n\nMỗi màn mở bằng ĐÚNG một dòng heading `### <Tên màn>` chép NGUYÊN tên ở trên (không đánh số — hệ thống "
+        + "đánh số), theo sau là các bullet theo luật của mục 6 ở system prompt; trong thân màn KHÔNG dùng heading nào "
+        + "khác. Dẫn chiếu quy tắc bằng đúng số `BR-n` của mục 8 trong bản khung ở trên, dùng đúng tên trạng thái, "
+        + "field và vai của bản khung (cùng một thứ phải mang cùng một tên ở mọi màn). KHÔNG viết màn nào khác, KHÔNG "
+        + "viết lại mục nào khác của spec. Trả về MỘT đối tượng JSON gồm `assistantMessage` (một câu) và "
+        + "`screensMarkdown` (MỘT chuỗi chứa Markdown các khối màn). Không thêm chữ ngoài JSON.";
+
+    internal const string ScreensFormatReminder =
+        "LƯU Ý ĐỊNH DẠNG: lần trả lời trước không đọc được. Trả về MỘT đối tượng JSON hợp lệ gồm đúng hai trường "
+        + "chuỗi `assistantMessage` và `screensMarkdown`; mỗi màn trong `screensMarkdown` mở bằng một dòng `### <Tên màn>`. "
+        + "Không lồng object, không dùng thẻ dạng <parameter name=\"…\">, không thêm chữ ngoài JSON.";
 
     // Yêu cầu của vòng sửa spec: chỉ trả phần CẦN THÊM, ghép theo số mục (xem SpecSectionPatcher).
     internal const string SpecPatchInstruction =

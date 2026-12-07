@@ -85,6 +85,34 @@ public class AiDesignSpecPromptTests
     }
 
     [Fact]
+    public void SystemPrompt_LeavesPermissionMatrixToTheSystem_AndKnowsAboutMultiPassGeneration()
+    {
+        var prompt = ReadPrompt(SpecPromptKey);
+
+        // §6b do PermissionSpecSection dựng từ bảng phân quyền — prompt chỉ còn dòng giữ chỗ, không còn luật chép.
+        Assert.Contains("(Hệ thống chèn từ bảng phân quyền)", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("MỖI ô có quyền là MỘT bullet", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("PM-n (<Tên màn hình>)", prompt, StringComparison.Ordinal);
+        // Luật "vai vắng mặt = không có quyền, thành hành vi thật" vẫn sống — ở mục 6.
+        Assert.Contains("vai không có mặt ở một dòng của bảng là vai KHÔNG được làm việc đó", prompt, StringComparison.Ordinal);
+        // Lời dặn cuối prompt (lượt khung / lượt nhóm màn) thắng khung cho lượt đó.
+        Assert.Contains("Lời dặn ở CUỐI prompt", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ScreensInstruction_NamesExactlyTheBatch_AndAsksForUnnumberedHeadings()
+    {
+        var instruction = RequirementDocsService.ScreensInstruction(new[] { "Permit List", "LOTO Board" });
+
+        Assert.Contains("2 MÀN", instruction, StringComparison.Ordinal);
+        Assert.Contains("- Permit List\n- LOTO Board\n", instruction, StringComparison.Ordinal);
+        Assert.Contains("`### <Tên màn>`", instruction, StringComparison.Ordinal);
+        Assert.Contains("`screensMarkdown`", instruction, StringComparison.Ordinal);
+        Assert.Contains("BR-n", instruction, StringComparison.Ordinal);
+        Assert.Contains("(Hệ thống ghép đặc tả từng màn ở các lượt sau)", RequirementDocsService.SpecSkeletonInstruction, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SpecBlock_OmitsNavigationTree_AndDesignRationale_ButKeepsJourneys()
     {
         var bp = new UxBlueprint
