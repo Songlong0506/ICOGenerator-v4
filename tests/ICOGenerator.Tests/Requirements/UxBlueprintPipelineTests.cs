@@ -198,6 +198,87 @@ public class UxBlueprintPipelineTests
         Assert.All(scenarios, s => Assert.NotNull(UxDesignInputBuilder.TryParse(s.UserInput)));
     }
 
+    // ── gom nhóm menu: bản thiết kế quyết, §5 chở, audit giữ ────────────────────────────────────────
+
+    // Phân loại theo DỮ LIỆU của bản thiết kế (dạng màn + cờ IsCatalog), không theo tên: "Grade Lookup" là danh
+    // mục dù tên không có chữ "Catalog", còn "Incident Report Form" là màn nhập liệu dù tên có chữ "Report".
+    private static UxBlueprint Batched()
+    {
+        UxScreen S(string name, string pattern, string obj = "") =>
+            new() { Name = name, Pattern = pattern, Object = obj, Audience = { "HR" } };
+
+        var bp = new UxBlueprint
+        {
+            Objects =
+            {
+                new UxObject { Name = "JobTitle", IsCatalog = true },
+                new UxObject { Name = "Skill", IsCatalog = true },
+                new UxObject { Name = "Grade", IsCatalog = true },
+                new UxObject { Name = "Incident" }
+            },
+            Screens =
+            {
+                S("HR Dashboard", UxPattern.Dashboard),
+                S("Incident Report Form", UxPattern.Form, "Incident"),
+                S("JobTitle Catalog", UxPattern.List, "JobTitle"),
+                S("Skill Catalog", UxPattern.List, "Skill"),
+                S("Grade Lookup", UxPattern.List, "Grade"),
+                S("Headcount Report", UxPattern.Report),
+                S("Turnover Report", UxPattern.Report)
+            }
+        };
+        UxBlueprintBuilder.Repair(bp, new[] { "HR" });
+        return bp;
+    }
+
+    [Fact]
+    public void Repair_GroupsCatalogScreensByTheCatalogFlag_NotByName()
+    {
+        var nav = Assert.Single(Batched().Navigation);
+
+        var group = Assert.Single(nav.Items, i => i.Children.Count > 0);
+        Assert.Equal("Catalogs", group.Label);
+        Assert.Equal(new[] { "JobTitle Catalog", "Skill Catalog", "Grade Lookup" }, group.Children.Select(c => c.Screen));
+        // Hai màn báo cáo: dưới ngưỡng, để phẳng. Màn nhập liệu có chữ "Report" trong tên: không phải báo cáo.
+        Assert.Contains(nav.Items, i => i.Screen == "Headcount Report");
+        Assert.Contains(nav.Items, i => i.Screen == "Incident Report Form");
+    }
+
+    [Fact]
+    public void DesignedNavGroups_FlowIntoTheSpec_AndTheAuditHoldsThePocToThem()
+    {
+        var spec = PocSpec.Parse(UxSpecSections.Apply(Spec, UxBlueprintBuilder.Serialize(Batched())));
+
+        var group = Assert.Single(spec.NavGroups);
+        Assert.Equal("Catalogs", group.Label);
+        Assert.Equal(new[] { "JobTitle Catalog", "Skill Catalog", "Grade Lookup" }, group.Screens);
+
+        string Leaf(string l) => $"<div class=\"nav-item\" title=\"{l}\"><span class=\"nav-label\">{l}</span></div>";
+        var flat = "<html><body>\n<aside class=\"sidebar\">\n<nav class=\"sidebar-nav\">\n"
+            + string.Concat(group.Screens.Select(Leaf))
+            + "\n</nav>\n</aside>\n" + PocTemplate.StartMarker + "\n"
+            + string.Concat(group.Screens.Select(sc => $"<section class=\"page-view\" data-view=\"{sc}\">x</section>"))
+            + "\n" + PocTemplate.EndMarker + "\n</body></html>";
+
+        Assert.Contains(PocAudit.RunDetailed(flat, spec).Issues, i => i.Contains("nhóm 'Catalogs'"));
+    }
+
+    // Spec không có bản thiết kế ⇒ § 5 là cây model tự viết ⇒ không đọc nhóm nào từ đó.
+    [Fact]
+    public void NavGroups_AreNotReadFromAModelWrittenNavigation()
+    {
+        var spec = PocSpec.Parse("""
+            ## 5. Navigation Structure
+            - Vai «HR» — mở đầu ở: Home
+              - Catalogs
+                - Skill Catalog
+            ## 6. Screens To Generate
+            ### Skill Catalog
+            """);
+
+        Assert.Empty(spec.NavGroups);
+    }
+
     // ── prompt biết mọi luật hệ thống sẽ kiểm ──────────────────────────────────────────────────────
 
     // Mỗi mã lỗi lint phải được kể trong prompt thiết kế: vòng phản biện gửi lại đúng mã đó, và model chỉ sửa

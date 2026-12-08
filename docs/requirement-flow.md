@@ -883,7 +883,8 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
    vào "nhà" của đối tượng (hoặc dựng nhà `<Object> List`) — riêng tác vụ CHỈ ĐỌC của một vai đã có màn thư viện
    (`library`) thì về thư viện đó, và màn thư viện không bao giờ nhận tác vụ ghi; vai làm tác vụ không vào được màn đặt nó ⇒ thêm vào
    audience; màn có mục menu mà không ở menu nào ⇒ thêm vào menu của audience; ≥3 màn danh mục / báo cáo nằm phẳng
-   ⇒ gom nhóm (cùng ngưỡng với audit POC, `PocNavGroups`); trang đích thiếu ⇒ màn tổng quan hoặc màn đầu; menu
+   ⇒ gom nhóm (`GroupBatches` — phân loại theo dạng màn `report` và cờ `IsCatalog` của đối tượng chính, KHÔNG theo
+   tên; nhóm đi vào §5 của spec và audit POC giữ đúng nó); trang đích thiếu ⇒ màn tổng quan hoặc màn đầu; menu
    rỗng ⇒ bỏ. Rồi tính hành trình, phát hiện còn lại và chỉ số, lưu cùng bản thiết kế; bảng phân quyền (nếu có)
    được `Rebind`; `Project.UxDesignedTurnCount` đặt về cuối hội thoại (lượt thiết kế vừa đọc hết).
 

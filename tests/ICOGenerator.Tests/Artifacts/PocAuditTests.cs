@@ -62,71 +62,81 @@ public class PocAuditTests
         Assert.Contains("2 menu leaves, 2 screens", report);
     }
 
-    // GOM NHÓM MENU — các màn hình sinh theo lô (danh mục từ bảng đối tượng, báo cáo từ bảng báo cáo)
-    // phải nằm trong MỘT mục xổ xuống. Để phẳng thì luồng nghiệp vụ chính bị đẩy xuống cuối sidebar.
-    [Fact]
-    public void ReportsCatalogScreensLeftFlatInTheRootMenu()
+    // GOM NHÓM MENU — nhóm menu là quyết định của bản thiết kế UX, chở trong § 5 của spec (khuôn do
+    // UxBlueprintRenderer.RenderNavigationTree viết). Bản demo phải giữ đúng nhóm: để phẳng thì luồng nghiệp vụ
+    // chính bị đẩy xuống cuối sidebar.
+    private static PocSpec GroupedSpec(params (string Label, string[] Screens)[] groups)
     {
-        var nav = Leaf("JD Library") + Leaf("JobTitle Catalog") + Leaf("Skill Catalog") + Leaf("Degree Catalog");
-        var content = Section("JD Library") + Section("JobTitle Catalog") + Section("Skill Catalog") + Section("Degree Catalog");
+        var nav = string.Concat(groups.Select(g =>
+            $"  - {g.Label}\n" + string.Concat(g.Screens.Select(sc => $"    - {sc}\n"))));
+        var screens = groups.SelectMany(g => g.Screens).Prepend("JD Library").ToList();
+        return PocSpec.Parse(
+            "## 5. Navigation Structure\n- Vai «HRBP» — mở đầu ở: JD Library\n  - JD Library\n" + nav
+            + "## 6c. UX Blueprint\n"
+            + string.Concat(screens.Select(sc => $"### {sc}\n- Pattern: list · Object: - · Audience: HRBP · Entry: nav\n")));
+    }
 
-        var report = PocAudit.Run(Doc(nav, content), PocSpec.Empty);
+    private static readonly string[] ThreeCatalogs = ["JobTitle Catalog", "Skill Catalog", "Degree Catalog"];
+    private static readonly string[] ThreeReports = ["Headcount Report", "Turnover Report", "Payroll Report"];
+
+    [Fact]
+    public void ReportsDesignedGroupLeftFlatInTheRootMenu()
+    {
+        var nav = Leaf("JD Library") + string.Concat(ThreeCatalogs.Select(Leaf));
+        var content = Section("JD Library") + string.Concat(ThreeCatalogs.Select(c => Section(c)));
+
+        var report = PocAudit.Run(Doc(nav, content), GroupedSpec(("Catalogs", ThreeCatalogs)));
 
         Assert.Contains("ISSUES", report);
-        Assert.Contains("3 màn hình danh mục", report);
+        Assert.Contains("nhóm 'Catalogs'", report);
         Assert.Contains("'JobTitle Catalog'", report);
         Assert.DoesNotContain("'JD Library'", report);
     }
 
     [Fact]
-    public void NoGroupingIssue_WhenTheCatalogsSitUnderOneGroup()
+    public void NoGroupingIssue_WhenTheDesignedGroupIsKept()
     {
-        var nav = Leaf("JD Library")
-            + Group("Catalogs", "JobTitle Catalog", "Skill Catalog", "Degree Catalog");
-        var content = Section("JD Library") + Section("JobTitle Catalog") + Section("Skill Catalog") + Section("Degree Catalog");
+        var nav = Leaf("JD Library") + Group("Catalogs", ThreeCatalogs);
+        var content = Section("JD Library") + string.Concat(ThreeCatalogs.Select(c => Section(c)));
 
-        var report = PocAudit.Run(Doc(nav, content), PocSpec.Empty);
+        var report = PocAudit.Run(Doc(nav, content), GroupedSpec(("Catalogs", ThreeCatalogs)));
 
-        Assert.StartsWith("POC audit: OK", report);
+        Assert.DoesNotContain("§5 Navigation Structure", report);
+    }
+
+    // Tên màn hình không còn quyết định gì: spec không gom thì ba màn "… Catalog" để phẳng cũng không bị bắt.
+    [Fact]
+    public void NoGroupingIssue_WhenTheDesignDidNotGroup()
+    {
+        var nav = Leaf("JD Library") + string.Concat(ThreeCatalogs.Select(Leaf));
+        var content = Section("JD Library") + string.Concat(ThreeCatalogs.Select(c => Section(c)));
+
+        Assert.StartsWith("POC audit: OK", PocAudit.Run(Doc(nav, content), PocSpec.Empty));
     }
 
     [Fact]
-    public void NoGroupingIssue_BelowTheBatchThreshold()
+    public void ReportsDesignedGroupSplitAcrossTwoGroups()
     {
-        var nav = Leaf("JD Library") + Leaf("Skill Catalog") + Leaf("Degree Catalog");
-        var content = Section("JD Library") + Section("Skill Catalog") + Section("Degree Catalog");
+        var nav = Group("Nhân sự", "Headcount Report", "Turnover Report") + Group("Chi phí", "Payroll Report");
+        var content = string.Concat(ThreeReports.Select(r => Section(r)));
 
-        var report = PocAudit.Run(Doc(nav, content), PocSpec.Empty);
-
-        Assert.StartsWith("POC audit: OK", report);
-    }
-
-    [Fact]
-    public void ReportsReportScreensSplitAcrossTwoGroups()
-    {
-        var nav = Group("Nhân sự", "Headcount Report", "Turnover Report")
-            + Group("Chi phí", "Payroll Report");
-        var content = Section("Headcount Report") + Section("Turnover Report") + Section("Payroll Report");
-
-        var report = PocAudit.Run(Doc(nav, content), PocSpec.Empty);
+        var report = PocAudit.Run(Doc(nav, content), GroupedSpec(("Reports", ThreeReports)));
 
         Assert.Contains("ISSUES", report);
-        Assert.Contains("3 màn hình báo cáo", report);
+        Assert.Contains("nhóm 'Reports'", report);
         Assert.Contains("2 nhóm khác nhau", report);
     }
 
     [Fact]
-    public void ReportsBothBatchesSeparately()
+    public void ReportsEachDesignedGroupSeparately()
     {
-        var nav = Leaf("JobTitle Catalog") + Leaf("Skill Catalog") + Leaf("Degree Catalog")
-            + Leaf("Headcount Report") + Leaf("Turnover Report") + Leaf("Payroll Report");
-        var content = Section("JobTitle Catalog") + Section("Skill Catalog") + Section("Degree Catalog")
-            + Section("Headcount Report") + Section("Turnover Report") + Section("Payroll Report");
+        var nav = string.Concat(ThreeCatalogs.Concat(ThreeReports).Select(Leaf));
+        var content = string.Concat(ThreeCatalogs.Concat(ThreeReports).Select(x => Section(x)));
 
-        var report = PocAudit.Run(Doc(nav, content), PocSpec.Empty);
+        var report = PocAudit.Run(Doc(nav, content), GroupedSpec(("Catalogs", ThreeCatalogs), ("Reports", ThreeReports)));
 
-        Assert.Contains("3 màn hình danh mục", report);
-        Assert.Contains("3 màn hình báo cáo", report);
+        Assert.Contains("nhóm 'Catalogs'", report);
+        Assert.Contains("nhóm 'Reports'", report);
     }
 
     [Fact]

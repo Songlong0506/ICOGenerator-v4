@@ -65,7 +65,7 @@ public static partial class PocAudit
         var sections = SectionLabels(dom);
         CheckContentSeeded(html, issues);
         CheckNavAgainstSections(navLeaves, sections, issues, warnings);
-        CheckNavGrouping(navEntries, issues);
+        CheckNavGrouping(navEntries, spec, issues);
         var ids = CheckIds(dom, issues);
         CheckModalTargets(dom, ids, issues);
         var crudEntities = CheckCrud(dom, issues, warnings);
@@ -256,37 +256,35 @@ public static partial class PocAudit
             warnings.Add($"Section data-view=\"{s}\" is not opened by any menu item — fine only if the POC script navigates to it (pocNavigate('{s}')); otherwise it is unreachable.");
     }
 
-    // GOM NHÓM MENU: các màn hình sinh ra theo LÔ (danh mục "<tên> Catalog" chắt từ hội thoại, báo cáo
-    // "<tên> Report" từ bảng báo cáo) phải nằm trong MỘT mục xổ xuống, không rải phẳng ra menu gốc.
-    // Một dự án nhân sự bình thường có 5–8 danh mục: để phẳng thì phần nghiệp vụ thật của sidebar bị
-    // đẩy xuống dưới một dãy màn CRUD giống hệt nhau, và người xem demo phải cuộn qua hết mới tới được
-    // luồng chính. Ngưỡng + cách phân loại ở PocNavGroups (cố ý hẹp: bỏ sót thì im, bắt nhầm thì ồn).
-    private static void CheckNavGrouping(List<PocNavLeaf> leaves, List<string> issues)
+    // GOM NHÓM MENU: nhóm menu là quyết định của bản thiết kế UX (UxBlueprintBuilder.GroupBatches gom các lô màn
+    // danh mục / báo cáo; model thiết kế có thể gom thêm), và § 5 của spec chở nguyên các nhóm đó. Bản demo phải giữ
+    // đúng: một màn của nhóm mà nằm thẳng ở menu gốc, hay các màn của một nhóm bị chia ra nhiều nhóm, là bản demo đi
+    // lệch thiết kế — thường là một dãy màn CRUD giống hệt nhau đẩy luồng chính xuống cuối sidebar. Spec không có bản
+    // thiết kế ⇒ không có nhóm nào (PocSpec.NavGroups) ⇒ không kiểm.
+    private static void CheckNavGrouping(List<PocNavLeaf> leaves, PocSpec spec, List<string> issues)
     {
-        foreach (var kind in PocNavGroups.KindsToGroup(leaves.Select(l => l.Label)))
+        foreach (var designed in spec.NavGroups)
         {
-            var members = leaves.Where(l => PocNavGroups.Classify(l.Label) == kind).ToList();
+            var members = leaves.Where(l => designed.Screens.Any(s => PocSpec.Matches(s, l.Label))).ToList();
             var loose = members.Where(l => l.Group == null).Select(l => l.Label).ToList();
             var groups = members.Where(l => l.Group != null)
                 .Select(l => l.Group!)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            // Đã gom đủ vào đúng MỘT nhóm ⇒ không nói gì.
+            // Đã gom đủ vào đúng MỘT nhóm ⇒ không nói gì (nhãn nhóm không bắt khớp từng chữ).
             if (loose.Count == 0 && groups.Count <= 1)
                 continue;
 
-            var what = PocNavGroups.Describe(kind);
             var detail = loose.Count > 0
                 ? $"{loose.Count} mục còn nằm thẳng ở menu gốc ({string.Join(", ", loose.Select(l => $"'{l}'"))})"
                 : $"chúng đang bị chia ra {groups.Count} nhóm khác nhau ({string.Join(", ", groups.Select(g => $"'{g}'"))})";
 
             issues.Add(
-                $"Bản demo có {members.Count} màn hình {what} nhưng {detail} — gom TẤT CẢ vào ĐÚNG MỘT mục menu xổ xuống "
-                + $"(một entry navItems có \"children\" là các màn hình đó, nhãn nhóm bằng tiếng Anh, vd {PocNavGroups.SampleLabel(kind)}). "
+                $"§5 Navigation Structure gom {designed.Screens.Count} màn hình vào nhóm '{designed.Label}' nhưng bản demo có {detail} — gom TẤT CẢ vào ĐÚNG MỘT mục menu xổ xuống "
+                + $"(một entry navItems có \"children\" là các màn hình đó, nhãn nhóm '{designed.Label}'). "
                 + "Sửa bằng cách gọi lại SetPocContent với navItems mới (giữ nguyên content) — nhãn mục CON phải giữ NGUYÊN VĂN tên màn hình để vẫn khớp data-view của section, "
-                + "và tiêu đề nhóm KHÔNG phải một màn hình nên đừng tạo section cho nó. "
-                + $"Để phẳng thì {members.Count} màn hình giống hệt nhau đẩy phần nghiệp vụ chính của sidebar xuống dưới, đúng thứ người xem demo mở lên để xem.");
+                + "và tiêu đề nhóm KHÔNG phải một màn hình nên đừng tạo section cho nó.");
         }
     }
 

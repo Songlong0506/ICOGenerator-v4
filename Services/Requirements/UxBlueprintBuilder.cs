@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Artifacts;
 using static ICOGenerator.Services.Requirements.RequirementText;
 
 namespace ICOGenerator.Services.Requirements;
@@ -265,8 +264,8 @@ public static partial class UxBlueprintBuilder
     /// Vá những gì vòng phản biện còn để sót, để bản được LƯU luôn dùng được:
     /// tác vụ chưa có chỗ ⇒ đặt vào "nhà" của đối tượng (hoặc dựng nhà cho nó); vai của tác vụ không vào được màn
     /// đặt nó ⇒ thêm vai vào audience; màn có mục menu mà không vai nào thấy ⇒ thêm vào menu của audience; vai
-    /// không có menu ⇒ dựng menu từ các màn của vai đó; trang đích thiếu ⇒ màn đầu tiên; ≥3 màn danh mục/báo
-    /// cáo nằm phẳng ⇒ gom nhóm (cùng ngưỡng với audit POC, <see cref="PocNavGroups"/>).
+    /// không có menu ⇒ dựng menu từ các màn của vai đó; trang đích thiếu ⇒ màn đầu tiên; ≥<see cref="MinNavBatch"/>
+    /// màn danh mục/báo cáo nằm phẳng ⇒ gom nhóm (<see cref="GroupBatches"/>).
     /// </summary>
     public static void Repair(UxBlueprint blueprint, IReadOnlyList<string> roles)
     {
@@ -307,7 +306,7 @@ public static partial class UxBlueprintBuilder
                     nav.Items.Add(new UxNavItem { Label = screen.Name, Screen = screen.Name });
             }
 
-            GroupBatches(nav);
+            GroupBatches(blueprint, nav);
 
             if (MatchScreen(nav.Landing, blueprint.Screens) is not { } landing || !HasAudience(blueprint.Screens.First(s => s.Name == landing), role))
             {
@@ -432,15 +431,43 @@ public static partial class UxBlueprintBuilder
         return result;
     }
 
-    // ≥3 màn danh mục (hoặc ≥3 màn báo cáo) nằm phẳng ở menu gốc ⇒ gom vào MỘT nhóm. Cùng ngưỡng và cùng bộ
-    // phân loại tên với audit POC, để bản thiết kế không bao giờ đẻ ra một menu mà audit sẽ bắt sửa.
-    private static void GroupBatches(UxNavigation nav)
+    /// <summary>
+    /// Từ bao nhiêu màn cùng LÔ (danh mục / báo cáo) nằm phẳng ở menu gốc trở lên thì gom vào một nhóm. Hai màn để
+    /// phẳng vẫn đọc được, mà gom lại còn bắt người xem bấm thêm một lượt; ba là lúc dãy màn giống nhau bắt đầu đè
+    /// lên phần nghiệp vụ của sidebar.
+    /// </summary>
+    public const int MinNavBatch = 3;
+
+    // Hai lô màn hình sinh hàng loạt và nhãn nhóm của chúng (nhãn menu là nhãn giao diện ⇒ tiếng Anh).
+    private enum NavBatch { None, Catalog, Report }
+
+    private static readonly Dictionary<NavBatch, string> NavBatchLabels = new()
     {
-        var topLeaves = nav.Items.Where(i => i.Screen.Length > 0).Select(i => i.Screen).ToList();
-        foreach (var kind in PocNavGroups.KindsToGroup(topLeaves))
+        [NavBatch.Catalog] = "Catalogs",
+        [NavBatch.Report] = "Reports"
+    };
+
+    /// <summary>
+    /// GOM NHÓM MENU: dự án nào cũng đẻ màn hình theo LÔ — mỗi danh mục ứng dụng tự quản lý thành một màn, mỗi báo
+    /// cáo cần màn riêng thành một màn <see cref="UxPattern.Report"/>. Một dự án nhân sự bình thường có 5–8 danh mục
+    /// và vài báo cáo riêng: để phẳng thì sidebar dài gấp đôi phần nghiệp vụ thật và người xem demo phải cuộn qua
+    /// một dãy màn CRUD giống hệt nhau mới tới được luồng chính. Phân loại theo DỮ LIỆU của bản thiết kế (dạng màn,
+    /// cờ <see cref="UxObject.IsCatalog"/> của đối tượng chính) chứ không theo tên — tên do model/người dùng đặt và
+    /// đổi được, còn hai trường này là thứ chính bản thiết kế đã chốt. Nhóm sinh ra ở đây đi vào §5 của spec, và
+    /// audit POC giữ đúng nhóm đó (<c>PocAudit.CheckNavGrouping</c>).
+    /// </summary>
+    private static void GroupBatches(UxBlueprint blueprint, UxNavigation nav)
+    {
+        var leaves = nav.Items
+            .Where(i => i.Screen.Length > 0)
+            .Select(i => (Item: i, Batch: BatchOf(blueprint, i.Screen)))
+            .Where(x => x.Batch != NavBatch.None)
+            .ToList();
+
+        foreach (var batch in leaves.GroupBy(x => x.Batch).Where(g => g.Count() >= MinNavBatch).OrderBy(g => g.Key))
         {
-            var members = nav.Items.Where(i => i.Screen.Length > 0 && PocNavGroups.Classify(i.Screen) == kind).ToList();
-            var label = kind == PocNavGroupKind.Catalog ? "Catalogs" : "Reports"; // nhãn menu là nhãn giao diện ⇒ tiếng Anh
+            var members = batch.Select(x => x.Item).ToList();
+            var label = NavBatchLabels[batch.Key];
             var group = nav.Items.FirstOrDefault(i => i.Screen.Length == 0 && Normalize(i.Label) == Normalize(label));
             if (group == null)
             {
@@ -453,6 +480,22 @@ public static partial class UxBlueprintBuilder
                 group.Children.Add(member);
             }
         }
+    }
+
+    // Màn báo cáo = dạng màn report. Màn danh mục = màn quản lý một đối tượng là danh mục — trừ màn master-data
+    // (nó CHÍNH LÀ chỗ gom các danh mục đơn giản thành tab) và dashboard.
+    private static NavBatch BatchOf(UxBlueprint blueprint, string screenName)
+    {
+        var screen = blueprint.Screens.FirstOrDefault(s => s.Name == screenName);
+        if (screen == null)
+            return NavBatch.None;
+        if (screen.Pattern == UxPattern.Report)
+            return NavBatch.Report;
+        if (screen.Pattern is UxPattern.MasterData or UxPattern.Dashboard || screen.Object.Length == 0)
+            return NavBatch.None;
+
+        var obj = blueprint.Objects.FirstOrDefault(o => Normalize(o.Name) == Normalize(screen.Object));
+        return obj is { IsCatalog: true } ? NavBatch.Catalog : NavBatch.None;
     }
 
     // ==== tiện ích dùng chung ====

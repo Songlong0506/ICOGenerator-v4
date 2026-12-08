@@ -20,9 +20,16 @@ public sealed record PocSpecAction(string Screen, string TaskId, string Placemen
 /// <summary>Dạng màn (<c>UxPattern</c>) của một màn đọc từ dòng "- Pattern: …" của "§ 6c. UX Blueprint".</summary>
 public sealed record PocSpecScreenPattern(string Screen, string Pattern);
 
+/// <summary>
+/// Một NHÓM menu của bản thiết kế UX đọc từ "§ 5. Navigation Structure": nhãn nhóm + các màn hình nằm trong nó.
+/// <see cref="Screens"/> chỉ gồm màn mà KHÔNG vai nào để thẳng ở menu gốc — một màn vai này gom còn vai kia để
+/// phẳng thì POC (gộp mọi vai vào một menu) không thể làm đúng cả hai, nên không bắt.
+/// </summary>
+public sealed record PocSpecNavGroup(string Label, IReadOnlyList<string> Screens);
+
 public sealed partial class PocSpec
 {
-    public static readonly PocSpec Empty = new([], [], [], [], [], []);
+    public static readonly PocSpec Empty = new([], [], [], [], [], [], []);
 
     // Defensive caps: a runaway spec must not turn the audit report into a novel.
     private const int MaxScreens = 30;
@@ -52,13 +59,19 @@ public sealed partial class PocSpec
     // dạng màn bản thiết kế đã chốt không (PocAudit.CheckScreenPatterns).
     public IReadOnlyList<PocSpecScreenPattern> Patterns { get; }
 
+    // Các nhóm menu của "§ 5. Navigation Structure" — chỉ đọc khi spec có § 6c, vì khi đó § 5 do HỆ THỐNG chèn
+    // từ bản thiết kế (UxSpecSections, khuôn "- Vai «…»" + mục thụt lề); không có bản thiết kế thì § 5 là cây
+    // model tự viết và không đủ tin để làm cổng. Audit giữ POC đúng các nhóm này (PocAudit.CheckNavGrouping).
+    public IReadOnlyList<PocSpecNavGroup> NavGroups { get; }
+
     private PocSpec(
         IReadOnlyList<string> screens,
         IReadOnlyList<string> rules,
         IReadOnlyList<string> roles,
         IReadOnlyList<string> actors,
         IReadOnlyList<PocSpecAction> actions,
-        IReadOnlyList<PocSpecScreenPattern> patterns)
+        IReadOnlyList<PocSpecScreenPattern> patterns,
+        IReadOnlyList<PocSpecNavGroup> navGroups)
     {
         Screens = screens;
         Rules = rules;
@@ -66,6 +79,7 @@ public sealed partial class PocSpec
         Actors = actors;
         Actions = actions;
         Patterns = patterns;
+        NavGroups = navGroups;
     }
 
     /// <summary>
@@ -101,6 +115,7 @@ public sealed partial class PocSpec
         var actions = new List<PocSpecAction>();
         var patterns = new List<PocSpecScreenPattern>();
         var blueprintScreen = string.Empty;
+        var navTrees = new List<List<NavTreeItem>>();
         var section = CurrentSection.Other;
 
         foreach (var raw in lines)
@@ -116,6 +131,10 @@ public sealed partial class PocSpec
 
             switch (section)
             {
+                case CurrentSection.Navigation:
+                    ReadNavigationLine(line, navTrees);
+                    break;
+
                 case CurrentSection.Screens:
                     var screenHeading = Level3HeadingRegex().Match(line);
                     if (screenHeading.Success)
@@ -164,10 +183,59 @@ public sealed partial class PocSpec
             }
         }
 
+        var navGroups = patterns.Count > 0 ? NavGroupsOf(navTrees) : [];
+
         return screens.Count == 0 && rules.Count == 0 && roles.Count == 0 && actors.Count == 0 && actions.Count == 0
                && patterns.Count == 0
             ? Empty
-            : new PocSpec(screens, rules, roles, actors, actions, patterns);
+            : new PocSpec(screens, rules, roles, actors, actions, patterns, navGroups);
+    }
+
+    // Một mục gốc của cây menu một vai; có Children ⇒ là nhóm.
+    private sealed record NavTreeItem(string Label, List<string> Children);
+
+    // Khuôn § 5 do UxBlueprintRenderer.RenderNavigationTree viết: "- Vai «HR» — mở đầu ở: …", rồi mục gốc thụt 2
+    // dấu cách, mục con thụt 4. Dòng ngoài khuôn bị bỏ qua.
+    private static void ReadNavigationLine(string line, List<List<NavTreeItem>> trees)
+    {
+        if (NavRoleLineRegex().IsMatch(line))
+        {
+            trees.Add(new List<NavTreeItem>());
+            return;
+        }
+        if (trees.Count == 0)
+            return;
+
+        var tree = trees[^1];
+        var child = NavChildLineRegex().Match(line);
+        if (child.Success)
+        {
+            if (tree.Count > 0 && tree[^1].Children.Count < MaxScreens)
+                tree[^1].Children.Add(child.Groups[1].Value.Trim());
+            return;
+        }
+        var item = NavItemLineRegex().Match(line);
+        if (item.Success && tree.Count < MaxScreens)
+            tree.Add(new NavTreeItem(item.Groups[1].Value.Trim(), new List<string>()));
+    }
+
+    // Gộp nhóm cùng nhãn của mọi vai; bỏ màn mà có vai để thẳng ở menu gốc (xem PocSpecNavGroup).
+    private static List<PocSpecNavGroup> NavGroupsOf(List<List<NavTreeItem>> trees)
+    {
+        var rootLeaves = new HashSet<string>(
+            trees.SelectMany(t => t).Where(i => i.Children.Count == 0).Select(i => Key(i.Label)));
+
+        return trees.SelectMany(t => t)
+            .Where(i => i.Children.Count > 0)
+            .GroupBy(i => Key(i.Label))
+            .Select(g => new PocSpecNavGroup(
+                g.First().Label,
+                g.SelectMany(i => i.Children)
+                    .Where(c => !rootLeaves.Contains(Key(c)))
+                    .DistinctBy(Key)
+                    .ToList()))
+            .Where(g => g.Screens.Count > 0)
+            .ToList();
     }
 
     /// <summary>
@@ -193,7 +261,7 @@ public sealed partial class PocSpec
     public static string Key(string label) =>
         WhitespaceRegex().Replace((label ?? string.Empty).Trim(), " ").ToLowerInvariant();
 
-    private enum CurrentSection { Other, Screens, Rules, Permissions, Actors, UxBlueprint }
+    private enum CurrentSection { Other, Navigation, Screens, Rules, Permissions, Actors, UxBlueprint }
 
     // Headings come numbered ("## 6. Screens To Generate"); classification goes by the words so a
     // renumbered spec still parses. English names are pinned by the BA prompt; the per-language
@@ -216,6 +284,10 @@ public sealed partial class PocSpec
         if (text.Contains("actor", StringComparison.Ordinal) || text.Contains("target user", StringComparison.Ordinal)
             || HasCue(text, "Cues.Heading.Actors"))
             return CurrentSection.Actors;
+        // "Navigation Structure" xét SAU CÙNG để không giành tiêu đề của các nhánh trên. Model đặt tiêu đề tiếng Việt
+        // thì hệ thống giữ nguyên khi chèn cây menu (UxSpecSections.IsNavigationHeading), nên nhận cả "điều hướng".
+        if (text.Contains("navigation", StringComparison.Ordinal) || text.Contains("điều hướng", StringComparison.Ordinal))
+            return CurrentSection.Navigation;
         return CurrentSection.Other;
     }
 
@@ -383,6 +455,16 @@ public sealed partial class PocSpec
     // Dòng dạng màn của § 6c: "- Pattern: library · Object: Job Description · Audience: … · Entry: nav".
     [GeneratedRegex(@"^- Pattern: ([a-z-]+)")]
     private static partial Regex BlueprintPatternRegex();
+
+    // Các dòng § 5 (UxBlueprintRenderer.RenderNavigationTree): đầu cây của một vai, mục gốc, mục con.
+    [GeneratedRegex(@"^- Vai «.+»")]
+    private static partial Regex NavRoleLineRegex();
+
+    [GeneratedRegex(@"^  - (\S.*)$")]
+    private static partial Regex NavItemLineRegex();
+
+    [GeneratedRegex(@"^    - (\S.*)$")]
+    private static partial Regex NavChildLineRegex();
 
     // Đánh số đầu dòng ("6.", "6.1.", "1)"…) cần cắt bỏ.
     [GeneratedRegex("^\\d{1,2}(?:\\.\\d{1,2})*[.)]?\\s*")]
