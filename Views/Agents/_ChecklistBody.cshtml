@@ -67,49 +67,12 @@
             var index = 0;
 
             <section class="checklist-pane card checklist-bucket" role="tabpanel" id="clPane-@b" aria-labelledby="clTab-@b" data-pane="@tabId">
-                <div class="checklist-bucket-head">
-                    <h2>@(bucket.DepartmentCode == null ? "Applies to all projects" : $"Department: {bucket.DepartmentLabel}")</h2>
-                    @if (bucket.UpdatedAt.HasValue)
-                    {
-                        <span class="muted">updated @bucket.UpdatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
-                    }
-                </div>
-
-                <div class="checklist-stats">
-                    <span class="checklist-stat"><b>@bucket.ActiveCount</b>/@ICOGenerator.Services.Requirements.ChecklistNoteStore.MaxActiveItemsPerBucket applied</span>
-                    <span class="checklist-stat is-wait"
-                          title="Seen in one project only — applied automatically once @ICOGenerator.Services.Requirements.ChecklistNoteStore.MinProjectsToActivate projects hit the same gap, removed after @ICOGenerator.Services.Requirements.ChecklistNoteStore.PendingExpiryDays days without one"><b>@bucket.PendingCount</b> waiting</span>
-                    <span class="checklist-stat"><b>@blockedCount</b> disabled</span>
-                    <span class="checklist-stat"><b>@bucket.SetAsideCount</b> set aside</span>
-                    <span class="checklist-stat"><b>@bucket.TotalCount</b> total</span>
-                </div>
-
-                @* Truy nguồn ở mức bucket: dự án nào đã đóng góp bài học vào nhóm này. Gập lại — chạy lâu ngày danh
-                   sách này dài cả trăm tên, và từng dòng của bảng đã có dự án nguồn riêng. *@
-                @if (bucket.Sources.Any())
-                {
-                    const int maxSources = 10;
-                    <details class="checklist-sources">
-                        <summary>Learned from @bucket.Sources.Count project(s)</summary>
-                        @foreach (var source in bucket.Sources.Take(maxSources))
-                        {
-                            <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@source.ProjectId"
-                               class="checklist-source-chip">@source.Name</a>
-                        }
-                        @if (bucket.Sources.Count > maxSources)
-                        {
-                            <span>and @(bucket.Sources.Count - maxSources) more</span>
-                        }
-                    </details>
-                }
-
                 <div class="checklist-filters" role="group" aria-label="Filter by status">
                     <button type="button" class="checklist-filter active" data-filter="all">All</button>
                     <button type="button" class="checklist-filter" data-filter="applied">Applied <span>@bucket.ActiveCount</span></button>
                     <button type="button" class="checklist-filter" data-filter="waiting">Waiting <span>@bucket.PendingCount</span></button>
                     <button type="button" class="checklist-filter" data-filter="disabled">Disabled <span>@blockedCount</span></button>
                     <button type="button" class="checklist-filter" data-filter="aside">Set aside <span>@bucket.SetAsideCount</span></button>
-                    <input type="search" class="checklist-search" placeholder="Search lessons…" aria-label="Search lessons" />
                 </div>
 
                 <form asp-action="SaveChecklist" method="post" class="checklist-form">
@@ -144,8 +107,7 @@
                                         : item.Status == ChecklistItemStatus.DisabledByUser ? "disabled"
                                         : "aside";
                                     var rows = Math.Clamp(item.Text.Length / 90 + 1, 1, 4);
-                                    var search = $"{item.Text} {item.Rationale} {item.Evidence} {item.SourceProjectName}".ToLowerInvariant();
-                                    <tr class="checklist-row is-@statusKey" data-status="@statusKey" data-search="@search">
+                                    <tr class="checklist-row is-@statusKey" data-status="@statusKey">
                                         <td class="col-on">
                                             @if (canManage)
                                             {
@@ -228,10 +190,6 @@
                                                     <span class="checklist-tag is-off" title="Merged into: @(item.MergedIntoText ?? "an item that no longer exists")">Merged</span>
                                                     break;
                                             }
-                                            @if (item.IsRecent)
-                                            {
-                                                <span class="checklist-tag is-new">New</span>
-                                            }
                                         </td>
                                         @if (canManage)
                                         {
@@ -242,9 +200,6 @@
                                                             title="Block this lesson: it will not be applied or learned again"
                                                             onclick="return confirm('Block this lesson? This role will not apply it and will not learn it again.');">⊘</button>
                                                 }
-                                                <button type="submit" name="deleteId" value="@item.Id" class="checklist-item-del"
-                                                        title="Delete this item permanently"
-                                                        onclick="return confirm('Delete this item PERMANENTLY? This role may learn the same lesson again from a later project. To block it for good, untick or block it instead of deleting.');">✕</button>
                                             </td>
                                         }
                                     </tr>

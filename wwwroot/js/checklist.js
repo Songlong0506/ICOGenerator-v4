@@ -43,17 +43,14 @@
         // Bộ lọc của từng pane: chỉ ẩn/hiện dòng — dòng ẩn vẫn nằm trong form nên Save vẫn gửi đủ mọi mục.
         panes.forEach(function (pane) {
             const chips = Array.from(pane.querySelectorAll('.checklist-filter'));
-            const search = pane.querySelector('.checklist-search');
             const rows = Array.from(pane.querySelectorAll('.checklist-row'));
             const empty = pane.querySelector('.checklist-empty-row');
             let filter = 'all';
 
             function apply() {
-                const q = (search ? search.value : '').trim().toLowerCase();
                 let shown = 0;
                 rows.forEach(function (r) {
-                    const ok = (filter === 'all' || r.dataset.status === filter)
-                        && (!q || r.dataset.search.indexOf(q) !== -1);
+                    const ok = filter === 'all' || r.dataset.status === filter;
                     r.hidden = !ok;
                     if (ok) shown++;
                 });
@@ -67,11 +64,6 @@
                     apply();
                 });
             });
-            if (search) {
-                search.addEventListener('input', apply);
-                // Enter trong ô tìm không được submit form Save.
-                search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-            }
         });
 
         let saved = null;
