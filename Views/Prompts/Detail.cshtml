@@ -65,10 +65,12 @@
             <div class="prompt-editor-foot">
                 @* Import: nạp một file .md (đã export từ môi trường khác / bản chỉnh ngoài) vào editor
                    để soát lại rồi Lưu — client-side thuần, không endpoint riêng. Xem prompts.js. *@
-                <label class="btn outline small prompt-import-label" title="Load the content of an .md file into the editor (not saved — click Save to create a version)">
+                @* Input file đứng NGAY SAU label (không lồng bên trong): nếu ô Change note là anh em liền kề
+                   thì rule caption `label:has(+ input)` ở site.css biến nút này thành caption ô nhập (lệch, nền xám). *@
+                <label for="promptImportInput" class="btn outline prompt-import-label" title="Load the content of an .md file into the editor (not saved — click Save to create a version)">
                     <i class="bi bi-upload" aria-hidden="true"></i> Load from file
-                    <input type="file" id="promptImportInput" accept=".md,.txt,text/markdown,text/plain" hidden />
                 </label>
+                <input type="file" id="promptImportInput" accept=".md,.txt,text/markdown,text/plain" hidden />
                 <input class="prompt-note-input" type="text" name="changeNote" maxlength="500"
                        placeholder="Change note (e.g. tighten the condition for inviting Write Requirement)" />
                 <button class="btn primary" type="submit">
