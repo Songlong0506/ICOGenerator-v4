@@ -25,3 +25,7 @@
 }
 
 @await Html.PartialAsync("_ChecklistBody", Model)
+
+@section Scripts {
+    <script src="~/js/checklist.js" asp-append-version="true"></script>
+}
