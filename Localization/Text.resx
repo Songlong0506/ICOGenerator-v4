@@ -384,6 +384,9 @@
   <data name="Cues.Heading.Actors" xml:space="preserve">
     <value>đối tượng|người dùng|tác nhân</value>
   </data>
+  <data name="Cues.Heading.Navigation" xml:space="preserve">
+    <value>điều hướng</value>
+  </data>
   <data name="Cues.Heading.Permissions" xml:space="preserve">
     <value>phân quyền</value>
   </data>
@@ -395,6 +398,9 @@
   </data>
   <data name="Cues.Login" xml:space="preserve">
     <value>đăng nhập</value>
+  </data>
+  <data name="Cues.SystemActor" xml:space="preserve">
+    <value>hệ thống|ứng dụng|tự động</value>
   </data>
   <data name="Cues.ScreenLabelPrefix" xml:space="preserve">
     <value>màn hình</value>

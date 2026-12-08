@@ -214,7 +214,17 @@ Report("final", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.15", ver
 luồng, nấc phạm vi phân quyền) là một **mã** không phụ thuộc ngôn ngữ — `CoverageGroupKey`, `FlowKind`,
 `PermissionScope` — còn nhãn của nó lấy qua `Loc`. Model được dặn trả về mã; khi model lỡ viết nhãn thay
 cho mã, lưới đỡ so với nhãn và các cụm gợi ý ở **mọi** ngôn ngữ (`Loc.InAllLanguages`, resource `*.Cues.*`
-đọc qua `LocList`) chứ không so với một bảng cụm tiếng Việt trong code.
+đọc qua `LocList`) chứ không so với một bảng cụm tiếng Việt trong code. Cùng luật cho mọi cụm gợi ý theo ngôn
+ngữ: từ tiếng Anh cố định (do prompt ghim) để trong code, cách gọi ở ngôn ngữ của người dùng để ở resource —
+`Cues.Heading.*` (tiêu đề mục của spec, kể cả `Cues.Heading.Navigation`), `Cues.EmptyBullet`, `Cues.SystemActor`
+(cách gọi "Hệ thống" trong bảng luồng, `UxRoles.IsSystem`). Thêm một ngôn ngữ là thêm resource, không sửa code.
+
+**Chữ mà code vừa GHI vừa ĐỌC lại sống ở một chỗ.** Khi một bước ghi chuỗi ra (vào spec, vào báo cáo tự kiểm)
+và bước khác nhận lại nó bằng `StartsWith`/`Contains`, hai đầu phải dùng chung hằng/hàm — đổi chữ ở một đầu thì
+đầu kia đọc trượt mà không lỗi build nào báo. Các chỗ như vậy: `AiDesignSpecFormat` (tiêu đề mục do hệ thống
+chèn, số mục, dòng giữ chỗ `- Không có`), `PocCheckLine` (dòng `PASS/FAIL <tên> — chi tiết` của tầng tự kiểm
+POC, được lưu nguyên văn nên không được đổi khuôn), `PocJsErrors` (dòng `[màn] Lỗi JS: …`). Thứ chỉ để nhận ra
+(cột bảng tính không có tiêu đề) thì là một cờ trên object, không phải tên tạm "(cột n)" đem so chuỗi.
 
 ### Ngôn ngữ giao diện: tiếng Anh, trừ màn Requirements
 

@@ -1,4 +1,5 @@
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Localization;
 using static ICOGenerator.Services.Requirements.RequirementText;
 
 namespace ICOGenerator.Services.Requirements;
@@ -15,13 +16,17 @@ namespace ICOGenerator.Services.Requirements;
 /// </summary>
 public static class UxRoles
 {
-    private static readonly string[] SystemActors =
-        { "hệ thống", "system", "ứng dụng", "app", "application", "tự động", "automatic", "auto", "scheduler", "job" };
+    // Tên tiếng Anh cố định ở đây; cách gọi ở ngôn ngữ của người dùng ("Hệ thống", "Ứng dụng"…) nằm ở resource
+    // `Cues.SystemActor` — thêm một ngôn ngữ là thêm file resource, không sửa code.
+    private static readonly Lazy<HashSet<string>> SystemActors = new(() => new HashSet<string>(
+        new[] { "system", "app", "application", "automatic", "auto", "scheduler", "job" }
+            .Concat(LocList.All("Cues.SystemActor").Select(c => Normalize(c))),
+        StringComparer.Ordinal));
 
     public static bool IsSystem(string? actor)
     {
         var key = Normalize(actor);
-        return key.Length == 0 || SystemActors.Contains(key);
+        return key.Length == 0 || SystemActors.Value.Contains(key);
     }
 
     public static List<string> Collect(string? flowMapJson, IEnumerable<UxTask>? tasks, string? permissionMatrixJson)
