@@ -1959,24 +1959,6 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 /* Trong chế độ tab, pane chỉ là vùng nội dung — bỏ khung card để khỏi lồng hộp trong hộp thoại. */
 .checklist-tabs.is-tabbed .checklist-pane { border: 0; box-shadow: none; padding: 0; margin: 0; background: transparent; }
 
-.checklist-bucket-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-
-    .checklist-bucket-head h2 { margin: 0; font-size: 15px; }
-
-.checklist-tabs.is-tabbed .checklist-bucket-head h2 { font-size: 14px; }
-
-.checklist-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
-
-.checklist-stat { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--surface-alt, #f3f4f6); color: #4b5563; }
-
-    .checklist-stat b { color: var(--ink); }
-
-    .checklist-stat.is-wait { background: #fffbeb; color: #b45309; }
-
-.checklist-sources { margin: 6px 0 8px; font-size: 12px; color: #6b7280; }
-
-    .checklist-sources > summary { cursor: pointer; margin-bottom: 4px; }
-
 .checklist-source-chip {
     display: inline-block;
     max-width: 100%;
@@ -2020,8 +2002,6 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
     .checklist-filter.active { background: var(--bosch-blue); border-color: var(--bosch-blue); color: #fff; }
 
         .checklist-filter.active span { color: rgba(255, 255, 255, .85); }
-
-.checklist-search { margin-left: auto; width: 220px; font-size: 12.5px; padding: 5px 9px; }
 
 /* Bảng bài học: cột "Lesson" giãn, các cột còn lại hẹp và cố định. */
 .checklist-table-wrap { margin-bottom: 10px; }
@@ -2114,7 +2094,6 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 
     .checklist-tag.is-on { background: #ecfdf5; color: #047857; font-weight: 600; }
 
-    .checklist-tag.is-new { background: #eef2ff; color: #4338ca; }
 
     .checklist-tag.is-off { background: #fef2f2; color: #b91c1c; }
 
