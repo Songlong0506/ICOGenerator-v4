@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Artifacts;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -19,8 +20,8 @@ namespace ICOGenerator.Services.Requirements;
 /// </summary>
 public static partial class UxSpecSections
 {
-    public const string BlueprintHeading = "## 6c. UX Blueprint";
-    public const string JourneysHeading = "## 6d. UX Journeys";
+    public const string BlueprintHeading = AiDesignSpecFormat.BlueprintHeading;
+    public const string JourneysHeading = AiDesignSpecFormat.JourneysHeading;
 
     /// <summary>
     /// Spec đã chèn bản thiết kế. Không có bản thiết kế ⇒ trả nguyên spec. Có bảng luồng thì §6d tính lại hành
@@ -123,7 +124,7 @@ public static partial class UxSpecSections
         {
             var screens = IndexOfSection(lines, IsScreensHeading);
             var at = screens < 0 ? lines.Count : screens;
-            lines.InsertRange(at, new[] { "## 5. Navigation Structure" }.Concat(tree).Append(string.Empty));
+            lines.InsertRange(at, new[] { AiDesignSpecFormat.NavigationHeading }.Concat(tree).Append(string.Empty));
             return;
         }
 
@@ -154,11 +155,11 @@ public static partial class UxSpecSections
         return lines.Count;
     }
 
-    private static bool IsNavigationHeading(string heading) => heading.Contains("navigation") || heading.Contains("điều hướng");
+    private static bool IsNavigationHeading(string heading) => AiDesignSpecFormat.IsNavigationHeading(heading);
 
-    private static bool IsScreensHeading(string heading) => heading.Contains("screens to generate");
+    private static bool IsScreensHeading(string heading) => AiDesignSpecFormat.IsHeading(heading, AiDesignSpecFormat.ScreensHeading);
 
-    private static bool IsUiDirectionHeading(string heading) => heading.Contains("ui/ux direction") || heading.StartsWith("## 7.");
+    private static bool IsUiDirectionHeading(string heading) => AiDesignSpecFormat.IsHeading(heading, AiDesignSpecFormat.UiDirectionHeading);
 
     private static string Or(string value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
 

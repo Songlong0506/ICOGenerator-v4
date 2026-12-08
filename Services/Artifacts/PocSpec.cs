@@ -275,24 +275,20 @@ public sealed partial class PocSpec
             return CurrentSection.UxBlueprint;
         // "Permission Matrix" / "phân quyền" TRƯỚC nhánh màn hình: tiêu đề § 6b hay kèm chú thích
         // "(vai trò nào làm được gì trên màn hình nào)" và chữ "màn hình" ở đó sẽ kéo nhầm sang Screens.
-        if (text.Contains("permission", StringComparison.Ordinal) || HasCue(text, "Cues.Heading.Permissions"))
+        if (text.Contains("permission", StringComparison.Ordinal) || AiDesignSpecFormat.HasCue(text, "Cues.Heading.Permissions"))
             return CurrentSection.Permissions;
-        if (text.Contains("screen", StringComparison.Ordinal) || HasCue(text, "Cues.Heading.Screens"))
+        if (text.Contains("screen", StringComparison.Ordinal) || AiDesignSpecFormat.HasCue(text, "Cues.Heading.Screens"))
             return CurrentSection.Screens;
-        if (text.Contains("business rule", StringComparison.Ordinal) || HasCue(text, "Cues.Heading.Rules"))
+        if (text.Contains("business rule", StringComparison.Ordinal) || AiDesignSpecFormat.HasCue(text, "Cues.Heading.Rules"))
             return CurrentSection.Rules;
         if (text.Contains("actor", StringComparison.Ordinal) || text.Contains("target user", StringComparison.Ordinal)
-            || HasCue(text, "Cues.Heading.Actors"))
+            || AiDesignSpecFormat.HasCue(text, "Cues.Heading.Actors"))
             return CurrentSection.Actors;
-        // "Navigation Structure" xét SAU CÙNG để không giành tiêu đề của các nhánh trên. Model đặt tiêu đề tiếng Việt
-        // thì hệ thống giữ nguyên khi chèn cây menu (UxSpecSections.IsNavigationHeading), nên nhận cả "điều hướng".
-        if (text.Contains("navigation", StringComparison.Ordinal) || text.Contains("điều hướng", StringComparison.Ordinal))
+        // "Navigation Structure" xét SAU CÙNG để không giành tiêu đề của các nhánh trên.
+        if (AiDesignSpecFormat.IsNavigationHeading(text))
             return CurrentSection.Navigation;
         return CurrentSection.Other;
     }
-
-    private static bool HasCue(string text, string key)
-        => LocList.All(key).Any(cue => text.Contains(cue, StringComparison.Ordinal));
 
     // "### 6.1. Màn hình: Đăng nhập (/login)" → "Đăng nhập": drop the numbering, a "Screen:"-style
     // label prefix (only when followed by a separator — "Màn hình chính" must survive), a trailing
@@ -311,7 +307,7 @@ public sealed partial class PocSpec
     private static void AddPermissionRoles(List<string> roles, string raw)
     {
         var text = StripMarkdownEmphasis(raw).Trim();
-        if (text.Length == 0 || PlaceholderBulletRegex().IsMatch(text))
+        if (text.Length == 0 || AiDesignSpecFormat.IsEmptyBullet(text))
             return;
 
         var m = PermissionActorRegex().Match(text);
@@ -362,7 +358,7 @@ public sealed partial class PocSpec
     private static void AddActor(List<string> actors, string raw)
     {
         var text = StripMarkdownEmphasis(raw).Trim();
-        if (text.Length == 0 || PlaceholderBulletRegex().IsMatch(text))
+        if (text.Length == 0 || AiDesignSpecFormat.IsEmptyBullet(text))
             return;
 
         var cut = ActorNameEndRegex().Match(text);
@@ -377,7 +373,7 @@ public sealed partial class PocSpec
     {
         var rule = StripMarkdownEmphasis(raw).Trim();
         // Placeholder bullets ("N/A", "Không có") are not rules.
-        return PlaceholderBulletRegex().IsMatch(rule) ? string.Empty : rule;
+        return AiDesignSpecFormat.IsEmptyBullet(rule) ? string.Empty : rule;
     }
 
     private static string StripNumbering(string text) =>
@@ -423,13 +419,6 @@ public sealed partial class PocSpec
     // Gợi ý route/chú thích trong ngoặc ở cuối tên màn hình.
     [GeneratedRegex("\\s*[(（][^)）]*[)）]\\s*$")]
     private static partial Regex TrailingParentheticalRegex();
-
-    // Bullet placeholder ("N/A", "none", "Không có") — không phải rule thật.
-    private static readonly Lazy<Regex> PlaceholderBullet = new(() => new Regex(
-        $"^(?:n/?a|none|{LocList.Alternation("Cues.EmptyBullet")})\\.?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled));
-
-    private static Regex PlaceholderBulletRegex() => PlaceholderBullet.Value;
 
     // Dòng permission matrix "PM-n (…): <chức năng> — <vai trò> (<phạm vi>)" — Group1 = đoạn vai trò,
     // tức phần sau dấu gạch dài (hoặc " - ") CUỐI CÙNG của dòng.

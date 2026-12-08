@@ -1,4 +1,3 @@
-using ICOGenerator.Localization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ICOGenerator.Services.Artifacts;
@@ -105,7 +104,7 @@ public static partial class SpecBriefParityChecker
         var text = heading.Trim();
         return SectionEightRegex().IsMatch(text)
                || text.Contains("business rule", StringComparison.OrdinalIgnoreCase)
-               || HasCue(text, "Cues.Heading.Rules");
+               || AiDesignSpecFormat.HasCue(text, "Cues.Heading.Rules");
     }
 
     /// <summary>
@@ -195,7 +194,7 @@ public static partial class SpecBriefParityChecker
         ParseBriefSection(
             productBrief,
             heading => heading.Contains("screen", StringComparison.OrdinalIgnoreCase)
-                       || HasCue(heading, "Cues.Heading.Screens"),
+                       || AiDesignSpecFormat.HasCue(heading, "Cues.Heading.Screens"),
             TakeNameBeforeSeparator,
             MaxScreens);
 
@@ -207,14 +206,9 @@ public static partial class SpecBriefParityChecker
         ParseBriefSection(
             productBrief,
             heading => heading.Contains("rule", StringComparison.OrdinalIgnoreCase)
-                       || HasCue(heading, "Cues.Heading.Rules"),
+                       || AiDesignSpecFormat.HasCue(heading, "Cues.Heading.Rules"),
             text => text,
             MaxRules);
-
-    // Tiêu đề tiếng Anh do prompt ghim; cụm của từng ngôn ngữ nằm ở resource `Cues.Heading.*` — cùng bộ
-    // PocSpec dùng để đọc AI Design Spec.
-    private static bool HasCue(string heading, string key)
-        => LocList.All(key).Any(cue => heading.Contains(cue, StringComparison.OrdinalIgnoreCase));
 
     // Bullet cấp 0 của MỘT mục "## …" chọn theo vị từ tiêu đề, đã bỏ nhấn mạnh markdown và trùng lặp.
     private static IReadOnlyList<string> ParseBriefSection(

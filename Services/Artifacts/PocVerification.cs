@@ -292,12 +292,5 @@ public static class PocVerification
     // "PASS BR-3 — chi tiết…" → (Name: "BR-3", Pass: true). Định dạng do PocRuntimeChecker dựng; dùng
     // chung cho cả hai chiều so sánh để hai bên không bao giờ tách tên theo hai kiểu khác nhau.
     private static (string Name, bool Pass) SplitResultLine(string line)
-    {
-        var text = (line ?? string.Empty).Trim();
-        var pass = text.StartsWith("PASS", StringComparison.Ordinal);
-        var rest = pass ? text[4..] : text.StartsWith("FAIL", StringComparison.Ordinal) ? text[4..] : text;
-        var dash = rest.IndexOf(" — ", StringComparison.Ordinal);
-        var name = (dash >= 0 ? rest[..dash] : rest).Trim();
-        return (name, pass);
-    }
+        => (PocCheckLine.Name(line), PocCheckLine.IsPass(line));
 }

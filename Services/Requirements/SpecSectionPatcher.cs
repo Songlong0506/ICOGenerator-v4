@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Artifacts;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -96,15 +97,7 @@ public static partial class SpecSectionPatcher
         return true;
     }
 
-    // "## 6. Screens To Generate" → "6"; "## 6b. Permission Matrix" → "6b"; dòng khác → null.
-    private static string? SectionNumber(string? heading)
-    {
-        var m = SectionNumberRegex().Match(heading ?? string.Empty);
-        return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
-    }
-
-    [GeneratedRegex(@"^\s*##\s+(\d+[a-zA-Z]?)\b\.?")]
-    private static partial Regex SectionNumberRegex();
+    private static string? SectionNumber(string? heading) => AiDesignSpecFormat.SectionNumber(heading);
 
     [GeneratedRegex(@"^##\s")]
     private static partial Regex Level2Heading();

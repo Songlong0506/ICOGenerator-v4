@@ -744,7 +744,7 @@ public class WorkspaceTools
             // Kịch bản FAIL không nằm trong runtime.Issues (PocUatCoverage gộp chúng theo kịch bản ở mục
             // SCENARIO ISSUES bên dưới) — nên ở đây phải nói đúng số PASS, không mặc định là tất cả.
             if (runtime.ScenarioResults.Count > 0)
-                sb.Append($" End-to-end scenarios: {runtime.ScenarioResults.Count(x => x.StartsWith("PASS", StringComparison.Ordinal))}/{runtime.ScenarioResults.Count} PASS.");
+                sb.Append($" End-to-end scenarios: {runtime.ScenarioResults.Count(PocCheckLine.IsPass)}/{runtime.ScenarioResults.Count} PASS.");
         }
         else
         {
@@ -910,7 +910,7 @@ public class WorkspaceTools
             UatIssues = uatIssues.ToList(),
             ScenarioResultsOutsideUat = PocUatCoverage.OutsideUat(_pocUat, runtime.ScenarioResults),
             UatDriveResults = runtime.UatDriveResults
-                .Select(x => $"{(x.Pass ? "PASS" : "FAIL")} {x.Title} — {x.Detail}")
+                .Select(x => PocCheckLine.Format(x.Pass, x.Title, x.Detail))
                 .ToList(),
             CrossScreenIssues = crossScreenIssues.ToList(),
             RuntimeRan = runtime.Ran,

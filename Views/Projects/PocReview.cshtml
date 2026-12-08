@@ -1,5 +1,6 @@
 @model ICOGenerator.Application.Projects.PocReviewPage
 @using ICOGenerator.Application.Projects
+@using ICOGenerator.Services.Artifacts
 @{
     ViewData["Title"] = "POC Review";
     var canManage = ViewBag.CanManageComments is bool cm && cm;
@@ -427,10 +428,10 @@
                  id="pocTechPanelVerif" role="tabpanel" aria-labelledby="pocTechTabVerif" tabindex="0">
                 @if (Model.Verification is { } verif)
                 {
-                    var selfPass = verif.SelfTestResults.Count(r => r.StartsWith("PASS", StringComparison.Ordinal));
+                    var selfPass = verif.SelfTestResults.Count(PocCheckLine.IsPass);
                     // Chỉ luồng NGOÀI bộ UAT: luồng khớp UAT đã có dòng "Kịch bản trong hướng dẫn sử dụng" riêng.
                     var outsideUat = verif.GetScenariosOutsideUat() ?? Array.Empty<string>();
-                    var scenarioPass = outsideUat.Count(r => r.StartsWith("PASS", StringComparison.Ordinal));
+                    var scenarioPass = outsideUat.Count(PocCheckLine.IsPass);
 
                     <ul class="poc-verif-lines">
                         @if (verif.RuntimeRan)
@@ -464,7 +465,7 @@
                             }
                             @if (verif.UatDriveResults.Any())
                             {
-                                var drivePass = verif.UatDriveResults.Count(x => x.StartsWith("PASS", StringComparison.Ordinal));
+                                var drivePass = verif.UatDriveResults.Count(PocCheckLine.IsPass);
                                 <li class="@(drivePass == verif.UatDriveResults.Count ? "poc-verif-ok" : "poc-verif-bad")">
                                     Automated scenario click-through (real clicks on the POC): @drivePass/@verif.UatDriveResults.Count scenario(s) completed
                                 </li>

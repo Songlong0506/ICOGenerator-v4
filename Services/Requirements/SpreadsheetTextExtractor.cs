@@ -258,6 +258,9 @@ public static class SpreadsheetTextExtractor
     private sealed class ColumnProfile
     {
         public string Name = string.Empty;
+
+        /// <summary>Ô tiêu đề trống: <see cref="Name"/> là tên tạm "(cột n)" do <see cref="ColumnName"/> đặt, không phải tên thật.</summary>
+        public bool Unnamed;
         public int Filled;
         public readonly Dictionary<string, int> Counts = new(StringComparer.Ordinal);
         public bool CountsOverflowed;
@@ -299,7 +302,11 @@ public static class SpreadsheetTextExtractor
 
         table.Header = window[headerIndex].Take(width).Select(c => c ?? string.Empty).ToArray();
         for (var i = 0; i < width; i++)
-            table.Columns.Add(new ColumnProfile { Name = ColumnName(table.Header[i], i) });
+            table.Columns.Add(new ColumnProfile
+            {
+                Name = ColumnName(table.Header[i], i),
+                Unnamed = string.IsNullOrWhiteSpace(table.Header[i])
+            });
 
         foreach (var cells in Body(window, headerIndex, rest))
         {
@@ -508,7 +515,7 @@ public static class SpreadsheetTextExtractor
         var result = new List<string>();
         var byName = sheets
             .SelectMany(s => s.Table.Columns.Select(c => (Sheet: s.Name, Column: c)))
-            .Where(x => !x.Column.Name.StartsWith("(cột ", StringComparison.Ordinal) && LooksLikeKey(x.Column))
+            .Where(x => !x.Column.Unnamed && LooksLikeKey(x.Column))
             .GroupBy(x => x.Column.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Select(x => x.Sheet).Distinct().Count() > 1);
 
