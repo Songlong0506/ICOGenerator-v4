@@ -526,7 +526,7 @@ public class AgentTaskWorker : BackgroundService
             {
                 var resolver = scope.ServiceProvider.GetRequiredService<WorkspacePathResolver>();
                 var projectKey = WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name);
-                PocSnapshots.TryCapture(resolver.GetProjectWorkspacePath(projectKey), resolver.GetMockupPath(projectKey));
+                PocSnapshots.TryCapture(resolver.GetProjectWorkspacePath(projectKey), resolver.GetMockupPath(projectKey), task.Id);
             }
 
             // Vòng dựng mới vừa mang các ghi chú hoãn: từ đây chúng đi ĐÚNG đường đóng vòng của một lần sửa

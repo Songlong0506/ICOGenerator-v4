@@ -3,8 +3,13 @@ using System.Text.RegularExpressions;
 
 namespace ICOGenerator.Services.Artifacts;
 
-/// <summary>Một vòng dựng POC đã được chụp lại: số vòng, thời điểm chụp, đường dẫn file.</summary>
-public sealed record PocSnapshot(int Version, DateTime CapturedAtUtc, string FilePath);
+/// <summary>
+/// Một vòng dựng POC đã được chụp lại: số vòng, thời điểm chụp, đường dẫn file, và task
+/// <c>PocPreview</c> đã dựng ra nó (<c>null</c> với bản chụp có trước khi lưu kèm task id) — mối nối để
+/// change log của vòng tra ra ghi chú nào đã được xử lý (<c>PocComment.RevisionTaskId</c>) và Developer
+/// bàn giao gì.
+/// </summary>
+public sealed record PocSnapshot(int Version, DateTime CapturedAtUtc, string FilePath, Guid? TaskId = null);
 
 /// <summary>
 /// Khác biệt CẤU TRÚC giữa hai vòng dựng POC — màn hình được thêm/bỏ. Chỉ so nhãn màn hình
@@ -49,7 +54,7 @@ public static partial class PocSnapshots
     /// Chụp lại <c>poc-demo.html</c> hiện tại thành vòng kế tiếp. Trả về bản chụp vừa tạo, hoặc
     /// <c>null</c> khi không có gì để chụp / gặp lỗi IO.
     /// </summary>
-    public static PocSnapshot? TryCapture(string workspacePath, string mockupPath)
+    public static PocSnapshot? TryCapture(string workspacePath, string mockupPath, Guid? taskId = null)
     {
         try
         {
@@ -64,10 +69,12 @@ public static partial class PocSnapshots
             var target = Path.Combine(folder, $"poc-demo.V{version}.html");
 
             File.Copy(mockupPath, target, overwrite: true);
+            if (taskId is { } id)
+                TryWriteTaskId(target, id);
 
             Prune(existing, MaxSnapshots - 1);
 
-            return new PocSnapshot(version, File.GetLastWriteTimeUtc(target), target);
+            return new PocSnapshot(version, File.GetLastWriteTimeUtc(target), target, taskId);
         }
         catch
         {
@@ -90,7 +97,7 @@ public static partial class PocSnapshots
                 {
                     var m = VersionRegex().Match(Path.GetFileName(path));
                     return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)
-                        ? new PocSnapshot(v, File.GetLastWriteTimeUtc(path), path)
+                        ? new PocSnapshot(v, File.GetLastWriteTimeUtc(path), path, TryReadTaskId(path))
                         : null;
                 })
                 .Where(x => x != null)
@@ -172,11 +179,41 @@ public static partial class PocSnapshots
             try
             {
                 File.Delete(stale.FilePath);
+                File.Delete(TaskIdPath(stale.FilePath));
             }
             catch
             {
                 // Xoá lỗi ⇒ bỏ qua: thừa file cũ không ảnh hưởng gì ngoài dung lượng.
             }
+        }
+    }
+
+    // Task id nằm ở file kèm "poc-demo.V{n}.task" cạnh bản chụp — không thêm cột DB cho một thứ chỉ sống
+    // cùng thư mục lịch sử (Reset xoá cả thư mục là xoá luôn). Thiếu/hỏng file ⇒ null: vòng đó chỉ còn diff màn hình.
+    private static string TaskIdPath(string snapshotPath) => Path.ChangeExtension(snapshotPath, ".task");
+
+    private static void TryWriteTaskId(string snapshotPath, Guid taskId)
+    {
+        try
+        {
+            File.WriteAllText(TaskIdPath(snapshotPath), taskId.ToString("D"));
+        }
+        catch
+        {
+            // Mất mối nối thì change log của vòng chỉ thiếu phần ghi chú/bàn giao — không đáng làm hỏng lượt chụp.
+        }
+    }
+
+    private static Guid? TryReadTaskId(string snapshotPath)
+    {
+        try
+        {
+            var path = TaskIdPath(snapshotPath);
+            return File.Exists(path) && Guid.TryParse(File.ReadAllText(path).Trim(), out var id) ? id : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 

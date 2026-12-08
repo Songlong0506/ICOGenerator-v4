@@ -83,6 +83,20 @@ public class PocSnapshotsTests : IDisposable
         Assert.Equal(1, PocSnapshots.TryCapture(_workspace, MockupPath)!.Version);
     }
 
+    // Task id đi kèm bản chụp là mối nối duy nhất để change log của vòng tra ra ghi chú và bàn giao.
+    [Fact]
+    public void TryCapture_RemembersTheTaskThatBuiltTheRound()
+    {
+        var taskId = Guid.NewGuid();
+        WriteMockup("Đăng nhập");
+        PocSnapshots.TryCapture(_workspace, MockupPath);
+        PocSnapshots.TryCapture(_workspace, MockupPath, taskId);
+
+        var list = PocSnapshots.List(_workspace);
+        Assert.Null(list[0].TaskId);
+        Assert.Equal(taskId, list[1].TaskId);
+    }
+
     [Fact]
     public void TryGetPath_UnknownVersion_ReturnsNull()
     {
