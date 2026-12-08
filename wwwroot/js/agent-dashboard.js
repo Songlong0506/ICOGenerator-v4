@@ -107,6 +107,9 @@ let logsAgentId = null;
 let logsAgentName = null;
 // Số dòng mỗi trang cho popup Call Logs ("Elements per page" — mẫu bảng chuẩn Bosch).
 let logsPageSize = 10;
+// Cột đang sort của popup Call Logs: '' = mặc định (mới nhất trước), 'tokens' | 'duration'.
+let logsSort = '';
+let logsSortDir = 'desc';
 
 function loadAgentLogs(agentId, agentName) {
 
@@ -120,6 +123,9 @@ function loadAgentLogs(agentId, agentName) {
 
     // Fresh agent → start from an empty filter bar so old selections don't carry over.
     resetLogFilterInputs();
+    logsSort = '';
+    logsSortDir = 'desc';
+    renderLogsSortHeaders();
 
     return loadAgentLogsPage(1);
 }
@@ -176,6 +182,10 @@ function buildLogsUrl(page) {
     if (f.toUtc) params.set('toUtc', f.toUtc);
     if (f.purpose) params.set('purpose', f.purpose);
     if (f.status) params.set('status', f.status);
+    if (logsSort) {
+        params.set('sort', logsSort);
+        params.set('dir', logsSortDir);
+    }
 
     return appUrl(`/AgentDashboard/AgentCallLogs?${params.toString()}`);
 }
@@ -314,6 +324,35 @@ async function loadAgentLogsPage(page) {
     `).join('');
 
     renderLogsPager(result);
+}
+
+// Bấm tiêu đề cột Tokens/Duration: xoay vòng giảm dần → tăng dần → bỏ sort (về mới nhất trước).
+// Giảm dần đi trước vì câu hỏi thường gặp là "lời gọi nào tốn/chậm nhất". Bảng phân trang ở server nên
+// sort là một lần tải lại từ trang 1, không phải xếp lại các dòng đang hiện.
+function setLogsSort(column) {
+    if (logsSort !== column) {
+        logsSort = column;
+        logsSortDir = 'desc';
+    } else if (logsSortDir === 'desc') {
+        logsSortDir = 'asc';
+    } else {
+        logsSort = '';
+        logsSortDir = 'desc';
+    }
+    renderLogsSortHeaders();
+    return loadAgentLogsPage(1);
+}
+
+// Đồng bộ icon + aria-sort của các tiêu đề sort được với trạng thái hiện tại.
+function renderLogsSortHeaders() {
+    document.querySelectorAll('#logs-modal .th-sort[data-sort]').forEach(btn => {
+        const active = btn.dataset.sort === logsSort;
+        const th = btn.closest('th');
+        const icon = btn.querySelector('i');
+        btn.classList.toggle('is-active', active);
+        if (th) th.setAttribute('aria-sort', active ? (logsSortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+        if (icon) icon.className = 'bi ' + (!active ? 'bi-arrow-down-up' : (logsSortDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down'));
+    });
 }
 
 // Đổi số dòng mỗi trang rồi tải lại từ trang 1.

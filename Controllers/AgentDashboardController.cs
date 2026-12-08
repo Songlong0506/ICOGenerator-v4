@@ -124,14 +124,15 @@ public class AgentDashboardController : Controller
     public async Task<IActionResult> AgentCallLogs(
         Guid projectId, Guid agentId, int page = 1, int pageSize = 10,
         string? purpose = null, string? status = null,
-        DateTime? fromUtc = null, DateTime? toUtc = null)
+        DateTime? fromUtc = null, DateTime? toUtc = null,
+        string? sort = null, string? dir = null)
     {
         // "Elements per page" chỉ nhận các giá trị chuẩn; ngoài danh sách thì về mặc định.
         if (pageSize is not (10 or 50 or 100)) pageSize = 10;
 
         return Json(await _getAgentCallLogsQuery.ExecuteAsync(
             projectId, agentId, page, pageSize,
-            purpose, status, fromUtc, toUtc));
+            purpose, status, fromUtc, toUtc, sort, dir));
     }
 
     [HttpGet]

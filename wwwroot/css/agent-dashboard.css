@@ -165,6 +165,18 @@
    trong ô thay vì tràn ra ngoài. */
 .logs-table tbody td { overflow-wrap: break-word; }
 
+/* ---------- Tiêu đề cột sort được (Tokens, Duration) ----------
+   Nút trong suốt mang chữ + icon: ⇅ mờ khi chưa sort, icon thanh xếp (bi-sort-down/up) đậm màu nhấn
+   khi đang sort cột đó. Kế thừa chữ/đậm của <th> để trông như tiêu đề thường. */
+.logs-table .th-sort {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0; border: 0; background: none;
+    font: inherit; color: inherit; cursor: pointer;
+}
+.logs-table .th-sort i { font-size: 0.85em; color: var(--muted); transition: color .15s; }
+.logs-table .th-sort:hover i,
+.logs-table .th-sort.is-active i { color: var(--primary); }
+
 /* Cột Tokens (thanh xếp chồng + popover): style ở token-usage.css, dùng chung với trang Usage. */
 
 /* ---------- Mở/đóng chi tiết ngay trong bảng Call Logs ----------

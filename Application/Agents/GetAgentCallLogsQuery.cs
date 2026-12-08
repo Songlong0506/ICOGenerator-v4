@@ -1,4 +1,5 @@
 using ICOGenerator.Data;
+using ICOGenerator.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Agents;
@@ -43,10 +44,16 @@ public class GetAgentCallLogsQuery
     // Filters (all optional) map to the popup's filter bar: Time (from/to), Purpose and Status.
     // Times arrive as UTC wall-clock (CreatedAt is stored in UTC), so they compare directly
     // against the column.
+    //
+    // Sắp xếp: bảng phân trang ở server nên sort cũng phải ở server — sort trong JS chỉ xếp lại 10 dòng
+    // của trang đang xem. `sort` nhận "tokens" | "duration" (bấm tiêu đề cột ở popup), giá trị khác hoặc
+    // rỗng ⇒ mặc định mới nhất trước. `dir` = "asc" | "desc" (mặc định desc). Hai dòng bằng nhau thì
+    // xếp mới nhất trước, rồi theo Id để thứ tự ổn định giữa các trang.
     public async Task<AgentCallLogPage> ExecuteAsync(
         Guid projectId, Guid agentId, int page = 1, int pageSize = DefaultPageSize,
         string? purpose = null, string? status = null,
-        DateTime? fromUtc = null, DateTime? toUtc = null)
+        DateTime? fromUtc = null, DateTime? toUtc = null,
+        string? sort = null, string? dir = null)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = DefaultPageSize;
@@ -85,7 +92,7 @@ public class GetAgentCallLogsQuery
             filtered = filtered.Where(x => x.CreatedAt <= to);
         }
 
-        var baseQuery = filtered.OrderByDescending(x => x.CreatedAt);
+        var baseQuery = ApplySort(filtered, sort, dir);
 
         var totalCount = await baseQuery.CountAsync();
 
@@ -113,5 +120,22 @@ public class GetAgentCallLogsQuery
             .ToListAsync();
 
         return new AgentCallLogPage(items, page, pageSize, totalCount, purposes);
+    }
+
+    private static IOrderedQueryable<AgentModelCallLog> ApplySort(
+        IQueryable<AgentModelCallLog> query, string? sort, string? dir)
+    {
+        var asc = string.Equals(dir, "asc", StringComparison.OrdinalIgnoreCase);
+
+        IOrderedQueryable<AgentModelCallLog>? ordered = sort?.ToLowerInvariant() switch
+        {
+            "tokens" => asc ? query.OrderBy(x => x.TotalTokens) : query.OrderByDescending(x => x.TotalTokens),
+            "duration" => asc ? query.OrderBy(x => x.DurationMs) : query.OrderByDescending(x => x.DurationMs),
+            _ => null
+        };
+
+        return ordered is null
+            ? query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+            : ordered.ThenByDescending(x => x.CreatedAt).ThenBy(x => x.Id);
     }
 }
