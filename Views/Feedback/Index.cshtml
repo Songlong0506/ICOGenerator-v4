@@ -92,11 +92,7 @@
         <tbody>
             @if (Model.Items.Count == 0)
             {
-                <tr class="table-empty-row" data-cbar-skip>
-                    <td colspan="@columnCount" class="table-empty">
-                        @(fbHasFilter ? "No feedback matches the filter." : "No feedback yet. Be the first to send some!")
-                    </td>
-                </tr>
+                <partial name="_EmptyTableRow" model="columnCount" />
             }
             @foreach (var item in Model.Items)
             {
