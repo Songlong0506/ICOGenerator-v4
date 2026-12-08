@@ -270,6 +270,7 @@
             const res = await fetch(trigger.dataset.modalUrl, { credentials: 'same-origin' });
             if (!res.ok) throw new Error(res.status);
             body.innerHTML = await res.text();
+            if (window.initChecklist) window.initChecklist(body);
         } catch (e) {
             body.innerHTML = '<p class="alert error">Could not load the checklist. Try again or <a href="' + trigger.href + '">open it on its own page</a>.</p>';
         }
