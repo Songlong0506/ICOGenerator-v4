@@ -40,16 +40,18 @@
     var cov = Model.Coverage;
     var hasSpecDetails = cov.Screens.Any() || cov.Rules.Any();
     var uxBp = Model.UxBlueprint;
-    // Ba tab đọc (tự kiểm / spec / thiết kế) chỉ có nghĩa khi thật sự có gì để xem: POC dựng trước các
-    // tính năng này không có dữ liệu nào.
-    var showTechSections = canManage && (Model.Verification is not null || hasSpecDetails || uxBp is not null);
+    // Các tab đọc (tự kiểm / spec / thiết kế / lịch sử dựng) chỉ có nghĩa khi thật sự có gì để xem: POC
+    // dựng trước các tính năng này không có dữ liệu nào. «Build history» cần ít nhất hai vòng để có gì so.
+    var buildRounds = Model.Versions.Rounds;
+    var hasBuildHistory = canManage && buildRounds.Count > 1;
+    var showTechSections = canManage && (Model.Verification is not null || hasSpecDetails || uxBp is not null || hasBuildHistory);
     // "Thử model khác" là tab THỨ TƯ của cùng hộp thoại (cùng loại "nội dung cho đội kỹ thuật"), nên nút
     // hiện khi có ít nhất một trong hai nhóm — mỗi nhóm vẫn soi quyền riêng của nó.
     var showTechButton = showTechSections || canExperimentModels;
-    // Tab mở sẵn: tab có tín hiệu HÀNH ĐỘNG trước (tự kiểm), rồi đối chiếu spec, rồi bản thiết kế, cuối
-    // cùng là thí nghiệm model — để hộp thoại không bao giờ mở ra một panel rỗng.
+    // Tab mở sẵn: tab có tín hiệu HÀNH ĐỘNG trước (tự kiểm), rồi đối chiếu spec, rồi bản thiết kế, rồi lịch
+    // sử dựng, cuối cùng là thí nghiệm model — để hộp thoại không bao giờ mở ra một panel rỗng.
     var techTab = !showTechSections ? "variants"
-        : Model.Verification is not null ? "verif" : hasSpecDetails ? "spec" : "ux";
+        : Model.Verification is not null ? "verif" : hasSpecDetails ? "spec" : uxBp is not null ? "ux" : "history";
 
     var scenarios = Model.Scenarios.Scenarios;
 }
@@ -84,8 +86,8 @@
             OpensDialog = true,
             Title = showTechSections
                 ? (canExperimentModels
-                    ? "Self-check results, spec cross-check, screen design and model comparison — for the delivery team"
-                    : "The system's self-check results, spec cross-check and screen design — for the delivery team")
+                    ? "Self-check results, spec cross-check, screen design, build history and model comparison — for the delivery team"
+                    : "The system's self-check results, spec cross-check, screen design and build history — for the delivery team")
                 : "Rebuild the demo with another model for the Developer agent and compare results",
             Badge = openIssueCount,
             BadgeTitle = "Number of issues flagged by the checker"
@@ -150,7 +152,8 @@
     })
 }
 
-<div class="poc-review-layout@(pocAccepted ? " is-locked" : "")"
+@* Cột phải chỉ còn hướng dẫn sử dụng ⇒ không có kịch bản thì bỏ hẳn cột (.no-side), như trang khách. *@
+<div class="poc-review-layout@(pocAccepted ? " is-locked" : "")@(scenarios.Any() ? "" : " no-side")"
      id="pocReviewRoot"
      data-project-id="@Model.ProjectId"
      data-locked="@(pocAccepted ? "true" : "false")"
@@ -299,76 +302,25 @@
         </section>
     </div>
 
+    @if (scenarios.Any())
+    {
     <aside class="card poc-comments-panel">
         @* HƯỚNG DẪN SỬ DỤNG — partial dùng chung với trang khách (lý do thiết kế ở _PocGuide.cshtml).
            Không còn khung "câu nghiệm thu": POC là một file HTML không backend, nên những câu kiểu "gửi
            email cho quản lý" không thể đúng trên nó — nghiệm thu thật thuộc về giai đoạn sau khi POC được
            duyệt (tài liệu kỹ thuật). *@
-        @if (scenarios.Any())
-        {
-            @await Html.PartialAsync("_PocGuide", scenarios)
-        }
+        @await Html.PartialAsync("_PocGuide", scenarios)
 
         @* Panel "Máy đã tự kiểm" từng nằm ở đây — nay ở hộp thoại "Chi tiết kỹ thuật" trên command bar. *@
 
-        @* CÁC VÒNG ĐÃ DỰNG: mỗi vòng "Yêu cầu chỉnh sửa" ghi đè thẳng lên poc-demo.html, nên bản chụp ở
-           đây là đường DUY NHẤT để người nghiệm thu mở lại bản họ đã xem và tự đối chiếu — thay vì phải
-           tin vào bản bàn giao bằng chữ của agent. Ẩn khi chưa có bản chụp nào (POC dựng trước tính năng
-           này) hoặc mới đúng một vòng. *@
-        @if (Model.Versions.Snapshots.Count > 1)
-        {
-            var snapshots = Model.Versions.Snapshots;
-            var latest = snapshots[^1];
-            var diff = Model.Versions.DiffWithPrevious;
-            <details class="uat-panel poc-versions-panel" open>
-                <summary>🕘 Build rounds <span class="poc-count">(@snapshots.Count)</span></summary>
-                <p class="muted poc-panel-hint">You are viewing round @latest.Version. Open a previous round to visually compare what changed.</p>
+        @* Panel "Các vòng đã dựng" từng nằm ở đây — nay là tab «Build history» của hộp thoại "Technical
+           details": change log từng vòng là thông tin cho đội dev, không phải cho người nghiệm thu. *@
 
-                @if (diff.HasChanges)
-                {
-                    <div class="poc-cov-group">
-                        <div class="poc-cov-head">Screen differences from round @Model.Versions.PreviousVersion:</div>
-                        <ul class="poc-cov-worked">
-                            @foreach (var screen in diff.AddedScreens)
-                            {
-                                <li class="poc-verif-ok">+ added screen «@screen»</li>
-                            }
-                            @foreach (var screen in diff.RemovedScreens)
-                            {
-                                <li class="poc-verif-bad">− removed screen «@screen» — check whether this was intended</li>
-                            }
-                        </ul>
-                    </div>
-                }
-                else if (Model.Versions.PreviousVersion is not null)
-                {
-                    <p class="muted">This round adds/removes no screens compared with round @Model.Versions.PreviousVersion — changes are inside existing screens.</p>
-                }
-
-                <ul class="poc-cov-worked poc-version-list">
-                    @foreach (var snapshot in snapshots.Reverse())
-                    {
-                        <li>
-                            <a asp-action="Mockup"
-                               asp-route-projectId="@Model.ProjectId"
-                               asp-route-version="@snapshot.Version"
-                               target="_blank"
-                               rel="noopener">Round @snapshot.Version ↗</a>
-                            <span class="muted"> — @snapshot.CapturedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
-                            @if (snapshot.Version == latest.Version)
-                            {
-                                <span class="poc-verif-ok"> (currently viewing)</span>
-                            }
-                        </li>
-                    }
-                </ul>
-            </details>
-        }
-
-        @* Cột phải nay CHỈ còn hướng dẫn sử dụng + các vòng đã dựng. Khối "Ghi chú trên POC" cùng hai nút
+        @* Cột phải nay CHỈ còn hướng dẫn sử dụng. Khối "Ghi chú trên POC" cùng hai nút
            đóng vòng đã sang cột trái, ngay dưới khung demo — lý do ở comment đầu cột trái. *@
 
     </aside>
+    }
 </div>
 
 @functions {
@@ -403,9 +355,10 @@
     }
 }
 
-@* CHI TIẾT KỸ THUẬT: bốn tab gom trọn phần nội dung mà người dùng nghiệp vụ không đọc được — kết quả
+@* CHI TIẾT KỸ THUẬT: năm tab gom trọn phần nội dung mà người dùng nghiệp vụ không đọc được — kết quả
    vòng tự kiểm cuối, cách BA diễn đạt lại yêu cầu cho máy, bản thiết kế màn hình (UxBlueprint) mà bản
-   demo dựng theo (ba tab này chỉ DeliveryAdvance), và "Thử model khác" (chỉ PocModelExperiment). Tab
+   demo dựng theo, lịch sử các vòng dựng kèm change log (bốn tab này chỉ DeliveryAdvance), và "Thử model
+   khác" (chỉ PocModelExperiment). Tab
    cuối từng là hộp thoại riêng với nút riêng trên command bar; gộp vào đây vì nó cùng loại "nội dung cho
    đội kỹ thuật" và không đổi gì trên trang. Mỗi nhóm tab chỉ render khi người xem có quyền của nhóm đó.
    Đặt ngoài layout hai cột vì backdrop là phần tử toàn màn hình. *@
@@ -442,6 +395,17 @@
                         data-panel="pocTechPanelUx" @(uxBp is not null ? "" : "disabled")>
                     Screen design
                 </button>
+                @* Khác ba tab trên (hiện mà disabled khi rỗng), tab này ẨN HẲN khi chưa đủ hai vòng: phần lớn
+                   POC chỉ có một vòng, một tab xám thường trực chỉ làm rối hàng tab. *@
+                @if (hasBuildHistory)
+                {
+                <button type="button" class="poc-tech-tab@(techTab == "history" ? " active" : "")"
+                        role="tab" id="pocTechTabHistory" aria-controls="pocTechPanelHistory"
+                        aria-selected="@(techTab == "history" ? "true" : "false")"
+                        data-panel="pocTechPanelHistory">
+                    Build history
+                </button>
+                }
                 }
                 @if (canExperimentModels)
                 {
@@ -719,6 +683,122 @@
                             </ul>
                         }
                     </div>
+                }
+            </div>
+            }
+
+            @* ---- Tab «Build history»: mỗi vòng "Request revision" GHI ĐÈ poc-demo.html, nên bản chụp từng
+               vòng (PocSnapshots) là đường duy nhất mở lại bản cũ. Kèm CHANGE LOG từng vòng so với vòng liền
+               trước — ghi chú vòng đó mang đi, màn hình thêm/bỏ, bàn giao của Developer — để dev khỏi phải mở
+               hai bản ra so bằng mắt. Bàn giao là lời TỰ KỂ của agent nên nhãn nói rõ, tách khỏi phần có bằng
+               chứng (diff màn hình). Mới nhất ở trên, chỉ vòng mới nhất mở sẵn. ---- *@
+            @if (hasBuildHistory)
+            {
+            <div class="poc-tech-panel@(techTab == "history" ? "" : " hidden")"
+                 id="pocTechPanelHistory" role="tabpanel" aria-labelledby="pocTechTabHistory" tabindex="0">
+                <p class="muted poc-panel-hint">The demo shown on this page is round @buildRounds[^1].Snapshot.Version. Each round lists what changed compared with the round before it.</p>
+
+                @foreach (var round in buildRounds.Reverse())
+                {
+                    var isLatest = round.Snapshot.Version == buildRounds[^1].Snapshot.Version;
+                    <details class="poc-round" @(isLatest ? "open" : "")>
+                        <summary>
+                            <strong>Round @round.Snapshot.Version</strong>
+                            @switch (round.Kind)
+                            {
+                                case PocBuildRoundKind.Revision:
+                                    <span class="poc-round-kind">Revision</span>
+                                    break;
+                                case PocBuildRoundKind.Build:
+                                    <span class="poc-round-kind">@(round.PreviousVersion is null ? "Initial build" : "Build")</span>
+                                    break;
+                            }
+                            <span class="muted"> — @round.Snapshot.CapturedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            @if (isLatest)
+                            {
+                                <span class="poc-verif-ok"> (current)</span>
+                            }
+                        </summary>
+
+                        <div class="poc-round-body">
+                            <a asp-action="Mockup"
+                               asp-route-projectId="@Model.ProjectId"
+                               asp-route-version="@round.Snapshot.Version"
+                               target="_blank"
+                               rel="noopener">Open round @round.Snapshot.Version ↗</a>
+
+                            @if (round.PreviousVersion is { } prev)
+                            {
+                                <div class="poc-cov-group">
+                                    <div class="poc-cov-head">Screens vs round @prev:</div>
+                                    @if (round.ScreenDiff.HasChanges)
+                                    {
+                                        <ul class="poc-cov-worked">
+                                            @foreach (var screen in round.ScreenDiff.AddedScreens)
+                                            {
+                                                <li class="poc-verif-ok">+ added «@screen»</li>
+                                            }
+                                            @foreach (var screen in round.ScreenDiff.RemovedScreens)
+                                            {
+                                                <li class="poc-verif-bad">− removed «@screen» — check whether this was intended</li>
+                                            }
+                                        </ul>
+                                    }
+                                    else
+                                    {
+                                        <p class="muted">No screens added or removed — changes are inside existing screens.</p>
+                                    }
+                                </div>
+                            }
+
+                            @if (round.Notes.Any())
+                            {
+                                <div class="poc-cov-group">
+                                    <div class="poc-cov-head">Notes addressed in this round (@round.Notes.Count):</div>
+                                    <ul class="poc-cov-worked poc-round-notes">
+                                        @foreach (var note in round.Notes)
+                                        {
+                                            <li>
+                                                @if (!string.IsNullOrWhiteSpace(note.PageView))
+                                                {
+                                                    <span class="muted">@note.PageView ›</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(note.ElementLabel))
+                                                {
+                                                    <span class="muted">@note.ElementLabel:</span>
+                                                }
+                                                @note.Comment
+                                                @if (note.ReopenedLater)
+                                                {
+                                                    <span class="poc-verif-bad" title="The reviewer reopened or withdrew this note after this round"> (reopened later)</span>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(round.TypedFeedback))
+                            {
+                                <div class="poc-cov-group">
+                                    <div class="poc-cov-head">Requested changes:</div>
+                                    <div class="poc-round-text">@round.TypedFeedback</div>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(round.DeveloperReport))
+                            {
+                                <details class="poc-round-report">
+                                    <summary>Developer's handoff (self-reported by the agent)</summary>
+                                    <div class="poc-round-text">@round.DeveloperReport</div>
+                                </details>
+                            }
+
+                            @if (round.Kind == PocBuildRoundKind.Unknown)
+                            {
+                                <p class="muted">No change details were recorded for this round — compare it by opening the demo.</p>
+                            }
+                        </div>
+                    </details>
                 }
             </div>
             }

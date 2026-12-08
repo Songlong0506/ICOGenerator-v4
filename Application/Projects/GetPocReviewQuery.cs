@@ -20,15 +20,46 @@ public record PocReviewCoverage(
     IReadOnlyList<string> Screens,
     IReadOnlyList<PocRuleCoverage> Rules);
 
+/// <summary>Một ghi chú đã được gửi vào vòng dựng này — dòng "yêu cầu → kết quả" của change log.</summary>
+public record PocBuildRoundNote(
+    string PageView,
+    string ElementLabel,
+    string Comment,
+    // Ghi chú bị mở lại sau vòng này ("vẫn chưa đạt") hoặc đã thu hồi — dev cần biết lần sửa ấy chưa ăn.
+    bool ReopenedLater);
+
 /// <summary>
-/// Các vòng dựng POC đã được chụp lại + khác biệt màn hình giữa bản HIỆN TẠI và vòng liền trước.
-/// Đối trọng bằng BẰNG CHỨNG cho phần "đã sửa được gì" (vốn suy từ kết quả tự kiểm) và cho bản bàn giao
-/// bằng chữ của agent: người nghiệm thu mở lại đúng bản mình đã xem ở vòng trước để tự đối chiếu.
+/// CHANGE LOG của một vòng dựng POC: vòng này khác vòng liền trước ở đâu, để đội dev khỏi phải mở hai
+/// bản demo ra so bằng mắt. Ghép từ ba nguồn đã có sẵn: màn hình thêm/bỏ (so hai bản chụp), các ghi chú
+/// mà vòng này mang đi (<c>PocComment.RevisionTaskId</c> = task đã dựng vòng) và bàn giao của Developer
+/// (<c>AgentTask.Output</c> — lời TỰ KỂ của agent, view phải ghi rõ như vậy).
 /// </summary>
-public record PocVersionHistory(
-    IReadOnlyList<PocSnapshot> Snapshots,
-    PocSnapshotDiff DiffWithPrevious,
-    int? PreviousVersion);
+public record PocBuildRound(
+    PocSnapshot Snapshot,
+    PocBuildRoundKind Kind,
+    // null ở vòng đầu tiên còn giữ (không có gì để so).
+    int? PreviousVersion,
+    PocSnapshotDiff ScreenDiff,
+    IReadOnlyList<PocBuildRoundNote> Notes,
+    // Góp ý gõ tay ở cổng duyệt khi vòng sửa không đi từ ghi chú ghim (cắt ngắn).
+    string? TypedFeedback,
+    string? DeveloperReport);
+
+public enum PocBuildRoundKind
+{
+    /// <summary>Bản chụp không lưu kèm task (có trước tính năng change log, hoặc task đã bị xoá).</summary>
+    Unknown,
+    /// <summary>Lượt dựng không mang yêu cầu chỉnh sửa (dựng mới, chạy tiếp, dựng lại sau khi Brief đổi).</summary>
+    Build,
+    /// <summary>Vòng "Request revision" theo ghi chú/góp ý.</summary>
+    Revision
+}
+
+/// <summary>
+/// Các vòng dựng POC đã được chụp lại (cũ trước mới sau), mỗi vòng kèm change log so với vòng liền trước.
+/// Tab «Build history» của hộp thoại "Technical details" — chỉ cho đội delivery.
+/// </summary>
+public record PocVersionHistory(IReadOnlyList<PocBuildRound> Rounds);
 
 public record PocReviewPage(
     Guid ProjectId,
@@ -45,7 +76,7 @@ public record PocReviewPage(
     // Đối trọng của Verification.Regressions: người review vòng thứ hai trở đi cần biết lần sửa vừa rồi
     // đụng vào những gì để nhìn đúng chỗ, thay vì rà lại cả bản demo từ đầu.
     IReadOnlyList<string> VerificationFixes,
-    // Lịch sử các vòng dựng POC (bản chụp mở lại được) + màn hình thêm/bỏ so với vòng liền trước.
+    // Lịch sử các vòng dựng POC (bản chụp mở lại được) + change log từng vòng so với vòng liền trước.
     PocVersionHistory Versions,
     // Cổng POC đang mở (có run chờ duyệt ĐÚNG ở bước PocPreview) ⇒ trang này còn gửi được yêu cầu chỉnh
     // bản demo cho Developer; đã đi qua bước POC thì nút đó vô nghĩa và bị ẩn.
@@ -107,9 +138,8 @@ public class GetPocReviewQuery
             ? new List<string>()
             : PocVerification.DetectFixes(previousVerification, verification);
 
-        // Các vòng dựng đã chụp + diff màn hình giữa bản đang phục vụ và vòng liền TRƯỚC. Bản chụp mới
-        // nhất chính là bản hiện tại (chụp ngay khi vòng đó xong), nên "vòng trước" là bản áp chót.
-        var versions = BuildVersionHistory(workspacePath, mockupPath);
+        // Các vòng dựng đã chụp, mỗi vòng kèm change log so với vòng liền trước.
+        var versions = await BuildVersionHistoryAsync(projectId, workspacePath, cancellationToken);
 
         var scenarios = await _uatScenarios.LoadAsync(project.Id, project.Name, cancellationToken);
 
@@ -142,21 +172,75 @@ public class GetPocReviewQuery
             uxBlueprint.Screens.Count > 0 ? uxBlueprint : null);
     }
 
-    // Bản chụp của MỖI vòng dựng (xem PocSnapshots) + diff màn hình giữa bản đang phục vụ và vòng liền
-    // trước. Chưa có bản chụp nào (POC dựng trước khi có tính năng này, hoặc mới đúng một vòng) ⇒ lịch sử
-    // rỗng và view tự ẩn panel — fail-open, không đổi hành vi cũ.
-    private static PocVersionHistory BuildVersionHistory(string workspacePath, string mockupPath)
+    private const int MaxReportChars = 1500;
+    private const int MaxFeedbackChars = 800;
+
+    // Bản chụp của MỖI vòng dựng (xem PocSnapshots) + change log từng vòng. Ít hơn hai vòng thì không có
+    // gì để so ⇒ trả rỗng và view ẩn hẳn tab — fail-open, không đổi hành vi cũ.
+    private async Task<PocVersionHistory> BuildVersionHistoryAsync(Guid projectId, string workspacePath, CancellationToken cancellationToken)
     {
         var snapshots = PocSnapshots.List(workspacePath);
         if (snapshots.Count < 2)
-            return new PocVersionHistory(snapshots, PocSnapshotDiff.Empty, null);
+            return new PocVersionHistory(Array.Empty<PocBuildRound>());
 
-        var previous = snapshots[^2];
-        var diff = PocSnapshots.Diff(
-            PocSnapshots.TryReadContent(previous.FilePath),
-            PocSnapshots.TryReadContent(mockupPath));
+        var taskIds = snapshots.Where(s => s.TaskId.HasValue).Select(s => s.TaskId!.Value).ToList();
 
-        return new PocVersionHistory(snapshots, diff, previous.Version);
+        var tasks = taskIds.Count == 0
+            ? new Dictionary<Guid, (string? RevisionFeedback, string? Output)>()
+            : (await _db.AgentTasks.AsNoTracking()
+                .Where(t => t.ProjectId == projectId && taskIds.Contains(t.Id))
+                .Select(t => new { t.Id, t.RevisionFeedback, t.Output })
+                .ToListAsync(cancellationToken))
+                .ToDictionary(t => t.Id, t => (t.RevisionFeedback, t.Output));
+
+        var notesByTask = taskIds.Count == 0
+            ? new Dictionary<Guid, List<PocBuildRoundNote>>()
+            : (await _db.PocComments.AsNoTracking()
+                .Where(c => c.ProjectId == projectId && c.RevisionTaskId != null && taskIds.Contains(c.RevisionTaskId.Value))
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new { TaskId = c.RevisionTaskId!.Value, c.PageView, c.ElementLabel, c.Comment, c.Status, c.WithdrawnAtUtc })
+                .ToListAsync(cancellationToken))
+                .GroupBy(c => c.TaskId)
+                .ToDictionary(g => g.Key, g => g.Select(c => new PocBuildRoundNote(
+                    c.PageView, c.ElementLabel, c.Comment,
+                    ReopenedLater: c.WithdrawnAtUtc != null || c.Status == PocCommentStatus.Open)).ToList());
+
+        var rounds = new List<PocBuildRound>(snapshots.Count);
+        string? previousContent = null;
+        for (var i = 0; i < snapshots.Count; i++)
+        {
+            var snapshot = snapshots[i];
+            var content = PocSnapshots.TryReadContent(snapshot.FilePath);
+            var diff = i == 0 ? PocSnapshotDiff.Empty : PocSnapshots.Diff(previousContent, content);
+            previousContent = content;
+
+            var kind = PocBuildRoundKind.Unknown;
+            string? typedFeedback = null, report = null;
+            IReadOnlyList<PocBuildRoundNote> notes = Array.Empty<PocBuildRoundNote>();
+            if (snapshot.TaskId is { } taskId && tasks.TryGetValue(taskId, out var task))
+            {
+                kind = task.RevisionFeedback != null ? PocBuildRoundKind.Revision : PocBuildRoundKind.Build;
+                notes = notesByTask.TryGetValue(taskId, out var list) ? list : notes;
+                // Góp ý gõ tay chỉ hiện khi vòng không có ghi chú ghim — có ghi chú thì RevisionFeedback
+                // chỉ là bản gom lại của chính chúng, in ra lần nữa là trùng.
+                if (notes.Count == 0)
+                    typedFeedback = Truncate(task.RevisionFeedback, MaxFeedbackChars);
+                report = Truncate(task.Output, MaxReportChars);
+            }
+
+            rounds.Add(new PocBuildRound(snapshot, kind, i == 0 ? null : snapshots[i - 1].Version,
+                diff, notes, typedFeedback, report));
+        }
+
+        return new PocVersionHistory(rounds);
+    }
+
+    private static string? Truncate(string? text, int max)
+    {
+        var trimmed = text?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return null;
+        return trimmed.Length > max ? trimmed[..max] + "…" : trimmed;
     }
 
     // Nạp AI Design Spec mới nhất (mọi phiên bản), parse bằng chính PocSpec của audit, rồi cross-link mỗi

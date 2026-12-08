@@ -459,6 +459,16 @@ details.uat-scenario[open] > summary::before { content: "▾"; }
 
     .poc-tech-panel > .poc-panel-hint:first-child { margin-top: 0; }
 
+/* Tab «Build history»: mỗi vòng là một khối gập, mới nhất ở trên và mở sẵn. */
+.poc-round { border: 1px solid #e5e7eb; border-radius: 6px; margin: 8px 0; padding: 6px 10px; }
+    .poc-round > summary { cursor: pointer; font-size: 13px; }
+    .poc-round-kind { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 11.5px; }
+    .poc-round-body { padding: 6px 0 2px; font-size: 12.5px; }
+    .poc-round-notes li { line-height: 1.5; }
+    .poc-round-report { margin-top: 8px; }
+        .poc-round-report > summary { cursor: pointer; color: #4b5563; }
+    .poc-round-text { white-space: pre-wrap; margin-top: 4px; padding: 6px 8px; background: #f9fafb; border-radius: 4px; color: #374151; }
+
 /* Tab «Thiết kế màn hình»: bản thiết kế UX chỉ đọc — menu theo vai, mỗi màn một bảng hành động, hành
    trình của từng luồng, phát hiện của lint. */
 .uxbp .uxbp-h { margin: 16px 0 6px; font-size: 14px; }
