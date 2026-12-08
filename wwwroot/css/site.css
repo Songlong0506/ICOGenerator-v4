@@ -1271,7 +1271,6 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="fi
 .agent-tab-dirty[hidden] { display: none; }
 .agent-tab-panel { padding-top: 14px; }
 .agent-tab-panel[hidden] { display: none; }
-.agent-tab-hint { margin: 0 0 10px; font-size: 13px; }
 
 .tools-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
 .tools-search-wrap { flex: 1; min-width: 240px; }

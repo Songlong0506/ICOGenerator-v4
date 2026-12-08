@@ -25,6 +25,9 @@
 
 .prompt-card-head h3 { margin: 0; }
 
+/* Card bảng (.table-card) không có padding — đầu card tự chừa lề để tiêu đề không dính mép. */
+.table-card > .prompt-card-head { padding: 16px 20px 0; }
+
 /* ----- Editor ----- */
 .prompt-editor-card { margin-bottom: 18px; }
 
@@ -48,7 +51,8 @@
     display: flex;
     gap: 10px;
     margin-top: 10px;
-    align-items: center;
+    /* stretch: nút Load / ô ghi chú / nút Save cao bằng nhau, thẳng hàng trên-dưới. */
+    align-items: stretch;
 }
 
 .prompt-note-input {
