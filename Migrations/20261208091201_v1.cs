@@ -25,7 +25,9 @@ namespace ICOGenerator.Migrations
                     CachedInputPricePerMillionTokens = table.Column<decimal>(type: "decimal(18,6)", precision: 18, scale: 6, nullable: false),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     SupportsVision = table.Column<bool>(type: "bit", nullable: false),
-                    StructuredOutputMode = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    DisablePromptCache = table.Column<bool>(type: "bit", nullable: false),
+                    StickySessionRouting = table.Column<bool>(type: "bit", nullable: false),
+                    ReasoningEffort = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "Default"),
                     CreatedByUsername = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -77,9 +79,7 @@ namespace ICOGenerator.Migrations
                     HiredDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UserId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    IsIndirect = table.Column<bool>(type: "bit", nullable: false),
-                    LeavingDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Birthday = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    LeavingDate = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -220,7 +220,6 @@ namespace ICOGenerator.Migrations
                     ProjectName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     WorkflowRunId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Link = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    IsRead = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ReadAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
@@ -239,7 +238,6 @@ namespace ICOGenerator.Migrations
                     UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsDelete = table.Column<bool>(type: "bit", nullable: false),
                     DisplayName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CostCenter = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     OrgUnitCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     TargetResponsible = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
@@ -631,6 +629,7 @@ namespace ICOGenerator.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Kind = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                     Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Status = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CurrentStage = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
@@ -662,6 +661,10 @@ namespace ICOGenerator.Migrations
                     SourceKind = table.Column<int>(type: "int", nullable: false),
                     SourceProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
+                    ProjectCount = table.Column<int>(type: "int", nullable: false),
+                    LastSeenAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    MergedIntoId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ConsolidatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -693,16 +696,15 @@ namespace ICOGenerator.Migrations
                     Message = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Suggestions = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     SuggestionsMultiSelect = table.Column<bool>(type: "bit", nullable: false),
+                    DissentSuggestions = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Questions = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ColumnMap = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PermissionMatrix = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     FlowMap = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ReportMap = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    FlowDiagram = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Attachments = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ReadinessVerified = table.Column<bool>(type: "bit", nullable: false),
                     SourceRequested = table.Column<bool>(type: "bit", nullable: false),
-                    TokenUsed = table.Column<int>(type: "int", nullable: false),
+                    MentionsSource = table.Column<bool>(type: "bit", nullable: false),
+                    OffTopic = table.Column<bool>(type: "bit", nullable: false),
                     ArchivedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -733,14 +735,18 @@ namespace ICOGenerator.Migrations
                     WorkflowRunId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     AgentName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     ModelId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Endpoint = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
                     RequestJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ResponseText = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ErrorMessage = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     PromptTokens = table.Column<int>(type: "int", nullable: false),
                     CachedPromptTokens = table.Column<int>(type: "int", nullable: false),
+                    CacheWritePromptTokens = table.Column<int>(type: "int", nullable: false),
                     CompletionTokens = table.Column<int>(type: "int", nullable: false),
                     TotalTokens = table.Column<int>(type: "int", nullable: false),
                     DurationMs = table.Column<long>(type: "bigint", nullable: false),
+                    FirstByteMs = table.Column<long>(type: "bigint", nullable: true),
+                    MaxStreamGapMs = table.Column<long>(type: "bigint", nullable: true),
                     HttpStatusCode = table.Column<int>(type: "int", nullable: true),
                     IsSuccess = table.Column<bool>(type: "bit", nullable: false),
                     Step = table.Column<int>(type: "int", nullable: false),
@@ -797,7 +803,6 @@ namespace ICOGenerator.Migrations
                     AgentId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Folder = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     VersionName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    IsApproved = table.Column<bool>(type: "bit", nullable: false),
                     FileName = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     Content = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     FilePath = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
@@ -865,6 +870,28 @@ namespace ICOGenerator.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "AgentChecklistSightings",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ItemId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    SourceKind = table.Column<int>(type: "int", nullable: false),
+                    Evidence = table.Column<string>(type: "nvarchar(600)", maxLength: 600, nullable: true),
+                    SeenAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AgentChecklistSightings", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AgentChecklistSightings_AgentChecklistItems_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "AgentChecklistItems",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ProjectDocumentRevisions",
                 columns: table => new
                 {
@@ -917,6 +944,13 @@ namespace ICOGenerator.Migrations
                 name: "IX_AgentChecklistItems_SourceProjectId",
                 table: "AgentChecklistItems",
                 column: "SourceProjectId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AgentChecklistSightings_ItemId_ProjectId",
+                table: "AgentChecklistSightings",
+                columns: new[] { "ItemId", "ProjectId" },
+                unique: true,
+                filter: "[ProjectId] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AgentConversations_AgentId",
@@ -1083,9 +1117,9 @@ namespace ICOGenerator.Migrations
                 column: "AiModelId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Notifications_RecipientUsername_IsRead_CreatedAt",
+                name: "IX_Notifications_RecipientUsername_ReadAt_CreatedAt",
                 table: "Notifications",
-                columns: new[] { "RecipientUsername", "IsRead", "CreatedAt" });
+                columns: new[] { "RecipientUsername", "ReadAt", "CreatedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_OrgUnits_OrgUnitCode",
@@ -1207,7 +1241,7 @@ namespace ICOGenerator.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "AgentChecklistItems");
+                name: "AgentChecklistSightings");
 
             migrationBuilder.DropTable(
                 name: "AgentConversations");
@@ -1274,6 +1308,9 @@ namespace ICOGenerator.Migrations
 
             migrationBuilder.DropTable(
                 name: "SystemLogs");
+
+            migrationBuilder.DropTable(
+                name: "AgentChecklistItems");
 
             migrationBuilder.DropTable(
                 name: "AgentTasks");

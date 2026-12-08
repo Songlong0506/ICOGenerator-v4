@@ -430,8 +430,7 @@ lấy từ hệ thống khác). **Luật tên tiếng Anh** của mô hình dữ
 thái — dạng hiển thị Title Case, vì chúng thành cột bảng dữ liệu, nhãn ô nhập và chip trạng thái của POC) nay
 sống ở prompt sinh spec (`BAChatEntityNamingRuleTests`).
 
-Cột `EntityMap` trên `Project` và `AgentConversation` đã bị xoá (migration `BoBangDoiTuong`): các lượt cũ có
-bảng đối tượng không còn hiện bảng ấy trong lịch sử chat.
+Đừng tìm cột `EntityMap` trên `Project` hay `AgentConversation`: đã gỡ.
 
 ### Nửa luật ở prompt riêng, nửa dữ liệu ở code
 
@@ -1155,8 +1154,7 @@ Cơ chế đi qua năm chỗ:
 Kênh gửi duy nhất vẫn là email (xem `organization-platform.v1.md`).
 
 > Đừng tìm cột `Project.NotificationMap` / `NotificationRecipients` / `AgentConversation.NotificationMap`,
-> `NotificationMapBuilder`, `NotificationMapRow` hay câu ghim `NotificationDeferredNote` trong `known`: đã gỡ ở
-> migration `BoBangThongBao` (app chưa roll out, không có dự án nào cần giữ bảng đã chốt).
+> `NotificationMapBuilder`, `NotificationMapRow` hay câu ghim `NotificationDeferredNote` trong `known`: đã gỡ.
 
 **Giới hạn đã biết:** sau POC chưa có màn hình nào hỏi lại người dùng người nhận email — bullet ở
 `## 10. Assumptions` của spec là tín hiệu duy nhất cho đội Dev.
