@@ -50,8 +50,9 @@ Nếu một class không rơi gọn vào bước nào ở trên thì nhiều kh�
 - **URL nội bộ luôn tương đối với gốc APP, không phải gốc site** — trên server app chạy dưới virtual
   directory IIS (`https://host/hcp-idea-app/`). JS gọi qua `appUrl("/Controller/Action")` (`site.js`, đọc
   base path từ `<html data-app-base>` mà `_Layout`/`_GuestLayout` đổ ra); View dùng `~/...` hoặc
-  `Url.Action`; C# redirect thì ghép `Request.PathBase` hoặc `Url.Content("~/...")`. Viết cứng
-  `"/Controller/..."` chạy được ở local nhưng 404 trên server — `PathBaseUrlTests` fail build nếu lọt.
+  `Url.Action`; C# redirect thì ghép `Request.PathBase` hoặc `Url.Content("~/...")`. Cần link tuyệt đối
+  (vd. link share để copy) thì `location.origin + appUrl("/...")`, không ghép thẳng `location.origin + "/..."`.
+  Viết cứng `"/Controller/..."` chạy được ở local nhưng 404 trên server — `PathBaseUrlTests` fail build nếu lọt.
 - **Prompt đổi được runtime** — nhưng bản "chín" nên export đồng bộ ngược về repo.
 - **Cụm chữ mà prompt BẮT model viết và code ĐỌC LẠI phải là một hằng số + một test đồng bộ.** Đây là
   mối nối compiler không kiểm được, và nó đứt trong im lặng: code chỉ đơn giản không tìm thấy gì, không

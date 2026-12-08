@@ -13,6 +13,10 @@ public class PathBaseUrlTests
     // Một literal chuỗi ('…', "…", `…`) mở đầu bằng "/Controller/" mà KHÔNG nằm ngay trong appUrl(.
     private static readonly Regex RawJsUrl = new(@"(?<!appUrl\()[""'`]/[A-Z][A-Za-z]+/", RegexOptions.Compiled);
 
+    // Ghép thẳng origin với đường dẫn ("${location.origin}/x", location.origin + "/x") — bỏ mất base path,
+    // bất kể tên route viết hoa hay thường (vd. route "poc-share").
+    private static readonly Regex OriginPlusPath = new(@"location\.origin\s*(\}|\+\s*[""'`])/", RegexOptions.Compiled);
+
     // Thuộc tính HTML trỏ thẳng "/Controller/…" (thiếu "~").
     private static readonly Regex RawViewAttr = new(@"\b(href|src|action|formaction)=""/[A-Z][A-Za-z]+/", RegexOptions.Compiled);
 
@@ -23,7 +27,7 @@ public class PathBaseUrlTests
         var offenders = Directory.EnumerateFiles(Path.Combine(root, "wwwroot", "js"), "*.js", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/lib/"))
             .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, i, line)))
-            .Where(x => !x.line.TrimStart().StartsWith("//") && RawJsUrl.IsMatch(x.line))
+            .Where(x => !x.line.TrimStart().StartsWith("//") && (RawJsUrl.IsMatch(x.line) || OriginPlusPath.IsMatch(x.line)))
             .Select(x => $"{Path.GetRelativePath(root, x.f)}:{x.i + 1}: {x.line.Trim()}")
             .ToList();
 
