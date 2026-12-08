@@ -86,17 +86,9 @@ public class DispatchPocFeedbackUseCase
         _acceptanceGate = acceptanceGate;
     }
 
-    /// <param name="fixIds">Ghi chú người dùng xếp vào "nhờ đội Dev chỉnh bản demo".</param>
-    /// <param name="requirementIds">Ghi chú người dùng xếp vào "tài liệu yêu cầu hiểu sai".</param>
-    public Task<PocFeedbackDispatchReport> ExecuteAsync(
-        Guid projectId,
-        IReadOnlyCollection<Guid> fixIds,
-        IReadOnlyCollection<Guid> requirementIds,
-        CancellationToken cancellationToken = default)
-        => ExecuteAsync(projectId, fixIds, requirementIds, Array.Empty<Guid>(), cancellationToken);
-
     /// <summary>
-    /// Bản ba nhóm: <paramref name="designIds"/> là góp ý THIẾT KẾ màn hình (<see cref="RoutePocFeedbackToDesignUseCase"/>).
+    /// Ba nhóm ghi chú: <paramref name="fixIds"/> nhờ đội Dev chỉnh bản demo, <paramref name="requirementIds"/> là
+    /// tài liệu yêu cầu hiểu sai, <paramref name="designIds"/> là góp ý THIẾT KẾ màn hình (<see cref="RoutePocFeedbackToDesignUseCase"/>).
     /// Thứ tự ưu tiên giữa ba đường: tài liệu (Requirement) và thiết kế cùng kéo theo soạn lại Brief + dựng lại
     /// POC nên chạy chung một lượt soạn — thiết kế chạy TRƯỚC (bản thiết kế mới phải có mặt khi Brief soạn lại),
     /// soạn Brief đúng một lần; nhóm chỉnh demo bị hoãn như cũ.

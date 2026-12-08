@@ -126,7 +126,7 @@ public class RequirementResponseParserTests
     public void TryParseAiDesignSpec_ValidJson_NormalizesContent()
     {
         var result = _parser.TryParseAiDesignSpec(
-            "{ \"assistantMessage\": \"x\", \"aiDesignSpec\": { \"content\": \"# AI Design Spec\\n## 10. Assumptions\\n- Mỗi JD một OrgUnit\" } }");
+            "{ \"assistantMessage\": \"x\", \"aiDesignSpecContent\": \"# AI Design Spec\\n## 10. Assumptions\\n- Mỗi JD một OrgUnit\" }");
 
         Assert.NotNull(result);
         Assert.Contains("Mỗi JD một OrgUnit", result!.AiDesignSpec.Content);
@@ -144,18 +144,6 @@ public class RequirementResponseParserTests
     }
 
     [Fact]
-    public void TryParseAiDesignSpec_LeakedParameterTag_RecoversContent()
-    {
-        // Hình dạng thật (JD Library V2): JSON hợp lệ, object lồng bị viết thành chuỗi mở đầu bằng thẻ
-        // tham số của lời gọi tool. Trước đây rơi vào khung dự phòng dù nội dung nằm ngay đó.
-        var result = _parser.TryParseAiDesignSpec(
-            "{\"assistantMessage\": \"x\", \"aiDesignSpec\": \"\\n<parameter name=\\\"content\\\"># AI Design Spec\\n## 1. Project Goal\"}");
-
-        Assert.NotNull(result);
-        Assert.Equal("# AI Design Spec\n## 1. Project Goal", result!.AiDesignSpec.Content);
-    }
-
-    [Fact]
     public void TryParseAiDesignSpec_EmptyContent_ReturnsNull()
     {
         // Object đúng tên field mà không có nội dung không phải một spec — caller phải hỏi lại, không lưu
@@ -170,7 +158,7 @@ public class RequirementResponseParserTests
         var structured = new BAAiDesignSpecResult { AssistantMessage = "x" };
 
         var result = _parser.ReadAiDesignSpec(structured,
-            "{ \"assistantMessage\": \"x\", \"aiDesignSpec\": { \"content\": \"# AI Design Spec\" } }");
+            "{ \"assistantMessage\": \"x\", \"aiDesignSpecContent\": \"# AI Design Spec\" }");
 
         Assert.Equal("# AI Design Spec", result!.AiDesignSpec.Content);
     }

@@ -31,7 +31,7 @@ public record WorkflowStatusVm(
     bool HasWorkflow, string? RunName, string? RunStatus, bool IsTerminal, bool IsCompleted,
     IReadOnlyList<WorkflowTaskStatusVm> Tasks, IReadOnlyList<WorkflowProgressEventVm> Events, long LastEventSeq,
     string RunKind,
-    Guid? RunId, string? CurrentStage, bool IsWaitingForHuman, string? NextStageTitle, bool PocReady,
+    Guid? RunId, string? CurrentStage, string? NextStageTitle, bool PocReady,
     bool NeedsMoreInfo, IReadOnlyList<PipelineStageVm> Pipeline,
     // Vòng "Yêu cầu chỉnh sửa" tại cổng duyệt: đã dùng bao nhiêu vòng cho bước đang chờ duyệt và
     // trần cho phép — UI hiển thị "x/y" và ẩn nút khi chạm trần.
@@ -78,7 +78,7 @@ public class GetWorkflowStatusQuery
         if (run == null)
             return new WorkflowStatusVm(false, null, null, true, false,
                 Array.Empty<WorkflowTaskStatusVm>(), Array.Empty<WorkflowProgressEventVm>(), afterSeq, "Delivery",
-                null, null, false, null, false, false, BuildPipelinePreview(),
+                null, null, null, false, false, BuildPipelinePreview(),
                 0, DeliveryPipeline.MaxRevisionRounds);
 
         var isTerminal = run.Status is WorkflowRunStatus.Completed or WorkflowRunStatus.Failed or WorkflowRunStatus.Canceled;
@@ -181,7 +181,7 @@ public class GetWorkflowStatusQuery
             true, run.Name, run.Status.ToString(),
             isTerminal, run.Status == WorkflowRunStatus.Completed,
             tasks, events, lastSeq, runKind,
-            run.Id, run.CurrentStage.ToString(), isWaiting, nextStep?.Title, pocReady, needsMoreInfo, pipeline,
+            run.Id, run.CurrentStage.ToString(), nextStep?.Title, pocReady, needsMoreInfo, pipeline,
             revisionRoundsUsed, DeliveryPipeline.MaxRevisionRounds, resumableSteps);
     }
 

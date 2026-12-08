@@ -84,7 +84,7 @@ public class ReportMapBuilderTests
         Assert.False(rows[1].OwnScreen);
         Assert.Equal("Locker Dashboard", rows[1].Screen);
         Assert.Equal("Department Cost Report", rows[2].Screen);
-        Assert.Equal(new[] { "Locker Dashboard", "Department Cost Report" }, ReportMapBuilder.ReportScreens(rows));
+        Assert.Equal(new[] { "Locker Dashboard", "Department Cost Report" }, ReportScreens(rows));
     }
 
     [Theory]
@@ -102,7 +102,7 @@ public class ReportMapBuilderTests
     [Fact]
     public void ReportScreens_SuffixesOnlyTheNamesThatDoNotAlreadyReadAsAScreen()
     {
-        var screens = ReportMapBuilder.ReportScreens(new[]
+        var screens = ReportScreens(new[]
         {
             Row("Headcount Report"),
             Row("Training Cost Dashboard"),
@@ -117,7 +117,7 @@ public class ReportMapBuilderTests
     [Fact]
     public void ReportScreens_SkipsRowsTheUserDropped()
     {
-        var screens = ReportMapBuilder.ReportScreens(new[] { Row("Báo cáo tiến độ", included: false) });
+        var screens = ReportScreens(new[] { Row("Báo cáo tiến độ", included: false) });
         Assert.Empty(screens);
     }
 
@@ -167,4 +167,11 @@ public class ReportMapBuilderTests
         Assert.Null(ReportMapBuilder.RenderConfirmedBlock(null));
         Assert.Null(ReportMapBuilder.RenderConfirmedBlock("[]"));
     }
+
+    // Các màn hình mà bảng báo cáo đặt báo cáo lên (màn tổng quan + màn riêng), không trùng, theo thứ tự bảng.
+    private static List<string> ReportScreens(IEnumerable<ReportMapRow> rows)
+        => rows.Where(r => r.Included && !string.IsNullOrWhiteSpace(r.Report))
+            .Select(ReportMapBuilder.HostScreen)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 }

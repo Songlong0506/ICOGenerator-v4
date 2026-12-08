@@ -85,10 +85,8 @@ public static class UxBlueprintRenderer
     /// trọn bằng cây menu của bản thiết kế sau lượt này, nên gửi cây đó cho model chỉ để nó chép lại một mục sẽ bị
     /// vứt; còn lý do thiết kế giải thích VÌ SAO màn có hình dạng đó — việc của lượt thiết kế, không phải của spec.
     /// </para>
+    /// Bước sinh spec đưa bản có hành trình tính lại (<see cref="UxSpecSections.ForSpec"/>).
     /// </summary>
-    public static string? RenderSpecBlock(string? json) => RenderSpecBlock(UxBlueprintBuilder.Parse(json));
-
-    /// <summary>Như trên, trên bản thiết kế đã dựng sẵn — bước sinh spec đưa bản có hành trình tính lại (<see cref="UxSpecSections.ForSpec"/>).</summary>
     public static string? RenderSpecBlock(UxBlueprint bp)
     {
         if (bp.Screens.Count == 0)
@@ -205,20 +203,4 @@ public static class UxBlueprintRenderer
         UxPlacement.Section => "một khối nội dung",
         _ => placement
     };
-
-    /// <summary>Gói mô tả một dòng cho bản xuất/log: chỉ số + số phát hiện còn lại.</summary>
-    public static string? RenderMetricsLine(string? json)
-    {
-        var bp = UxBlueprintBuilder.Parse(json);
-        return bp.Screens.Count == 0 ? null : UxJourneyAnalyzer.Summary(bp.Metrics);
-    }
-
-    /// <summary>Các phát hiện thiết kế còn lại (sau vòng phản biện), mỗi dòng một phát hiện.</summary>
-    public static string? RenderFindings(string? json)
-    {
-        var bp = UxBlueprintBuilder.Parse(json);
-        if (bp.Findings.Count == 0)
-            return null;
-        return string.Join("\n", bp.Findings.Select(f => $"- [{f.Severity}] {f.Code}: {f.Message}"));
-    }
 }

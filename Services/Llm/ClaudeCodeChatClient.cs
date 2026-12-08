@@ -244,7 +244,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
     {
         var content = new JsonArray();
         foreach (var message in trailing)
-            foreach (var block in ContentBlocks(message).ToList())
+            foreach (var block in ContentBlocks(message).OfType<JsonNode>().ToList())
             {
                 block.Parent?.AsArray().Remove(block);
                 content.Add(block);
@@ -448,10 +448,10 @@ public sealed class ClaudeCodeChatClient : IChatClient
         {
             var role = message.Role == ChatRole.Assistant ? "assistant" : message.Role == ChatRole.Tool ? "tool" : "user";
             AppendText(blocks, $"<turn role=\"{role}\">\n");
-            foreach (var block in ContentBlocks(message).ToList())
+            foreach (var block in ContentBlocks(message).OfType<JsonNode>().ToList())
             {
                 block.Parent?.AsArray().Remove(block);
-                if (block?["type"]?.GetValue<string>() == "text")
+                if (block["type"]?.GetValue<string>() == "text")
                     AppendText(blocks, block["text"]!.GetValue<string>() + "\n");
                 else
                     blocks.Add(block);

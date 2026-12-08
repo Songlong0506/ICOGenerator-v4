@@ -342,7 +342,6 @@ public class RequirementDocsService
     // Purpose của lượt viết nhóm màn, lượt viết bù màn bị bỏ sót, và lượt thử lại của chúng (purpose + "Retry").
     // Cùng tiền tố BAAiDesignSpec để báo cáo chi phí/thời gian (journey.py, Usage) gom chung vào bước spec.
     internal const string ScreensPurpose = "BAAiDesignSpecScreens";
-    internal const string ScreensRetryPurpose = ScreensPurpose + "Retry";
     internal const string ScreensRefillPurpose = "BAAiDesignSpecScreensRefill";
 
     // Kết quả viết thân màn: tên màn đúng như bản thiết kế → thân khối, cộng các giả định mà các lượt tự đưa.

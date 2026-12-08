@@ -10,6 +10,4 @@ public record FeedbackPage(
     bool CanManage,
     FeedbackStatus? StatusFilter,
     FeedbackType? TypeFilter,
-    long MaxFileBytes,
-    int MaxFiles,
     IReadOnlyList<string> AllowedExtensions);

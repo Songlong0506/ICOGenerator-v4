@@ -180,16 +180,6 @@ public static class ReportMapBuilder
     public static bool OnDashboard(ReportMapRow row)
         => !row.OwnScreen && !string.IsNullOrWhiteSpace(row.Screen);
 
-    /// <summary>Các màn hình mà bảng báo cáo đặt báo cáo lên (màn tổng quan + màn riêng), không trùng, theo thứ tự bảng.</summary>
-    public static List<string> ReportScreens(IEnumerable<ReportMapRow>? rows)
-        => (rows ?? Enumerable.Empty<ReportMapRow>())
-            .Where(r => r != null && r.Included && !string.IsNullOrWhiteSpace(r.Report))
-            .Select(HostScreen)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-    public static List<string> ReportScreens(string? json) => ReportScreens(Parse(json));
-
     private static bool ReadsAsScreen(string name) =>
         ScreenLikeWords.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
 

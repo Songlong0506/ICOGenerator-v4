@@ -10,10 +10,8 @@ public record SystemLogListPage(
     int Page,
     int PageSize,
     int TotalCount,
-    // Cấu hình DatabaseLog đang bật hay không — tắt thì trang nói rõ vì sao không có dòng mới.
-    bool CaptureEnabled,
-    SystemLogLevel CaptureMinimumLevel,
-    int RetentionDays)
+    // Mức tối thiểu đang ghi vào DB — bộ lọc mức của trang chỉ đưa ra các mức có thể có dòng.
+    SystemLogLevel CaptureMinimumLevel)
 {
     public int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
 

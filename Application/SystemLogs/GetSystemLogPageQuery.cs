@@ -58,6 +58,6 @@ public class GetSystemLogPageQuery
             .ToListAsync(cancellationToken);
 
         return new SystemLogListPage(items, minimumLevel, search, page, pageSize, totalCount,
-            _settings.Enabled, _settings.MinimumLevel, _settings.RetentionDays);
+            _settings.MinimumLevel);
     }
 }

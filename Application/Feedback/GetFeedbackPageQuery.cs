@@ -69,8 +69,6 @@ public class GetFeedbackPageQuery
             canManage,
             statusFilter,
             typeFilter,
-            FeedbackAttachmentStore.MaxFileBytes,
-            FeedbackAttachmentStore.MaxFiles,
             FeedbackAttachmentStore.AllowedExtensionList.OrderBy(x => x).ToList());
     }
 

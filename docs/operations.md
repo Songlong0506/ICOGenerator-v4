@@ -60,7 +60,7 @@ Ba quyết định có chủ đích — đừng gỡ:
 Giới hạn cần biết: log trước khi host dựng xong (bootstrap logger — lỗi đọc config, lỗi migrate trong
 `DbInitializer`) **không** vào DB, vì lúc đó DB có thể chính là thứ đang hỏng — những lỗi này chỉ có ở
 console/file. `DatabaseLog:Enabled=false` thì không đăng ký sink/worker nào; tab System Logs vẫn mở được
-và nói rõ đang tắt.
+và chỉ hiện các dòng đã ghi trước đó.
 
 ### Log nghiệp vụ riêng (ngoài Serilog)
 

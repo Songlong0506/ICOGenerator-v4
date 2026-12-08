@@ -96,7 +96,7 @@ public class ReportMapDraftServiceTests : IDisposable
         // màn tổng quan (tên do model đặt) cho báo cáo thường, màn riêng gắn hậu tố cho báo cáo cần màn riêng.
         // Không có đường này thì báo cáo không có dòng phân quyền nào.
         Assert.Equal(2, UxInventoryBuilder.ReportTasks(stored.ReportMap).Count);
-        Assert.Equal(new[] { "Locker Dashboard", "Department Locker Report" }, ReportMapBuilder.ReportScreens(stored.ReportMap));
+        Assert.Equal(new[] { "Locker Dashboard", "Department Locker Report" }, ReportMapBuilder.Parse(stored.ReportMap).Select(ReportMapBuilder.HostScreen).Distinct());
 
         // Cổng đóng lại ⇒ lượt kế không ráp lần nữa, và các bảng đứng sau được phép bày.
         Assert.False(ReportMapGate.ShouldDraft(stored));

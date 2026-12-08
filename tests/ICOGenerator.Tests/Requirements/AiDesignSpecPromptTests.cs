@@ -140,7 +140,7 @@ public class AiDesignSpecPromptTests
             Journeys = { new UxJourney { Flow = "Xin giấy phép", Steps = { new UxJourneyStep { Actor = "Bosch PIC", Action = "New Permit", Screen = "Permit List" } } } }
         };
 
-        var block = UxBlueprintRenderer.RenderSpecBlock(UxBlueprintBuilder.Serialize(bp));
+        var block = UxBlueprintRenderer.RenderSpecBlock(UxBlueprintBuilder.Parse(UxBlueprintBuilder.Serialize(bp)));
 
         Assert.NotNull(block);
         Assert.Contains("«New Permit»", block);

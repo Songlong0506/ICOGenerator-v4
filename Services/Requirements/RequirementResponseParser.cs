@@ -108,26 +108,19 @@ public class RequirementResponseParser
     /// </para>
     ///
     /// <para>
-    /// Đọc được cả hình dạng phẳng hiện hành (<c>aiDesignSpecContent</c>) lẫn dạng lồng cũ
-    /// (<c>aiDesignSpec: {content}</c>) — prompt bị ghi đè qua Prompt Studio có thể vẫn mô tả dạng cũ.
     /// Vòng sửa sau đối chiếu Brief↔spec dùng chung hàm này: đọc hỏng ⇒ GIỮ bản vòng đầu.
     /// </para>
     /// </summary>
     public BAAiDesignSpecResult? TryParseAiDesignSpec(string response)
     {
-        if (LlmJson.TryDeserialize<BAAiDesignSpecResult>(response) is { } flat && HasContent(flat.AiDesignSpecContent))
-            return Normalize(flat);
-
-        if (LlmJson.TryDeserialize<NestedAiDesignSpecResult>(response) is { AiDesignSpec.Content: var nested } legacy && HasContent(nested))
-            return Normalize(new BAAiDesignSpecResult { AssistantMessage = legacy.AssistantMessage ?? "", AiDesignSpecContent = nested });
-
-        return null;
+        return LlmJson.TryDeserialize<BAAiDesignSpecResult>(response) is { } flat && HasContent(flat.AiDesignSpecContent)
+            ? Normalize(flat)
+            : null;
     }
 
     /// <summary>
     /// Kết quả structured output (đã deserialize sẵn ở tầng LLM) nếu nó có nội dung, không thì đọc lại từ
-    /// text — dạng lồng cũ đi qua structured output thành một object có <c>assistantMessage</c> mà nội dung
-    /// rỗng, trông như thành công.
+    /// text — một object có <c>assistantMessage</c> mà nội dung rỗng trông như thành công nhưng không dùng được.
     /// </summary>
     public BAAiDesignSpecResult? ReadAiDesignSpec(BAAiDesignSpecResult? structured, string response) =>
         structured != null && HasContent(structured.AiDesignSpecContent)
@@ -135,13 +128,6 @@ public class RequirementResponseParser
             : TryParseAiDesignSpec(response);
 
     private static bool HasContent(string? content) => !string.IsNullOrWhiteSpace(content);
-
-    // Hình dạng lồng cũ của câu trả lời spec — chỉ để ĐỌC (xem TryParseAiDesignSpec).
-    private sealed class NestedAiDesignSpecResult
-    {
-        public string? AssistantMessage { get; set; }
-        public AiDesignSpecDto? AiDesignSpec { get; set; }
-    }
 
     public BARequirementDocxResult Parse(string response, Project project, string userMessage)
     {
