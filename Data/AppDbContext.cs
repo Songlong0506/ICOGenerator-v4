@@ -45,6 +45,7 @@ public class AppDbContext : DbContext
     public DbSet<PocShareLink> PocShareLinks => Set<PocShareLink>();
     public DbSet<PocVariant> PocVariants => Set<PocVariant>();
     public DbSet<AgentChecklistItem> AgentChecklistItems => Set<AgentChecklistItem>();
+    public DbSet<AgentChecklistSighting> AgentChecklistSightings => Set<AgentChecklistSighting>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -145,6 +146,18 @@ public class AppDbContext : DbContext
             // Xóa dự án nguồn KHÔNG được xóa bài học đã rút ra từ nó (bài học dùng chung cho mọi dự án
             // sau); chỉ mất đường truy nguồn ⇒ SetNull.
             b.HasOne<Project>().WithMany().HasForeignKey(x => x.SourceProjectId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Mỗi lần một dự án gặp lại một bài học — xem AgentChecklistSighting. Unique (mục, dự án) để số dòng
+        // của một mục đúng bằng số dự án KHÁC NHAU đã chứng thực nó. ProjectId KHÔNG khai báo FK (như
+        // AgentModelCallLog.WorkflowRunId): Project đã SetNull sang AgentChecklistItems, thêm một đường nữa
+        // từ Project tới bảng này là multiple-cascade-path trên SQL Server. Dự án bị xóa ⇒ id treo, trang
+        // quản trị tra tên không ra thì chỉ hiện số đếm — đúng điều SetNull lẽ ra cũng để lại.
+        builder.Entity<AgentChecklistSighting>(b =>
+        {
+            b.Property(x => x.Evidence).HasMaxLength(600);
+            b.HasIndex(x => new { x.ItemId, x.ProjectId }).IsUnique();
+            b.HasOne(x => x.Item).WithMany(x => x.Sightings).HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AgentConversation>().HasOne(x => x.Agent).WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);

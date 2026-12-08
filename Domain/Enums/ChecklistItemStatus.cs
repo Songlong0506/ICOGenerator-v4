@@ -17,5 +17,21 @@ public enum ChecklistItemStatus
     /// Hệ thống tự tắt vì bucket đã vượt trần số mục đang dùng: bài học cũ nhất nhường chỗ cho bài học
     /// mới. Người dùng bật lại được (khi đó mục cũ khác sẽ bị đẩy ra ở vòng harvest sau).
     /// </summary>
-    DisabledByOverflow = 2
+    DisabledByOverflow = 2,
+
+    /// <summary>
+    /// Mới gặp ở MỘT dự án — chờ dự án thứ hai (khác dự án nguồn) gặp lại cùng khoảng trống thì mới tự bật
+    /// (xem <c>ChecklistNoteStore.MinProjectsToActivate</c>). Phần lớn bài học rút ra chỉ đúng cho riêng dự
+    /// án sinh ra nó; cho chúng vào prompt ngay là để nhiễu tới tay agent trước khi ai kịp nhìn. Không nằm
+    /// trong prompt, không tính vào trần bucket; người quản trị bật tay được. Chờ quá lâu mà không gặp lại
+    /// thì bị dọn hẳn (<c>ChecklistNoteStore.PendingExpiryDays</c>).
+    /// </summary>
+    Pending = 3,
+
+    /// <summary>
+    /// Vòng gộp (<c>ChecklistConsolidationService</c>) xác định mục này trùng ý một mục khác và gộp nó vào
+    /// đó (<c>AgentChecklistItem.MergedIntoId</c>): số dự án và các lần gặp chuyển sang mục giữ lại. Vẫn
+    /// hiện trên trang quản trị, bật lại được — gộp sai thì hoàn tác bằng một cú tick.
+    /// </summary>
+    Merged = 4
 }

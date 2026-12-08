@@ -168,6 +168,9 @@
   <data name="AgentsController.SaveChecklist.4" xml:space="preserve">
     <value>Chưa cấu hình agent {0}.</value>
   </data>
+  <data name="AgentsController.SaveChecklist.5" xml:space="preserve">
+    <value>Đã chặn mục đó — vai này sẽ không áp dụng và không học lại nó.</value>
+  </data>
   <data name="AgentsController.Update" xml:space="preserve">
     <value>Vui lòng chọn AI model cho agent.</value>
   </data>

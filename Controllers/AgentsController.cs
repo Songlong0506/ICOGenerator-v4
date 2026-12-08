@@ -99,21 +99,24 @@ public class AgentsController : Controller
     }
 
     /// <summary>
-    /// Một form cho cả bucket, ba nút cùng post về đây: "Lưu" (áp tick bật/tắt + lời văn đã sửa), "Tắt cả
-    /// nhóm", và nút xóa hẳn của từng dòng (<paramref name="deleteId"/> — chỉ nút được bấm mới gửi giá trị).
+    /// Một form cho cả bucket, bốn nút cùng post về đây: "Lưu" (áp tick bật/tắt + lời văn đã sửa), "Tắt cả
+    /// nhóm", nút xóa hẳn của từng dòng (<paramref name="deleteId"/>) và nút chặn của mục không đang dùng
+    /// (<paramref name="blockId"/>) — chỉ nút được bấm mới gửi giá trị.
     /// Form gửi từ popup trên màn Agents mang <paramref name="returnAgentId"/> ⇒ quay về màn Agents và mở lại
     /// popup; không có thì quay về trang Checklist riêng.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.AgentsManage)]
-    public async Task<IActionResult> SaveChecklist(AgentRoleKey role, string? departmentCode, List<ChecklistItemInput>? items, Guid? deleteId, string? bucketAction, Guid? returnAgentId)
+    public async Task<IActionResult> SaveChecklist(AgentRoleKey role, string? departmentCode, List<ChecklistItemInput>? items, Guid? deleteId, Guid? blockId, string? bucketAction, Guid? returnAgentId)
     {
         if (!LearnedChecklistRoles.Has(role))
             return RedirectToAction(nameof(Index));
 
         var (result, message) = deleteId.HasValue
             ? (await _saveLearnedChecklistUseCase.DeleteAsync(role, deleteId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist"))
+            : blockId.HasValue
+            ? (await _saveLearnedChecklistUseCase.BlockAsync(role, blockId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.5"))
             : bucketAction == "disableAll"
                 ? (await _saveLearnedChecklistUseCase.DisableBucketAsync(role, departmentCode, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.2"))
                 : (await _saveLearnedChecklistUseCase.SaveAsync(role, departmentCode, items ?? new List<ChecklistItemInput>(), HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.3"));

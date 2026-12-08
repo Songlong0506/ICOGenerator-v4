@@ -2014,4 +2014,16 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 
     .checklist-tag.is-off { background: #fef2f2; color: #b91c1c; }
 
+    .checklist-tag.is-seen { background: #eff6ff; color: #1d4ed8; }
+
+    .checklist-tag.is-wait { background: #fffbeb; color: #b45309; }
+
+.checklist-item.is-wait { opacity: .8; }
+
+.checklist-section { margin: 14px 0 2px; font-size: 13px; }
+
+.checklist-set-aside { margin-top: 12px; font-size: 12.5px; }
+
+    .checklist-set-aside > summary { cursor: pointer; color: #4b5563; }
+
 .checklist-form-actions { display: flex; gap: 8px; margin-top: 10px; }

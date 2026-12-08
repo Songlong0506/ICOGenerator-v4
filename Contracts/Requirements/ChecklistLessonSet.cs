@@ -21,4 +21,11 @@ public class ChecklistLesson
 
     /// <summary>Trích ngắn bằng chứng gốc (lượt người dùng tự nêu / ghi chú POC) để truy nguồn bài học.</summary>
     public string Evidence { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Mã tham chiếu (vd. <c>"C3"</c>) của một mục ĐÃ CÓ mà khoảng trống này trùng ý — khi có, không thêm mục
+    /// mới mà ghi thêm một lần gặp cho mục đó (<c>ChecklistNoteStore.MergeHarvestAsync</c>). Rỗng/null = bài
+    /// học mới. Mã do <c>ChecklistNoteStore.BuildHarvestContext</c> phát, chỉ có nghĩa trong đúng vòng đó.
+    /// </summary>
+    public string? Reinforces { get; set; }
 }

@@ -26,15 +26,18 @@ public class RequirementMemoryHarvester
     private readonly ChecklistGapMemoryService _checklistGap;
     private readonly PocFeedbackMemoryService _pocFeedback;
     private readonly StageRevisionMemoryService _stageRevision;
+    private readonly ChecklistConsolidationService _consolidation;
 
     public RequirementMemoryHarvester(
         ChecklistGapMemoryService checklistGap,
         PocFeedbackMemoryService pocFeedback,
-        StageRevisionMemoryService stageRevision)
+        StageRevisionMemoryService stageRevision,
+        ChecklistConsolidationService consolidation)
     {
         _checklistGap = checklistGap;
         _pocFeedback = pocFeedback;
         _stageRevision = stageRevision;
+        _consolidation = consolidation;
     }
 
     /// <summary>
@@ -49,5 +52,8 @@ public class RequirementMemoryHarvester
         // Đứng cuối vì nó ghi vào checklist của các VAI KHÁC (không phải BA), nên không cạnh tranh
         // "đừng đề xuất trùng" với hai đường trên — thứ tự giữa chúng mới là thứ có ý nghĩa.
         await _stageRevision.TryHarvestAsync(projectId, cancellationToken);
+        // Sau cùng: gộp các mục trùng ý của một bucket đã tích đủ mục chưa xét (kể cả mục vừa học ở trên).
+        // Không có bucket nào vượt ngưỡng ⇒ một truy vấn đếm rồi về.
+        await _consolidation.TryConsolidateAsync(projectId, cancellationToken);
     }
 }

@@ -123,21 +123,20 @@ public class ChecklistGapMemoryService
             }
 
             var bucket = await _noteStore.ResolveBucketAsync(project.OrgUnitCode, cancellationToken);
-            var existing = await _noteStore.LoadBucketAsync(ba, bucket, cancellationToken);
-            var lessons = await DistillAsync(existing, turns, notes, ba, ba.AiModel!, projectId, cancellationToken);
+            var context = await _noteStore.LoadHarvestContextAsync(ba, bucket, cancellationToken);
+            var lessons = await DistillAsync(context, turns, notes, ba, ba.AiModel!, projectId, cancellationToken);
             if (lessons == null)
                 return; // fail-open: chắt lọc lỗi, giữ checklist cũ + hàng đợi, task sau thử lại.
 
-            // Nguồn phản ánh BẰNG CHỨNG MẠNH NHẤT của vòng này: có ghi chú thì bài học truy về ghi chú,
-            // không thì về hội thoại. Trang quản trị đọc cột này để diễn giải phần Evidence.
-            var sourceKind = notes.Count > 0 ? ChecklistItemSource.BriefNote : ChecklistItemSource.Conversation;
-            _noteStore.MergeHarvest(ba, bucket, existing, lessons.Items, sourceKind, projectId);
-
             if (notes.Count == 0)
                 project.ChecklistGapHarvested = true;
-
             project.PendingChecklistHarvestVersion = null;
-            await _db.SaveChangesAsync(cancellationToken);
+
+            // Nguồn phản ánh BẰNG CHỨNG MẠNH NHẤT của vòng này: có ghi chú thì bài học truy về ghi chú,
+            // không thì về hội thoại. Trang quản trị đọc cột này để diễn giải phần Evidence.
+            // MergeHarvestAsync lưu luôn hai cờ hàng đợi vừa đặt ở trên trong CÙNG lần SaveChanges.
+            var sourceKind = notes.Count > 0 ? ChecklistItemSource.BriefNote : ChecklistItemSource.Conversation;
+            await _noteStore.MergeHarvestAsync(ba, bucket, context, lessons.Items, sourceKind, projectId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -158,7 +157,7 @@ public class ChecklistGapMemoryService
     // Rút các bài học MỚI từ bản Brief vừa duyệt. Trả về null khi lời gọi lỗi để caller fail-open (giữ
     // checklist cũ + hàng đợi); danh sách RỖNG nghĩa là "không có gì mới" — vẫn là thành công.
     private async Task<ChecklistLessonSet?> DistillAsync(
-        List<AgentChecklistItem> existing,
+        ChecklistHarvestContext context,
         List<AgentConversation> turns,
         List<PocComment> notes,
         Agent ba,
@@ -167,10 +166,9 @@ public class ChecklistGapMemoryService
         CancellationToken cancellationToken)
     {
         var sb = new StringBuilder();
-        var context = ChecklistNoteStore.RenderContextForHarvest(existing);
-        if (context.Length > 0)
+        if (context.Text.Length > 0)
         {
-            sb.AppendLine(context);
+            sb.AppendLine(context.Text);
             sb.AppendLine();
         }
 

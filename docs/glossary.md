@@ -5,6 +5,7 @@
 | **Agent** | Một "nhân sự AI" (bản ghi bảng `Agents`): vai + model + tools. Khác **AppUser** (người thật) |
 | **AgentRoleKey** | Vai của AI: BusinessAnalyst, TechLead, Developer, Tester, UiUx |
 | **Department** | OrgUnit có `TypeOrganize` là `A` hoặc `L` (`OrgChart.IsDepartmentType`). Bucket checklist BA, roll-up trang Usage và mục "phòng ban và HoD" của bối cảnh BA đều đi ngược cây orgUnit tới department gần nhất |
+| **Lần gặp (sighting)** | Một dự án gặp lại khoảng trống của một mục checklist học được (`AgentChecklistSighting`, mỗi dự án tối đa một lần). Số lần gặp = `ProjectCount`, quyết định mục đang chờ có được bật và mục nào bị đẩy ra khi bucket đầy — xem [requirement-flow.md](requirement-flow.md#chống-trùng-và-nhiễu-khi-checklist-lớn-dần) |
 | **employee-api** | API nhân sự nội bộ Bosch — nguồn của bảng `OrgUnits`/`Associates`, đồng bộ hằng ngày bằng `OrganizationSyncJob` (Hangfire) |
 | **UserRole** | Ba vai **dựng sẵn** của người: Admin, TeamDev, User — giá trị của `LocalRole`, role Admin giữ ô khóa, seed. Phân quyền thật khóa theo **tên role IdentityServer** (`RoleNames`), không theo enum này. Vai của một người **không lưu ở DB** — chỉ tồn tại trong claim của phiên đăng nhập |
 | **Product Brief** | Tài liệu yêu cầu ngôn ngữ đời thường cho user duyệt (draft → V{n}) |

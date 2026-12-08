@@ -72,6 +72,9 @@ namespace ICOGenerator.Migrations
                     b.Property<Guid>("AgentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ConsolidatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -82,6 +85,15 @@ namespace ICOGenerator.Migrations
                     b.Property<string>("Evidence")
                         .HasMaxLength(600)
                         .HasColumnType("nvarchar(600)");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("MergedIntoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProjectCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("Rationale")
                         .HasMaxLength(600)
@@ -111,6 +123,37 @@ namespace ICOGenerator.Migrations
                     b.HasIndex("AgentId", "DepartmentCode", "Status");
 
                     b.ToTable("AgentChecklistItems");
+                });
+
+            modelBuilder.Entity("ICOGenerator.Domain.AgentChecklistSighting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Evidence")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SourceKind")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId", "ProjectId")
+                        .IsUnique()
+                        .HasFilter("[ProjectId] IS NOT NULL");
+
+                    b.ToTable("AgentChecklistSightings");
                 });
 
             modelBuilder.Entity("ICOGenerator.Domain.AgentConversation", b =>
@@ -1920,6 +1963,17 @@ namespace ICOGenerator.Migrations
                     b.Navigation("Agent");
                 });
 
+            modelBuilder.Entity("ICOGenerator.Domain.AgentChecklistSighting", b =>
+                {
+                    b.HasOne("ICOGenerator.Domain.AgentChecklistItem", "Item")
+                        .WithMany("Sightings")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("ICOGenerator.Domain.AgentConversation", b =>
                 {
                     b.HasOne("ICOGenerator.Domain.Agent", "Agent")
@@ -2153,6 +2207,11 @@ namespace ICOGenerator.Migrations
                     b.Navigation("AgentTools");
 
                     b.Navigation("ModelCallLogs");
+                });
+
+            modelBuilder.Entity("ICOGenerator.Domain.AgentChecklistItem", b =>
+                {
+                    b.Navigation("Sightings");
                 });
 
             modelBuilder.Entity("ICOGenerator.Domain.EvalRun", b =>
