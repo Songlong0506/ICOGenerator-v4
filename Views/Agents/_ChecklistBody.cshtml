@@ -35,11 +35,17 @@
 
 @foreach (var bucket in Model)
 {
+    var active = bucket.Items.Where(i => i.IsActive).ToList();
+    var pending = bucket.Items.Where(i => i.Status == ChecklistItemStatus.Pending).ToList();
+    var blocked = bucket.Items.Where(i => i.Status == ChecklistItemStatus.DisabledByUser).ToList();
+    var setAside = bucket.Items.Where(i => i.IsSetAside).ToList();
+    var index = 0;
+
     <div class="card checklist-bucket">
         <div class="checklist-bucket-head">
             <h2>
                 @(bucket.DepartmentCode == null ? "Applies to all projects" : $"Department: {bucket.DepartmentLabel}")
-                <span class="muted">· @bucket.ActiveCount/@bucket.Items.Count items active</span>
+                <span class="muted">· @bucket.ActiveCount/@ICOGenerator.Services.Requirements.ChecklistNoteStore.MaxActiveItemsPerBucket applied · @bucket.PendingCount waiting · @bucket.TotalCount total</span>
             </h2>
             @if (bucket.UpdatedAt.HasValue)
             {
@@ -48,15 +54,20 @@
         </div>
 
         @* Truy nguồn ở mức bucket: dự án nào đã đóng góp bài học vào nhóm này (từng mục còn có nguồn riêng
-           bên dưới). Khi thấy một mục lạ/sai, câu hỏi đầu tiên luôn là "cái này ở đâu ra". *@
+           bên dưới). Chỉ liệt kê vài dự án đầu — chạy lâu ngày danh sách này dài cả trăm tên. *@
         @if (bucket.Sources.Any())
         {
+            const int maxSources = 10;
             <div class="checklist-sources">
                 Learned from @bucket.Sources.Count project(s):
-                @foreach (var source in bucket.Sources)
+                @foreach (var source in bucket.Sources.Take(maxSources))
                 {
                     <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@source.ProjectId"
                        class="checklist-source-chip">@source.Name</a>
+                }
+                @if (bucket.Sources.Count > maxSources)
+                {
+                    <span>and @(bucket.Sources.Count - maxSources) more</span>
                 }
             </div>
         }
@@ -70,77 +81,132 @@
                 <input type="hidden" name="returnAgentId" value="@returnAgentId" />
             }
 
-            @{ var index = 0; }
-            @foreach (var item in bucket.Items)
-            {
-                var rows = Math.Clamp(item.Text.Length / 90 + 1, 1, 4);
-                <div class="checklist-item @(item.IsActive ? "" : "is-off")">
-                    <div class="checklist-item-row">
-                        @if (canManage)
-                        {
-                            <input type="hidden" name="items[@index].Id" value="@item.Id" />
-                            <input type="checkbox" name="items[@index].Enabled" value="true" checked="@item.IsActive"
-                                   title="Untick so this role stops applying it (and does not re-learn it)" />
-                            <input type="hidden" name="items[@index].Enabled" value="false" />
-                            <textarea name="items[@index].Text" rows="@rows" spellcheck="false" class="checklist-item-text">@item.Text</textarea>
-                            <button type="submit" name="deleteId" value="@item.Id" class="checklist-item-del"
-                                    title="Delete this item permanently"
-                                    onclick="return confirm('Delete this item PERMANENTLY? This role may learn the same lesson again from a later project. To block it for good, untick it instead of deleting.');">✕</button>
-                        }
-                        else
-                        {
-                            <span class="checklist-item-mark">@(item.IsActive ? "✓" : "✕")</span>
-                            <span class="checklist-item-text-readonly">@item.Text</span>
-                        }
-                    </div>
-
-                    <div class="checklist-item-why">
-                        @if (!string.IsNullOrWhiteSpace(item.Rationale))
-                        {
-                            <div><span class="checklist-why-label">Why:</span> @item.Rationale</div>
-                        }
-                        else
-                        {
-                            <div class="muted">No reason was recorded for this lesson.</div>
-                        }
-
-                        @if (!string.IsNullOrWhiteSpace(item.Evidence))
-                        {
-                            <div class="checklist-item-evidence">“@item.Evidence”</div>
-                        }
-
-                        <div class="checklist-item-meta">
-                            <span class="checklist-tag">
-                                @(item.SourceKind switch
+            @{
+                async Task RenderItem(ICOGenerator.Application.Agents.LearnedChecklistItemVm item)
+                {
+                    var rows = Math.Clamp(item.Text.Length / 90 + 1, 1, 4);
+                    <div class="checklist-item @(item.IsActive ? "" : item.Status == ChecklistItemStatus.Pending ? "is-wait" : "is-off")">
+                        <div class="checklist-item-row">
+                            @if (canManage)
+                            {
+                                <input type="hidden" name="items[@index].Id" value="@item.Id" />
+                                <input type="checkbox" name="items[@index].Enabled" value="true" checked="@item.IsActive"
+                                       title="@(item.IsActive ? "Untick so this role stops applying it (and does not re-learn it)" : "Tick to apply it now")" />
+                                <input type="hidden" name="items[@index].Enabled" value="false" />
+                                <textarea name="items[@index].Text" rows="@rows" spellcheck="false" class="checklist-item-text">@item.Text</textarea>
+                                @if (!item.IsActive && item.Status != ChecklistItemStatus.DisabledByUser)
                                 {
-                                    ChecklistItemSource.PocFeedback => "from notes on the POC",
-                                    ChecklistItemSource.SpecAssumption => "from an assumption rejected before building the demo",
-                                    ChecklistItemSource.BriefNote => "from notes on the brief",
-                                    ChecklistItemSource.StageRevision => "from reviewer comments at an approval gate",
-                                    _ => "from the interview conversation"
-                                })
-                            </span>
-                            @if (item.SourceProjectId.HasValue && item.SourceProjectName != null)
-                            {
-                                <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@item.SourceProjectId"
-                                   class="checklist-source-chip">@item.SourceProjectName</a>
+                                    <button type="submit" name="blockId" value="@item.Id" class="checklist-item-del"
+                                            title="Block this lesson: it will not be applied or learned again"
+                                            onclick="return confirm('Block this lesson? This role will not apply it and will not learn it again.');">⊘</button>
+                                }
+                                <button type="submit" name="deleteId" value="@item.Id" class="checklist-item-del"
+                                        title="Delete this item permanently"
+                                        onclick="return confirm('Delete this item PERMANENTLY? This role may learn the same lesson again from a later project. To block it for good, untick or block it instead of deleting.');">✕</button>
                             }
-                            @if (item.IsRecent)
+                            else
                             {
-                                <span class="checklist-tag is-new">newly learned</span>
-                            }
-                            @if (item.Status == ChecklistItemStatus.DisabledByUser)
-                            {
-                                <span class="checklist-tag is-off">disabled — not applied & not re-learned</span>
-                            }
-                            else if (item.Status == ChecklistItemStatus.DisabledByOverflow)
-                            {
-                                <span class="checklist-tag is-off">auto-disabled because the group already has @ICOGenerator.Services.Requirements.ChecklistNoteStore.MaxActiveItemsPerBucket items</span>
+                                <span class="checklist-item-mark">@(item.IsActive ? "✓" : "✕")</span>
+                                <span class="checklist-item-text-readonly">@item.Text</span>
                             }
                         </div>
+
+                        <div class="checklist-item-why">
+                            @if (!string.IsNullOrWhiteSpace(item.Rationale))
+                            {
+                                <div><span class="checklist-why-label">Why:</span> @item.Rationale</div>
+                            }
+                            else
+                            {
+                                <div class="muted">No reason was recorded for this lesson.</div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.Evidence))
+                            {
+                                <div class="checklist-item-evidence">“@item.Evidence”</div>
+                            }
+
+                            <div class="checklist-item-meta">
+                                <span class="checklist-tag @(item.ProjectCount >= 2 ? "is-seen" : "")"
+                                      title="@(item.SeenIn.Any() ? string.Join(", ", item.SeenIn.Select(p => p.Name)) : "No project name available")">
+                                    seen in @item.ProjectCount project@(item.ProjectCount == 1 ? "" : "s") · last @item.LastSeenAt.ToLocalTime().ToString("dd/MM/yyyy")
+                                </span>
+                                <span class="checklist-tag">
+                                    @(item.SourceKind switch
+                                    {
+                                        ChecklistItemSource.PocFeedback => "from notes on the POC",
+                                        ChecklistItemSource.SpecAssumption => "from an assumption rejected before building the demo",
+                                        ChecklistItemSource.BriefNote => "from notes on the brief",
+                                        ChecklistItemSource.StageRevision => "from reviewer comments at an approval gate",
+                                        _ => "from the interview conversation"
+                                    })
+                                </span>
+                                @if (item.SourceProjectId.HasValue && item.SourceProjectName != null)
+                                {
+                                    <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@item.SourceProjectId"
+                                       class="checklist-source-chip">@item.SourceProjectName</a>
+                                }
+                                @if (item.IsRecent)
+                                {
+                                    <span class="checklist-tag is-new">newly learned</span>
+                                }
+                                @switch (item.Status)
+                                {
+                                    case ChecklistItemStatus.Pending:
+                                        <span class="checklist-tag is-wait">waiting for a second project to confirm it</span>
+                                        break;
+                                    case ChecklistItemStatus.DisabledByUser:
+                                        <span class="checklist-tag is-off">disabled — not applied & not re-learned</span>
+                                        break;
+                                    case ChecklistItemStatus.DisabledByOverflow:
+                                        <span class="checklist-tag is-off">set aside: the group already has @ICOGenerator.Services.Requirements.ChecklistNoteStore.MaxActiveItemsPerBucket higher-scoring items — comes back if a project hits it again</span>
+                                        break;
+                                    case ChecklistItemStatus.Merged:
+                                        <span class="checklist-tag is-off" title="@item.MergedIntoText">merged into: @(item.MergedIntoText ?? "an item that no longer exists")</span>
+                                        break;
+                                }
+                            </div>
+                        </div>
                     </div>
-                </div>
-                index++;
+                    index++;
+                    await Task.CompletedTask;
+                }
+            }
+
+            @if (active.Any())
+            {
+                <h3 class="checklist-section">Applied now <span class="muted">· highest score first (projects that hit it, fading with time)</span></h3>
+                @foreach (var item in active) { await RenderItem(item); }
+            }
+
+            @if (pending.Any())
+            {
+                <h3 class="checklist-section">
+                    Waiting for confirmation <span class="muted">· seen in one project only, not applied yet — applied automatically once
+                    @ICOGenerator.Services.Requirements.ChecklistNoteStore.MinProjectsToActivate projects hit the same gap, removed after
+                    @ICOGenerator.Services.Requirements.ChecklistNoteStore.PendingExpiryDays days without one</span>
+                </h3>
+                @foreach (var item in pending) { await RenderItem(item); }
+            }
+
+            @if (blocked.Any())
+            {
+                <h3 class="checklist-section">Disabled by you</h3>
+                @foreach (var item in blocked) { await RenderItem(item); }
+            }
+
+            @if (bucket.SetAsideCount > 0)
+            {
+                <details class="checklist-set-aside">
+                    <summary>
+                        Set aside by the system (@bucket.SetAsideCount) — over the item limit or merged into a similar lesson
+                        @if (bucket.SetAsideCount > setAside.Count)
+                        {
+                            <span class="muted">· showing the @setAside.Count most recent</span>
+                        }
+                    </summary>
+                    @foreach (var item in setAside) { await RenderItem(item); }
+                </details>
             }
 
             @if (canManage)

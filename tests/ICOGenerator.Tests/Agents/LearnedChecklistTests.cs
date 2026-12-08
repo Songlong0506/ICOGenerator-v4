@@ -211,6 +211,102 @@ public class LearnedChecklistTests : IDisposable
         Assert.Equal(SaveLearnedChecklistResult.AgentNotConfigured, await NewSave(db).SaveAsync(AgentRoleKey.BusinessAnalyst, null, Array.Empty<ChecklistItemInput>()));
     }
 
+    // Mục do HỆ THỐNG cất đi / đang chờ hiện trên form KHÔNG tick. Trước đây bấm Lưu là mọi ô không tick
+    // thành "người dùng tắt" — tức bị đẩy vào danh sách cấm dù chưa ai bác bỏ chúng.
+    [Theory]
+    [InlineData(ChecklistItemStatus.DisabledByOverflow)]
+    [InlineData(ChecklistItemStatus.Pending)]
+    [InlineData(ChecklistItemStatus.Merged)]
+    public async Task Save_UntickedItemSetAsideBySystem_KeepsItsStatus(ChecklistItemStatus status)
+    {
+        var id = await AddItemAsync("Mục hệ thống cất đi.", status);
+
+        await using var db = NewDb();
+        await NewSave(db).SaveAsync(AgentRoleKey.BusinessAnalyst, null, new[]
+        {
+            new ChecklistItemInput { Id = id, Text = "Mục hệ thống cất đi.", Enabled = false }
+        });
+
+        Assert.Equal(status, (await NewDb().AgentChecklistItems.SingleAsync(x => x.Id == id)).Status);
+    }
+
+    [Fact]
+    public async Task Save_TickingPendingItem_AppliesItNow()
+    {
+        var id = await AddItemAsync("Mục đang chờ.", ChecklistItemStatus.Pending);
+
+        await using var db = NewDb();
+        await NewSave(db).SaveAsync(AgentRoleKey.BusinessAnalyst, null, new[]
+        {
+            new ChecklistItemInput { Id = id, Text = "Mục đang chờ.", Enabled = true }
+        });
+
+        Assert.Equal(ChecklistItemStatus.Active, (await NewDb().AgentChecklistItems.SingleAsync(x => x.Id == id)).Status);
+    }
+
+    [Fact]
+    public async Task Block_PendingItem_MovesItToBlocklist()
+    {
+        var id = await AddItemAsync("Mục đang chờ mà sai.", ChecklistItemStatus.Pending);
+
+        await using var db = NewDb();
+        await NewSave(db).BlockAsync(AgentRoleKey.BusinessAnalyst, id);
+
+        Assert.Equal(ChecklistItemStatus.DisabledByUser, (await NewDb().AgentChecklistItems.SingleAsync(x => x.Id == id)).Status);
+    }
+
+    // Chạy lâu ngày, mục do hệ thống cất đi lên tới hàng nghìn: trang chỉ nạp vài chục mục gần nhất nhưng
+    // vẫn đếm đủ, và xếp chúng SAU mọi mục còn cần người đọc.
+    [Fact]
+    public async Task Query_CapsSetAsideItems_AndOrdersThemLast()
+    {
+        for (var i = 0; i < GetLearnedChecklistQuery.MaxSetAsideShown + 10; i++)
+            await AddItemAsync($"Mục bị đẩy ra {i}.", ChecklistItemStatus.DisabledByOverflow);
+
+        await using var db = NewDb();
+        var common = (await new GetLearnedChecklistQuery(db, TestOrgChart.NewProvider(db)).ExecuteAsync(AgentRoleKey.BusinessAnalyst))
+            .Single(b => b.DepartmentCode == null);
+
+        Assert.Equal(GetLearnedChecklistQuery.MaxSetAsideShown + 10, common.SetAsideCount);
+        Assert.Equal(GetLearnedChecklistQuery.MaxSetAsideShown, common.Items.Count(i => i.IsSetAside));
+        Assert.Equal(_commonItemId, common.Items[0].Id);
+        Assert.All(common.Items.Skip(1), i => Assert.True(i.IsSetAside));
+    }
+
+    [Fact]
+    public async Task Query_ShowsEveryProjectThatHitTheLesson()
+    {
+        var otherProject = Guid.NewGuid();
+        await using (var seed = NewDb())
+        {
+            seed.Projects.Add(new Project { Id = otherProject, Name = "Đặt phòng họp" });
+            var item = await seed.AgentChecklistItems.SingleAsync(x => x.Id == _deptItemId);
+            item.ProjectCount = 2;
+            seed.AgentChecklistSightings.AddRange(
+                new AgentChecklistSighting { ItemId = _deptItemId, ProjectId = _hrProjectId },
+                new AgentChecklistSighting { ItemId = _deptItemId, ProjectId = otherProject });
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = NewDb();
+        var dept = (await new GetLearnedChecklistQuery(db, TestOrgChart.NewProvider(db)).ExecuteAsync(AgentRoleKey.BusinessAnalyst))
+            .Single(b => b.DepartmentCode == DeptCode);
+
+        var vm = dept.Items.Single(i => i.Id == _deptItemId);
+        Assert.Equal(2, vm.ProjectCount);
+        Assert.Equal(new[] { "Nghỉ phép HR", "Đặt phòng họp" }.OrderBy(x => x), vm.SeenIn.Select(p => p.Name).OrderBy(x => x));
+        Assert.Equal(2, dept.Sources.Count);
+    }
+
+    private async Task<Guid> AddItemAsync(string text, ChecklistItemStatus status)
+    {
+        await using var db = NewDb();
+        var item = new AgentChecklistItem { AgentId = _baId, Text = text, Status = status };
+        db.AgentChecklistItems.Add(item);
+        await db.SaveChangesAsync();
+        return item.Id;
+    }
+
     private static SaveLearnedChecklistUseCase NewSave(AppDbContext db) => new(db);
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

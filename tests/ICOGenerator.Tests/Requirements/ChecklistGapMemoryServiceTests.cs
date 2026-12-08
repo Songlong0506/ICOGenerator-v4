@@ -95,7 +95,8 @@ public class ChecklistGapMemoryServiceTests : IDisposable
         Assert.Equal("tài khoản phải khóa sau 3 lần sai", item.Evidence);
         Assert.Equal(ChecklistItemSource.BriefNote, item.SourceKind);
         Assert.Equal(project.Id, item.SourceProjectId);
-        Assert.Equal(ChecklistItemStatus.Active, item.Status);
+        // Gặp ở một dự án thì chờ dự án thứ hai xác nhận mới vào prompt — xem ChecklistNoteStore.MinProjectsToActivate.
+        Assert.Equal(ChecklistItemStatus.Pending, item.Status);
 
         var reloaded = await NewDb().Projects.FirstAsync(p => p.Id == project.Id);
         Assert.Null(reloaded.PendingChecklistHarvestVersion);

@@ -108,15 +108,15 @@ public class PocFeedbackMemoryService
             // ban) — ghi chú POC của phòng kho không gây nhiễu phỏng vấn của phòng nhân sự. Xem
             // ChecklistNoteStore.
             var bucket = await _noteStore.ResolveBucketAsync(project.OrgUnitCode, cancellationToken);
-            var existing = await _noteStore.LoadBucketAsync(ba, bucket, cancellationToken);
-            var lessons = await DistillAsync(existing, evidence, ba, ba.AiModel!, projectId, cancellationToken);
+            var context = await _noteStore.LoadHarvestContextAsync(ba, bucket, cancellationToken);
+            var lessons = await DistillAsync(context, evidence, ba, ba.AiModel!, projectId, cancellationToken);
             if (lessons == null)
                 return; // fail-open: giữ checklist cũ + con trỏ và cờ đứng yên, task sau gộp bù.
 
-            _noteStore.MergeHarvest(ba, bucket, existing, lessons.Items, ChecklistItemSource.PocFeedback, projectId);
+            // Con trỏ + cờ đi CÙNG lần SaveChanges với bài học (MergeHarvestAsync lưu).
             project.PocFeedbackHarvestedCount += delta.Count;
             project.PendingPocFeedbackHarvest = false;
-            await _db.SaveChangesAsync(cancellationToken);
+            await _noteStore.MergeHarvestAsync(ba, bucket, context, lessons.Items, ChecklistItemSource.PocFeedback, projectId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -131,7 +131,7 @@ public class PocFeedbackMemoryService
     // Rút bài học MỚI từ các ghi chú POC. Trả null khi lời gọi lỗi để caller fail-open (giữ checklist cũ,
     // con trỏ đứng yên); danh sách RỖNG nghĩa là "không rút được gì" — vẫn là thành công, con trỏ tiến.
     private async Task<ChecklistLessonSet?> DistillAsync(
-        List<AgentChecklistItem> existing,
+        ChecklistHarvestContext context,
         List<PocComment> comments,
         Agent ba,
         AiModel model,
@@ -139,10 +139,9 @@ public class PocFeedbackMemoryService
         CancellationToken cancellationToken)
     {
         var sb = new StringBuilder();
-        var context = ChecklistNoteStore.RenderContextForHarvest(existing);
-        if (context.Length > 0)
+        if (context.Text.Length > 0)
         {
-            sb.AppendLine(context);
+            sb.AppendLine(context.Text);
             sb.AppendLine();
         }
         sb.AppendLine("## Ghi chú người dùng ghim trên bản demo của một dự án (gom tới lúc họ bấm duyệt bản demo)");

@@ -134,14 +134,14 @@ public class StageRevisionMemoryService
             return;
         }
 
-        var existing = await _noteStore.LoadBucketAsync(agent, null, cancellationToken);
-        var lessons = await DistillAsync(existing, evidence, agent, agent.AiModel, projectId, cancellationToken);
+        var context = await _noteStore.LoadHarvestContextAsync(agent, null, cancellationToken);
+        var lessons = await DistillAsync(context, evidence, agent, agent.AiModel, projectId, cancellationToken);
         if (lessons == null)
             return; // fail-open: giữ checklist cũ và cờ đứng yên, task sau gộp bù.
 
-        _noteStore.MergeHarvest(agent, null, existing, lessons.Items, ChecklistItemSource.StageRevision, projectId);
+        // Hạ cờ rồi để MergeHarvestAsync lưu cùng một lần với bài học.
         ClearQueue(tasks);
-        await _db.SaveChangesAsync(cancellationToken);
+        await _noteStore.MergeHarvestAsync(agent, null, context, lessons.Items, ChecklistItemSource.StageRevision, projectId, cancellationToken);
     }
 
     // Hạ cờ cho CẢ nhóm, kể cả các task bị loại khỏi bằng chứng: chúng đã được cân nhắc xong ở vòng này.
@@ -154,7 +154,7 @@ public class StageRevisionMemoryService
     // Rút bài học MỚI từ nhận xét của người duyệt. Trả null khi lời gọi lỗi để caller fail-open (giữ
     // checklist cũ, cờ đứng yên); danh sách RỖNG nghĩa là "không rút được gì" — vẫn là thành công, hạ cờ.
     private async Task<ChecklistLessonSet?> DistillAsync(
-        List<AgentChecklistItem> existing,
+        ChecklistHarvestContext context,
         List<AgentTask> tasks,
         Agent agent,
         AiModel model,
@@ -165,10 +165,9 @@ public class StageRevisionMemoryService
         sb.AppendLine($"## Vai đang rút kinh nghiệm: {agent.RoleKey.GetTitle()}");
         sb.AppendLine();
 
-        var context = ChecklistNoteStore.RenderContextForHarvest(existing);
-        if (context.Length > 0)
+        if (context.Text.Length > 0)
         {
-            sb.AppendLine(context);
+            sb.AppendLine(context.Text);
             sb.AppendLine();
         }
 

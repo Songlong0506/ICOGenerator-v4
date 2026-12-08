@@ -835,6 +835,9 @@ public static class ApplicationServiceCollectionExtensions
         // Đường học thứ tư — KHÔNG cho BA: nhận xét ở cổng duyệt của pipeline giao hàng thành bài học cho
         // vai đã chạy bước đó (Technical Lead / Developer / Tester). Xem StageRevisionMemoryService.
         services.AddScoped<StageRevisionMemoryService>();
+        // Gộp các mục trùng ý của một bucket checklist khi đã tích đủ mục chưa xét — chạy cuối mỗi lần drain.
+        // Xem ChecklistConsolidationService.
+        services.AddScoped<ChecklistConsolidationService>();
         // Cửa duy nhất chạy các đường học ở trên: cổng duyệt chỉ ghi hàng đợi, AgentTaskWorker gọi vào đây
         // khi nhận task kế của dự án. Xem RequirementMemoryHarvester.
         services.AddScoped<RequirementMemoryHarvester>();

@@ -51,6 +51,29 @@ public class AgentChecklistItem
 
     public ChecklistItemStatus Status { get; set; } = ChecklistItemStatus.Active;
 
+    /// <summary>
+    /// Số dự án KHÁC NHAU đã gặp lại khoảng trống này (kể cả dự án nguồn). Đây là tín hiệu quan trọng nhất
+    /// để phân biệt bài học thật với chuyện riêng của một dự án: nó quyết định mục <see cref="ChecklistItemStatus.Pending"/>
+    /// được bật, và quyết định mục nào bị đẩy ra khi bucket vượt trần. Chi tiết từng lần gặp ở
+    /// <see cref="Sightings"/>.
+    /// </summary>
+    public int ProjectCount { get; set; } = 1;
+
+    /// <summary>Lần gần nhất một vòng harvest gặp lại khoảng trống này — điểm của mục phai dần theo mốc này.</summary>
+    public DateTime LastSeenAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Mục giữ lại khi mục này bị gộp (<see cref="ChecklistItemStatus.Merged"/>); null ở mọi trạng thái khác.</summary>
+    public Guid? MergedIntoId { get; set; }
+
+    /// <summary>
+    /// Mốc vòng gộp gần nhất đã xét mục này; null = chưa vòng gộp nào thấy nó. Số mục còn null trong một
+    /// bucket là thứ kích hoạt vòng gộp kế tiếp — xem <c>ChecklistConsolidationService</c>.
+    /// </summary>
+    public DateTime? ConsolidatedAt { get; set; }
+
+    /// <summary>Các lần một dự án gặp lại khoảng trống này (mỗi dự án tối đa một dòng).</summary>
+    public List<AgentChecklistSighting> Sightings { get; set; } = new();
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

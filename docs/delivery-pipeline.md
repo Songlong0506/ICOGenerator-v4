@@ -112,6 +112,7 @@ với checklist của BA (khóa phân biệt là `AgentId`), rồi `AgentRunServ
 | Bucket | **Luôn** bucket chung (`DepartmentCode = null`) | Bài học kỹ thuật không phụ thuộc phòng ban. Chẻ theo phòng ban như BA nghĩa là mỗi bucket tự học lại từ đầu, mỗi bucket vài mục — xem [requirement-flow.md](requirement-flow.md#bucket-của-checklist-học-được) |
 | Bước `TechnicalDocs` | Bị bỏ qua (hạ cờ, không gọi LLM) | Bước này do BA chạy qua `RequirementDocsService`, không qua `AgentRunService` — bài học học được ở đấy sẽ không bao giờ được đọc lại |
 | Trần | Tối đa **2** bài học một vòng; `{ "items": [] }` là câu trả lời hợp lệ và thường gặp | Phần lớn nhận xét chỉ đúng cho riêng dự án đó. Thà không học gì còn hơn nhồi một quy tắc vô nghĩa vào prompt của mọi dự án sau |
+| Trùng và nhiễu | Như checklist BA: quy tắc đã có thì trỏ mã `reinforces` (ghi một lần gặp, không thêm câu); quy tắc mới chờ dự án thứ hai mới vào prompt; vượt trần đẩy ra theo điểm; vòng gộp dọn câu trùng ý | Bucket chung của vai kỹ thuật nhận nhận xét của MỌI dự án — đây là bucket đầy nhanh nhất. Chi tiết: [requirement-flow.md](requirement-flow.md#chống-trùng-và-nhiễu-khi-checklist-lớn-dần) |
 
 Prompt chắt lọc: `Shared/stage-revision-lesson.v1.md`. Vòng chạy nền qua cửa duy nhất
 `RequirementMemoryHarvester` cùng ba đường học của BA, **fail-open** như chúng: lời gọi lỗi ⇒ hàng đợi

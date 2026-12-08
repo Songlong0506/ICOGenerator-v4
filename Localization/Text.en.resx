@@ -162,6 +162,9 @@
   <data name="AgentsController.SaveChecklist.4" xml:space="preserve">
     <value>Agent {0} is not configured.</value>
   </data>
+  <data name="AgentsController.SaveChecklist.5" xml:space="preserve">
+    <value>That item is now blocked — this role will not apply it or learn it again.</value>
+  </data>
   <data name="AgentsController.Update" xml:space="preserve">
     <value>Please select an AI model for the agent.</value>
   </data>
