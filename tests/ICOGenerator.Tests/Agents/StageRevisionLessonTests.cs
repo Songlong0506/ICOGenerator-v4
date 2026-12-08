@@ -334,7 +334,7 @@ public class StageRevisionLessonTests : IDisposable
     private static AgentPromptBuilder NewPromptBuilder()
     {
         var prompts = new StubPrompts();
-        return new AgentPromptBuilder(prompts, new AgentInstructionProvider(prompts));
+        return new AgentPromptBuilder(prompts);
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

@@ -7,12 +7,10 @@ namespace ICOGenerator.Services.Agents;
 public class AgentPromptBuilder
 {
     private readonly PromptTemplateService _promptTemplateService;
-    private readonly AgentInstructionProvider _instructionProvider;
 
-    public AgentPromptBuilder(PromptTemplateService promptTemplateService, AgentInstructionProvider instructionProvider)
+    public AgentPromptBuilder(PromptTemplateService promptTemplateService)
     {
         _promptTemplateService = promptTemplateService;
-        _instructionProvider = instructionProvider;
     }
 
     /// <summary>
@@ -32,8 +30,22 @@ public class AgentPromptBuilder
         // {{roleTitle}} cùng nhận RoleKey.GetTitle() và prompt render ra "You are Developer - Developer.".
         return _promptTemplateService.Get("Shared/tool-agent-native.v1.md")
             .Replace("{{roleTitle}}", agent.RoleKey.GetTitle())
-            .Replace("{{instruction}}", _instructionProvider.GetInstruction(agent))
+            .Replace("{{instruction}}", GetInstruction(agent.RoleKey))
             .Replace("{{learnedChecklist}}", RenderChecklist(learnedChecklist));
+    }
+
+    // System prompt theo vai KHÔNG lưu DB mà nạp từ Prompts/{RoleKey}/instruction.md. Chỉ các vai chạy tool
+    // (TechLead/Developer/Tester) có file; vai khác ⇒ fail-open về chuỗi rỗng thay vì ném lỗi.
+    private string GetInstruction(AgentRoleKey roleKey)
+    {
+        try
+        {
+            return _promptTemplateService.Get($"{roleKey}/instruction.md").Trim();
+        }
+        catch (FileNotFoundException)
+        {
+            return string.Empty;
+        }
     }
 
     // Chưa học được gì ⇒ chuỗi RỖNG, không phải một tiêu đề trống: một khối "Bài học" không có mục nào chỉ

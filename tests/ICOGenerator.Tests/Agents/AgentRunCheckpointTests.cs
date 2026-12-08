@@ -348,7 +348,7 @@ public class AgentRunCheckpointTests : IDisposable
         var callLogger = new ModelCallLogger(db, new ModelCallImageStore(resolver, _configuration, NullLogger<ModelCallImageStore>.Instance));
         return new AgentRunService(
             db, new NoteRegistry(notes), new ToolPolicyService(), new SilentToolLogger(),
-            new AgentPromptBuilder(prompts, new AgentInstructionProvider(prompts)),
+            new AgentPromptBuilder(prompts),
             new WorkspaceTools(_configuration, resolver, null!, null!), callLogger,
             factory, NullLoggerFactory.Instance, new NoBudgetLimit(), new LlmSettings(),
             new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), _store);

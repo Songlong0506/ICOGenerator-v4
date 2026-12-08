@@ -368,7 +368,7 @@ public class PocVariantTests : IDisposable
         var workspaceTools = new WorkspaceTools(_configuration, _resolver, null!, null!);
         var callLogger = new ModelCallLogger(db, new ModelCallImageStore(_resolver, _configuration, NullLogger<ModelCallImageStore>.Instance));
         var agentRun = new AgentRunService(
-            db, tools ?? new NoTools(), new ToolPolicyService(), null!, new AgentPromptBuilder(prompts, new AgentInstructionProvider(prompts)),
+            db, tools ?? new NoTools(), new ToolPolicyService(), null!, new AgentPromptBuilder(prompts),
             workspaceTools, callLogger,
             factory, NullLoggerFactory.Instance, new NoBudgetLimit(), new LlmSettings(),
             new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)),
