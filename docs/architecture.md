@@ -79,7 +79,7 @@ Application/             # Use case theo khu vực màn hình:
   Projects/ Prompts/ Quality/ Requirements/ Roles/ Settings/ SystemLogs/ Usage/
   DebugInspection/       # Query chỉ đọc cho endpoint MCP debug
 Services/
-  Agents/                # Vòng lặp agent: AgentRunService, AgentInstructionProvider, AgentPromptBuilder,
+  Agents/                # Vòng lặp agent: AgentRunService, AgentPromptBuilder,
                          #   InvokerBackedAIFunction (middleware bọc tool)
   Artifacts/             # Workspace & sản phẩm: WorkspacePathResolver, LocalArtifactStorage,
                          #   PocTemplate/PocAudit/PocSpec, ImplementationSourcePackager,
