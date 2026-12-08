@@ -374,8 +374,8 @@ public class ProjectsController : Controller
         }
 
         // URL tuyệt đối để người tạo copy dán thẳng vào chat/email.
-        var url = Url.Action("Open", "PocShare", new { token = link.Token }, Request.Scheme);
-        return Json(new { link!.Id, link.Token, link.Label, link.ExpiresAtUtc, url });
+        var url = Url.Action("Open", "PocShare", new { token = link!.Token }, Request.Scheme);
+        return Json(new { link.Id, link.Token, link.Label, link.ExpiresAtUtc, url });
     }
 
     [HttpPost]

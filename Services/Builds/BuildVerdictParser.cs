@@ -1,15 +1,8 @@
-using System.Text.RegularExpressions;
-
 namespace ICOGenerator.Services.Builds;
 
 /// <summary>Kết luận của cổng biên dịch cho một task Implementation/BuildFix.</summary>
 public enum BuildVerdict
 {
-    /// <summary>
-    /// Không tìm thấy dòng <c>BUILD:</c> — task chạy TRƯỚC khi có cổng này. Phải phân biệt với
-    /// <see cref="Skipped"/>: "chưa từng được chấm" khác "cổng đã chạy nhưng bỏ qua".
-    /// </summary>
-    Unknown,
     Pass,
     Fail,
     /// <summary>Không có gì để build (không dò ra dự án), hoặc bước cài phụ thuộc hỏng vì lý do hạ tầng.</summary>
@@ -17,8 +10,8 @@ public enum BuildVerdict
 }
 
 /// <summary>
-/// Dòng máy-đọc-được <c>BUILD: PASS|FAIL|SKIPPED</c> mà cổng biên dịch nối vào cuối
-/// <c>AgentTask.Output</c>, và đường đọc lại nó.
+/// Dòng <c>BUILD: PASS|FAIL|SKIPPED</c> mà cổng biên dịch nối vào cuối <c>AgentTask.Output</c>, và đường
+/// bóc khối báo cáo đó ra khỏi output.
 /// <para>
 /// Khác <see cref="Workflows.TestVerdictParser"/> ở một điểm quan trọng: dòng này do CHÍNH APP ghi
 /// (kết quả của một tiến trình <c>dotnet build</c>/<c>npm run build</c> thật), không phải do model tự
@@ -33,11 +26,7 @@ public static class BuildVerdictParser
     /// <summary>Tên file báo cáo build trong thư mục <c>04_Implementation</c> của workspace.</summary>
     public const string ReportFileName = "build-report.md";
 
-    private static readonly Regex Marker = new(
-        @"^\s*\*{0,2}BUILD\*{0,2}\s*[:=]\s*\*{0,2}\s*(PASS|FAIL|SKIPPED)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Multiline);
-
-    /// <summary>Dựng dòng kết luận để nối vào output — dùng chung một chỗ với đường đọc.</summary>
+    /// <summary>Dựng dòng kết luận để nối vào output.</summary>
     public static string Format(BuildVerdict verdict) => $"BUILD: {verdict.ToString().ToUpperInvariant()}";
 
     /// <summary>
@@ -55,23 +44,5 @@ public static class BuildVerdictParser
 
         var index = output.IndexOf(ReportHeading, StringComparison.Ordinal);
         return (index < 0 ? output : output[..index]).TrimEnd();
-    }
-
-    public static BuildVerdict Parse(string? output)
-    {
-        if (string.IsNullOrWhiteSpace(output))
-            return BuildVerdict.Unknown;
-
-        var matches = Marker.Matches(output);
-        if (matches.Count == 0)
-            return BuildVerdict.Unknown;
-
-        // Lần xuất hiện CUỐI: output của một task BuildFix chở theo cả báo cáo vòng trước.
-        return matches[^1].Groups[1].Value.ToUpperInvariant() switch
-        {
-            "PASS" => BuildVerdict.Pass,
-            "FAIL" => BuildVerdict.Fail,
-            _ => BuildVerdict.Skipped
-        };
     }
 }

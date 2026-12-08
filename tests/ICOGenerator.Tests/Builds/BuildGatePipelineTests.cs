@@ -125,7 +125,7 @@ public class ImplementationBuildVerifierTests : IDisposable
         var result = await verifier.VerifyAsync("proj", slots);
 
         Assert.Equal(BuildVerdict.Skipped, result.Verdict);
-        Assert.Equal(BuildVerdict.Skipped, BuildVerdictParser.Parse(result.Report));
+        Assert.Contains(BuildVerdictParser.Format(BuildVerdict.Skipped), result.Report);
 
         var reportPath = Path.Combine(resolver.GetPhasePath("proj", "04_Implementation"), BuildVerdictParser.ReportFileName);
         Assert.True(File.Exists(reportPath));

@@ -82,7 +82,7 @@ public class CoverageMapParserTests
         var items = CoverageMapParser.Parse(map);
 
         Assert.Equal(100, CoverageMapParser.Progress(items).Percent);
-        Assert.True(RequirementReadinessGate.IsReady(map));
+        Assert.True(RequirementReadinessGate.Evaluate(map, Array.Empty<OpenQuestionEntry>()).Ready);
     }
 
     [Fact]

@@ -32,9 +32,6 @@ public record LearnedChecklistItemVm(
 {
     public bool IsActive => Status == ChecklistItemStatus.Active;
 
-    /// <summary>Mới học trong 7 ngày gần đây — để người quản trị soi trước những bài học chưa ai kịp xem.</summary>
-    public bool IsRecent => CreatedAt >= DateTime.UtcNow.AddDays(-7);
-
     /// <summary>Do HỆ THỐNG cất đi (vượt trần, bị gộp) — trang quản trị gập chúng lại để không lấn phần cần đọc.</summary>
     public bool IsSetAside => Status is ChecklistItemStatus.DisabledByOverflow or ChecklistItemStatus.Merged;
 }

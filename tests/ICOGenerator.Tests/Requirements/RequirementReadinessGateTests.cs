@@ -90,7 +90,7 @@ public class RequirementReadinessGateTests : IDisposable
         Assert.True(pending.OpenEnded);
         Assert.EndsWith("?", pending.Message, StringComparison.Ordinal);
         Assert.False(RequirementReadinessGate.IsReady(project));
-        Assert.True(RequirementReadinessGate.IsReady(project.RequirementCoverageMap)); // bản thuần chỉ xét bản đồ
+        Assert.True(RequirementReadinessGate.Evaluate(project.RequirementCoverageMap, Array.Empty<OpenQuestionEntry>()).Ready); // bản thuần chỉ xét bản đồ
 
         project.FlowMap = """[{"name":"Nghỉ phép","kind":"luồng chính","role":"Nhân viên","steps":[{"actor":"Nhân viên","action":"Nộp đơn","outcome":"Chờ duyệt","included":true}]}]""";
         Assert.True(RequirementReadinessGate.IsReady(project));

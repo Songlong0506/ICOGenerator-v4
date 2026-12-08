@@ -4,7 +4,6 @@ using ICOGenerator.Extensions;
 using ICOGenerator.Mcp;
 using ICOGenerator.Services.Organization;
 using ICOGenerator.Services.Security;
-using ICOGenerator.Services.Settings;
 using Hangfire;
 using Serilog;
 
@@ -41,12 +40,6 @@ try
         app.Logger.LogWarning(
             "LOCAL login is enabled (IdentityServer:LocalRole = {LocalRole}): NO SSO, every visitor is granted this role. Leave this key empty in real deployments",
             identityServer.LocalRole);
-
-    // Allowlist tool đã chuyển vào section (Commands:Allowed, AgentWorkspace:AllowedFileExtensions); key cũ ở
-    // gốc vẫn được đọc làm đường lùi, nhưng nhắc để máy triển khai cũ chuyển file — xem ToolAllowlists.
-    if (ToolAllowlists.UsesLegacyKeys(app.Configuration))
-        app.Logger.LogWarning(
-            "appsettings still uses the legacy root keys AllowedCommands/AllowedFileExtensions. Move them to Commands:Allowed and AgentWorkspace:AllowedFileExtensions (saving the Settings page does this)");
 
     await DbInitializer.InitializeAsync(app.Services);
     // Lịch đồng bộ OrgUnits/Associates từ employee-api (Hangfire) — sau DbInitializer vì cần bảng đã có

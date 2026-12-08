@@ -62,50 +62,17 @@ public class AiDesignSpecGenerationTests : IDisposable
     }
 
     [Fact]
-    public async Task LeakedParameterTag_IsSalvaged_WithoutRetry()
-    {
-        // Hình dạng thật (JD Library V2, rút gọn): JSON hợp lệ, object lồng bị viết thành chuỗi mở đầu
-        // bằng thẻ tham số của lời gọi tool.
-        var llm = new ScriptedLlm(
-            """{"assistantMessage": "Đã tạo.", "aiDesignSpec": "\n<parameter name=\"content\"># AI Design Spec\n\n## 6. Screens To Generate\n### 6.1. JD List"}""");
-
-        var spec = await GenerateAsync(llm);
-
-        Assert.StartsWith("# AI Design Spec", spec);
-        Assert.Contains("### 6.1. JD List", spec);
-        Assert.DoesNotContain("<parameter", spec);
-        Assert.Equal(new[] { "BAAiDesignSpec" }, llm.Purposes);
-        Assert.Contains("### 6.1. JD List", await SavedSpecAsync());
-    }
-
-    [Fact]
     public async Task RewrittenAnswerAfterBrokenOne_IsUsed()
     {
         // Hình dạng thật (JD Library V3, rút gọn): spec đổ thô sau thẻ làm hỏng object đầu, rồi model viết
         // lại trọn câu trả lời thành object hợp lệ ở dòng mới.
         var llm = new ScriptedLlm(
             "{\"assistantMessage\": \"Đã tạo.\", \"aiDesignSpec\": \n<parameter name=\"content\"># AI Design Spec\n\n## 1. Project Goal\nJD \"Library\"\n}\n"
-            + """{"assistantMessage": "Đã tạo.", "aiDesignSpec": {"content": "# AI Design Spec\n\n## 1. Project Goal\nJD Library bản viết lại"}}""");
+            + """{"assistantMessage": "Đã tạo.", "aiDesignSpecContent": "# AI Design Spec\n\n## 1. Project Goal\nJD Library bản viết lại"}""");
 
         var spec = await GenerateAsync(llm);
 
         Assert.Contains("JD Library bản viết lại", spec);
-        Assert.Equal(new[] { "BAAiDesignSpec" }, llm.Purposes);
-    }
-
-    [Fact]
-    public async Task LegacyNestedShape_FromStructuredOutput_IsReadFromText()
-    {
-        // Prompt cũ (ghi đè qua Prompt Studio) vẫn tả dạng lồng: structured output ra một object có
-        // assistantMessage nhưng nội dung rỗng — không được coi là thành công rồi lưu spec rỗng.
-        var llm = new ScriptedLlm("""{"assistantMessage": "Đã tạo.", "aiDesignSpec": {"content": "# AI Design Spec\n## 8. Business Rules"}}""")
-        {
-            StructuredValue = new BAAiDesignSpecResult { AssistantMessage = "Đã tạo." }
-        };
-
-        var spec = await GenerateAsync(llm);
-
-        Assert.Contains("## 8. Business Rules", spec);
         Assert.Equal(new[] { "BAAiDesignSpec" }, llm.Purposes);
     }
 
@@ -430,7 +397,6 @@ public class AiDesignSpecGenerationTests : IDisposable
         private readonly Queue<string> _responses;
         public readonly List<string> Purposes = new();
         public readonly List<string> LastUserMessages = new();
-        public BAAiDesignSpecResult? StructuredValue;
 
         public ScriptedLlm(params string[] responses) => _responses = new Queue<string>(responses);
 
@@ -446,9 +412,7 @@ public class AiDesignSpecGenerationTests : IDisposable
             LastUserMessages.Add(messages.Last(m => m.Role == ChatRole.User).Text);
             var content = _responses.Dequeue();
             // Như LlmClient thật: structured value là bản deserialize thẳng từ text (null nếu không khớp T).
-            var value = Purposes.Count == 1 && StructuredValue != null
-                ? (T?)(object)StructuredValue
-                : LlmJson.TryDeserialize<T>(content, requireKnownProperty: true);
+            var value = LlmJson.TryDeserialize<T>(content, requireKnownProperty: true);
             return Task.FromResult((new LlmCallResult { IsSuccess = true, Content = content }, value));
         }
     }

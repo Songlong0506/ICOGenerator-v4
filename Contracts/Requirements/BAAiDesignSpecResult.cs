@@ -12,8 +12,7 @@ public class BAAiDesignSpecResult
     // lồng một object (`aiDesignSpec: {content}`), và khi câu trả lời đi qua tool `structured_response` thì
     // claude-sonnet-5-5 thỉnh thoảng viết object lồng đó bằng cú pháp thẻ của lời gọi tool
     // (`"aiDesignSpec": "<parameter name="content">…"`) — ca JD Library V2/V3, spec thật bị thay bằng khung
-    // dự phòng. Không có object lồng thì không có chỗ cho kiểu viết đó. Dạng lồng cũ vẫn đọc được ở
-    // RequirementResponseParser.TryParseAiDesignSpec (prompt bị ghi đè qua Prompt Studio có thể còn mô tả nó).
+    // dự phòng. Không có object lồng thì không có chỗ cho kiểu viết đó.
     public string AiDesignSpecContent
     {
         get => AiDesignSpec.Content;

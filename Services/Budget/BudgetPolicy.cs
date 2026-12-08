@@ -42,7 +42,7 @@ public sealed class BudgetPolicy
     public bool HasAnyLimit => Enabled && (SystemUsdLimit > 0 || PerProjectUsdLimit > 0);
 
     /// <summary>
-    /// Đọc <c>Budget:Period</c>. Giá trị lạ hoặc không còn hỗ trợ (vd. <c>"Total"</c> của bản cũ) rơi về
+    /// Đọc <c>Budget:Period</c>. Giá trị lạ rơi về
     /// <see cref="BudgetPeriod.Monthly"/> thay vì làm app ném lỗi lúc đọc cấu hình.
     /// </summary>
     public static BudgetPeriod ParsePeriod(string? value)

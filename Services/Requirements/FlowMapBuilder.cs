@@ -57,7 +57,7 @@ public static class FlowMapBuilder
     /// Không escape non-ASCII: bảng toàn tiếng Việt, mà mặc định của System.Text.Json biến mỗi chữ có dấu
     /// thành <c>\uXXXX</c> — cột phình gấp vài lần và đọc DB/log không ra chữ. Agent không đọc cột thô
     /// (đi qua <see cref="RenderConfirmedBlock"/>), nên đây là chuyện dung lượng và người đọc, không phải
-    /// prompt. Dữ liệu cũ dạng <c>\uXXXX</c> vẫn đọc được bằng <see cref="Parse"/> — không cần migration.
+    /// prompt.
     /// </summary>
     private static readonly JsonSerializerOptions WriteOptions = new()
     {

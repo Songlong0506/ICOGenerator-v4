@@ -9,9 +9,8 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Settings;
 
-// Chốt vị trí hai allowlist của tool agent (Commands:Allowed, AgentWorkspace:AllowedFileExtensions) và đường
-// lùi về key cũ ở gốc. Đường lùi là chốt an toàn: allowlist đuôi file rỗng nghĩa là cho qua MỌI đuôi, nên
-// một máy triển khai cũ chưa chuyển file không được phép bị đọc thành "rỗng".
+// Chốt vị trí hai allowlist của tool agent (Commands:Allowed, AgentWorkspace:AllowedFileExtensions): trang
+// Settings đọc/ghi đúng chỗ mà CommandTools/WorkspaceTools đọc.
 public sealed class ToolAllowlistSettingsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "icogen-allowlist-" + Guid.NewGuid().ToString("N"));
@@ -20,45 +19,26 @@ public sealed class ToolAllowlistSettingsTests : IDisposable
     public ToolAllowlistSettingsTests() => Directory.CreateDirectory(_root);
 
     [Fact]
-    public void Read_PrefersNewKeys()
+    public void Read_UsesSectionKeys()
     {
         var config = Config(new()
         {
             ["Commands:Allowed:0"] = "dotnet",
-            ["AgentWorkspace:AllowedFileExtensions:0"] = ".cs",
-            ["AllowedCommands:0"] = "legacy",
-            ["AllowedFileExtensions:0"] = ".legacy"
+            ["AgentWorkspace:AllowedFileExtensions:0"] = ".cs"
         });
 
         Assert.Equal(["dotnet"], ToolAllowlists.ReadCommands(config));
         Assert.Equal([".cs"], ToolAllowlists.ReadFileExtensions(config));
-        Assert.False(ToolAllowlists.UsesLegacyKeys(config));
     }
 
     [Fact]
-    public void Read_FallsBackToLegacyRootKeys()
-    {
-        var config = Config(new()
-        {
-            ["AllowedCommands:0"] = "npm",
-            ["AllowedFileExtensions:0"] = ".md"
-        });
-
-        Assert.Equal(["npm"], ToolAllowlists.ReadCommands(config));
-        Assert.Equal([".md"], ToolAllowlists.ReadFileExtensions(config));
-        Assert.True(ToolAllowlists.UsesLegacyKeys(config));
-    }
-
-    [Fact]
-    public async Task SettingsPage_ReadsLegacyFile_AndSaveMovesKeysIntoSections()
+    public async Task SettingsPage_RoundTripsAllowlists_AndKeepsOtherSectionKeys()
     {
         File.WriteAllText(FilePath, """
         {
           "ConnectionStrings": { "DefaultConnection": "Server=x" },
-          "AgentWorkspace": { "RootPath": "/tmp/ws" },
-          "Commands": { "_note": "giữ nguyên", "TimeoutSeconds": 300 },
-          "AllowedCommands": [ "dotnet", "git status" ],
-          "AllowedFileExtensions": [ ".cs", ".md" ]
+          "AgentWorkspace": { "RootPath": "/tmp/ws", "AllowedFileExtensions": [ ".cs", ".md" ] },
+          "Commands": { "_note": "giữ nguyên", "TimeoutSeconds": 300, "Allowed": [ "dotnet", "git status" ] }
         }
         """);
         var (get, update) = CreateUseCases();
@@ -70,8 +50,6 @@ public sealed class ToolAllowlistSettingsTests : IDisposable
         Assert.Null(await update.ExecuteAsync(input));
 
         var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!.AsObject();
-        Assert.False(root.ContainsKey("AllowedCommands"));
-        Assert.False(root.ContainsKey("AllowedFileExtensions"));
         Assert.Equal("giữ nguyên", root["Commands"]!["_note"]!.GetValue<string>());
         Assert.Equal(300, root["Commands"]!["TimeoutSeconds"]!.GetValue<int>());
         Assert.Equal("/tmp/ws", root["AgentWorkspace"]!["RootPath"]!.GetValue<string>());
@@ -80,17 +58,15 @@ public sealed class ToolAllowlistSettingsTests : IDisposable
         var config = new ConfigurationBuilder().AddJsonFile(FilePath).Build();
         Assert.Equal(["dotnet", "git status"], ToolAllowlists.ReadCommands(config));
         Assert.Equal([".cs", ".md"], ToolAllowlists.ReadFileExtensions(config));
-        Assert.False(ToolAllowlists.UsesLegacyKeys(config));
     }
 
     [Fact]
-    public void RepoAppSettings_UsesNewKeysOnly()
+    public void RepoAppSettings_HasBothAllowlists()
     {
         var config = new ConfigurationBuilder()
             .AddJsonFile(Path.Combine(FindRepoRoot(), "appsettings.json"))
             .Build();
 
-        Assert.False(ToolAllowlists.UsesLegacyKeys(config));
         Assert.Contains("dotnet", ToolAllowlists.ReadCommands(config));
         Assert.Contains(".cs", ToolAllowlists.ReadFileExtensions(config));
     }

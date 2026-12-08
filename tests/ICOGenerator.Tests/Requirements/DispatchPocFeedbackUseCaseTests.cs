@@ -73,7 +73,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var untouched = AddComment("ghi chú của người khác, chưa gửi");
 
         await using var db = NewDb();
-        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { chosen }, Array.Empty<Guid>());
+        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { chosen }, Array.Empty<Guid>(), Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.Ok, report.Status);
         Assert.Equal(1, report.FixSentCount);
@@ -98,7 +98,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
 
         var orchestrator = new FakeOrchestrator();
         await using var db = NewDb();
-        var report = await NewSut(db, orchestrator).ExecuteAsync(_projectId, Array.Empty<Guid>(), new[] { misunderstanding });
+        var report = await NewSut(db, orchestrator).ExecuteAsync(_projectId, Array.Empty<Guid>(), new[] { misunderstanding }, Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.Ok, report.Status);
         Assert.Equal(1, report.RoutedCount);
@@ -119,7 +119,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var cosmetic = AddComment("bảng bị canh lệch");
 
         await using var db = NewDb();
-        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { cosmetic }, new[] { misunderstanding });
+        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { cosmetic }, new[] { misunderstanding }, Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.Ok, report.Status);
         Assert.Equal(1, report.RoutedCount);
@@ -144,7 +144,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var cosmetic = AddComment("chữ quá nhỏ");
 
         await using var db = NewDb();
-        var report = await NewSut(db, compose: null).ExecuteAsync(_projectId, new[] { cosmetic }, new[] { misunderstanding });
+        var report = await NewSut(db, compose: null).ExecuteAsync(_projectId, new[] { cosmetic }, new[] { misunderstanding }, Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.RequirementFailed, report.Status);
 
@@ -162,7 +162,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var alreadySent = AddComment("đã gửi rồi", PocCommentStatus.Sent);
 
         await using var db = NewDb();
-        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { open, alreadySent }, Array.Empty<Guid>());
+        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { open, alreadySent }, Array.Empty<Guid>(), Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.InvalidSelection, report.Status);
 
@@ -180,7 +180,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
 
         await using var db = NewDb();
         var sut = NewSut(db, compose: null);
-        var report = await sut.ExecuteAsync(_projectId, Array.Empty<Guid>(), new[] { id });
+        var report = await sut.ExecuteAsync(_projectId, Array.Empty<Guid>(), new[] { id }, Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.RequirementFailed, report.Status);
         Assert.Equal(RoutePocFeedbackResult.ComposeFailed, report.RequirementError);
@@ -196,7 +196,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var id = AddComment("mơ hồ");
 
         await using var db = NewDb();
-        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { id }, new[] { id });
+        var report = await NewSut(db).ExecuteAsync(_projectId, new[] { id }, new[] { id }, Array.Empty<Guid>());
 
         Assert.Equal(PocFeedbackDispatchStatus.InvalidSelection, report.Status);
     }

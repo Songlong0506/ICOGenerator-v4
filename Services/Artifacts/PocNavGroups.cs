@@ -25,7 +25,7 @@ public enum PocNavGroupKind
 /// <b>Vì sao phải gom.</b> Buổi phỏng vấn đẻ ra màn hình theo LÔ chứ không lẻ tẻ: mỗi danh mục mà
 /// ứng dụng tự quản lý thành một màn hình <c>"&lt;tên&gt; Catalog"</c> (lượt danh mục của bản thiết kế UX dựng từ hội
 /// thoại — xem <c>ux-inventory.v1.md</c>), mỗi báo cáo cần màn riêng
-/// thành một màn hình <c>"&lt;tên&gt; Report"</c> (<c>ReportMapBuilder.ReportScreens</c> — phần báo cáo
+/// thành một màn hình <c>"&lt;tên&gt; Report"</c> (<c>ReportMapBuilder.HostScreen</c> — phần báo cáo
 /// còn lại gom trên một màn <c>"… Dashboard"</c>, đứng ở menu gốc). Một dự án
 /// nhân sự bình thường có 5–8 danh mục và vài báo cáo riêng, nên để phẳng thì sidebar của bản demo dài gấp
 /// đôi phần nghiệp vụ thật và người xem demo phải cuộn qua một dãy màn CRUD giống hệt nhau mới tới
@@ -125,8 +125,7 @@ public static class PocNavGroups
         var lastWasSpace = true;
         foreach (var ch in raw.Normalize(NormalizationForm.FormD))
         {
-            // đ không phải "d + dấu" — FormD không tách nó ra nên phải xử tay (cùng lý do với
-            // Services/Requirements/ExportFileName.cs).
+            // đ không phải "d + dấu" — FormD không tách nó ra nên phải xử tay.
             var c = ch == 'đ' ? 'd' : ch;
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
                 continue;

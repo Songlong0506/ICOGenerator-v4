@@ -356,7 +356,7 @@ public static class ApplicationServiceCollectionExtensions
     // Chép log Warning+ vào bảng SystemLogs (DatabaseLog:Enabled, mặc định BẬT). Sink đăng ký dưới dạng
     // ILogEventSink nên Program.cs nhặt qua ReadFrom.Services — không cần khai trong Serilog:WriteTo. Sink
     // và writer phải là CÙNG một instance hàng đợi ⇒ Singleton, ILogEventSink trỏ về instance đó. Tắt thì
-    // không đăng ký gì: zero overhead, màn System Logs chỉ hiện dữ liệu cũ kèm ghi chú đang tắt.
+    // không đăng ký gì: zero overhead, màn System Logs chỉ hiện các dòng đã ghi trước đó.
     private static IServiceCollection AddDatabaseLogServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DatabaseLogSettings>(configuration.GetSection(DatabaseLogSettings.SectionName));

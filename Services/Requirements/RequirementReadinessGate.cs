@@ -151,16 +151,6 @@ public static class RequirementReadinessGate
         => Evaluate(project, Array.Empty<OpenQuestionEntry>()).Ready;
 
     /// <summary>
-    /// CHỈ cờ sẵn sàng, không dựng câu chặn — nên không cần danh sách câu hỏi. "Đã đủ vốn chưa" là một
-    /// tính chất của TRẠNG THÁI 11 dòng và chỉ của nó (bất biến "nhóm còn câu hỏi MỞ thì không được [RÕ]"
-    /// đã được áp ở ĐƯỜNG GHI bởi <see cref="CoveragePendingGuard"/>); danh sách câu hỏi chỉ quyết định
-    /// lượt chặn NÓI GÌ khi chưa đủ. CHỈ xét bản đồ — chỗ production bật/tắt nút gọi
-    /// <see cref="IsReady(Project)"/> (thêm vế bảng luồng).
-    /// </summary>
-    public static bool IsReady(string? coverageMap)
-        => Evaluate(coverageMap, Array.Empty<OpenQuestionEntry>()).Ready;
-
-    /// <summary>
     /// Vị trí lượt CUỐI mà <paramref name="question"/> đã được phát trong <paramref name="turns"/>, hoặc
     /// <c>-1</c> khi chưa phát lần nào. Sắp TĂNG theo giá trị này cho ra đúng thứ tự cần: chưa hỏi (-1)
     /// trước, rồi tới câu bị hỏi lâu nhất.
