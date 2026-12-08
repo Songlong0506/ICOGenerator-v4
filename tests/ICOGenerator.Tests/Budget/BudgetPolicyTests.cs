@@ -46,12 +46,17 @@ public class BudgetPolicyTests
         Assert.Equal(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc), policy.WindowStart(now));
     }
 
-    [Fact]
-    public void WindowStart_Total_IsMinValue_SoAllHistoryCounts()
+    [Theory]
+    [InlineData("Total")]   // giá trị của bản cũ, đã bỏ
+    [InlineData("garbage")]
+    [InlineData("99")]
+    public void ConfigConstructor_UnknownPeriod_FallsBackToMonthly(string raw)
     {
-        var policy = new BudgetPolicy(enabled: true, BudgetPeriod.Total, 1m, 0m);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Budget:Period"] = raw })
+            .Build();
 
-        Assert.Equal(DateTime.MinValue, policy.WindowStart(DateTime.UtcNow));
+        Assert.Equal(BudgetPeriod.Monthly, new BudgetPolicy(config).Period);
     }
 
     [Fact]

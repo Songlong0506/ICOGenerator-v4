@@ -23,9 +23,7 @@ public class GetAppSettingsQuery
             AllowedHosts = root["AllowedHosts"]?.GetValue<string>() ?? "*",
             // Mặc định khớp đúng BudgetPolicy (Enabled=true, Monthly, 0/0) khi file chưa có section Budget.
             BudgetEnabled = ReadBool(root["Budget"]?["Enabled"], fallback: true),
-            BudgetPeriod = Enum.TryParse<BudgetPeriod>(ReadString(root["Budget"]?["Period"]), ignoreCase: true, out var period)
-                ? period
-                : BudgetPeriod.Monthly,
+            BudgetPeriod = BudgetPolicy.ParsePeriod(ReadString(root["Budget"]?["Period"])),
             BudgetSystemUsdLimit = ReadDecimal(root["Budget"]?["SystemUsdLimit"]).ToString(CultureInfo.InvariantCulture),
             BudgetPerProjectUsdLimit = ReadDecimal(root["Budget"]?["PerProjectUsdLimit"]).ToString(CultureInfo.InvariantCulture)
         };

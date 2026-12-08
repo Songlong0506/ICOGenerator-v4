@@ -99,7 +99,6 @@
         <select name="BudgetPeriod">
             <option value="@BudgetPeriod.Monthly" selected="@(Model.BudgetPeriod == BudgetPeriod.Monthly)">Monthly — resets on the 1st of every month (UTC)</option>
             <option value="@BudgetPeriod.Daily" selected="@(Model.BudgetPeriod == BudgetPeriod.Daily)">Daily — resets at 00:00 every day (UTC)</option>
-            <option value="@BudgetPeriod.Total" selected="@(Model.BudgetPeriod == BudgetPeriod.Total)">Total — cumulative, never resets</option>
         </select>
 
         <label>System-wide ceiling (USD)</label>

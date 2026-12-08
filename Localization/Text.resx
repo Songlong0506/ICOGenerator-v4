@@ -261,9 +261,6 @@
   <data name="BudgetExceededException.BuildMessage.4" xml:space="preserve">
     <value>trong tháng</value>
   </data>
-  <data name="BudgetExceededException.BuildMessage.5" xml:space="preserve">
-    <value>tổng cộng</value>
-  </data>
   <data name="BudgetExceededException.BuildMessage.6" xml:space="preserve">
     <value>Đã đạt trần ngân sách LLM {0} ({1}): đã dùng ${2:0.0000} / trần ${3:0.00}. Tạm dừng gọi LLM để tránh phát sinh thêm chi phí — tăng trần ở cấu hình Budget hoặc chờ sang kỳ mới.</value>
   </data>

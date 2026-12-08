@@ -26,12 +26,9 @@ public sealed class BudgetExceededException : Exception
     private static string BuildMessage(BudgetScope scope, decimal spent, decimal limit, BudgetPeriod period)
     {
         var scopeText = scope == BudgetScope.System ? Loc.T("BudgetExceededException.BuildMessage") : Loc.T("BudgetExceededException.BuildMessage.2");
-        var periodText = period switch
-        {
-            BudgetPeriod.Daily => Loc.T("BudgetExceededException.BuildMessage.3"),
-            BudgetPeriod.Monthly => Loc.T("BudgetExceededException.BuildMessage.4"),
-            _ => Loc.T("BudgetExceededException.BuildMessage.5")
-        };
+        var periodText = period == BudgetPeriod.Daily
+            ? Loc.T("BudgetExceededException.BuildMessage.3")
+            : Loc.T("BudgetExceededException.BuildMessage.4");
         return Loc.T("BudgetExceededException.BuildMessage.6", scopeText, periodText, spent, limit);
     }
 }

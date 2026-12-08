@@ -6,9 +6,6 @@ namespace ICOGenerator.Services.Budget;
 /// </summary>
 public enum BudgetPeriod
 {
-    /// <summary>Cộng dồn từ trước tới nay — trần KHÔNG tự reset (chạm trần là dừng vĩnh viễn cho tới khi tăng trần).</summary>
-    Total,
-
     /// <summary>Reset theo ngày (UTC): chỉ tính các lời gọi từ 00:00 hôm nay.</summary>
     Daily,
 
