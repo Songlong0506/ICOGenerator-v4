@@ -119,18 +119,6 @@ public class BudgetGuardTests : IDisposable
         await Assert.ThrowsAsync<BudgetExceededException>(() => Guard(systemUsd: 3m, perProjectUsd: 0m).EnsureWithinBudgetAsync(project));
     }
 
-    [Fact]
-    public async Task TotalPeriod_CountsHistoricSpend()
-    {
-        // Same old log, but Total period has no window → it counts and trips the cap.
-        var project = await SeedProjectWithSpendAsync(promptTokens: 100_000, completionTokens: 100_000,
-            createdAt: DateTime.UtcNow.AddDays(-2));
-
-        var guard = Guard(systemUsd: 3m, perProjectUsd: 0m, period: BudgetPeriod.Total);
-
-        await Assert.ThrowsAsync<BudgetExceededException>(() => guard.EnsureWithinBudgetAsync(project));
-    }
-
     // Trần ngân sách phải đo cùng số tiền mà provider thật sự tính: bỏ qua phần prompt đọc từ cache là
     // chặn sớm hơn thực tế, và người đặt trần không hiểu vì sao pipeline dừng khi hóa đơn còn xa mức đó.
     [Fact]

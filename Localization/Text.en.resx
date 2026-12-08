@@ -192,9 +192,6 @@
   <data name="BudgetExceededException.BuildMessage.4" xml:space="preserve">
     <value>this month</value>
   </data>
-  <data name="BudgetExceededException.BuildMessage.5" xml:space="preserve">
-    <value>in total</value>
-  </data>
   <data name="BudgetExceededException.BuildMessage.6" xml:space="preserve">
     <value>LLM budget ceiling reached {0} ({1}): used ${2:0.0000} / ceiling ${3:0.00}. LLM calls are paused to avoid further cost — raise the ceiling in the Budget settings or wait for the next period.</value>
   </data>

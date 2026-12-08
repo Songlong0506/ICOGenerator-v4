@@ -20,7 +20,7 @@ public sealed class BudgetPolicy
     public BudgetPolicy(IConfiguration configuration)
         : this(
             configuration.GetValue("Budget:Enabled", true),
-            configuration.GetValue("Budget:Period", BudgetPeriod.Monthly),
+            ParsePeriod(configuration["Budget:Period"]),
             configuration.GetValue("Budget:SystemUsdLimit", 0m),
             configuration.GetValue("Budget:PerProjectUsdLimit", 0m))
     {
@@ -42,13 +42,21 @@ public sealed class BudgetPolicy
     public bool HasAnyLimit => Enabled && (SystemUsdLimit > 0 || PerProjectUsdLimit > 0);
 
     /// <summary>
-    /// Mốc bắt đầu (bao gồm, UTC) của cửa sổ tính chi phí cho kỳ hiện tại. <see cref="BudgetPeriod.Total"/>
-    /// trả <see cref="DateTime.MinValue"/> (tính tất cả). Truyền <paramref name="nowUtc"/> để test tất định.
+    /// Đọc <c>Budget:Period</c>. Giá trị lạ hoặc không còn hỗ trợ (vd. <c>"Total"</c> của bản cũ) rơi về
+    /// <see cref="BudgetPeriod.Monthly"/> thay vì làm app ném lỗi lúc đọc cấu hình.
+    /// </summary>
+    public static BudgetPeriod ParsePeriod(string? value)
+        => Enum.TryParse<BudgetPeriod>(value, ignoreCase: true, out var period) && Enum.IsDefined(period)
+            ? period
+            : BudgetPeriod.Monthly;
+
+    /// <summary>
+    /// Mốc bắt đầu (bao gồm, UTC) của cửa sổ tính chi phí cho kỳ hiện tại. Truyền <paramref name="nowUtc"/>
+    /// để test tất định.
     /// </summary>
     public DateTime WindowStart(DateTime nowUtc) => Period switch
     {
         BudgetPeriod.Daily => new DateTime(nowUtc.Year, nowUtc.Month, nowUtc.Day, 0, 0, 0, DateTimeKind.Utc),
-        BudgetPeriod.Monthly => new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc),
-        _ => DateTime.MinValue
+        _ => new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc)
     };
 }
