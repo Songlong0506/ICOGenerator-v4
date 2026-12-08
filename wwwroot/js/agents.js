@@ -27,6 +27,7 @@
     const checkboxes = Array.from(scroll.querySelectorAll('.tool-checkbox'));
     const selectedBar = document.getElementById('toolsSelected');
     const selectedChips = document.getElementById('toolsSelectedChips');
+    const dirtyDot = document.getElementById('toolsDirtyDot');
 
     let activeFilter = 'all';
 
@@ -79,6 +80,8 @@
     function updateSelectedCount() {
         selectedCount.textContent = checkboxes.filter(c => c.checked).length;
         renderSelectedBar();
+        // Chấm "chưa lưu" trên tab Tools: tách tab rồi thì dễ tick tool xong chuyển tab và quên bấm Save.
+        if (dirtyDot) dirtyDot.hidden = checkboxes.every(c => c.checked === c.defaultChecked);
     }
 
     // Sort rows inside every group by name.
@@ -199,6 +202,56 @@
     groups.forEach(syncGroupCheckbox);
     updateSelectedCount();
     applySort();
+})();
+
+// Tab Prompts / Tools trong panel agent. Chỉ ẩn/hiện panel — cả hai vẫn trong cùng form Update nên checkbox
+// tool ở tab ẩn vẫn được gửi khi Save. Tab đang mở giữ ở hash URL (#tools); gắn hash vào action của form
+// (redirect sau POST không có fragment ⇒ trình duyệt giữ fragment của request) và vào link đổi agent.
+(function () {
+    const tabs = Array.from(document.querySelectorAll('.agent-tab'));
+    const panels = Array.from(document.querySelectorAll('.agent-tab-panel'));
+    if (tabs.length === 0) return;
+
+    const form = document.getElementById('agentForm');
+    const formAction = form ? form.getAttribute('action').split('#')[0] : null;
+    const agentLinks = Array.from(document.querySelectorAll('a.agent-item'));
+    const names = tabs.map(t => t.dataset.tab);
+
+    function select(name, focus) {
+        if (names.indexOf(name) === -1) name = names[0];
+        tabs.forEach(function (t) {
+            const on = t.dataset.tab === name;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', String(on));
+            t.tabIndex = on ? 0 : -1;
+            if (on && focus) t.focus();
+        });
+        panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+
+        // Tab mặc định không cần hash để URL gọn.
+        const hash = name === names[0] ? '' : '#' + name;
+        history.replaceState(null, '', window.location.pathname + window.location.search + hash);
+        if (form) form.setAttribute('action', formAction + hash);
+        agentLinks.forEach(function (a) {
+            a.setAttribute('href', a.getAttribute('href').split('#')[0] + hash);
+        });
+    }
+
+    tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { select(t.dataset.tab); });
+        t.addEventListener('keydown', function (e) {
+            let next = -1;
+            if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = tabs.length - 1;
+            if (next === -1) return;
+            e.preventDefault();
+            select(tabs[next].dataset.tab, true);
+        });
+    });
+
+    select(window.location.hash.replace('#', ''));
 })();
 
 // Popup "Checklist học được" của vai đang chọn: nạp thân checklist (partial) mỗi lần mở để luôn thấy bản

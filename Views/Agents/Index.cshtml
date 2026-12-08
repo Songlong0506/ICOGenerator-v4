@@ -56,7 +56,7 @@
         {
             var enabledToolIds = selected.AgentTools.Select(x => x.ToolDefinitionId).ToHashSet();
 
-            <form asp-action="Update" method="post">
+            <form asp-action="Update" method="post" id="agentForm">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Id" value="@selected.Id" />
 
@@ -102,16 +102,29 @@
                 <label>Description</label>
                 <textarea name="Description" rows="3">@selected.Description</textarea>
 
-                <div class="prompts-head">
-                    <h3>Prompts</h3>
+                @* Prompts và Tools tách thành hai tab vì cả hai đều dài (bảng prompt phân trang, danh sách tool
+                   nhiều nhóm). Tab chỉ ẩn/hiện bằng JS trong CÙNG form Update: checkbox tool bị ẩn vẫn được gửi
+                   lên, nên bấm Save Changes khi đang ở tab Prompts vẫn giữ đúng lựa chọn tool. Tab đang mở nằm ở
+                   hash URL (#tools) — agents.js gắn hash vào action của form và link đổi agent để lưu xong / đổi
+                   agent vẫn quay về đúng tab. Không có JS thì cả hai panel cùng hiện như cũ. *@
+                <div class="agent-tabs" role="tablist" aria-label="Agent configuration">
+                    <button type="button" class="agent-tab active" role="tab" id="agentTabPrompts"
+                            aria-controls="agentPanelPrompts" aria-selected="true" data-tab="prompts">
+                        Prompts <span class="agent-tab-count">@prompts.Count</span>
+                    </button>
+                    <button type="button" class="agent-tab" role="tab" id="agentTabTools"
+                            aria-controls="agentPanelTools" aria-selected="false" data-tab="tools" tabindex="-1">
+                        Tools <span class="agent-tab-count"><b id="toolsSelectedCount">@enabledToolIds.Count</b>/@tools.Count</span>
+                        <span class="agent-tab-dirty" id="toolsDirtyDot" title="Unsaved tool changes" hidden></span>
+                    </button>
                 </div>
-                @await Html.PartialAsync("_PromptList", prompts)
 
-                <div class="tools-head">
-                    <h3>Tools</h3>
-                    <span class="tools-counter"><b id="toolsSelectedCount">@enabledToolIds.Count</b> of @tools.Count selected</span>
+                <div class="agent-tab-panel" role="tabpanel" id="agentPanelPrompts" aria-labelledby="agentTabPrompts" data-panel="prompts">
+                    <p class="muted agent-tab-hint">Prompts are edited and versioned in Prompt Studio — click a prompt to open it. <b>Save Changes</b> does not save prompts.</p>
+                    @await Html.PartialAsync("_PromptList", prompts)
                 </div>
 
+                <div class="agent-tab-panel" role="tabpanel" id="agentPanelTools" aria-labelledby="agentTabTools" data-panel="tools">
                 <div class="tools-toolbar">
                     <div class="tools-search-wrap">
                         <input id="toolSearch" class="tools-search" type="text" placeholder="Search tools by name, description or method..." autocomplete="off" />
@@ -171,6 +184,7 @@
                         </section>
                     }
                     <div class="tools-empty" id="toolsEmpty" hidden>No tools match your search.</div>
+                </div>
                 </div>
             </form>
         }
