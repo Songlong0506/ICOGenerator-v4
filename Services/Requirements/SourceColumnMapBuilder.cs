@@ -101,6 +101,8 @@ public static class SourceColumnMapBuilder
     /// bỏ dòng bịa/trùng, rồi bổ sung mọi cột chưa được nhắc tới với <see cref="SourceColumnNote.Used"/> =
     /// false. Thứ tự luôn theo thứ tự cột TRONG FILE — người dùng đang đối chiếu với chính bảng tính của họ.
     /// Trả về rỗng khi file không có cột thật nào, hoặc khi không đề xuất nào khớp (xem ghi chú class).
+    /// Dùng chung cho đề xuất của BA lẫn dữ liệu ĐẾN TỪ TRÌNH DUYỆT — server không tin danh sách cột do
+    /// client gửi, nên cùng một luật.
     /// </summary>
     public static List<SourceColumnNote> Build(string fileName, IEnumerable<SourceColumnNote>? proposed, IReadOnlyList<string> realColumns)
     {
@@ -141,14 +143,6 @@ public static class SourceColumnMapBuilder
 
         return result;
     }
-
-    /// <summary>
-    /// Bản chuẩn hoá cho dữ liệu ĐẾN TỪ TRÌNH DUYỆT (người dùng vừa tích/sửa rồi gửi lên). Cùng luật với
-    /// <see cref="Build"/> — server không tin danh sách cột do client gửi, kể cả khi nó vừa được server
-    /// render ra vài giây trước.
-    /// </summary>
-    public static List<SourceColumnNote> Sanitize(string fileName, IEnumerable<SourceColumnNote>? submitted, IReadOnlyList<string> realColumns)
-        => Build(fileName, submitted, realColumns);
 
     /// <summary>Đọc JSON bảng cột đã lưu (cột DB hoặc payload client). null/rỗng/hỏng ⇒ mảng rỗng.</summary>
     public static List<SourceColumnNote> Parse(string? json)

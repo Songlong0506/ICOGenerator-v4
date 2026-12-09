@@ -62,7 +62,7 @@ public class ConfirmSourceColumnMapUseCase
 
             // Server KHÔNG tin danh sách cột do client gửi, kể cả khi chính server vừa render nó ra vài giây
             // trước: chuẩn hoá lại theo hàng tiêu đề THẬT của file.
-            var sanitized = SourceColumnMapBuilder.Sanitize(
+            var sanitized = SourceColumnMapBuilder.Build(
                 source.FileName, notes, SourceColumnMapBuilder.ReadColumnNames(source.ExtractedText));
             if (sanitized.Count == 0)
                 continue;
