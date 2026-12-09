@@ -89,7 +89,7 @@ dotnet bin/Debug/net8.0/ICOGenerator.dll
 
 Ngay sau đó `OrganizationSyncJob.ScheduleAsync` đăng ký lịch đồng bộ OrgUnits/Associates hằng ngày (Hangfire) và, nếu hai bảng còn trống, xếp một lần chạy ngay — **không còn dữ liệu tổ chức seed sẵn** (xem [data-model.md](data-model.md#orgunits--associates--đồng-bộ-từ-employee-api)).
 
-Vào app → redirect `/Account/Login`. Với `IdentityServer:LocalRole = Admin` (mặc định của repo này) bước này **không có form** — app tự phát cookie Admin rồi vào thẳng route mặc định **Projects** (`{controller=Projects}/{action=Index}`).
+Vào app → redirect `/Account/Login`. Với `IdentityServer:LocalRole = HCP_IDEAAPP_API.ITA.ADMIN` (mặc định của repo này) bước này **không có form** — app tự phát cookie Admin rồi vào thẳng route mặc định **Projects** (`{controller=Projects}/{action=Index}`).
 
 ## Chạy test
 

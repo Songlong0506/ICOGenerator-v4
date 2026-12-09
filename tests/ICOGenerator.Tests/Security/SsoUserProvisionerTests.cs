@@ -10,7 +10,7 @@ namespace ICOGenerator.Tests.Security;
 
 // Cầu SSO → AppUser: quy danh tính IdP về một AppUser (tra theo username, tạo mới nếu chưa có, đồng bộ đơn
 // vị tổ chức). KHÔNG đụng tới vai trò — vai trò không được lưu ở đâu trong DB, nó đi thẳng từ role claim vào
-// claim của phiên (ánh xạ claim → UserRole test ở IdentityServerSettingsTests).
+// claim của phiên (chuẩn hoá role claim test ở IdentityServerSettingsTests).
 // Chạy trên AppDbContext Sqlite in-memory.
 public class SsoUserProvisionerTests : IDisposable
 {

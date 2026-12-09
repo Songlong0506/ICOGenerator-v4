@@ -17,8 +17,8 @@ ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__DefaultConnection= Encrypt
 
 - `Encryption__ApiKeyKey` bắt buộc (fail-fast nếu thiếu); giá trị bất kỳ.
 - Boot xong DB tự migrate/EnsureCreated + seed: 5 agents, 2 AiModels. **Không** có OrgUnits/Associates: chúng đồng bộ từ employee-api (Hangfire), ở đây tắt bằng `EmployeeApi__SyncCron=` (rỗng). Test màn tạo project thì tự chèn một dòng `OrgUnits` (`OrgUnitCode`, `DisplayName`, `IsDelete=0`).
-- **KHÔNG có form đăng nhập**: `IdentityServer:LocalRole = Admin` (mặc định) tự phát cookie theo tài khoản Admin ngay tại
-  `/Account/Login` (`AccountController.SignInLocalAsync`), claim `Name` = `Admin` (user tự tạo ở lần đầu, tên = `IdentityServer:LocalRole`). Nhưng nó
+- **KHÔNG có form đăng nhập**: `IdentityServer:LocalRole = HCP_IDEAAPP_API.ITA.ADMIN` (mặc định) tự phát cookie role Admin ngay tại
+  `/Account/Login` (`AccountController.SignInLocalAsync`), claim `Name` = `ADMIN` (user tự tạo ở lần đầu, tên = nhãn ngắn của `IdentityServer:LocalRole`; DB cũ đã có user `Admin` thì dùng lại user đó). Nhưng nó
   **rơi mất ReturnUrl có query string** ⇒ vào một trang bất kỳ (`/`) trước để lấy cookie, rồi mới `goto`
   URL kèm `?projectId=…`; đi thẳng vào là bị đẩy về `/` và tưởng là lỗi phân quyền.
 
@@ -47,7 +47,7 @@ Enum lưu dạng **TEXT** (`'WaitingForHuman'`, `'ArchitectureDesign'`…). Proj
 Hai chỗ nữa làm hàng seed "đúng" mà app không thấy:
 
 - **Guid lưu TEXT CHỮ HOA** (`'B16C2794-BFA2-…'`). So sánh của Sqlite phân biệt hoa/thường ⇒ insert id lowercase là mọi `WHERE Id = @id` trượt, và màn hình chỉ im lặng redirect về danh sách dự án như thể project không tồn tại. Dùng `str(uuid.uuid4()).upper()`.
-- **`Projects.CreatedByUsername` phải khớp người đang đăng nhập** (`'Admin'`) trừ khi role có `ProjectsViewAll`: `[RequireProjectAccess]` trả về giống hệt ca "không tồn tại", nên thiếu cột này cũng chỉ thấy một cú redirect.
+- **`Projects.CreatedByUsername` phải khớp người đang đăng nhập** (`'ADMIN'` trên DB mới) trừ khi role có `ProjectsViewAll`: `[RequireProjectAccess]` trả về giống hệt ca "không tồn tại", nên thiếu cột này cũng chỉ thấy một cú redirect.
 
 ```python
 # WorkflowRun WaitingForHuman tại stage X + AgentTask Completed cùng loại = cổng duyệt mở

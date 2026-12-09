@@ -38,7 +38,7 @@ public sealed class AuthenticationCheck : IEnvironmentCheck
         if (_settings.IsLocalLogin)
         {
             results.Add(new(Group, mode, _environment.IsDevelopment() ? EnvironmentCheckStatus.Info : EnvironmentCheckStatus.Warning,
-                Loc.T("EnvCheck.Auth.Local", _settings.LocalRole!.Value),
+                Loc.T("EnvCheck.Auth.Local", _settings.LocalRoleName),
                 _environment.IsDevelopment() ? null : Loc.T("EnvCheck.Auth.Local.Fix")));
             return results;
         }

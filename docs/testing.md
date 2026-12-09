@@ -27,7 +27,7 @@ trôi lệch chữ ký đủ để build sinh cảnh báo.
 
 `.claude/skills/e2e-journey/` lái trọn hành trình tạo project → chat BA → Write Requirement → ghi chú Brief →
 Approve → POC → ghim ghi chú / Share / khách ghi chú / gửi Dev sửa → Approve POC, trên một instance riêng
-(`LocalRole=Admin`) và model thật, rồi ra báo cáo chi phí, thời gian từng giai đoạn, lời gọi hỏng và kết quả tự
+(`LocalRole=HCP_IDEAAPP_API.ITA.ADMIN`) và model thật, rồi ra báo cáo chi phí, thời gian từng giai đoạn, lời gọi hỏng và kết quả tự
 kiểm POC (đọc thẳng `AgentModelCallLogs`). Khác `verify` (stub LLM, kiểm một thay đổi): skill này đo **chất
 lượng và giới hạn** của cả tuyến trên một đề bài nghiệp vụ thật.
 

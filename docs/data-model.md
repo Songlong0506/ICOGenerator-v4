@@ -652,4 +652,4 @@ Khi DB khởi tạo rỗng, `DbInitializer` seed:
 | Agents | BA, Tech Lead, Developer, Tester, UI/UX |
 | Agent tools | Tool mặc định theo role |
 
-Không seed user nào: chế độ SSO tạo `AppUser` từ claim ở lần đăng nhập đầu; chế độ cục bộ tạo user mang đúng tên `IdentityServer:LocalRole` (xem [screens-and-permissions.md](screens-and-permissions.md#xác-thực--hai-chế-độ-không-có-mật-khẩu-trong-app)).
+Không seed user nào: chế độ SSO tạo `AppUser` từ claim ở lần đăng nhập đầu; chế độ cục bộ tạo user mang nhãn ngắn của role ở `IdentityServer:LocalRole` (vd `ADMIN`) (xem [screens-and-permissions.md](screens-and-permissions.md#xác-thực--hai-chế-độ-không-có-mật-khẩu-trong-app)).

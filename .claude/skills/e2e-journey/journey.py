@@ -128,7 +128,7 @@ class Ui:
 # ---------------------------------------------------------------- app instance
 
 def cmd_up(a):
-    """Chạy một instance app riêng (LocalRole=Admin, Development) cho test. Cùng DB với appsettings trừ khi --sqlite."""
+    """Chạy một instance app riêng (LocalRole=HCP_IDEAAPP_API.ITA.ADMIN, Development) cho test. Cùng DB với appsettings trừ khi --sqlite."""
     if _http_ok():
         log(f"app already answering at {BASE}")
         return
@@ -140,7 +140,7 @@ def cmd_up(a):
     env = dict(os.environ)
     env.update({
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "IdentityServer__LocalRole": "Admin",
+        "IdentityServer__LocalRole": "HCP_IDEAAPP_API.ITA.ADMIN",
         "EmployeeApi__SyncCron": "",
         "ASPNETCORE_URLS": BASE,
     })

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Domain.Security;
 using ICOGenerator.Services.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,9 @@ namespace ICOGenerator.Tests.Security;
 // Phân quyền chạy trên AppDbContext thật (Sqlite in-memory) + MemoryCache thật để bám sát runtime.
 public class PermissionServiceTests : IDisposable
 {
+    private const string Dev = "HCP_IDEAAPP_API.ITA.DEV";
+    private const string NormalUser = "HCP_IDEAAPP_API.ITA.NORMALUSER";
+
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _options;
 
@@ -34,9 +38,9 @@ public class PermissionServiceTests : IDisposable
         var service = new PermissionService(NewDb(), NewCache());
 
         Assert.Equal(new HashSet<AppPermission> { PermissionService.AdminLockedPermission },
-            await service.GetGrantedAsync(UserRole.Admin.GetSsoRoleName()));
-        Assert.True(await service.HasPermissionAsync(Principal(UserRole.Admin), AppPermission.AdministrationManageRoles));
-        Assert.False(await service.HasPermissionAsync(Principal(UserRole.TeamDev), AppPermission.AdministrationManageRoles));
+            await service.GetGrantedAsync(RoleNames.Admin));
+        Assert.True(await service.HasPermissionAsync(Principal(RoleNames.Admin), AppPermission.AdministrationManageRoles));
+        Assert.False(await service.HasPermissionAsync(Principal(Dev), AppPermission.AdministrationManageRoles));
     }
 
     [Fact]
@@ -44,15 +48,15 @@ public class PermissionServiceTests : IDisposable
     {
         await using (var db = NewDb())
         {
-            db.RolePermissions.Add(new RolePermission { Role = UserRole.Admin.GetSsoRoleName(), Permission = AppPermission.ProjectsView });
+            db.RolePermissions.Add(new RolePermission { Role = RoleNames.Admin, Permission = AppPermission.ProjectsView });
             await db.SaveChangesAsync();
         }
 
         var service = new PermissionService(NewDb(), NewCache());
 
-        Assert.True(await service.HasPermissionAsync(Principal(UserRole.Admin), AppPermission.ProjectsView));
+        Assert.True(await service.HasPermissionAsync(Principal(RoleNames.Admin), AppPermission.ProjectsView));
         // Không có implicit-all: quyền không được cấp thì không có.
-        Assert.False(await service.HasPermissionAsync(Principal(UserRole.Admin), AppPermission.SettingsManage));
+        Assert.False(await service.HasPermissionAsync(Principal(RoleNames.Admin), AppPermission.SettingsManage));
     }
 
     [Fact]
@@ -60,14 +64,14 @@ public class PermissionServiceTests : IDisposable
     {
         await using (var db = NewDb())
         {
-            db.RolePermissions.Add(new RolePermission { Role = UserRole.User.GetSsoRoleName(), Permission = AppPermission.ProjectsView });
+            db.RolePermissions.Add(new RolePermission { Role = NormalUser, Permission = AppPermission.ProjectsView });
             await db.SaveChangesAsync();
         }
 
         var service = new PermissionService(NewDb(), NewCache());
 
-        Assert.True(await service.HasPermissionAsync(Principal(UserRole.User), AppPermission.ProjectsView));
-        Assert.False(await service.HasPermissionAsync(Principal(UserRole.User), AppPermission.ProjectsCreate));
+        Assert.True(await service.HasPermissionAsync(Principal(NormalUser), AppPermission.ProjectsView));
+        Assert.False(await service.HasPermissionAsync(Principal(NormalUser), AppPermission.ProjectsCreate));
     }
 
     // Lý do có multi-role: quyền của hai vai trò GIAO NHAU (mỗi bên có quyền bên kia không có). Người giữ
@@ -78,13 +82,13 @@ public class PermissionServiceTests : IDisposable
         await using (var db = NewDb())
         {
             db.RolePermissions.AddRange(
-                new RolePermission { Role = UserRole.Admin.GetSsoRoleName(), Permission = AppPermission.SettingsManage },
-                new RolePermission { Role = UserRole.User.GetSsoRoleName(), Permission = AppPermission.ProjectsView });
+                new RolePermission { Role = RoleNames.Admin, Permission = AppPermission.SettingsManage },
+                new RolePermission { Role = NormalUser, Permission = AppPermission.ProjectsView });
             await db.SaveChangesAsync();
         }
 
         var service = new PermissionService(NewDb(), NewCache());
-        var both = Principal(UserRole.Admin, UserRole.User);
+        var both = Principal(RoleNames.Admin, NormalUser);
 
         Assert.True(await service.HasPermissionAsync(both, AppPermission.SettingsManage));
         Assert.True(await service.HasPermissionAsync(both, AppPermission.ProjectsView)); // chỉ vai trò User mới có
@@ -98,7 +102,7 @@ public class PermissionServiceTests : IDisposable
     {
         await using (var db = NewDb())
         {
-            db.RolePermissions.Add(new RolePermission { Role = UserRole.User.GetSsoRoleName(), Permission = AppPermission.ProjectsView });
+            db.RolePermissions.Add(new RolePermission { Role = NormalUser, Permission = AppPermission.ProjectsView });
             await db.SaveChangesAsync();
         }
 
@@ -126,23 +130,23 @@ public class PermissionServiceTests : IDisposable
         var cache = NewCache();
 
         var warmUp = new PermissionService(NewDb(), cache);
-        Assert.False(await warmUp.HasPermissionAsync(Principal(UserRole.TeamDev), AppPermission.UsageView));
+        Assert.False(await warmUp.HasPermissionAsync(Principal(Dev), AppPermission.UsageView));
 
         await using (var db = NewDb())
         {
-            db.RolePermissions.Add(new RolePermission { Role = UserRole.TeamDev.GetSsoRoleName(), Permission = AppPermission.UsageView });
+            db.RolePermissions.Add(new RolePermission { Role = Dev, Permission = AppPermission.UsageView });
             await db.SaveChangesAsync();
         }
 
         var stale = new PermissionService(NewDb(), cache);
-        Assert.False(await stale.HasPermissionAsync(Principal(UserRole.TeamDev), AppPermission.UsageView)); // vẫn đọc cache cũ
+        Assert.False(await stale.HasPermissionAsync(Principal(Dev), AppPermission.UsageView)); // vẫn đọc cache cũ
 
         stale.InvalidateCache();
-        Assert.True(await stale.HasPermissionAsync(Principal(UserRole.TeamDev), AppPermission.UsageView)); // đọc lại từ DB
+        Assert.True(await stale.HasPermissionAsync(Principal(Dev), AppPermission.UsageView)); // đọc lại từ DB
     }
 
-    private static ClaimsPrincipal Principal(params UserRole[] roles) =>
-        new(new ClaimsIdentity(roles.Select(r => new Claim(ClaimTypes.Role, r.GetSsoRoleName())), "test"));
+    private static ClaimsPrincipal Principal(params string[] roles) =>
+        new(new ClaimsIdentity(roles.Select(r => new Claim(ClaimTypes.Role, r)), "test"));
 
     private static IMemoryCache NewCache() => new MemoryCache(new MemoryCacheOptions());
 

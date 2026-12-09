@@ -143,10 +143,11 @@ public static class ApplicationServiceCollectionExtensions
         // ở CẢ HAI chế độ vì đó là nơi duy nhất trả lời "đang ở chế độ nào".
         var identityServer = configuration.GetSection(IdentityServerSettings.SectionName).Get<IdentityServerSettings>()
             ?? new IdentityServerSettings();
+        identityServer.EnsureValid();
         services.AddSingleton(identityServer);
 
         // Bridge danh tính → AppUser (tra/tự tạo user, đọc DbContext) ⇒ scoped. Dùng ở cả hai chế độ: SSO
-        // (user theo claim username) và cục bộ (user mang tên LocalRole, tạo ở lần đăng nhập đầu).
+        // (user theo claim username) và cục bộ (user mang nhãn ngắn của LocalRole, tạo ở lần đăng nhập đầu).
         services.AddScoped<SsoUserProvisioner>();
 
         if (identityServer.IsLocalLogin)
@@ -185,7 +186,7 @@ public static class ApplicationServiceCollectionExtensions
     }
 
     // Đăng nhập cục bộ (IdentityServer:LocalRole có giá trị): chỉ cookie. Không có form mật khẩu —
-    // AccountController tự đăng nhập bằng user mang tên LocalRole khi cookie LoginPath redirect tới.
+    // AccountController tự đăng nhập bằng user mang nhãn ngắn của LocalRole khi cookie LoginPath redirect tới.
     private static void AddLocalCookieAuthentication(this IServiceCollection services, IWebHostEnvironment environment)
     {
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -23,7 +23,7 @@ selector của các màn đã nằm trong script — **không tự dò DOM, khô
 ```bash
 J=.claude/skills/e2e-journey/journey.py
 export PYTHONIOENCODING=utf-8 E2E_RUN_DIR=<scratchpad>/e2e-<tên>   # mỗi lần test một thư mục
-python $J up                       # instance riêng ở :5099, LocalRole=Admin, cùng DB appsettings (--sqlite: DB tạm)
+python $J up                       # instance riêng ở :5099, LocalRole=HCP_IDEAAPP_API.ITA.ADMIN, cùng DB appsettings (--sqlite: DB tạm)
 python $J autopilot .claude/skills/e2e-journey/scenarios/cmms.json      # run_in_background; 1–3 giờ
 python $J report                   # (autopilot tự gọi ở cuối) → <run>/report.md
 python $J down

@@ -1,5 +1,4 @@
 using ICOGenerator.Configuration;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Domain.Security;
 using Xunit;
 
@@ -7,7 +6,7 @@ namespace ICOGenerator.Tests.Security;
 
 // Role claim của IdentityServer → role của phiên: CHÍNH tên role IS4, chỉ chuẩn hoá (trim + viết hoa), giữ
 // MỌI role (quyền của chúng giao nhau nên không được gộp về role "cao nhất"), bỏ rỗng/trùng. Không còn ánh xạ
-// qua enum ⇒ role IS4 mới tạo (không có trong UserRole) vẫn tới được PermissionService.
+// qua enum nào ⇒ role IS4 mới tạo vẫn tới được PermissionService.
 public class IdentityServerSettingsTests
 {
     [Fact]
@@ -36,13 +35,10 @@ public class IdentityServerSettingsTests
         Assert.Empty(new IdentityServerSettings().MapRoles(Array.Empty<string>()));
     }
 
-    // Phiên cục bộ phát claim = role IS4 của LocalRole ⇒ cùng dạng đã chuẩn hoá như phiên SSO.
+    // Hằng Admin được so bằng == với claim đã chuẩn hoá (PermissionService, ma trận) ⇒ bản thân nó phải ở dạng chuẩn.
     [Fact]
-    public void BuiltInRoles_MapToNormalizedIdentityServerNames()
+    public void AdminRole_IsNormalized()
     {
-        Assert.Equal("HCP_IDEAAPP_API.ITA.ADMIN", UserRole.Admin.GetSsoRoleName());
-        Assert.Equal(RoleNames.Admin, UserRole.Admin.GetSsoRoleName());
-        foreach (var role in Enum.GetValues<UserRole>())
-            Assert.Equal(RoleNames.Normalize(role.GetSsoRoleName()), role.GetSsoRoleName());
+        Assert.Equal(RoleNames.Normalize(RoleNames.Admin), RoleNames.Admin);
     }
 }
