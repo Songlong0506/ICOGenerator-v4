@@ -29,6 +29,24 @@ public class ProjectDocument
     public string? FilePath { get; set; }
     public int TokenUsed { get; set; }
 
+    /// <summary>
+    /// Ảnh chụp <c>Project.FlowMap</c> (bảng luồng) đúng lúc soạn bản Product Brief này — nguồn của mục «Luồng sử
+    /// dụng điển hình» ở tab "Trực quan" của popup Brief. Chỉ Product Brief có; tài liệu khác để null.
+    /// <para>
+    /// Vì sao không đọc thẳng <c>Project.FlowMap</c>: cột đó là bản SỐNG, bị ráp lại mỗi lần bấm "Write
+    /// Requirement" — mở lại V1 sau này sẽ vẽ luồng của hiện tại chứ không phải luồng mà V1 kể. Approve chỉ đổi
+    /// <see cref="VersionName"/> của chính dòng này nên ảnh chụp tự đi theo lên <c>V{n}</c>. null = bản soạn trước
+    /// khi có tab Trực quan ⇒ popup chỉ có tab Văn bản. Xem docs/requirement-flow.md, mục "Tab Trực quan".
+    /// </para>
+    /// </summary>
+    public string? FlowMapSnapshot { get; set; }
+
+    /// <summary>
+    /// Ảnh chụp <c>Project.UxBlueprint</c> (bản thiết kế UX) đúng lúc soạn bản Product Brief này — nguồn của mục
+    /// «Các màn hình chính» ở tab "Trực quan". Cùng lý do và vòng đời với <see cref="FlowMapSnapshot"/>.
+    /// </summary>
+    public string? UxBlueprintSnapshot { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>Lịch sử nội dung: một revision mỗi lần Content bị ghi/ghi đè (xem ProjectDocumentRevision).</summary>

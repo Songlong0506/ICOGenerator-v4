@@ -112,7 +112,14 @@ public class ReviseBriefFromNotesUseCase
     // sống mãi trong mọi lần thiết kế sau. Chưa có bản thiết kế thì thôi — lần thiết kế đầu đọc cả hội thoại.
     private async Task KeepScreenNotesForDesignAsync(Guid projectId, IReadOnlyList<BriefNote> notes, CancellationToken cancellationToken)
     {
-        var screenNotes = notes.Where(n => IsAboutScreens(n.Note)).ToList();
+        // Ghi chú bấm từ thẻ màn hình ở tab "Trực quan" là góp ý về đúng màn đó dù lời ghi chú không nhắc chữ
+        // "màn"/"nút" — chép kèm tên màn để agent UI/UX biết nó nói về màn nào.
+        var screenNotes = notes
+            .Select(n => BriefNote.TryParseScreenCard(n.Quote, out var screen)
+                ? $"{BriefNote.ScreenCardQuote(screen)}: {n.Note.Trim()}"
+                : IsAboutScreens(n.Note) ? n.Note : null)
+            .OfType<string>()
+            .ToList();
         if (screenNotes.Count == 0)
             return;
 
@@ -121,9 +128,9 @@ public class ReviseBriefFromNotesUseCase
             return;
 
         var blueprint = UxBlueprintBuilder.Parse(project.UxBlueprint);
-        foreach (var n in screenNotes)
+        foreach (var note in screenNotes)
         {
-            var text = Clip(n.Note, 1000);
+            var text = Clip(note, 1000);
             if (!blueprint.DesignNotes.Any(d => d.Text == text))
                 blueprint.DesignNotes.Add(new UxDesignNote { Text = text });
         }

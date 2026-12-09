@@ -1615,6 +1615,9 @@ namespace ICOGenerator.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("FlowMapSnapshot")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Folder")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1625,6 +1628,9 @@ namespace ICOGenerator.Migrations
 
                     b.Property<int>("TokenUsed")
                         .HasColumnType("int");
+
+                    b.Property<string>("UxBlueprintSnapshot")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("VersionName")
                         .IsRequired()

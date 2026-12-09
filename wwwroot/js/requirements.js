@@ -2659,6 +2659,8 @@ if (chatMessages) {
 async function loadDocPreview(previewEl) {
     if (!previewEl) return;
 
+    loadBriefVisual(previewEl);
+
     const render = previewEl.querySelector(".doc-render");
     if (!render || render.dataset.loaded === "true") return;
 
@@ -2677,6 +2679,113 @@ async function loadDocPreview(previewEl) {
         render.innerHTML = '<p class="doc-empty">Unable to load preview.</p>';
     }
 }
+
+// ==== Tab "Trực quan" của popup Product Brief ====
+// Hai cách xem CÙNG một bản Brief: "Trực quan" (mặc định — thẻ màn hình + timeline luồng, server dựng ở
+// Views/Requirements/_BriefVisual.cshtml từ ảnh chụp bản thiết kế/bảng luồng của bản đó) và "Văn bản" (nội dung
+// gốc, thứ được duyệt). Bản trực quan chỉ là cách hiển thị: nó không sửa chữ nào, và nút "＋ Ghi chú" của nó đổ
+// vào đúng khay ghi chú của bản văn (window.openBriefNoteFor) — gửi BA vẫn đi đường ReviseBrief như cũ.
+async function loadBriefVisual(previewEl) {
+    const pane = previewEl.querySelector(".brief-visual");
+    if (!pane || pane.dataset.loaded === "true") return;
+    pane.dataset.loaded = "true";
+
+    try {
+        const resp = await fetch(appUrl("/Requirements/BriefVisual?id=") + encodeURIComponent(pane.dataset.docId));
+        // 204 = bản này không có ảnh chụp dựng được gì ⇒ chỉ còn tab Văn bản.
+        if (resp.status === 204) { dropBriefVisual(previewEl); return; }
+        if (!resp.ok) throw new Error("Brief visual request failed");
+        pane.innerHTML = await resp.text();
+        // Bản đã duyệt V{n} hoặc hội thoại đang khoá: không ghi chú được ⇒ gỡ nút thay vì để nó bấm hụt.
+        if (previewEl.querySelector(".doc-render")?.dataset.annotatable !== "true") {
+            pane.querySelectorAll(".bv-note-btn").forEach(b => b.remove());
+        }
+    } catch {
+        pane.dataset.loaded = "false";
+        pane.innerHTML = '<p class="doc-empty">Không tải được bản trực quan — mở tab Văn bản để đọc nội dung.</p>';
+    }
+}
+
+function dropBriefVisual(previewEl) {
+    previewEl.querySelector(".brief-view-tabs")?.remove();
+    previewEl.querySelector(".brief-visual")?.remove();
+    const render = previewEl.querySelector(".doc-render");
+    if (render) render.hidden = false;
+}
+
+function showBriefView(previewEl, view) {
+    previewEl.querySelectorAll(".brief-view-tab").forEach(tab => {
+        const on = tab.dataset.view === view;
+        tab.classList.toggle("active", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const pane = previewEl.querySelector(".brief-visual");
+    if (pane) pane.hidden = view !== "visual";
+    const render = previewEl.querySelector(".doc-render");
+    if (render) render.hidden = view !== "text";
+}
+
+(function initBriefVisual() {
+    const content = document.querySelector("#requirementModal .requirement-content");
+    if (!content) return;
+
+    content.addEventListener("click", function (e) {
+        const tab = e.target.closest(".brief-view-tab");
+        if (tab) {
+            showBriefView(tab.closest(".doc-preview"), tab.dataset.view);
+            return;
+        }
+
+        const bv = e.target.closest(".bv");
+        if (!bv) return;
+
+        // Lọc thẻ màn hình theo vai. Thẻ không ghi người dùng nào thì luôn hiện.
+        const filter = e.target.closest(".bv-filter");
+        if (filter) {
+            const role = filter.dataset.role || "";
+            bv.querySelectorAll(".bv-filter").forEach(b => {
+                const on = b === filter;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            bv.querySelectorAll(".bv-card").forEach(card => {
+                const roles = (card.dataset.roles || "").split("|").filter(Boolean);
+                card.hidden = role !== "" && roles.length > 0 && !roles.includes(role);
+            });
+            return;
+        }
+
+        const flowTab = e.target.closest(".bv-flow-tab");
+        if (flowTab) {
+            bv.querySelectorAll(".bv-flow-tab").forEach(b => {
+                const on = b === flowTab;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-current", on ? "true" : "false");
+            });
+            bv.querySelectorAll(".bv-flow").forEach(p => { p.hidden = p.dataset.flow !== flowTab.dataset.flow; });
+            return;
+        }
+
+        // Bước luồng → thẻ màn nơi nó được làm. Thẻ đang bị bộ lọc vai ẩn thì bỏ lọc trước.
+        const link = e.target.closest(".bv-screen-link");
+        if (link) {
+            const card = bv.querySelector(`.bv-card[data-screen="${link.dataset.screen}"]`);
+            if (!card) return;
+            if (card.hidden) bv.querySelector('.bv-filter[data-role=""]')?.click();
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.classList.remove("flash");
+            void card.offsetWidth; // chạy lại hiệu ứng khi bấm lần nữa
+            card.classList.add("flash");
+            return;
+        }
+
+        const noteBtn = e.target.closest(".bv-note-btn");
+        if (noteBtn && window.openBriefNoteFor) {
+            e.stopPropagation();
+            window.openBriefNoteFor(noteBtn, noteBtn.dataset.noteQuote || "");
+        }
+    });
+})();
 
 // ==== Ghi chú trực tiếp trên bản xem trước Product Brief (bản draft) ====
 // Hai lối vào cùng đổ về một khay ghi chú:
@@ -2742,8 +2851,10 @@ async function loadDocPreview(previewEl) {
 
     function currentDraftRender() {
         // Chỉ cho ghi chú trên vùng preview của bản draft đang hiển thị.
+        // Xét theo .doc-preview đang mở chứ không theo chính .doc-render: khi tab "Trực quan" đang bật thì bản
+        // văn bị ẩn, mà nút "＋ Thêm ghi chú" và nút ghi chú trên thẻ/bước vẫn phải dùng được.
         return Array.from(content.querySelectorAll('.doc-render[data-annotatable="true"]'))
-            .find(el => el.offsetParent !== null) || null;
+            .find(el => el.closest(".doc-preview")?.offsetParent != null) || null;
     }
 
     // Chân modal chỉ dựng cho bản draft, nhưng cùng modal đó còn mở được bản đã duyệt V{n} bằng JS
@@ -2803,12 +2914,12 @@ async function loadDocPreview(previewEl) {
 
     // Popover nhỏ để nhập ghi chú — thay cho window.prompt() của trình duyệt. quote rỗng ⇒ ghi chú
     // chung (mở từ nút "＋ Thêm ghi chú"), khác đúng phần tiêu đề và dòng phạm vi.
-    function openNotePopover(anchorRect, quote) {
+    function openNotePopover(anchorRect, quote, customTitle) {
         removeAddBtn();
         removeNotePopover();
 
         const isGeneral = quote.length === 0;
-        const title = isGeneral ? "Ghi chú chung" : "Ghi chú cho đoạn";
+        const title = customTitle || (isGeneral ? "Ghi chú chung" : "Ghi chú cho đoạn");
         const scopeLine = isGeneral
             ? '<p class="brief-note-popover-quote general">Áp dụng cho cả bản mô tả — không gắn với đoạn nào.</p>'
             : `<p class="brief-note-popover-quote">“${escapeHtml(quote.slice(0, 160))}${quote.length > 160 ? "…" : ""}”</p>`;
@@ -2922,6 +3033,17 @@ async function loadDocPreview(previewEl) {
     // Nút "＋ Ghi chú" nổi trên document.body theo toạ độ lúc bôi đen; nội dung brief lại cuộn trong
     // modal, nên khi user cuộn tiếp thì nút sẽ trỏ nhầm đoạn — bỏ nút đi, bôi đen lại là có ngay.
     content.addEventListener("scroll", removeAddBtn);
+
+    // Lối vào từ tab "Trực quan": nút "＋ Ghi chú" trên một thẻ màn hình hoặc một bước luồng. Quote là nhãn
+    // của thẻ/bước (server dựng — BriefNote.ScreenCardQuote / FlowStepQuote), nên ghi chú đi đúng đường của
+    // ghi chú bôi đen; ReviseBriefFromNotesUseCase còn nhận ra ghi chú thẻ màn để chép sang bản thiết kế UX.
+    window.openBriefNoteFor = function (anchorEl, quote) {
+        if (!currentDraftRender() || !quote) return;
+        const sel = window.getSelection();
+        if (sel) sel.removeAllRanges();
+        const title = anchorEl.closest(".bv-card") ? "Ghi chú cho màn hình" : "Ghi chú cho bước";
+        openNotePopover(anchorEl.getBoundingClientRect(), quote, title);
+    };
 
     // Ghi chú chung: mở thẳng popover với quote rỗng, không cần selection nào.
     if (addNoteBtn) {

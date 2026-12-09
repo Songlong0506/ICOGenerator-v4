@@ -135,6 +135,46 @@ public class ReviseBriefFromNotesUseCaseTests : IDisposable
         Assert.Equal("Lab cần một màn hình riêng xếp hàng mẫu theo độ gấp", note.Text);
     }
 
+    // Ghi chú bấm từ THẺ MÀN HÌNH ở tab "Trực quan" là góp ý về đúng màn đó dù lời ghi chú không nhắc chữ
+    // "màn"/"nút" — vẫn vào DesignNotes, kèm tên màn để agent UI/UX biết nó nói về màn nào.
+    [Fact]
+    public async Task ExecuteAsync_ScreenCardNote_IsKeptAsDesignNote_WithTheScreenName()
+    {
+        await using (var seed = NewDb())
+        {
+            var project = await seed.Projects.SingleAsync(p => p.Id == _projectId);
+            project.UxBlueprint = UxBlueprintBuilder.Serialize(new UxBlueprint
+            {
+                Screens = { new UxScreen { Id = "S-01", Name = "Claim List" } }
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = NewDb();
+        await NewSut(db, new FakeOrchestrator()).ExecuteAsync(_projectId, new List<BriefNote>
+        {
+            new() { Quote = BriefNote.ScreenCardQuote("Claim List"), Note = "Thiếu cột phòng ban" },
+            new() { Quote = BriefNote.FlowStepQuote("Gửi claim", 2, "Lab", "Xếp mẫu"), Note = "Thiếu mốc 10 ngày" }
+        });
+
+        await using var verify = NewDb();
+        var saved = UxBlueprintBuilder.Parse((await verify.Projects.SingleAsync(p => p.Id == _projectId)).UxBlueprint);
+        var note = Assert.Single(saved.DesignNotes);
+        Assert.Equal("Màn hình «Claim List»: Thiếu cột phòng ban", note.Text);
+    }
+
+    [Theory]
+    [InlineData("Màn hình «Claim List»", true, "Claim List")]
+    [InlineData("Màn hình chính của ứng dụng", false, "")]
+    [InlineData("", false, "")]
+    public void ScreenCardQuote_RoundTrips(string quote, bool expected, string screen)
+    {
+        Assert.Equal(expected, BriefNote.TryParseScreenCard(quote, out var name));
+        Assert.Equal(screen, name);
+        Assert.True(BriefNote.TryParseScreenCard(BriefNote.ScreenCardQuote(" Approval Queue "), out var parsed));
+        Assert.Equal("Approval Queue", parsed);
+    }
+
     // Chưa có bản thiết kế ⇒ không dựng một bản rỗng chỉ để chở ghi chú: lần thiết kế đầu đọc cả hội thoại.
     [Fact]
     public async Task ExecuteAsync_ScreenNotes_WithoutBlueprint_LeaveItUntouched()

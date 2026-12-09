@@ -1,0 +1,263 @@
+@using ICOGenerator.Application.Requirements
+@using ICOGenerator.Contracts.Requirements
+@model BriefVisualVm
+@*
+    Tab "Trực quan" của popup Product Brief (GetBriefVisualQuery): «Các màn hình chính» thành thẻ, «Luồng sử dụng điển
+    hình» thành timeline từng bước. Chỉ VẼ LẠI từ ảnh chụp bản thiết kế UX + bảng luồng của chính bản Brief này —
+    chữ được duyệt vẫn là tab Văn bản, và đó là thứ các bước sau đọc. requirements.js (initBriefVisual) nạp partial
+    này lúc mở popup và nối lọc theo vai, đổi luồng, nhảy tới màn và nút "＋ Ghi chú" vào khay ghi chú chung.
+    Nút ghi chú luôn được dựng; JS gỡ chúng khi bản đang xem không ghi chú được (bản đã duyệt / hội thoại khoá).
+*@
+@{
+    static string PatternLabel(string pattern) => pattern switch
+    {
+        UxPattern.Dashboard => "Tổng quan",
+        UxPattern.List => "Danh sách",
+        UxPattern.ListDetail => "Danh sách + chi tiết",
+        UxPattern.Detail => "Trang chi tiết",
+        UxPattern.Form => "Biểu mẫu",
+        UxPattern.Wizard => "Nhập theo bước",
+        UxPattern.Queue => "Hàng chờ duyệt",
+        UxPattern.Board => "Bảng theo trạng thái",
+        UxPattern.Calendar => "Lịch",
+        UxPattern.MasterData => "Danh mục",
+        UxPattern.Report => "Báo cáo",
+        UxPattern.Library => "Thư viện tra cứu",
+        _ => "Màn hình"
+    };
+    static string RoleClass(BriefVisualRole r) => r.ColorIndex < 0 ? "bv-role-sys" : $"bv-role-{r.ColorIndex}";
+    var mainCount = Model.Flows.Count(f => !f.IsException);
+    var exceptionCount = Model.Flows.Count(f => f.IsException);
+    var people = Model.Roles.Where(r => r.ColorIndex >= 0).ToList();
+}
+<div class="bv">
+    <p class="bv-intro">
+        Bản trực quan vẽ lại hai mục <b>Các màn hình chính</b> và <b>Luồng sử dụng điển hình</b> từ bản thiết kế và
+        bảng luồng của chính bản này. Nội dung được duyệt vẫn là tab <b>Văn bản</b>.
+    </p>
+
+    <div class="bv-stats">
+        <div class="bv-stat"><span class="bv-stat-num">@people.Count</span><span class="bv-stat-label">vai trò sử dụng</span></div>
+        <div class="bv-stat"><span class="bv-stat-num">@Model.Screens.Count</span><span class="bv-stat-label">màn hình chính</span></div>
+        <div class="bv-stat"><span class="bv-stat-num">@mainCount</span><span class="bv-stat-label">luồng chính</span></div>
+        <div class="bv-stat warn"><span class="bv-stat-num">@exceptionCount</span><span class="bv-stat-label">tình huống ngoại lệ</span></div>
+    </div>
+
+    @if (Model.Roles.Count > 0)
+    {
+        <div class="bv-legend">
+            <span class="bv-legend-label">Vai trò:</span>
+            @foreach (var r in Model.Roles)
+            {
+                <span class="bv-role-pill @RoleClass(r)"><span class="bv-avatar" aria-hidden="true">@r.Initials</span>@r.Name</span>
+            }
+        </div>
+    }
+
+    @if (Model.Screens.Count > 0)
+    {
+        <section class="bv-section" aria-labelledby="bvScreensTitle">
+            <div class="bv-section-head">
+                <div>
+                    <h3 id="bvScreensTitle">Các màn hình chính</h3>
+                    <p>Mỗi thẻ là một màn của ứng dụng; hình nhỏ cho biết dạng màn. Màn nào chưa đúng ý thì bấm <b>＋ Ghi chú</b>.</p>
+                </div>
+                @if (people.Count > 1)
+                {
+                    <div class="bv-filters" role="group" aria-label="Lọc màn hình theo vai">
+                        <button type="button" class="bv-filter active" data-role="" aria-pressed="true">Tất cả vai</button>
+                        @foreach (var r in people)
+                        {
+                            <button type="button" class="bv-filter" data-role="@r.Name" aria-pressed="false">@r.Name</button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="bv-screens">
+                @for (var i = 0; i < Model.Screens.Count; i++)
+                {
+                    var s = Model.Screens[i];
+                    <article class="bv-card" data-screen="@i" data-roles="@string.Join("|", s.Audience.Select(a => a.Name))">
+                        <div class="bv-wire bv-wire-@s.Pattern" aria-hidden="true">
+                            <div class="bv-wire-page">
+                                @switch (s.Pattern)
+                                {
+                                    case UxPattern.Dashboard:
+                                        <div class="w-tiles"><i></i><i></i><i></i></div>
+                                        <div class="w-bars"><i style="height:45%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:35%"></i></div>
+                                        break;
+                                    case UxPattern.ListDetail:
+                                        <div class="w-split"><div class="w-col"><i class="w-row sel"></i><i class="w-row"></i><i class="w-row"></i><i class="w-row"></i></div><div class="w-col w-pane"><i class="w-title"></i><i class="w-block"></i><i class="w-btn ghost end"></i></div></div>
+                                        break;
+                                    case UxPattern.Detail:
+                                        <i class="w-title"></i>
+                                        <div class="w-kv"><i></i><i></i><i></i><i></i></div>
+                                        <div class="w-actions"><i class="w-btn ghost"></i><i class="w-btn"></i></div>
+                                        break;
+                                    case UxPattern.Form:
+                                    case UxPattern.Wizard:
+                                        @if (s.Pattern == UxPattern.Wizard)
+                                        {
+                                            <div class="w-steps"><i class="on"></i><i class="on"></i><i></i></div>
+                                        }
+                                        <div class="w-fields"><i></i><i></i><i></i><i></i></div>
+                                        <div class="w-actions"><i class="w-btn"></i></div>
+                                        break;
+                                    case UxPattern.Queue:
+                                        <div class="w-actions"><i class="w-btn ok"></i></div>
+                                        @for (var q = 0; q < 4; q++) { <div class="w-qrow"><i class="c"></i><i class="t"></i><i class="ok"></i><i class="no"></i></div> }
+                                        break;
+                                    case UxPattern.Board:
+                                        <div class="w-board"><div><i></i><i></i></div><div><i></i></div><div><i></i><i></i><i></i></div></div>
+                                        break;
+                                    case UxPattern.Calendar:
+                                        <div class="w-cal">@for (var d = 0; d < 21; d++) { <i class="@(d % 5 == 2 ? "on" : "")"></i> }</div>
+                                        break;
+                                    case UxPattern.MasterData:
+                                        <div class="w-tabs"><i class="on"></i><i></i><i></i></div>
+                                        <i class="w-row"></i><i class="w-row"></i><i class="w-row"></i>
+                                        break;
+                                    case UxPattern.Report:
+                                        <div class="w-toolbar"><i class="w-search short"></i><i class="w-search short"></i><i class="w-btn ghost"></i></div>
+                                        <i class="w-row head"></i><i class="w-row"></i><i class="w-row"></i><i class="w-row"></i>
+                                        break;
+                                    case UxPattern.Library:
+                                        <div class="w-toolbar"><i class="w-search"></i></div>
+                                        <div class="w-cards"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                                        break;
+                                    default:
+                                        <div class="w-toolbar"><i class="w-search"></i><i class="w-btn"></i></div>
+                                        <i class="w-row head"></i><i class="w-row"></i><i class="w-row"></i><i class="w-row"></i>
+                                        break;
+                                }
+                            </div>
+                        </div>
+                        <div class="bv-card-body">
+                            <div class="bv-card-title">
+                                <h4>@s.Name</h4>
+                                <span class="bv-pattern">@PatternLabel(s.Pattern)</span>
+                            </div>
+                            @if (s.Purpose.Length > 0)
+                            {
+                                <p class="bv-purpose">@s.Purpose</p>
+                            }
+                            @if (s.Audience.Count > 0)
+                            {
+                                <div class="bv-chips">
+                                    @foreach (var r in s.Audience)
+                                    {
+                                        <span class="bv-role-chip @RoleClass(r)">@r.Name</span>
+                                    }
+                                </div>
+                            }
+                            @if (s.Actions.Count > 0)
+                            {
+                                <div class="bv-chips" aria-label="Các nút trên màn">
+                                    @foreach (var a in s.Actions)
+                                    {
+                                        <span class="bv-action @(a.Primary ? "primary" : "")">@a.Label</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="bv-card-foot">
+                            <span>@(s.FlowCount > 0 ? $"Có trong {s.FlowCount} luồng" : "Không thuộc luồng nào")</span>
+                            <button type="button" class="bv-note-btn" data-note-quote="@BriefNote.ScreenCardQuote(s.Name)"
+                                    aria-label="Ghi chú cho màn @s.Name">＋ Ghi chú</button>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Flows.Count > 0)
+    {
+        <section class="bv-section" aria-labelledby="bvFlowsTitle">
+            <div class="bv-section-head">
+                <div>
+                    <h3 id="bvFlowsTitle">Luồng sử dụng điển hình</h3>
+                    <p>Chọn một luồng để xem từng bước: ai làm, làm gì, xong thì hồ sơ ở trạng thái nào. Bước nào sai thì bấm <b>＋ Ghi chú</b> ngay tại bước đó.</p>
+                </div>
+            </div>
+
+            <div class="bv-flow-layout">
+                <nav class="bv-flow-list" aria-label="Danh sách luồng">
+                    @for (var i = 0; i < Model.Flows.Count; i++)
+                    {
+                        var f = Model.Flows[i];
+                        <button type="button" class="bv-flow-tab @(f.IsException ? "exception" : "") @(i == 0 ? "active" : "")"
+                                data-flow="@i" aria-current="@(i == 0 ? "true" : "false")">
+                            <span class="bv-flow-kind">@(f.IsException ? "Ngoại lệ" : "Luồng chính") · @f.Steps.Count bước</span>
+                            <span class="bv-flow-name">@f.Name</span>
+                        </button>
+                    }
+                </nav>
+
+                <div class="bv-flow-panels">
+                    @for (var i = 0; i < Model.Flows.Count; i++)
+                    {
+                        var f = Model.Flows[i];
+                        <div class="bv-flow" data-flow="@i" hidden="@(i != 0)">
+                            @if (f.IsException && f.Trigger.Length > 0)
+                            {
+                                <div class="bv-trigger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span><b>Xảy ra khi:</b> @f.Trigger</span></div>
+                            }
+                            @if (f.Journey.Count > 0)
+                            {
+                                <div class="bv-journey">
+                                    <span>Đi qua các màn:</span>
+                                    @for (var j = 0; j < f.Journey.Count; j++)
+                                    {
+                                        if (j > 0)
+                                        {
+                                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        }
+                                        <button type="button" class="bv-screen-link pill" data-screen="@f.Journey[j]">@Model.Screens[f.Journey[j]].Name</button>
+                                    }
+                                </div>
+                            }
+                            <ol class="bv-steps">
+                                @foreach (var st in f.Steps)
+                                {
+                                    <li class="bv-step @(st.OutsideSoftware ? "outside" : "")" style="animation-delay:@((st.Number - 1) * 60)ms">
+                                        <div class="bv-step-rail" aria-hidden="true">
+                                            <span class="bv-avatar @RoleClass(st.Actor)">@st.Actor.Initials</span>
+                                        </div>
+                                        <div class="bv-step-box">
+                                            <div class="bv-step-meta">
+                                                <span class="bv-step-no">Bước @st.Number</span>
+                                                <span class="bv-step-actor @RoleClass(st.Actor)">@st.Actor.Name</span>
+                                                @if (st.OutsideSoftware)
+                                                {
+                                                    <span class="bv-outside-tag">Làm ngoài phần mềm</span>
+                                                }
+                                            </div>
+                                            <p class="bv-step-action">@st.Action</p>
+                                            <div class="bv-step-foot">
+                                                <div class="bv-chips">
+                                                    @if (st.Outcome.Length > 0)
+                                                    {
+                                                        <span class="bv-outcome">→ @st.Outcome</span>
+                                                    }
+                                                    @if (st.ScreenIndex >= 0)
+                                                    {
+                                                        <button type="button" class="bv-screen-link" data-screen="@st.ScreenIndex">tại màn @Model.Screens[st.ScreenIndex].Name</button>
+                                                    }
+                                                </div>
+                                                <button type="button" class="bv-note-btn"
+                                                        data-note-quote="@BriefNote.FlowStepQuote(f.Name, st.Number, st.Actor.Name, st.Action)"
+                                                        aria-label="Ghi chú cho bước @st.Number của luồng @f.Name">＋ Ghi chú</button>
+                                            </div>
+                                        </div>
+                                    </li>
+                                }
+                            </ol>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+</div>

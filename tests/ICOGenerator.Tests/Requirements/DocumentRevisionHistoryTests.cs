@@ -215,6 +215,38 @@ public class DocumentRevisionHistoryTests : IDisposable
         await db.SaveChangesAsync();
     }
 
+    // Tab "Trực quan" của popup Brief vẽ từ ẢNH CHỤP bảng luồng + bản thiết kế lưu kèm bản Brief, không từ cột sống
+    // của Project: soạn lại sau đó (bảng được ráp lại) không được làm đổi ảnh chụp của bản đã soạn trước.
+    [Fact]
+    public async Task GeneratingDraft_SnapshotsTheFlowMapAndBlueprintItWasWrittenFrom()
+    {
+        await using (var seed = NewDb())
+        {
+            var project = await seed.Projects.SingleAsync(x => x.Id == _projectId);
+            project.FlowMap = "[{\"name\":\"Luồng A\"}]";
+            project.UxBlueprint = "{\"Screens\":[{\"Name\":\"Claim List\"}]}";
+            await seed.SaveChangesAsync();
+        }
+
+        await GenerateDraftAsync("bản đầu");
+
+        await using (var change = NewDb())
+        {
+            var project = await change.Projects.SingleAsync(x => x.Id == _projectId);
+            project.FlowMap = "[{\"name\":\"Luồng B\"}]";
+            await change.SaveChangesAsync();
+        }
+
+        await using var db = NewDb();
+        var doc = await db.ProjectDocuments.SingleAsync(x => x.ProjectId == _projectId);
+        Assert.Equal("[{\"name\":\"Luồng A\"}]", doc.FlowMapSnapshot);
+        Assert.Equal("{\"Screens\":[{\"Name\":\"Claim List\"}]}", doc.UxBlueprintSnapshot);
+
+        await GenerateDraftAsync("bản hai");
+        await using var again = NewDb();
+        Assert.Equal("[{\"name\":\"Luồng B\"}]", (await again.ProjectDocuments.SingleAsync(x => x.ProjectId == _projectId)).FlowMapSnapshot);
+    }
+
     private static Task<DateTime> LatestRevisionTimeAsync(AppDbContext db) =>
         db.ProjectDocumentRevisions.MaxAsync(x => x.CreatedAt);
 

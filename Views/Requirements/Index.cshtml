@@ -15,6 +15,7 @@
             int.TryParse(g.Key.Replace("V", ""), out var n) ? n : 0)
         .ToList();
     var selectedVersion = ViewBag.SelectedVersion?.ToString() ?? "draft";
+    var briefsWithVisual = ViewBag.BriefsWithVisual as IReadOnlySet<Guid> ?? new HashSet<Guid>();
 
     // KHOÁ SAU NGHIỆM THU: người yêu cầu đã bấm "Approve POC" ở trang POC Review ⇒ hội thoại với BA đứng
     // yên (kể cả đính kèm, chat mới, và ghi chú trên bản mô tả — cả ba đều GHI vào chính transcript này)
@@ -1167,6 +1168,27 @@
 
                     <h3>@doc.FileName</h3>
 
+                    @* Hai cách xem CÙNG một bản Brief. "Trực quan" (mặc định) vẽ «Các màn hình chính» và «Luồng sử dụng
+                       điển hình» thành thẻ + timeline từ ảnh chụp bản thiết kế/bảng luồng lưu kèm bản này
+                       (ProjectDocument.UxBlueprintSnapshot/FlowMapSnapshot — trang chỉ nhận cờ BriefsWithVisual, partial
+                       _BriefVisual nạp riêng qua GetBriefVisualQuery);
+                       "Văn bản" là nội dung gốc — thứ được duyệt và thứ mọi bước sau đọc. Bản soạn trước khi có ảnh
+                       chụp thì không dựng tab, chỉ có Văn bản. Ghi chú từ cả hai tab đổ chung một khay. *@
+                    @if (briefsWithVisual.Contains(doc.Id))
+                    {
+                        <div class="brief-view-tabs" role="tablist" aria-label="Cách xem bản mô tả">
+                            <button type="button" role="tab" class="brief-view-tab active" data-view="visual" aria-selected="true">
+                                <i class="bi bi-grid-1x2" aria-hidden="true"></i> Trực quan
+                            </button>
+                            <button type="button" role="tab" class="brief-view-tab" data-view="text" aria-selected="false">
+                                <i class="bi bi-file-text" aria-hidden="true"></i> Văn bản
+                            </button>
+                        </div>
+                        <div class="brief-visual" role="tabpanel" data-doc-id="@doc.Id" data-loaded="false">
+                            <p class="doc-loading">Loading…</p>
+                        </div>
+                    }
+
                     @* Bản DRAFT cho phép ghi chú trực tiếp: bôi đen một đoạn → "＋ Ghi chú" → gom lại gửi
                        BA sửa (ReviseBrief). Bản đã duyệt (V{n}) chỉ đọc, không gắn cờ này. *@
                     @* data-draft-stamp: dấu nội dung bản draft — ghi chú chưa gửi được lưu nháp theo dấu này
@@ -1176,7 +1198,8 @@
                          data-doc-id="@doc.Id"
                          data-draft-stamp="@(doc.VersionName == "draft" ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(doc.Content ?? "")))[..16] : "")"
                          data-loaded="false"
-                         data-annotatable="@(doc.VersionName == "draft" && !chatLocked ? "true" : "false")">
+                         data-annotatable="@(doc.VersionName == "draft" && !chatLocked ? "true" : "false")"
+                         hidden="@briefsWithVisual.Contains(doc.Id)">
                         <p class="doc-loading">Loading…</p>
                     </div>
                 </div>

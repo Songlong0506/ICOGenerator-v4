@@ -650,7 +650,8 @@ thiết kế UX).
 đúng bảng này (`ProductBriefDraftService.BuildDistilledState` đưa khối *"Các luồng nghiệp vụ của ứng dụng (BA
 ráp từ hội thoại…)"* vào; `product-brief.v3.md` dặn kể mỗi luồng dưới một tiêu đề `### <Tên luồng>`, không thêm
 bớt luồng hay bước, bước [NGOÀI PHẦN MỀM] kể là việc làm ngoài ứng dụng, và lời người dùng thắng khi mâu thuẫn).
-Brief là tài liệu người dùng THẬT SỰ đọc trước khi duyệt — văn xuôi theo vai, không phải một lưới ô — và nó có
+Brief là tài liệu người dùng THẬT SỰ đọc trước khi duyệt — văn xuôi theo vai, không phải một lưới ô, và tab
+[Trực quan](#tab-trực-quan-của-popup-product-brief) của popup vẽ chính bảng này thành timeline từng bước — và nó có
 sẵn đường sửa: ghi chú trên bản xem trước, hoặc nhắn trong khung chat rồi bấm lại "Write Requirement" (lượt mới
 ⇒ bảng được ráp lại ⇒ thiết kế và Brief theo sau). Chỗ thứ hai là **POC Review**: mỗi bước có tác vụ, mỗi tác
 vụ có nút ở một màn, nên một bước sai hiện ra thành một màn/nút sai trên bản demo.
@@ -1924,15 +1925,16 @@ Test: `BAChatChangeRequestModeTests`, `RequirementChangePromptTests`.
 ### Ghi chú trên bản xem trước Product Brief
 
 Popup Brief của **bản draft** cho ghi chú thẳng lên bản mô tả; bản đã duyệt `V{n}` chỉ đọc (cờ
-`data-annotatable` trên `.doc-render`). Hai lối vào, cùng đổ vào một khay dưới popup
+`data-annotatable` trên `.doc-render`). Ba lối vào, cùng đổ vào một khay dưới popup
 (`initBriefAnnotator` trong `wwwroot/js/requirements.js`):
 
 | lối vào | ghi chú tạo ra | dùng khi |
 |---|---|---|
 | bôi đen một đoạn (≥ 3 ký tự) → nút nổi **"＋ Ghi chú"** | `BriefNote.Quote` = đoạn đã bôi đen | điều cần sửa nằm ở đúng một đoạn |
 | nút **"＋ Thêm ghi chú"** ở chân popup | `BriefNote.Quote` rỗng — ghi chú CHUNG | ý không thuộc riêng đoạn nào, hoặc người dùng không muốn đi tìm đoạn để bôi đen |
+| nút **"＋ Ghi chú"** trên một thẻ màn hình / một bước luồng của [tab Trực quan](#tab-trực-quan-của-popup-product-brief) | `BriefNote.Quote` = nhãn của thẻ/bước | điều cần sửa là một màn hay một bước cụ thể |
 
-Hai dạng chỉ khác nhau ở `Quote`: `ReviseBriefFromNotesUseCase` dựng dòng `- Ở đoạn “…”: <note>` khi có
+Các dạng chỉ khác nhau ở `Quote`: `ReviseBriefFromNotesUseCase` dựng dòng `- Ở đoạn “…”: <note>` khi có
 trích dẫn và `- <note>` khi không, nên **thêm lối vào không cần đổi gì phía server**. Bấm "Gửi ghi chú
 cho BA sửa" ⇒ `POST /Requirements/ReviseBrief` gom tối đa 30 ghi chú thành **một lượt user** trong
 transcript rồi chạy lại vòng "Write Requirement" — Brief luôn sinh từ transcript, ghi chú không sửa
@@ -1946,7 +1948,9 @@ không phải bộ lọc"* trước đây chỉ là một câu trong transcript:
 lọc" mà danh sách màn vẫn để nó làm tab của Claim List — Brief tự mâu thuẫn. Prompt UI/UX đã có luật
 "`designNotes`: mọi chế độ PHẢI tôn trọng", và vòng soạn tự thiết kế lại vì hội thoại có lượt mới. Lọc bằng
 từ vựng màn hình (`IsAboutScreens`: màn, trang, tab, menu, nút, bộ lọc, giao diện, dashboard…): ghi chú
-nội dung lọt vào sẽ là nhiễu sống mãi trong mọi lần thiết kế sau. Chưa có bản thiết kế thì bỏ qua — lần thiết
+nội dung lọt vào sẽ là nhiễu sống mãi trong mọi lần thiết kế sau. Ghi chú bấm từ **thẻ màn hình** ở [tab Trực
+quan](#tab-trực-quan-của-popup-product-brief) thì luôn được chép, kèm tên màn (*Màn hình «Claim List»: thiếu cột
+phòng ban*) — lời ghi chú trên thẻ ít khi tự nhắc chữ "màn", mà góp ý về một màn là góp ý thiết kế. Chưa có bản thiết kế thì bỏ qua — lần thiết
 kế đầu đọc cả hội thoại.
 
 **Khay ghi chú đọc như một danh sách, không phải một dòng chữ.** Mỗi ghi chú là MỘT thẻ hai dòng: dòng
@@ -1990,6 +1994,44 @@ mảng `notes` chỉ nằm trong bộ nhớ trang — lỡ tải lại hay đón
 thì ghi chú của bản cũ (đoạn trích có khi không còn) sẽ bám sang bản mới. Nháp của các dấu cũ bị dọn khi
 mở trang. Phạm vi là Id bản draft chứ không phải `REQUIREMENTS_PROJECT_ID` vì biến đó được gán ở script
 inline **sau** `requirements.js`.
+
+### Tab "Trực quan" của popup Product Brief
+
+Popup Brief có hai tab cho CÙNG một bản: **Trực quan** (mở mặc định) và **Văn bản**. Tab Trực quan vẽ lại hai mục
+người dùng phải đọc kỹ nhất trước khi duyệt — «Các màn hình chính» thành lưới thẻ (mỗi thẻ có hình phác dạng màn
+theo pattern, mục đích, vai dùng, các nút, nút chính tô đậm, "có trong mấy luồng"), «Luồng sử dụng điển hình» thành
+timeline từng bước (ai làm, làm gì, xong thì sang trạng thái nào, làm ở màn nào; luồng ngoại lệ kèm "Xảy ra khi…";
+bước làm ngoài phần mềm viền nét đứt) — kèm bộ lọc màn theo vai, dải "Đi qua các màn" của luồng đang chọn, và bấm
+tên màn ở một bước là nhảy tới thẻ của nó.
+
+**Chỉ là cách hiển thị, không phải tài liệu thứ hai.** Nội dung Brief (Markdown, `ProjectDocument.Content`) không
+đổi một chữ: đó là thứ người dùng ký, và là thứ AI Design Spec, vòng tự soát/sửa, chế độ yêu cầu thay đổi,
+`SpecBriefParityChecker` (đọc từng bullet `**Tên màn**:` của mục màn hình) và file `.docx` đọc. Chèn hình vào nội
+dung hay tách một "bản đẹp" riêng đều làm hỏng chúng: model chữ không nhìn thấy hình mà vẫn tốn token, định dạng
+bullet đổi là đối chiếu Brief ↔ Spec hỏng âm thầm, và hai bản thì sớm muộn lệch nhau — người dùng duyệt bản đẹp
+còn POC dựng từ bản gốc.
+
+**Nguồn là ảnh chụp, không phải bảng sống.** Hai mục ấy vốn được soạn từ dữ liệu có cấu trúc — bản thiết kế UX và
+bảng luồng ([Từ bản thiết kế tới Brief](#từ-bản-thiết-kế-tới-brief-spec-và-bản-demo)) — nên tab vẽ thẳng từ đó.
+Nhưng `Project.FlowMap`/`Project.UxBlueprint` bị ráp lại mỗi lần bấm "Write Requirement"; vẽ từ chúng thì mở lại V1
+sau này sẽ thấy luồng của hiện tại. `RequirementDocumentGenerator.GenerateProductBriefDraftFiles` vì vậy chụp hai cột
+đó vào `ProjectDocument.FlowMapSnapshot`/`UxBlueprintSnapshot` cùng lúc ghi bản draft (đúng bản lượt soạn vừa đọc),
+và Approve chỉ đổi `VersionName` của chính dòng ấy nên ảnh chụp tự lên `V{n}`. Bản soạn trước khi có ảnh chụp
+không dựng tab — popup chỉ có Văn bản.
+
+**Đường đi.** `Views/Requirements/Index.cshtml` dựng thanh tab + khung rỗng; mở popup thì `requirements.js`
+(`loadBriefVisual`) gọi `GET /Requirements/BriefVisual?id=` → `GetBriefVisualQuery` → partial
+`Views/Requirements/_BriefVisual.cshtml` (204 ⇒ gỡ tab, hiện Văn bản). Bước luồng nối tới màn bằng đúng phép nối
+của hành trình UX (`UxJourneyAnalyzer.TaskFor` → `ScreenFor`), nên thẻ màn và timeline nói cùng một điều với §6d của
+spec. Mỗi vai một màu cố định cho mọi chỗ nó xuất hiện (vai khởi xướng luồng đầu tiên là màu đầu), "Hệ thống" màu
+xám; màu luôn đi kèm tên/chữ viết tắt.
+
+**Ghi chú từ tab Trực quan đi đúng đường cũ.** Nút "＋ Ghi chú" trên một thẻ hay một bước mở cùng popover và đổ vào
+cùng khay với ghi chú bôi đen (`window.openBriefNoteFor` trong `initBriefAnnotator`) — `Quote` là nhãn của thẻ
+(`BriefNote.ScreenCardQuote`: *Màn hình «Tên»*) hoặc của bước (`BriefNote.FlowStepQuote`: *Luồng «…», bước n — Vai:
+việc*), nên `ReviseBrief` không cần biết ghi chú đến từ tab nào. Bản đã duyệt hoặc hội thoại đang khoá ⇒ JS gỡ các
+nút này, giống bản văn không cho bôi đen. Test: `GetBriefVisualQueryTests`,
+`DocumentRevisionHistoryTests.GeneratingDraft_SnapshotsTheFlowMapAndBlueprintItWasWrittenFrom`.
 
 ### File .docx sinh ra: Markdown thành tài liệu Word thật
 

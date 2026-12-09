@@ -25,7 +25,7 @@
 
 | Bảng | Vai trò | Điểm đáng chú ý |
 |---|---|---|
-| `ProjectDocuments` | Tài liệu sinh ra (ProductBrief/AIDesignSpec/BRD/SRS/FSD/UserStories...): `Folder`, `VersionName`, `FileName`, `FilePath`, `Content` | Cascade theo Project. **`VersionName` là cờ duyệt duy nhất**: `draft` (`ProjectDocument.DraftVersion`) = bản nháp, `V{n}` = đã duyệt — không có cột bool riêng; truy vấn viết thẳng `VersionName != ProjectDocument.DraftVersion` |
+| `ProjectDocuments` | Tài liệu sinh ra (ProductBrief/AIDesignSpec/BRD/SRS/FSD/UserStories...): `Folder`, `VersionName`, `FileName`, `FilePath`, `Content`; riêng Product Brief có thêm `FlowMapSnapshot` + `UxBlueprintSnapshot` — ảnh chụp bảng luồng và bản thiết kế UX đúng lúc soạn bản đó, nguồn của [tab "Trực quan"](requirement-flow.md#tab-trực-quan-của-popup-product-brief) (null ở tài liệu khác và ở bản soạn trước khi có tab) | Cascade theo Project. **`VersionName` là cờ duyệt duy nhất**: `draft` (`ProjectDocument.DraftVersion`) = bản nháp, `V{n}` = đã duyệt — không có cột bool riêng; truy vấn viết thẳng `VersionName != ProjectDocument.DraftVersion` |
 | `ProjectDocumentRevisions` | **Lịch sử nội dung** mỗi lần document bị ghi đè CÓ thay đổi — snapshot đầy đủ + `ChangeNote` nguồn gốc | Chốt chặn duy nhất tạo revision là `RequirementDocumentGenerator.UpsertDocument`. Diff tính lúc xem bằng `DocumentDiffService` (DiffPlex, theo dòng). Unique `(DocumentId, RevisionNumber)` |
 | `ProjectSourceFiles` | Tài liệu nguồn user upload cho BA đọc (ảnh / PDF / Word .docx / Excel-CSV / trang HTML — `Kind` lưu dạng chuỗi `Image`/`Pdf`/`Spreadsheet`/`Document`/`Html`) — `ExtractedText` do `ProjectSourceIngestor` trích; PDF **scan** không có text thì lấy ảnh nhúng từng trang ra `page-{n}.png`, còn trang PDF **có text** cũng như Word có **hình nhúng** (screenshot, sơ đồ) thì lấy các hình đủ lớn ra `figure-{n}.png` cạnh file gốc (`ScannedPageImageCount` đếm TỔNG cả hai loại) cho model vision | Cascade theo Project |
 | `AgentConversations` | Từng lượt hội thoại user ↔ BA trong project (bàn giao của agent delivery nằm ở `AgentTasks.Output`, không ở đây) | Project FK Cascade, Agent FK **Restrict** (xóa agent không wipe lịch sử) |
@@ -136,6 +136,8 @@ erDiagram
         string Content
         string FilePath
         int TokenUsed
+        string FlowMapSnapshot "Product Brief"
+        string UxBlueprintSnapshot "Product Brief"
         DateTime CreatedAt
     }
 
