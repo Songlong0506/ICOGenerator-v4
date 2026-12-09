@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Artifacts;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -28,7 +29,7 @@ namespace ICOGenerator.Services.Requirements;
 /// </summary>
 public static partial class PermissionSpecSection
 {
-    public const string Heading = "## 6b. Permission Matrix";
+    public const string Heading = AiDesignSpecFormat.PermissionsHeading;
 
     /// <summary>Thân mục §6b (kèm tiêu đề) dựng từ JSON bảng phân quyền đã lưu.</summary>
     public static string Render(string? permissionMatrixJson)
@@ -38,7 +39,7 @@ public static partial class PermissionSpecSection
         sb.Append(Heading).Append('\n');
         if (rows.Count == 0)
         {
-            sb.Append("- Không có").Append('\n');
+            sb.Append(AiDesignSpecFormat.EmptyBullet).Append('\n');
             return sb.ToString();
         }
 
@@ -94,23 +95,16 @@ public static partial class PermissionSpecSection
     // Ngay sau §6; không có §6 thì trước mục đầu tiên đứng sau nó trong khung (6c, 6d, 7, 8…), không nữa thì cuối file.
     private static int InsertionIndex(List<string> lines)
     {
-        var screens = lines.FindIndex(l => SectionNumber(l) == "6");
+        var screens = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.ScreensNumber);
         if (screens >= 0)
             return NextLevel2(lines, screens + 1);
 
-        var after = lines.FindIndex(l => SectionNumber(l) is { } number && IsAfterSix(number));
+        var after = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) is { } number && AiDesignSpecFormat.IsAfterScreens(number));
         return after >= 0 ? after : lines.Count;
     }
 
-    private static bool IsAfterSix(string number)
-    {
-        var digits = new string(number.TakeWhile(char.IsDigit).ToArray());
-        return int.TryParse(digits, out var major) && (major > 6 || (major == 6 && number.Length > 1));
-    }
-
     private static bool IsPermissionHeading(string line)
-        => Level2Regex().IsMatch(line)
-           && (SectionNumber(line) == "6b" || line.Contains("permission matrix", StringComparison.OrdinalIgnoreCase));
+        => Level2Regex().IsMatch(line) && AiDesignSpecFormat.IsHeading(line, Heading);
 
     // Phạm vi → điều kiện lọc cụ thể mà màn hình POC áp cho vai đó; null với «tất cả» (không lọc gì).
     private static string? FilterCondition(string scope) => scope.Trim() switch
@@ -130,16 +124,6 @@ public static partial class PermissionSpecSection
         }
         return lines.Count;
     }
-
-    // "## 6. Screens To Generate" → "6"; "## 6b. Permission Matrix" → "6b"; dòng khác → null.
-    internal static string? SectionNumber(string? line)
-    {
-        var m = SectionNumberRegex().Match(line ?? string.Empty);
-        return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
-    }
-
-    [GeneratedRegex(@"^##\s+(\d+[a-zA-Z]?)\b\.?")]
-    private static partial Regex SectionNumberRegex();
 
     [GeneratedRegex(@"^##\s+\S")]
     private static partial Regex Level2Regex();

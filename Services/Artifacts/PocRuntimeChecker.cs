@@ -54,13 +54,22 @@ public static class PocJsErrors
     /// <summary>Nhãn "màn hình" của lỗi bắn ra ngay lần mở bản demo, trước khi bấm gì.</summary>
     public const string PageLoadScreen = "(tải trang)";
 
+    /// <summary>Nhãn dòng của lỗi JS chưa bắt (pageerror). Dòng đã lưu trong lịch sử audit mang đúng chữ này.</summary>
+    public const string UncaughtTag = "Lỗi JS:";
+
+    /// <summary>Nhãn dòng của một lời gọi <c>console.error</c> trong bản demo.</summary>
+    public const string ConsoleErrorTag = "console.error:";
+
+    /// <summary>Dòng lỗi đúng khuôn mà <see cref="IsPageLoadError"/> / <see cref="WithoutScreen"/> đọc lại.</summary>
+    public static string Line(string screen, string tag, string message) => $"[{screen}] {tag} {message}";
+
     /// <summary>
     /// Lỗi JS ngay lúc tải trang: thường là script chết giữa chừng ở lần render đầu, nên mọi màn dựng sau
     /// chỗ đó trống hoặc sai — loại lỗi người mở demo gặp đầu tiên.
     /// </summary>
     public static bool IsPageLoadError(string issue) =>
         issue.StartsWith($"[{PageLoadScreen}] ", StringComparison.Ordinal)
-        && (issue.Contains("] Lỗi JS:", StringComparison.Ordinal) || issue.Contains("] console.error:", StringComparison.Ordinal));
+        && (issue.Contains("] " + UncaughtTag, StringComparison.Ordinal) || issue.Contains("] " + ConsoleErrorTag, StringComparison.Ordinal));
 
     /// <summary>
     /// Phần lỗi KHÔNG kèm nhãn màn hình. Lượt lái UAT tải lại trang ở mỗi kịch bản, nên cùng một lỗi lúc tải
@@ -212,7 +221,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         var currentScreen = PocJsErrors.PageLoadScreen;
         page.PageError += (_, message) =>
         {
-            lock (errors) errors.Add($"[{currentScreen}] Lỗi JS: {FirstLine(message)}");
+            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.UncaughtTag, FirstLine(message)));
         };
         page.Console += (_, msg) =>
         {
@@ -222,7 +231,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             if (text.Contains("Failed to load resource", StringComparison.OrdinalIgnoreCase)
                 || text.Contains("net::ERR", StringComparison.OrdinalIgnoreCase))
                 return;
-            lock (errors) errors.Add($"[{currentScreen}] console.error: {FirstLine(text)}");
+            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.ConsoleErrorTag, FirstLine(text)));
         };
 
         var url = new Uri(Path.GetFullPath(pocHtmlPath)).AbsoluteUri;
@@ -322,10 +331,10 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             foreach (var entry in selfTest)
             {
                 var parts = entry.Split('|', 3);
-                var pass = parts[0] == "PASS";
+                var pass = parts[0] == PocCheckLine.Pass;
                 var rule = parts.Length > 1 ? parts[1] : "?";
                 var detail = parts.Length > 2 ? parts[2] : string.Empty;
-                selfTestResults.Add($"{(pass ? "PASS" : "FAIL")} {rule}{(detail.Length > 0 ? $" — {detail}" : "")}");
+                selfTestResults.Add(PocCheckLine.Format(pass, rule, detail));
                 if (!pass)
                     issues.Add($"Self-test business rule FAIL: {rule}{(detail.Length > 0 ? $" — {detail}" : "")}. Sửa logic trong SetPocScript cho tới khi assertion này pass (đừng sửa assertion cho pass giả).");
             }
@@ -352,12 +361,12 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             foreach (var entry in scenarioRaw)
             {
                 var parts = entry.Split('|', 3);
-                var pass = parts[0] == "PASS";
+                var pass = parts[0] == PocCheckLine.Pass;
                 var name = parts.Length > 1 ? parts[1] : "?";
                 var detail = parts.Length > 2 ? parts[2] : string.Empty;
                 // Chỉ ghi SỰ KIỆN, không tự sinh issue: PocUatCoverage gộp dòng FAIL này với kết quả bấm thử
                 // của cùng kịch bản UAT thành MỘT issue (một kịch bản gãy không được tính hai-ba lần).
-                scenarioResults.Add($"{(pass ? "PASS" : "FAIL")} {name}{(detail.Length > 0 ? $" — {detail}" : "")}");
+                scenarioResults.Add(PocCheckLine.Format(pass, name, detail));
             }
         }
 

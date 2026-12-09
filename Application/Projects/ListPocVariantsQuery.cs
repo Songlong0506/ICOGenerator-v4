@@ -46,7 +46,7 @@ public record PocVariantMetrics(
             summary.RuntimeRan);
 
     // "PASS BR-3 — …" / "FAIL …" — định dạng do PocRuntimeChecker dựng (xem PocVerification).
-    private static bool IsPass(string line) => (line ?? string.Empty).TrimStart().StartsWith("PASS", StringComparison.Ordinal);
+    private static bool IsPass(string line) => PocCheckLine.IsPass(line);
 }
 
 /// <summary>Một dòng của bảng so sánh: bản chính (<see cref="IsBaseline"/>) hoặc một biến thể.</summary>

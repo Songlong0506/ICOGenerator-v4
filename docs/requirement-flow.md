@@ -3074,7 +3074,7 @@ hỏng còn kéo theo một lần gọi lại không `response_format` của `Ll
 - **Giả định cấp field vào §10.** Lượt khung viết §10 trước khi có chi tiết từng màn, còn các lượt nhóm màn mới là
   nơi quyết field nào bắt buộc, chọn từ danh sách hay gõ tay. Mỗi nhóm trả các giả định MỚI ở trường `assumptions`;
   `SpecScreenAssembler.AppendAssumptions` nối chúng vào cuối §10, bỏ điều đã có (so mờ bằng `TextSimilarity`) và
-  bỏ dòng `- Không có`.
+  bỏ dòng giữ chỗ (`- Không có`, `N/A`… — `AiDesignSpecFormat.IsEmptyBullet`).
 - **§6 không kể lại phần code chèn.** Vị trí, độ nổi, điều kiện trạng thái, cách mở form của từng hành động (§6c) và
   vai nào được làm nó (§6b) do hệ thống chèn nguyên văn; §6 gọi hành động bằng nhãn «…» rồi chỉ viết điều 6c không
   có — field của form, validation, điều xảy ra sau khi bấm `(BR-n)`, phạm vi dữ liệu thành hành vi lọc. Ba chỗ nói
@@ -3101,6 +3101,6 @@ dòng; tác vụ chưa vai nào có quyền ghi `(chưa vai nào có quyền)` t
 Những gì đúng cho mọi dòng — vai vắng mặt là vai bị ẩn, «tất cả» là không lọc, dòng chưa vai nào có quyền thì
 hành động vẫn đặt trên màn nhưng ẩn với mọi vai — nói MỘT lần ở câu dẫn đầu mục, không lặp ở từng dòng (ca PTW:
 lặp như vậy làm §6b dài 19k ký tự cho 52 dòng, phần lớn là "Ẩn với: …" và "tất cả — không lọc"). Mọi §6b
-model hay vòng sửa lỡ viết bị thay. **Chưa chốt bảng phân quyền ⇒ code ghi đúng một bullet `- Không có`** — đúng
+model hay vòng sửa lỡ viết bị thay. **Chưa chốt bảng phân quyền ⇒ code ghi đúng một bullet `- Không có`** (`AiDesignSpecFormat.EmptyBullet`) — đúng
 như luật cũ của prompt khi thiếu khối bảng; vai lúc đó lấy từ `## 2. Target Users / Actors` (`PocSpec.Actors`).
 Luật phân xử điểm lệch (`SpecPermissionConflicts`) vẫn ở prompt: chúng quyết định hành vi ở §6 và bullet ở §10.

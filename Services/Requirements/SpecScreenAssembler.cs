@@ -28,7 +28,7 @@ public static partial class SpecScreenAssembler
     /// <summary>Số màn tối đa mỗi lượt — đủ nhỏ để một lượt xong xa dưới ngưỡng cắt của gateway.</summary>
     public const int MaxScreensPerBatch = 3;
 
-    public const string ScreensHeading = "## 6. Screens To Generate";
+    public const string ScreensHeading = AiDesignSpecFormat.ScreensHeading;
 
     /// <summary>
     /// Chia <paramref name="screens"/> (đúng thứ tự) thành ít nhóm nhất có thể với mỗi nhóm ≤ <paramref name="maxPerBatch"/>,
@@ -124,7 +124,7 @@ public static partial class SpecScreenAssembler
             section.Add(string.Empty);
         }
 
-        var start = lines.FindIndex(l => PermissionSpecSection.SectionNumber(l) == "6");
+        var start = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.ScreensNumber);
         if (start >= 0)
         {
             var end = NextLevel2(lines, start + 1);
@@ -133,7 +133,7 @@ public static partial class SpecScreenAssembler
         }
         else
         {
-            var at = lines.FindIndex(l => PermissionSpecSection.SectionNumber(l) is { } number && IsAfterSix(number));
+            var at = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) is { } number && AiDesignSpecFormat.IsAfterScreens(number));
             if (at < 0) at = lines.Count;
             lines.InsertRange(at, new[] { ScreensHeading }.Concat(section));
         }
@@ -141,7 +141,7 @@ public static partial class SpecScreenAssembler
         return string.Join("\n", lines).TrimEnd() + "\n";
     }
 
-    public const string AssumptionsHeading = "## 10. Assumptions";
+    public const string AssumptionsHeading = AiDesignSpecFormat.AssumptionsHeading;
 
     /// <summary>
     /// Nối các giả định mà lượt nhóm màn tự đưa vào cuối §10 — mỗi điều một bullet cột 0, bỏ điều đã có (so mờ như
@@ -153,7 +153,7 @@ public static partial class SpecScreenAssembler
         var content = spec ?? string.Empty;
         var lines = content.Replace("\r\n", "\n").TrimEnd().Split('\n').ToList();
 
-        var start = lines.FindIndex(l => PermissionSpecSection.SectionNumber(l) == "10");
+        var start = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.SectionNumber(AssumptionsHeading));
         var end = start >= 0 ? NextLevel2(lines, start + 1) : lines.Count;
         var known = start >= 0
             // "- Không có" không phải một giả định: để nó trong tập so trùng thì mọi câu có chữ "không" đều khớp.
@@ -201,13 +201,7 @@ public static partial class SpecScreenAssembler
 
     private static string BulletText(string line) => line.Trim().TrimStart('-', '*', '+').Trim();
 
-    private static bool IsNone(string text) => text.TrimEnd('.').Equals("Không có", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsAfterSix(string number)
-    {
-        var digits = new string(number.TakeWhile(char.IsDigit).ToArray());
-        return int.TryParse(digits, out var major) && (major > 6 || (major == 6 && number.Length > 1));
-    }
+    private static bool IsNone(string text) => AiDesignSpecFormat.IsEmptyBullet(text);
 
     private static int NextLevel2(List<string> lines, int from)
     {

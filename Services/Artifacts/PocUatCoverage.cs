@@ -113,10 +113,10 @@ public static class PocUatCoverage
                         $"window.pocScenarios() KHÔNG có mục tương ứng — bổ sung một phần tử {{ title: '{scenario.Title}', pass: …, detail: … }} "
                         + $"mô phỏng đúng các bước: {FormatSteps(scenario)}");
             }
-            else if (scenarioResults[matchIndex].StartsWith("FAIL", StringComparison.Ordinal))
+            else if (PocCheckLine.IsFail(scenarioResults[matchIndex]))
             {
                 problems.Add(
-                    $"window.pocScenarios() báo FAIL: {scenarioResults[matchIndex][4..].Trim()} — sửa LOGIC cho luồng chạy đúng, đừng sửa assertion cho pass giả");
+                    $"window.pocScenarios() báo FAIL: {PocCheckLine.Body(scenarioResults[matchIndex])} — sửa LOGIC cho luồng chạy đúng, đừng sửa assertion cho pass giả");
             }
 
             if (DriveResultFor(index, scenario, driveResults) is { Pass: false } drive)
@@ -133,9 +133,9 @@ public static class PocUatCoverage
         for (var i = 0; i < scenarioResults.Count; i++)
         {
             var line = scenarioResults[i];
-            if (claimed.Contains(i) || !line.StartsWith("FAIL", StringComparison.Ordinal))
+            if (claimed.Contains(i) || !PocCheckLine.IsFail(line))
                 continue;
-            var text = line[4..].Trim();
+            var text = PocCheckLine.Body(line);
             outside.Add($"Kịch bản nghiệp vụ (end-to-end) FAIL: {text}. Sửa logic để luồng chạy ĐÚNG qua các màn hình (trạng thái sau mỗi bước phản ánh nhất quán trên mọi màn liên quan) — đừng sửa assertion cho pass giả.");
         }
 
@@ -147,7 +147,7 @@ public static class PocUatCoverage
     {
         var scenarios = uat?.Scenarios ?? new List<UatScenario>();
         return scenarios.Count(s => FindMatchIndex(s.Title, scenarioResults) is var i && i >= 0
-                                    && scenarioResults[i].StartsWith("PASS", StringComparison.Ordinal));
+                                    && PocCheckLine.IsPass(scenarioResults[i]));
     }
 
     /// <summary>
@@ -210,15 +210,7 @@ public static class PocUatCoverage
         return bestScore >= MinTokenOverlap ? best : -1;
     }
 
-    // "PASS <tên> — chi tiết" → "<tên>". Dấu "—" là ranh giới do PocRuntimeChecker đặt khi format.
-    private static string ExtractName(string resultLine)
-    {
-        var text = resultLine ?? string.Empty;
-        if (text.StartsWith("PASS ", StringComparison.Ordinal) || text.StartsWith("FAIL ", StringComparison.Ordinal))
-            text = text[5..];
-        var dash = text.IndexOf(" — ", StringComparison.Ordinal);
-        return dash >= 0 ? text[..dash] : text;
-    }
+    private static string ExtractName(string resultLine) => PocCheckLine.Name(resultLine);
 
     // Cùng phép chấm mà các cổng đối chiếu văn bản khác dùng (parity Brief↔Spec) — xem TextSimilarity.
     private static double TokenOverlap(string a, string b) => TextSimilarity.TokenOverlap(a, b);
