@@ -5,54 +5,60 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="AngleSharp" Version="1.8.1" />
-		<PackageReference Include="DiffPlex" Version="1.7.2" />
+		<PackageReference Include="AngleSharp" Version="1.11.1" />
+		<PackageReference Include="DiffPlex" Version="1.9.0" />
 		<PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-		<PackageReference Include="MailKit" Version="4.18.0" />
+		<PackageReference Include="MailKit" Version="5.0.0" />
 		<!-- Job nền theo lịch: đồng bộ OrgUnits/Associates từ employee-api mỗi ngày (OrganizationSyncJob).
 		     Lưu job chung DB SQL Server (schema HangFire); chế độ Sqlite (dev/CI) dùng bộ nhớ trong. -->
 		<PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
 		<PackageReference Include="Hangfire.Core" Version="1.8.25" />
 		<PackageReference Include="Hangfire.InMemory" Version="1.0.0" />
 		<PackageReference Include="Hangfire.SqlServer" Version="1.8.25" />
-		<PackageReference Include="Markdig" Version="0.38.0" />
-		<PackageReference Include="Microsoft.ML.Tokenizers" Version="2.0.0" />
-		<PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="2.0.0" />
+		<PackageReference Include="Markdig" Version="1.6.0" />
+		<PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
+		<PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="3.0.0" />
 		
-		<PackageReference Include="Microsoft.Playwright" Version="1.65.1" />
-		<!-- Endpoint MCP debug chỉ đọc (/mcp/debug, tắt mặc định — docs/operations.md). Giữ 1.4.x: bản 2.x kéo
-		     Microsoft.Extensions.AI.Abstractions 10.11, lệch với Microsoft.Extensions.AI 10.7 đang dùng. -->
-		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.4.2" />
-		<PackageReference Include="PdfPig" Version="0.1.15" />
+		<PackageReference Include="Microsoft.Playwright" Version="1.65.2" />
+		<!-- Endpoint MCP debug chỉ đọc (/mcp/debug, tắt mặc định — docs/operations.md). -->
+		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+		<PackageReference Include="PdfPig" Version="0.1.16" />
 		<!-- Logging tập trung (structured): Serilog thay logging Console mặc định; AspNetCore meta-package
 		     kéo theo sink Console/File + Settings.Configuration + formatter Compact. Enrichers thêm
 		     MachineName/EnvironmentName/ThreadId vào mỗi log event. Cấu hình đọc từ appsettings "Serilog". -->
-		<PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
 		<PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
 		<PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0" />
 		<!-- Observability (OPT-IN qua Otel:Enabled): trace request ASP.NET + HttpClient (gồm lời gọi LLM)
-		     và metric runtime, xuất qua OTLP tới collector. Không bật thì không đăng ký, zero overhead. -->
-		<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.15.3" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.2" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.15.1" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.1" />
-		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
-		<PackageReference Include="Microsoft.Agents.AI" Version="1.10.0" />
-		<PackageReference Include="Microsoft.Extensions.AI" Version="10.7.0" />
-		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.7.0" />
+		     và metric runtime, xuất qua OTLP tới collector. Không bật thì không đăng ký, zero overhead.
+		     Giữ 1.20.x: từ 1.21 bỏ target net8.0 và kéo Microsoft.Extensions.* 11 (không hỗ trợ net8). -->
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.20.1" />
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
+		<!-- TRẦN VERSION THEO .NET 8 (áp cho cả file). Các gói sau dừng ở bản mới nhất còn target net8.0; bản kế
+		     tiếp chỉ còn net10+/netstandard2.0 và kéo Microsoft.Extensions.*/System.* 11.x — chính các gói đó cảnh
+		     báo "doesn't support net8.0" lúc build. Đừng nâng qua trần khi app còn chạy net8.0:
+		     Microsoft.Agents.AI ≤ 1.28 (1.29 bỏ net8.0), Serilog.AspNetCore ≤ 10, OpenTelemetry.* ≤ 1.20.
+		     Gói ASP.NET Core / EF Core đi cùng runtime nên giữ 8.0.x: OpenIdConnect 9+ chỉ chạy net9+, còn
+		     EF Core 9 tuy chạy được trên net8 nhưng là dòng STS đã hết hỗ trợ và lệch với ASP.NET Core 8. -->
+		<PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+		<PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
+		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
 		<!-- Đăng nhập SSO qua IdentityServer (OpenID Connect). Handler OIDC KHÔNG nằm trong shared
 		     framework của ASP.NET Core nên phải kéo NuGet riêng. Chỉ dùng khi Authentication:Provider =
 		     "IdentityServer"; provider "Local" (mặc định) vẫn chạy cookie như cũ, không chạm gói này. -->
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="8.0.11" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11">
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="8.0.34" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.11" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
 		<!-- Provider thay thế (Database:Provider = Sqlite) để chạy app end-to-end ở môi trường KHÔNG có
 		     SQL Server (vd Claude Code web / CI). Production vẫn mặc định SqlServer; xem AddDbContext. -->
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.11">
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.34">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

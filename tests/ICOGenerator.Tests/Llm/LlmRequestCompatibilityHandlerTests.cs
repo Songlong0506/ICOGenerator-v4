@@ -215,7 +215,7 @@ public class LlmRequestCompatibilityHandlerTests
 
         var obj = Assert.IsType<JsonObject>(JsonNode.Parse(json));
         Assert.Equal(16, obj[expectedKey]?.GetValue<int>());
-        Assert.Single(obj.Where(p => p.Key is "max_tokens" or "max_completion_tokens"));
+        Assert.Single(obj, p => p.Key is "max_tokens" or "max_completion_tokens");
     }
 
     // Model reasoning (vd gpt-6-luna) trên /v1/chat/completions 400 với MỌI request có tool khi mức suy luận

@@ -79,10 +79,11 @@ public static class HtmlDocumentTextExtractor
     private const int MaxFrameDepth = 3;
     // Trần dung lượng SAU giải nén một asset của bundle — chặn gzip bomb.
     private const int MaxDecodedAssetBytes = 25 * 1024 * 1024;
-    // Ngân sách thời gian PARSE cho cả file (trang chính + trang lồng). Bộ dựng cây HTML5 dò "phạm vi" trên
-    // ngăn xếp phần tử đang mở ở mỗi thẻ khối, nên thẻ lồng sâu làm nó chạy bậc hai: 5MB "<div><div>…" là
-    // hàng chục phút CPU trên luồng request. Mockup thật parse dưới một giây; hết ngân sách ⇒ bỏ phần bóc
-    // chữ (file gốc vẫn lưu, người dùng được báo "không đọc được").
+    // Ngân sách thời gian PARSE cho cả file (trang chính + trang lồng). AngleSharp trước 1.11 dựng cây bậc
+    // hai với thẻ khối lồng sâu (5MB "<div><div>…" là hàng chục phút CPU trên luồng request); bản đang dùng
+    // parse chuỗi đó trong khoảng một giây, nhưng file là do người dùng upload nên vẫn giữ trần: một đầu vào
+    // bệnh lý khác không được giữ luồng request vô hạn. Mockup thật parse dưới một giây; hết ngân sách ⇒ bỏ
+    // phần bóc chữ (file gốc vẫn lưu, người dùng được báo "không đọc được").
     private static readonly TimeSpan ParseTimeout = TimeSpan.FromSeconds(15);
 
     // Thẻ không chở chữ người dùng nhìn thấy (hoặc chở mã, xử lý riêng ở khối script).
