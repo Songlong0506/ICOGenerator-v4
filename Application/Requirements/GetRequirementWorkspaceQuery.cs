@@ -18,7 +18,10 @@ public record RequirementWorkspaceResult(
     // vi màn hình là bản thiết kế UX (Project.UxBlueprint), xem ở tab «Thiết kế màn hình» của hộp thoại "Chi tiết kỹ thuật" trang POC Review (GetPocReviewQuery).
     // Cũng KHÔNG có danh sách giả định của AI Design Spec: cổng rà giả định giữa spec và POC đã gỡ —
     // duyệt Product Brief là chạy thẳng một mạch tới bản demo.
-    IReadOnlyList<CoverageMapItem> Coverage);
+    IReadOnlyList<CoverageMapItem> Coverage,
+    // Id các bản Product Brief có ảnh chụp bảng luồng/bản thiết kế ⇒ popup dựng tab "Trực quan" cho chúng. Chỉ
+    // là một cờ: hai cột JSON nặng không được kéo về trang, partial của tab nạp riêng (GetBriefVisualQuery).
+    IReadOnlySet<Guid> BriefsWithVisual);
 
 public class GetRequirementWorkspaceQuery
 {
@@ -61,15 +64,18 @@ public class GetRequirementWorkspaceQuery
         // Documents nạp riêng và KHÔNG kéo cột Content: trang chỉ liệt kê tab theo FileName/VersionName,
         // nội dung preview được fetch on-demand qua DocumentPreview — kéo Content (nvarchar(max)) của MỌI
         // phiên bản tài liệu ở mỗi lần vào trang là phần nặng nhất của query cũ mà không ai đọc.
-        project.Documents = (await _db.ProjectDocuments
+        var documentRows = await _db.ProjectDocuments
                 .AsNoTracking()
                 .Where(d => d.ProjectId == projectId)
                 .Select(d => new
                 {
                     d.Id, d.ProjectId, d.AgentId, d.Folder, d.VersionName,
-                    d.FileName, d.FilePath, d.TokenUsed, d.CreatedAt
+                    d.FileName, d.FilePath, d.TokenUsed, d.CreatedAt,
+                    HasVisual = d.FlowMapSnapshot != null || d.UxBlueprintSnapshot != null
                 })
-                .ToListAsync())
+                .ToListAsync();
+        var briefsWithVisual = documentRows.Where(d => d.HasVisual).Select(d => d.Id).ToHashSet();
+        project.Documents = documentRows
             .Select(d => new ProjectDocument
             {
                 Id = d.Id,
@@ -118,7 +124,8 @@ public class GetRequirementWorkspaceQuery
             project,
             selectedVersion ?? "draft",
             baSupportsVision,
-            coverage);
+            coverage,
+            briefsWithVisual);
     }
 
     // Sau "＋ New Chat", timeline chỉ còn hội thoại mới: run tạo TRƯỚC mốc New Chat thuộc hội thoại đã lưu

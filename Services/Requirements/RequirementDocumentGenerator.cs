@@ -41,8 +41,14 @@ public class RequirementDocumentGenerator
 
         RenderProductBriefDocx(productBriefOutput, project, "draft", result.ProductBrief.Content);
 
-        await UpsertDocument(project.Id, baId, _artifactCatalog.ProductBrief, productBriefOutput, result.ProductBrief.Content, ProjectDocument.DraftVersion,
+        var doc = await UpsertDocument(project.Id, baId, _artifactCatalog.ProductBrief, productBriefOutput, result.ProductBrief.Content, ProjectDocument.DraftVersion,
             changeNote: "Write Requirement (soạn/cập nhật Product Brief)");
+
+        // Ảnh chụp đúng bảng luồng + bản thiết kế mà lượt soạn vừa đọc (DesignPreparationService vừa ghi chúng lên
+        // chính đối tượng project này, BuildDistilledState đọc từ đó) — tab "Trực quan" vẽ từ đây, không từ cột
+        // sống của Project, để bản V{n} mở lại sau này vẫn khớp chữ của nó. Xem ProjectDocument.FlowMapSnapshot.
+        doc.FlowMapSnapshot = project.FlowMap;
+        doc.UxBlueprintSnapshot = project.UxBlueprint;
     }
 
     // Bước Approve: sinh AI Design Spec từ Product Brief đã duyệt. Ghi thẳng vào thư mục phiên bản đã
@@ -113,7 +119,7 @@ public class RequirementDocumentGenerator
         MarkdownDocxWriter.Create(outputPath, meta, content);
     }
 
-    private async Task UpsertDocument(Guid projectId, Guid agentId, ProjectArtifactDescriptor artifact, string filePath, string previewContent, string versionName, string changeNote)
+    private async Task<ProjectDocument> UpsertDocument(Guid projectId, Guid agentId, ProjectArtifactDescriptor artifact, string filePath, string previewContent, string versionName, string changeNote)
     {
         var fileName = artifact.FileName;
         var doc = await _db.ProjectDocuments
@@ -154,6 +160,8 @@ public class RequirementDocumentGenerator
             if (contentChanged)
                 await SnapshotRevisionAsync(doc, previewContent, changeNote);
         }
+
+        return doc;
     }
 
     // Ảnh chụp lịch sử: mỗi lần Content được ghi (lần đầu hoặc ghi đè) thêm MỘT revision giữ nội dung đầy

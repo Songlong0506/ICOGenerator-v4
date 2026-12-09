@@ -29,6 +29,7 @@ public class RequirementsController : Controller
     private readonly GetWorkflowStatusQuery _getWorkflowStatusQuery;
     private readonly StreamWorkflowProgressQuery _streamWorkflowProgressQuery;
     private readonly GetDocumentPreviewQuery _getDocumentPreviewQuery;
+    private readonly GetBriefVisualQuery _getBriefVisualQuery;
     private readonly StartNewChatUseCase _startNewChatUseCase;
     private readonly UploadProjectSourceUseCase _uploadProjectSourceUseCase;
     private readonly DeleteProjectSourceUseCase _deleteProjectSourceUseCase;
@@ -62,6 +63,7 @@ public class RequirementsController : Controller
        GetWorkflowStatusQuery getWorkflowStatusQuery,
        StreamWorkflowProgressQuery streamWorkflowProgressQuery,
        GetDocumentPreviewQuery getDocumentPreviewQuery,
+       GetBriefVisualQuery getBriefVisualQuery,
        StartNewChatUseCase startNewChatUseCase,
        UploadProjectSourceUseCase uploadProjectSourceUseCase,
        DeleteProjectSourceUseCase deleteProjectSourceUseCase,
@@ -86,6 +88,7 @@ public class RequirementsController : Controller
         _getWorkflowStatusQuery = getWorkflowStatusQuery;
         _streamWorkflowProgressQuery = streamWorkflowProgressQuery;
         _getDocumentPreviewQuery = getDocumentPreviewQuery;
+        _getBriefVisualQuery = getBriefVisualQuery;
         _startNewChatUseCase = startNewChatUseCase;
         _uploadProjectSourceUseCase = uploadProjectSourceUseCase;
         _deleteProjectSourceUseCase = deleteProjectSourceUseCase;
@@ -127,6 +130,7 @@ public class RequirementsController : Controller
         ViewBag.SelectedVersion = result.SelectedVersion;
         ViewBag.BaSupportsVision = result.BaModelSupportsVision;
         ViewBag.Coverage = result.Coverage;
+        ViewBag.BriefsWithVisual = result.BriefsWithVisual;
         // Người xem chéo (ProjectsViewAll) vào được trang nhưng chỉ ĐỌC hội thoại — xem IsChatOwnerAsync.
         ViewBag.CanChat = await IsChatOwnerAsync(projectId);
         return View(result.Project);
@@ -741,6 +745,20 @@ public class RequirementsController : Controller
             return NotFound("Document not found.");
 
         return Json(result);
+    }
+
+    // Tab "Trực quan" của popup Product Brief: thẻ màn hình + timeline luồng, dựng từ ảnh chụp bản thiết kế UX và
+    // bảng luồng lưu kèm bản Brief đó (GetBriefVisualQuery). 204 = bản Brief không có ảnh chụp (soạn trước khi có
+    // tab này) — requirements.js khi đó chỉ để tab Văn bản.
+    [HttpGet]
+    [RequireProjectAccess("id", ProjectResource.Document, Message = "Document not found.")]
+    public async Task<IActionResult> BriefVisual(Guid id)
+    {
+        var vm = await _getBriefVisualQuery.ExecuteAsync(id, HttpContext.RequestAborted);
+        if (vm == null)
+            return NoContent();
+
+        return PartialView("_BriefVisual", vm);
     }
 
     [HttpGet]
