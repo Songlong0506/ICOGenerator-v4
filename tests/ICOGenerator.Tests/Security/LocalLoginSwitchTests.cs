@@ -1,13 +1,14 @@
 using ICOGenerator.Configuration;
-using ICOGenerator.Domain.Enums;
+using ICOGenerator.Domain.Security;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace ICOGenerator.Tests.Security;
 
 // IdentityServer:LocalRole là công tắc chọn kiểu đăng nhập. Chốt chặn cần giữ: thiếu key hoặc để trống phải
-// rơi về SSO (không bao giờ về "ai cũng là Admin"), còn gõ sai tên vai trò phải làm hỏng việc bind (app
-// dừng lúc khởi động) thay vì lặng lẽ đổi chế độ.
+// rơi về SSO (không bao giờ về "ai cũng là Admin"); giá trị trong appsettings phải THẬT SỰ được đọc (LocalRole
+// từng bị đổi thành field ⇒ binder bỏ qua, app luôn là Admin cục bộ); và giá trị không phải tên role IS4 phải
+// làm app dừng lúc khởi động (EnsureValid) thay vì phát một role không có quyền gì.
 public class LocalLoginSwitchTests
 {
     private static IdentityServerSettings Bind(string? localRole)
@@ -24,32 +25,48 @@ public class LocalLoginSwitchTests
     public void MissingKey_MeansSso()
     {
         var settings = Bind(null);
-        Assert.Null(settings.LocalRole);
         Assert.False(settings.IsLocalLogin);
-    }
-
-    [Fact]
-    public void EmptyString_MeansSso()
-    {
-        var settings = Bind("");
-        Assert.Null(settings.LocalRole);
-        Assert.False(settings.IsLocalLogin);
+        settings.EnsureValid();
     }
 
     [Theory]
-    [InlineData("Admin", UserRole.Admin)]
-    [InlineData("teamdev", UserRole.TeamDev)]
-    public void RoleName_MeansLocalLogin(string raw, UserRole expected)
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Empty_MeansSso(string raw)
+    {
+        var settings = Bind(raw);
+        Assert.False(settings.IsLocalLogin);
+        Assert.Equal("", settings.LocalRoleName);
+        settings.EnsureValid();
+    }
+
+    [Theory]
+    [InlineData("HCP_IDEAAPP_API.ITA.ADMIN", "HCP_IDEAAPP_API.ITA.ADMIN", "ADMIN")]
+    [InlineData(" hcp_ideaapp_api.ita.Dev ", "HCP_IDEAAPP_API.ITA.DEV", "DEV")]
+    [InlineData("HCP_IDEAAPP_API.ITA.OPERATOR", "HCP_IDEAAPP_API.ITA.OPERATOR", "OPERATOR")]
+    public void RoleName_MeansLocalLogin_WithNormalizedRole(string raw, string role, string username)
     {
         var settings = Bind(raw);
         Assert.True(settings.IsLocalLogin);
-        Assert.Equal(expected, settings.LocalRole);
+        Assert.Equal(role, settings.LocalRoleName);
+        Assert.Equal(username, settings.LocalUsername);
+        settings.EnsureValid();
     }
 
     [Fact]
-    public void Typo_FailsBinding()
+    public void AdminRole_MatchesSeededAdmin()
     {
-        Assert.Throws<InvalidOperationException>(() => Bind("Admn"));
+        Assert.Equal(RoleNames.Admin, Bind("HCP_IDEAAPP_API.ITA.ADMIN").LocalRoleName);
+    }
+
+    // Giá trị cũ (tên enum đã bỏ) và chuỗi gõ sai: không phải tên role IS4 ⇒ dừng app thay vì lặng lẽ không có quyền.
+    [Theory]
+    [InlineData("Admin")]
+    [InlineData("TeamDev")]
+    [InlineData("AAA")]
+    public void NotAnIdentityServerRole_FailsValidation(string raw)
+    {
+        Assert.Throws<InvalidOperationException>(() => Bind(raw).EnsureValid());
     }
 
     [Fact]

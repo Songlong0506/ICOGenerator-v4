@@ -43,7 +43,7 @@ username/password. Đăng nhập rẽ theo **`IdentityServer:LocalRole`** (đổ
 
 | `LocalRole` | Hành vi |
 |---|---|
-| Có giá trị (repo này và repo team mặc định `Admin`) | Cục bộ: `GET /Account/Login` **tự phát cookie** cho user mang **đúng tên vai trò** đó (vd `TeamDev`; tra không phân biệt hoa/thường, chưa có thì tự tạo qua `SsoUserProvisioner` như luồng SSO — DB không seed user nào) và phát claim Role là **role IS4 tương ứng** của vai trò đó (`[SsoRoleClaim]`, vd `TeamDev` ⇒ `HCP_IDEAAPP_API.ITA.DEV`) — dành cho dev/nội bộ. Không có IdP nên **config là nguồn duy nhất của vai trò** ở chế độ này; Admin có toàn bộ quyền từ seed (DB mới) và không tự khóa được ma trận quyền. Nút Logout bị ẩn. Mỗi lần khởi động log `Warning` để máy triển khai không lỡ giữ giá trị dev |
+| Có giá trị = **tên role IS4 đầy đủ** (repo này và repo team mặc định `HCP_IDEAAPP_API.ITA.ADMIN`) | Cục bộ: `GET /Account/Login` **tự phát cookie** cho user mang **nhãn ngắn** của role (`RoleNames.ShortLabel`, vd `HCP_IDEAAPP_API.ITA.DEV` ⇒ `DEV`; tra không phân biệt hoa/thường, chưa có thì tự tạo qua `SsoUserProvisioner` như luồng SSO — DB không seed user nào) và phát claim Role là **chính role đó** (đã chuẩn hoá) — cùng dạng với phiên SSO, nên role IS4 nào có trong ma trận cũng thử cục bộ được. Giá trị không có dấu chấm (gõ sai, hay giá trị cũ `Admin`/`TeamDev`/`User`) ⇒ app dừng lúc khởi động (`IdentityServerSettings.EnsureValid`) thay vì phát một role không có quyền gì. Dành cho dev/nội bộ. Không có IdP nên **config là nguồn duy nhất của vai trò** ở chế độ này; Admin có toàn bộ quyền từ seed (DB mới) và không tự khóa được ma trận quyền. Nút Logout bị ẩn. Mỗi lần khởi động log `Warning` để máy triển khai không lỡ giữ giá trị dev |
 | Trống `""` / thiếu key | SSO: challenge sang OpenID Connect của Bosch. Sau khi IdP xác thực, `SsoUserProvisioner` tra user theo claim `username` (≈ NTID) và đồng bộ đơn vị tổ chức từ claim `department` vào `AppUser.OrgUnitName`. **Vai trò không đi qua DB**: mỗi role claim của IdP thành một claim `ClaimTypes.Role` của phiên, giữ **nguyên tên role IS4** (chỉ chuẩn hoá trim + viết HOA — `RoleNames.Normalize`), không ánh xạ qua enum nào ⇒ role mới tạo bên IS4 dùng được ngay |
 
 Rào chắn chung của tầng web:
@@ -67,8 +67,8 @@ Rào chắn chung của tầng web:
 
 - **Role = tên role của API resource trên IdentityServer** (vd `HCP_IDEAAPP_API.ITA.ADMIN`), dạng chuẩn hoá
   `RoleNames.Normalize` (trim + viết HOA) dùng chung cho claim của phiên, cột `RolePermission.Role` và cột của
-  ma trận — *khác hẳn* `AgentRoleKey` (vai của AI). Enum `UserRole` (**Admin / TeamDev / User**) chỉ còn là
-  các role **dựng sẵn**: giá trị hợp lệ của `LocalRole`, role Admin giữ ô khóa (`RoleNames.Admin`), và seed.
+  ma trận — *khác hẳn* `AgentRoleKey` (vai của AI). Không có enum role nào trong code: role cố định duy nhất là
+  hằng `RoleNames.Admin` (giữ ô khóa, được seed toàn quyền, vào được Hangfire dashboard).
 - **Vai trò KHÔNG được lưu ở DB** — không bảng, không cột. Chúng chỉ tồn tại trong claim của phiên đăng
   nhập, dựng lại từ đầu ở mỗi lần đăng nhập. Hệ quả phải nhớ: **không truy vấn được "ai đang giữ vai trò
   X"** cho người đang offline, nên mọi thứ cần biết vai trò của người vắng mặt phải dùng tiêu chí khác

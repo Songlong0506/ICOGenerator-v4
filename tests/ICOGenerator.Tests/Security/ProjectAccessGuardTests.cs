@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Domain.Security;
 using ICOGenerator.Services.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,9 @@ namespace ICOGenerator.Tests.Security;
 // bạn" và "không tồn tại" phải trả về giống nhau (false) để không rò rỉ sự tồn tại của project.
 public class ProjectAccessGuardTests : IDisposable
 {
+    private const string Dev = "HCP_IDEAAPP_API.ITA.DEV";
+    private const string NormalUser = "HCP_IDEAAPP_API.ITA.NORMALUSER";
+
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _options;
 
@@ -36,7 +40,7 @@ public class ProjectAccessGuardTests : IDisposable
         db.Database.EnsureCreated();
 
         // TeamDev có ProjectsViewAll (như seed mặc định); User thường thì không.
-        db.RolePermissions.Add(new RolePermission { Role = UserRole.TeamDev.GetSsoRoleName(), Permission = AppPermission.ProjectsViewAll });
+        db.RolePermissions.Add(new RolePermission { Role = Dev, Permission = AppPermission.ProjectsViewAll });
 
         db.Projects.AddRange(
             new Project { Id = _aliceProjectId, Name = "PA", CreatedByUsername = "alice" },
@@ -71,7 +75,7 @@ public class ProjectAccessGuardTests : IDisposable
     public async Task Owner_CanAccessOwnProject_ButNotOthers()
     {
         var guard = NewGuard();
-        var alice = Principal("alice", UserRole.User);
+        var alice = Principal("alice", NormalUser);
 
         Assert.True(await guard.CanAccessProjectAsync(alice, _aliceProjectId));
         Assert.False(await guard.CanAccessProjectAsync(alice, _bobProjectId));
@@ -81,7 +85,7 @@ public class ProjectAccessGuardTests : IDisposable
     public async Task ViewAllPermission_GrantsAccessToAnyProject()
     {
         var guard = NewGuard();
-        var teamDev = Principal("teamdev", UserRole.TeamDev);
+        var teamDev = Principal("teamdev", Dev);
 
         Assert.True(await guard.CanAccessProjectAsync(teamDev, _aliceProjectId));
         Assert.True(await guard.CanAccessProjectAsync(teamDev, _bobProjectId));
@@ -93,8 +97,8 @@ public class ProjectAccessGuardTests : IDisposable
     public async Task IsProjectOwner_IgnoresViewAllPermission()
     {
         var guard = NewGuard();
-        var alice = Principal("alice", UserRole.User);
-        var teamDev = Principal("teamdev", UserRole.TeamDev);
+        var alice = Principal("alice", NormalUser);
+        var teamDev = Principal("teamdev", Dev);
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
         Assert.True(await guard.IsProjectOwnerAsync(alice, _aliceProjectId));
@@ -110,7 +114,7 @@ public class ProjectAccessGuardTests : IDisposable
     public async Task NonexistentAndOrphanProjects_LookIdenticalToForeignOnes()
     {
         var guard = NewGuard();
-        var alice = Principal("alice", UserRole.User);
+        var alice = Principal("alice", NormalUser);
 
         Assert.False(await guard.CanAccessProjectAsync(alice, Guid.NewGuid()));
         // Project "không có chủ" (tạo trước khi có CreatedByUsername) cũng ẩn với user thường —
@@ -131,8 +135,8 @@ public class ProjectAccessGuardTests : IDisposable
     public async Task ChildResources_ResolveBackToOwningProject()
     {
         var guard = NewGuard();
-        var alice = Principal("alice", UserRole.User);
-        var bob = Principal("bob", UserRole.User);
+        var alice = Principal("alice", NormalUser);
+        var bob = Principal("bob", NormalUser);
 
         Assert.True(await guard.CanAccessDocumentAsync(alice, _aliceDocumentId));
         Assert.True(await guard.CanAccessDocumentRevisionAsync(alice, _aliceRevisionId));
@@ -155,9 +159,9 @@ public class ProjectAccessGuardTests : IDisposable
         return new ProjectAccessGuard(db, new PermissionService(db, new MemoryCache(new MemoryCacheOptions())));
     }
 
-    private static ClaimsPrincipal Principal(string username, UserRole role) =>
+    private static ClaimsPrincipal Principal(string username, string role) =>
         new(new ClaimsIdentity(
-            new[] { new Claim(ClaimTypes.Name, username), new Claim(ClaimTypes.Role, role.GetSsoRoleName()) },
+            new[] { new Claim(ClaimTypes.Name, username), new Claim(ClaimTypes.Role, role) },
             authenticationType: "test"));
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

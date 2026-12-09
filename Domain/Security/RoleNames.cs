@@ -1,5 +1,3 @@
-using ICOGenerator.Domain.Enums;
-
 namespace ICOGenerator.Domain.Security;
 
 /// <summary>
@@ -14,8 +12,12 @@ public static class RoleNames
     /// <summary>Độ dài tối đa của tên role lưu DB.</summary>
     public const int MaxLength = 200;
 
-    /// <summary>Role luôn giữ quyền quản lý ma trận (ô khóa) — xem <c>PermissionService.AdminLockedPermission</c>.</summary>
-    public static string Admin { get; } = UserRole.Admin.GetSsoRoleName();
+    /// <summary>
+    /// Role IS4 luôn giữ quyền quản lý ma trận (ô khóa — xem <c>PermissionService.AdminLockedPermission</c>),
+    /// được seed toàn bộ quyền khi bảng RolePermission còn trống, và được vào Hangfire dashboard. Đã ở dạng
+    /// chuẩn. Gắn theo APIName của IdP (Bosch: HCP_IDEAAPP_API) — IdP có prefix khác thì sửa tại đây.
+    /// </summary>
+    public const string Admin = "HCP_IDEAAPP_API.ITA.ADMIN";
 
     /// <summary>Dạng chuẩn của một tên role; chuỗi rỗng khi đầu vào rỗng/null.</summary>
     public static string Normalize(string? role) => role?.Trim().ToUpperInvariant() ?? string.Empty;

@@ -1,4 +1,3 @@
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Domain.Security;
 
 namespace ICOGenerator.Configuration;
@@ -16,18 +15,40 @@ public class IdentityServerSettings
     public const string SectionName = "IdentityServer";
 
     /// <summary>
-    /// Vai trò phát cho phiên đăng nhập cục bộ — đồng thời là CÔNG TẮC chọn kiểu đăng nhập: trống/thiếu
-    /// ⇒ SSO bình thường; có giá trị ⇒ KHÔNG có SSO, app tự đăng nhập bằng user mang ĐÚNG TÊN vai trò này
-    /// (vd "TeamDev", tự tạo ở lần đăng nhập đầu) và phát claim Role là role IS4 tương ứng của vai trò này
-    /// (<see cref="SsoRoleClaimAttribute"/>). Ở chế độ đó config là NGUỒN DUY NHẤT của vai trò (không có IdP, DB không lưu vai trò). Mặc định
-    /// <c>null</c> có chủ đích: quên key thì rơi về SSO, không bao giờ rơi về "ai cũng là Admin". Kiểu
-    /// enum nullable nên chuỗi gõ sai (vd "Admn") làm app dừng lúc khởi động thay vì lặng lẽ đổi chế độ.
-    /// Chỉ dùng cho dev/nội bộ.
+    /// Role phát cho phiên đăng nhập cục bộ — đồng thời là CÔNG TẮC chọn kiểu đăng nhập: trống/thiếu ⇒ SSO
+    /// bình thường; có giá trị ⇒ KHÔNG có SSO, app tự đăng nhập và phát claim Role là CHÍNH role IS4 này
+    /// (vd "HCP_IDEAAPP_API.ITA.DEV"), cùng dạng với phiên SSO nên ma trận quyền không phân biệt hai chế độ
+    /// và mọi role IS4 (kể cả role mới tạo) đều thử được cục bộ. Ở chế độ đó config là NGUỒN DUY NHẤT của
+    /// vai trò (không có IdP, DB không lưu vai trò). Mặc định <c>null</c> có chủ đích: quên key thì rơi về
+    /// SSO, không bao giờ rơi về "ai cũng là Admin". PHẢI là property (có set) — ConfigurationBinder bỏ qua
+    /// field, field thì key trong appsettings không bao giờ được đọc. Chỉ dùng cho dev/nội bộ.
     /// </summary>
-    public UserRole? LocalRole = UserRole.Admin;
+    public string? LocalRole { get; set; }
 
     /// <summary>True khi <see cref="LocalRole"/> có giá trị ⇒ tự đăng nhập cục bộ, không dùng SSO.</summary>
-    public bool IsLocalLogin => LocalRole.HasValue;
+    public bool IsLocalLogin => !string.IsNullOrWhiteSpace(LocalRole);
+
+    /// <summary>Role IS4 của phiên cục bộ ở dạng chuẩn (<see cref="RoleNames.Normalize"/>); rỗng khi SSO.</summary>
+    public string LocalRoleName => RoleNames.Normalize(LocalRole);
+
+    /// <summary>
+    /// Username của user cục bộ: nhãn ngắn của role ("HCP_IDEAAPP_API.ITA.ADMIN" ⇒ "ADMIN"). User được tra
+    /// không phân biệt hoa/thường nên user "Admin" tạo trước đây vẫn được dùng lại.
+    /// </summary>
+    public string LocalUsername => RoleNames.ShortLabel(LocalRoleName);
+
+    /// <summary>
+    /// Chặn lúc khởi động một <see cref="LocalRole"/> không phải tên role IS4 (không có dấu chấm, vd "Admn",
+    /// hay các giá trị cũ "Admin"/"TeamDev"/"User"): phiên sẽ mang một role không có trong ma trận ⇒ không có
+    /// quyền gì, mọi trang AccessDenied mà không nói vì sao. Dừng app ngay với thông báo rõ thay vì thế.
+    /// </summary>
+    public void EnsureValid()
+    {
+        if (IsLocalLogin && !LocalRoleName.Contains('.'))
+            throw new InvalidOperationException(
+                $"IdentityServer:LocalRole = '{LocalRole}' is not an IdentityServer role name. Use the full role name, " +
+                $"e.g. '{RoleNames.Admin}', or leave it empty to sign in with SSO.");
+    }
 
     /// <summary>URL gốc IdentityServer (Authority) — dùng để lấy metadata OIDC.</summary>
     public string BaseURL { get; set; } = string.Empty;

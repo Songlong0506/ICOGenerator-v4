@@ -1,7 +1,6 @@
 using ICOGenerator.Localization;
 using System.Security.Claims;
 using ICOGenerator.Configuration;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -12,8 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace ICOGenerator.Controllers;
 
 // Đăng nhập của app rẽ theo IdentityServer:LocalRole (appsettings): trống ⇒ bắt buộc đăng nhập SSO qua
-// OpenID Connect; có giá trị ⇒ KHÔNG có form username/password — tự đăng nhập bằng user mang
-// đúng tên vai trò đó và phát đúng vai trò đó. Đăng nhập/đăng xuất bằng mật khẩu tự viết đã bị bỏ (cùng với cột
+// OpenID Connect; có giá trị (tên role IS4) ⇒ KHÔNG có form username/password — tự đăng nhập bằng user mang
+// nhãn ngắn của role đó và phát đúng role đó. Đăng nhập/đăng xuất bằng mật khẩu tự viết đã bị bỏ (cùng với cột
 // AppUser.PasswordHash).
 public class AccountController : Controller
 {
@@ -43,21 +42,22 @@ public class AccountController : Controller
                 OpenIdConnectDefaults.AuthenticationScheme);
         }
 
-        // Cục bộ: không có đăng nhập bằng mật khẩu — tự đăng nhập bằng user mang tên LocalRole.
-        return await SignInLocalAsync(_authSettings.LocalRole!.Value, returnUrl);
+        // Cục bộ: không có đăng nhập bằng mật khẩu — tự đăng nhập bằng user mang nhãn ngắn của LocalRole.
+        return await SignInLocalAsync(returnUrl);
     }
 
-    // Đăng nhập cục bộ (IdentityServer:LocalRole có giá trị): phát cookie cho user mang ĐÚNG TÊN vai trò đó
-    // (vd LocalRole = TeamDev ⇒ user "TeamDev"). Không seed sẵn tài khoản nào: user được tra (không phân biệt
+    // Đăng nhập cục bộ (IdentityServer:LocalRole có giá trị): phát cookie cho user mang NHÃN NGẮN của role đó
+    // (vd LocalRole = HCP_IDEAAPP_API.ITA.DEV ⇒ user "DEV"). Không seed sẵn tài khoản nào: user được tra (không phân biệt
     // hoa/thường) hoặc tự tạo ở lần đăng nhập đầu, qua cùng cầu nối với SSO. Vai trò KHÔNG tra từ DB — DB
     // không lưu vai trò của ai cả — mà lấy thẳng từ config. Đây là chỗ thay thế cho role claim của IdP ở chế
     // độ không có IdP. Gọi khi cookie LoginPath redirect người dùng chưa đăng nhập tới.
-    private async Task<IActionResult> SignInLocalAsync(UserRole role, string? returnUrl)
+    private async Task<IActionResult> SignInLocalAsync(string? returnUrl)
     {
+        var role = _authSettings.LocalRoleName;
         var admin = await _users.ResolveOrProvisionAsync(
-            role.ToString(), role.GetTitle(), email: null, cancellationToken: HttpContext.RequestAborted);
+            _authSettings.LocalUsername, _authSettings.LocalUsername, email: null, cancellationToken: HttpContext.RequestAborted);
 
-        // Chỉ null khi username rỗng — tên enum không bao giờ rỗng, nhưng cookie trống sẽ biến thành
+        // Chỉ null khi username rỗng — LocalRole có giá trị thì không rỗng, nhưng cookie trống sẽ biến thành
         // AccessDenied ở mọi trang mà không nói vì sao, nên vẫn báo lỗi rõ.
         if (admin is null)
             return StatusCode(StatusCodes.Status500InternalServerError,
@@ -68,9 +68,9 @@ public class AccountController : Controller
             new(ClaimTypes.Name, admin.Username),
             // Tên hiển thị cho UI (left menu…); tách khỏi claim Name vì Name là NTID lái quyền sở hữu.
             new("display_name", string.IsNullOrWhiteSpace(admin.DisplayName) ? admin.Username : admin.DisplayName),
-            // Vai trò của phiên: role IS4 tương ứng với LocalRole — cùng dạng claim với phiên SSO nên
+            // Vai trò của phiên: chính role IS4 ở LocalRole (đã chuẩn hoá) — cùng dạng claim với phiên SSO nên
             // PermissionService và ma trận quyền không phân biệt hai chế độ (xem AppUser — không có bản sao DB).
-            new(ClaimTypes.Role, role.GetSsoRoleName())
+            new(ClaimTypes.Role, role)
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
