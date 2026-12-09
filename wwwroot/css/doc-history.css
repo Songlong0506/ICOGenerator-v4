@@ -5,6 +5,12 @@
    .modal-backdrop mặc định chỉ 60 sẽ chìm xuống dưới và bị chặn click. */
 #dh-modal { z-index: 10000; }
 
+/* Tự khai báo display thay vì dựa vào .modal-backdrop: agent-dashboard.css định nghĩa lại
+   .modal-backdrop { display: none } (các modal ở đó mở bằng style.display = 'flex'), nên trên
+   Agent Dashboard bỏ class .hidden vẫn không hiện gì — nút History "bấm không ăn". Selector id
+   thắng mọi luật class; .hidden vẫn ẩn được vì nó mang !important. */
+#dh-modal { display: flex; align-items: center; justify-content: center; }
+
 .dh-card {
     position: relative;
     background: var(--surface);
