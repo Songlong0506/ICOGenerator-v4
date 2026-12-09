@@ -90,7 +90,6 @@
                                 <tr>
                                     <th class="col-on" title="Applied">On</th>
                                     <th>Lesson</th>
-                                    <th class="col-seen">Seen</th>
                                     <th class="col-source">Source</th>
                                     <th class="col-status">Status</th>
                                     @if (canManage)
@@ -147,14 +146,31 @@
                                                 }
                                             </div>
                                         </td>
-                                        <td class="col-seen">
-                                            <span class="checklist-tag @(item.ProjectCount >= 2 ? "is-seen" : "")"
-                                                  title="@(item.SeenIn.Any() ? string.Join(", ", item.SeenIn.Select(p => p.Name)) : "No project name available")">
-                                                @item.ProjectCount project@(item.ProjectCount == 1 ? "" : "s")
-                                            </span>
-                                            <div class="checklist-cell-sub">last @item.LastSeenAt.ToLocalTime().ToString("dd/MM/yyyy")</div>
-                                        </td>
+                                        @* Một cột cho cả "từ đâu" lẫn "đã gặp ở bao nhiêu dự án": dự án nguồn luôn là một trong số
+                                           các dự án đã gặp, nên tách hai cột thì ở mục 1 dự án chúng nói cùng một điều. Huy hiệu +N
+                                           (xanh) chỉ hiện khi dự án KHÁC đã gặp lại — chính tín hiệu đưa mục Waiting → Applied. *@
                                         <td class="col-source">
+                                            @{
+                                                var seenNames = item.SeenIn.Any() ? string.Join(", ", item.SeenIn.Select(p => p.Name)) : "No project name available";
+                                                var otherProjects = item.ProjectCount - 1;
+                                            }
+                                            <div class="checklist-source-line">
+                                                @if (item.SourceProjectId.HasValue && item.SourceProjectName != null)
+                                                {
+                                                    <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@item.SourceProjectId"
+                                                       class="checklist-source-chip" title="@item.SourceProjectName">@item.SourceProjectName</a>
+                                                    @if (otherProjects > 0)
+                                                    {
+                                                        <span class="checklist-tag is-seen" title="Seen in @item.ProjectCount projects: @seenNames">+@otherProjects</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="checklist-tag @(item.ProjectCount >= 2 ? "is-seen" : "")" title="@seenNames">
+                                                        @item.ProjectCount project@(item.ProjectCount == 1 ? "" : "s")
+                                                    </span>
+                                                }
+                                            </div>
                                             <div class="checklist-cell-sub">
                                                 @(item.SourceKind switch
                                                 {
@@ -163,13 +179,8 @@
                                                     ChecklistItemSource.BriefNote => "Brief notes",
                                                     ChecklistItemSource.StageRevision => "Approval-gate comments",
                                                     _ => "Interview"
-                                                })
+                                                }) · last @item.LastSeenAt.ToLocalTime().ToString("dd/MM/yyyy")
                                             </div>
-                                            @if (item.SourceProjectId.HasValue && item.SourceProjectName != null)
-                                            {
-                                                <a asp-controller="Requirements" asp-action="Index" asp-route-projectId="@item.SourceProjectId"
-                                                   class="checklist-source-chip" title="@item.SourceProjectName">@item.SourceProjectName</a>
-                                            }
                                         </td>
                                         <td class="col-status">
                                             @switch (item.Status)
@@ -206,7 +217,7 @@
                                     index++;
                                 }
                                 <tr class="checklist-empty-row" hidden>
-                                    <td colspan="@(canManage ? 6 : 5)" class="muted">No lessons match this filter.</td>
+                                    <td colspan="@(canManage ? 5 : 4)" class="muted">No lessons match this filter.</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -1977,6 +1977,13 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 
     .checklist-source-chip:hover { background: #e5e7eb; }
 
+/* Cột Source: chip dự án nguồn co lại (ellipsis) để huy hiệu +N luôn nằm cùng dòng. */
+.checklist-source-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
+
+    .checklist-source-line .checklist-source-chip { flex: 0 1 auto; min-width: 0; margin: 0; }
+
+    .checklist-source-line .checklist-tag { flex: none; }
+
 /* Bộ lọc trạng thái + ô tìm: chỉ hiện ở chế độ tab (cần JS). */
 .checklist-filters { display: none; }
 
@@ -2016,9 +2023,7 @@ label.cs-enhanced-hidden + .ms-combo--single { margin-top: 16px; }
 
         .checklist-table .col-on input[type=checkbox] { margin-top: 6px; }
 
-    .checklist-table .col-seen { width: 104px; }
-
-    .checklist-table .col-source { width: 160px; }
+    .checklist-table .col-source { width: 200px; }
 
     .checklist-table .col-status { width: 108px; }
 
