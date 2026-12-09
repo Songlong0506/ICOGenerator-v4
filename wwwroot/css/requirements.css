@@ -71,7 +71,7 @@
         color: var(--muted);
     }
 
-        /* Nhãn của một khối ẩn/hiện được (#summaryGate, #tableGate) phải tắt theo khối đó; `display: block`
+        /* Nhãn của một khối ẩn/hiện được (#summaryGate) phải tắt theo khối đó; `display: block`
            ở trên đè mất thuộc tính `hidden` nếu không có dòng này, và nhãn "BA" trơ không khung đứng cuối
            hội thoại đọc lên là một lượt BA rỗng. */
         .req-who[hidden] { display: none; }
@@ -1442,7 +1442,7 @@
 .brief-empty-hint { margin: 4px 0 0; font-size: 11.5px; line-height: 1.55; }
 
 /* ==== CỔNG TẠO TÀI LIỆU (#writeReqZone) ==== */
-/* Wrapper không có hình dạng riêng — phần nhìn thuộc về .summary-gate và #tableGate bên trong. Nó tồn tại
+/* Wrapper không có hình dạng riêng — phần nhìn thuộc về .summary-gate bên trong. Nó tồn tại
    để requirements.js dời CẢ CỤM xuống cuối dòng hội thoại như một khối; dời lẻ thì các khối trong cụm lạc
    khỏi lời mời đi kèm chúng. */
 
@@ -1461,17 +1461,6 @@
     background: var(--bosch-blue-tint, #f2f9fd);
 }
 
-/* Dòng tiêu đề của cổng. KHÔNG còn .summary-gate-head (một hàng flex chở chữ "BA" + tiêu đề): nhãn "BA"
-   nay đứng NGOÀI khung theo .req-who như mọi bong bóng BA khác, nên trong khung chỉ còn tiêu đề — và chỉ
-   #tableGate còn dùng nó (xem Index.cshtml). */
-.summary-gate-title {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--bosch-blue, #007bc0);
-    font-size: 13px;
-    font-weight: 800;
-}
-
 .summary-gate-hint { font-size: 12.5px; line-height: 1.55; margin-bottom: 10px; color: #555; }
 
 /* Thanh nút của cổng: nút tạo tài liệu rồi tới dòng chỉ đường "còn gì chưa nói thì nhắn trong khung chat".
@@ -1486,18 +1475,6 @@
 .summary-gate[hidden] { display: none; }
 
 .summary-gate-foot { font-size: 12px; color: var(--muted, #777); }
-
-/* Cổng ĐÓNG vì còn một bảng chờ chốt (#tableGate). Cùng khuôn .summary-gate nhưng tông XÁM và không có
-   nút: khối này không mời bấm gì ở đây, nó chỉ đường ngược lên cái bảng ngay phía trên. Giữ tông xanh của
-   cổng mở thì hai khối trông y hệt nhau và người dùng lại đi tìm cái nút không tồn tại. */
-.summary-gate-blocked {
-    border-color: var(--line);
-    background: var(--surface-alt);
-}
-
-    .summary-gate-blocked .summary-gate-title { color: var(--muted, #777); }
-
-    .summary-gate-blocked .summary-gate-hint { margin-bottom: 0; }
 
 /* ==== Chip gợi ý chế độ CHỌN NHIỀU (multiSelect) ==== */
 
@@ -2074,7 +2051,7 @@
     cursor: pointer;
 }
 
-    /* Đỏ chỉ khi rê tới — cùng luật nút × của các bảng chốt. */
+    /* Đỏ chỉ khi rê tới: nút xóa đứng sẵn ở màu cảnh báo trên cả cột thì bảng trông như đang báo lỗi. */
     .permrole-del:hover { background: #fef2f2; color: #b91c1c; }
 
 .permrole-add {
@@ -2202,7 +2179,7 @@
 }
 
 /* Chân popup phân quyền: lời nhắn bên trái, «Đóng» + «Lưu phân quyền» bên phải (cùng thứ tự Cancel · Save
-   của popup Roles & Permissions). Lời nhắn ăn hết phần còn lại thay vì chiếm trọn một dòng như ở bảng chốt. */
+   của popup Roles & Permissions). Lời nhắn ăn hết phần còn lại thay vì chiếm trọn một dòng (flex-basis: 100% mặc định của .permmap-msg). */
 .permission-modal .permmap-bar { margin-top: 14px; flex-wrap: nowrap; justify-content: flex-end; }
 
     .permission-modal .permmap-bar .permmap-msg { flex: 1; flex-basis: auto; }
@@ -2212,349 +2189,6 @@
 
 /* Như .batchq[hidden]: `hidden` thua mọi khai báo display của ta nên phải nói lại tường minh. */
 .permmap[hidden] { display: none; }
-
-/* ==== CÁC BẢNG CHỐT còn lại: LUỒNG · MÀN HÌNH · BÁO CÁO · THÔNG BÁO ====
-   Dùng chung khung .permmap (nền, bảng, thanh nút, dấu ✓ của ô đã có bằng chứng) vì chúng là NĂM NHỊP của
-   cùng một cơ chế — người dùng nhận ra "lại một bảng để rà" ngay từ hình dạng, không phải học lại năm
-   giao diện. Chỉ các ô riêng của từng bảng mới cần luật mới. */
-
-/* Bảng luồng/màn hình có nhiều ô TEXT hơn hẳn bảng phân quyền (vốn chủ yếu là dropdown), nên ô
-   text ở đây mặc định trông như chữ đọc được, viền chỉ hiện khi hover/focus — cùng lối với ô ý nghĩa của
-   bảng cột. Một bảng đầy khung input trông như biểu mẫu phải điền, mà việc thật sự cần là ĐỌC rồi sửa
-   chỗ sai.
-
-   Vì thế ô là TEXTAREA cao theo nội dung (autoGrowCell ở requirements.js) chứ không phải input một dòng:
-   cột hẹp mà nội dung dài — nhất là ô "phục vụ bước", vốn cố ý chứa cả danh sách ngăn bằng dấu chấm phẩy
-   trong MỘT ô — thì input cắt mất chữ, và muốn đọc hết phải bấm vào từng ô rồi kéo ngang. Chữ bị cắt là
-   đúng cái làm hỏng vế ĐỌC ở trên: người dùng không phản đối được thứ mình không nhìn thấy.
-
-   `resize: none` + `overflow: hidden` vì chiều cao đã do JS tính; để user kéo tay thì mỗi lần gõ thêm chữ
-   JS lại ghi đè, thành ra nút kéo lừa người dùng. */
-.permmap-cellinput {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 120px;
-    font-family: inherit;
-    font-size: 12.5px;
-    line-height: 1.5;
-    padding: 4px 6px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #374151;
-    resize: none;
-    overflow: hidden;
-}
-
-    .permmap-cellinput:hover { border-color: var(--line, #e5e7eb); }
-
-    .permmap-cellinput:focus {
-        outline: none;
-        border-color: var(--bosch-blue-tint-strong, #cfe0fb);
-        background: #fff;
-    }
-
-    .permmap-cellinput::placeholder { color: #b6bcc6; font-style: italic; }
-
-/* Ô nhiều dòng thì nội dung phải bắt đầu từ MÉP TRÊN của dòng: canh giữa (mặc định của .permmap-table)
-   làm dấu tích và tên màn hình trôi xuống giữa một ô ba dòng, mắt mất chỗ bám khi rà từng dòng. */
-.flowmap-table td,
-.screenmap-table td { vertical-align: top; }
-
-/* Cột TÊN của hai bảng này cũng xuống dòng được, khác luật nowrap chung của .permmap-table. Nowrap ở bảng
-   phân quyền là để tên vai trò trên đầu cột không vỡ thành từng chữ; ở đây ô là một câu tên màn hình
-   ("Màn hình quản lý danh sách JD trong nhà máy") nên nowrap chỉ làm bảng rộng hơn khung và đẩy cột cuối
-   ra ngoài vùng nhìn thấy — tức là vẫn giấu chữ đi, chỗ khác thôi. */
-.flowmap-table .permmap-fn,
-.screenmap-table .permmap-fn { white-space: normal; }
-
-/* Ô tích/bỏ tích của dòng. Hẹp và canh giữa để cột đầu không ăn chỗ của nội dung. */
-.flowmap-use { text-align: center; }
-.flowmap-th-use { min-width: 44px; width: 44px; text-align: center; }
-
-/* Dòng BỊ LOẠI mờ đi: nhìn lướt là thấy ngay mình vừa loại những gì — vế mà một danh sách BA tự soạn rồi
-   xin gật không bao giờ nói ra.
-
-   Bảng màn hình phải chỉ đích danh `input[type="checkbox"]`: dòng ĐÃ CÓ BẰNG CHỨNG không có ô tích mà có
-   input ẩn giữ cờ, mà input ẩn thì không bao giờ `:checked` — bắt theo class trần là mọi dòng ✓ (đúng
-   những dòng là lời của chính người dùng) hiện ra như vừa bị gạch bỏ. Bảng luồng không vướng chuyện đó:
-   nó bỏ hẳn dấu ✓ và cột tích, cờ nằm ở input ẩn nên trạng thái đi theo class của dòng. */
-.flowmap-row-dropped .permmap-cellinput,
-.screenmap-row:has(input[type="checkbox"].screenmap-check:not(:checked)) .permmap-cellinput { color: #9aa3af; text-decoration: line-through; }
-
-/* Nhãn loại luồng: "ngoại lệ" phải nhìn khác "luồng chính" ngay từ xa. Ngoại lệ là phần người dùng không
-   bao giờ tự kể, nên nó cũng là phần họ dễ lướt qua nhất. */
-.flowmap-kind {
-    display: inline-block;
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .3px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #eef2ff;
-    color: #4338ca;
-    vertical-align: middle;
-}
-
-.flowmap-table[data-kind="ngoại lệ"] { border-color: #fcd34d; }
-.permmap-screen:has(+ .flowmap-table[data-kind="ngoại lệ"]) .flowmap-kind { background: #fef3c7; color: #b45309; }
-
-.flowmap-role { font-size: 11.5px; font-weight: 400; color: #6b7280; }
-
-.flowmap-th-actor { min-width: 120px; }
-.flowmap-th-action { min-width: 220px; }
-.flowmap-th-outcome { min-width: 200px; width: 100%; }
-.flowmap-th-del { min-width: 84px; width: 84px; }
-
-.screenmap-th-name { min-width: 180px; }
-.screenmap-th-purpose { min-width: 200px; }
-/* Cột cuối NUỐT phần thừa — bảng là display:block để cuộn ngang được, không cột nào giãn thì các cột co
-   lại và chừa một khoảng trống bên phải trông như bảng bị vỡ. Cùng luật với .permmap-th-cond. */
-.screenmap-th-fn { min-width: 340px; width: 100%; }
-.screenmap-th-steps { min-width: 200px; }
-
-/* Chú thích cột: nói cho người dùng ô bên phải của bảng con là gì mà không phải đẻ thêm một hàng tiêu đề
-   lặp lại ở mỗi màn hình. */
-.screenmap-th-note { font-weight: 400; color: #6b7280; }
-
-/* Tên màn hình đứng trên ô "để làm gì" thay vì chiếm một CỘT riêng: bảng chỉ còn ba cột (Cần · Màn hình ·
-   Chức năng) nên phần chức năng — thứ người dùng phải rà kỹ nhất — được cả nửa bảng bên phải. */
-.screenmap-name { font-weight: 600; margin-bottom: 4px; }
-
-/* Các mục phạm vi đã GỘP vào màn này. Phải hiện ra: một mục rời khỏi danh sách màn hình mà người dùng không
-   nhìn thấy là đúng loại quyết định thay họ mà cả bảng này sinh ra để chặn. */
-.screenmap-covers { margin-top: 4px; font-size: 11px; line-height: 1.5; color: #6b7280; font-style: italic; }
-
-/* NHÃN "mới" của lượt bày LẠI. Câu dẫn đã gọi tên các mục vừa lộ ra, nhưng trong một bảng mười mấy dòng thì
-   một cái tên trong câu dẫn không đủ để tìm ra dòng của nó — nhãn này là chỗ người dùng nhìn thấy phần việc
-   thật sự của lượt. Chỉ hiện ở bảng đã có phần đã chốt: ở lần bày đầu thì MỌI dòng đều mới, và một nhãn
-   dán lên tất cả các dòng không nói được gì. */
-.screenmap-new {
-    margin-left: 6px; padding: 1px 6px; border-radius: 999px; vertical-align: middle;
-    font-size: 10px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
-    color: #92400e; background: #fef3c7; border: 1px solid #fde68a;
-}
-
-/* BẢNG CON CHỨC NĂNG: mỗi chức năng một dòng, mỗi dòng một ô tích. Không viền ngoài, không nền — nó nằm
-   trong một ô của bảng cha, nên thêm một khung nữa chỉ làm mắt phải phân biệt hai lớp bảng. */
-.screenmap-fncell { padding: 4px 6px !important; }
-
-.screenmap-fntable {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-}
-
-    .screenmap-fntable td {
-        padding: 2px 4px;
-        border: 0;
-        vertical-align: top;
-    }
-
-    /* Dòng chức năng cách nhau bằng một vạch mảnh: không có nó thì mấy ô nhập liền nhau trông như một khối
-       và người dùng không thấy ô tích nào đi với ô chữ nào. */
-    .screenmap-fntable tr + tr td { border-top: 1px dashed #eef1f5; }
-
-    /* Cột này chỉ còn ô tích (dấu ✓ bằng chứng đã bỏ, xem requirement-flow.md) nên thu lại vừa đúng ô —
-       phần rộng trả về cho hai ô chữ, thứ người dùng phải đọc kỹ nhất trên bảng con. */
-    .screenmap-fntable .flowmap-use { width: 28px; white-space: nowrap; }
-
-/* Chức năng bị bỏ tích mờ đi ngay tại dòng của nó — cùng luật với dòng bỏ tích của các bảng khác. */
-.screenmap-fn-row:has(input[type="checkbox"].screenfn-check:not(:checked)) .permmap-cellinput {
-    color: #9aa3af;
-    text-decoration: line-through;
-}
-
-/* Ô tên của dòng người dùng TỰ THÊM. Dòng BA bày ra có tên là chữ tĩnh (.screenmap-name) vì tên ấy là khóa
-   nối sang bảng phân quyền và sang các màn của bản demo; dòng tự thêm thì chưa có gì để nối nên nó là ô gõ.
-   Giữ nguyên độ đậm của .screenmap-name để hai loại dòng đọc như một bảng, không phải hai. */
-.screenmap-nameinput { font-weight: 600; margin-bottom: 4px; }
-
-/* CỘT NÚT XÓA: hẹp nhất có thể, và ở hai bảng màn hình / đối tượng thì TRỐNG ở mọi dòng BA bày ra. Ranh
-   giới "thêm thì xóa được, BA đề xuất thì chỉ bỏ tích" là chủ ý — dòng bị loại vẫn phải kể lại được trong
-   tin nhắn gửi đi, còn dòng người dùng vừa tự gõ thì chưa bao giờ là một đề xuất nên không có gì để kể.
-
-   Bảng LUỒNG thì mọi dòng đều có nút, nhưng nút ấy là HAI nút khác nhau đội chung một dấu ×, và đó chính
-   là ranh giới trên: dòng BA đề xuất mang .flowmap-del — một cái LẬT (×/↩) thay cho cột tích cũ, nên dòng
-   bị bỏ vẫn nằm nguyên trong payload đúng như một dòng bỏ tích; dòng người dùng tự thêm mang
-   .flowmap-remove — xóa thật. Hai nút phải trông y hệt nhau (cùng khuôn dưới đây) vì với người dùng chúng
-   là cùng một thao tác "bỏ dòng này đi"; chỗ chúng khác nhau nằm ở thứ đi vào payload, không ở con mắt. */
-.screenmap-th-del { min-width: 34px; width: 34px; }
-.screenmap-delcell,
-.entitymap-delcell { width: 34px; text-align: center; }
-
-/* Cột cuối của bảng LUỒNG rộng hơn hai bảng kia vì nó chở ba nút: ↑ ↓ rồi tới nút bỏ/xóa. Ba nút là cái
-   giá của việc đổi thứ tự mà không phải đẻ ra một cột tay cầm kéo-thả — xem flowStepControls trong
-   requirements.js. nowrap để hai nút mũi tên không bao giờ rơi xuống dòng dưới và làm dòng cao gấp đôi. */
-.flowmap-delcell { width: 84px; text-align: center; white-space: nowrap; }
-
-.screenmap-del,
-.flowmap-del,
-.flowmap-remove,
-.entitymap-del {
-    padding: 0 6px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #9aa3af;
-    font-size: 15px;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-    /* Đỏ chỉ khi rê tới: nút xóa đứng sẵn ở màu cảnh báo trên vài chục dòng thì cả bảng trông như đang báo
-       lỗi, mà việc chính của bảng là ĐỌC rồi sửa chỗ sai. */
-    .screenmap-del:hover,
-    .flowmap-del:hover,
-    .flowmap-remove:hover,
-    .entitymap-del:hover {
-        border-color: #fecaca;
-        background: #fef2f2;
-        color: #b91c1c;
-    }
-
-    /* Dòng ĐÃ BỎ: nút là đường lấy về, không phải một cảnh báo nữa — giữ nó ở màu đỏ khi rê tới sẽ đọc
-       ngược hẳn việc nó làm. */
-    .flowmap-row-dropped .flowmap-del:hover {
-        border-color: #bfdbfe;
-        background: #eff6ff;
-        color: #1d4ed8;
-    }
-
-/* ĐỔI THỨ TỰ BƯỚC. Cùng khuôn với nút × ở trên (mờ khi để yên, chỉ ăn màu lúc rê tới) nhưng KHÔNG bao giờ
-   đỏ: đổi chỗ một bước không phải thao tác loại bỏ, mà hai nút này đứng ngay cạnh nút loại bỏ thật. Hẹp
-   hơn để ba nút vừa một cột. */
-.flowmap-move {
-    padding: 0 3px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #9aa3af;
-    font-size: 12.5px;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-    .flowmap-move:hover:not(:disabled) {
-        border-color: #bfdbfe;
-        background: #eff6ff;
-        color: #1d4ed8;
-    }
-
-    /* ↑ ở dòng đầu và ↓ ở dòng cuối: KHÓA chứ không giấu. Giấu đi thì cột cuối đổi bề rộng theo từng lần
-       đổi chỗ, và hai nút còn lại nhảy chỗ ngay dưới con trỏ vừa bấm. */
-    .flowmap-move:disabled {
-        opacity: .3;
-        cursor: default;
-    }
-
-/* NÚT THÊM DÒNG (cuối bảng con chức năng và cuối cả bảng). Trông như một dòng chữ bấm được chứ không như
-   một nút bấm thật: nó là chỗ NỐI THÊM vào một bảng đã điền sẵn, không phải hành động chính của panel —
-   hành động chính là "Gửi bảng màn hình" và chỉ nó được mang màu nút chính. */
-.screenmap-add,
-.entitymap-add,
-.flowmap-add {
-    padding: 2px 6px;
-    border: 1px dashed var(--line, #e5e7eb);
-    border-radius: 6px;
-    background: transparent;
-    color: #6b7280;
-    font-family: inherit;
-    font-size: 11.5px;
-    line-height: 1.6;
-    cursor: pointer;
-}
-
-    .screenmap-add:hover,
-    .entitymap-add:hover,
-    .flowmap-add:hover {
-        border-color: var(--bosch-blue-tint-strong, #cfe0fb);
-        background: #f8fafc;
-        color: var(--bosch-blue, #0a5cd8);
-    }
-
-/* Dòng chứa nút thêm màn hình đứng tách hẳn khỏi dòng cuối cùng: không có nó thì nút trông như thuộc về
-   màn hình bên trên. */
-.screenmap-addrow td { background: #fafbfc; }
-.flowmap-addsteprow td { background: #fafbfc; }
-
-/* Nút thêm LUỒNG đứng dưới luồng cuối cùng, tách xa hơn nút thêm bước: hai nút cùng nằm cuối một khối và
-   trông giống nhau thì cú bấm nhầm đẻ ra một luồng rỗng ở đúng lúc người ta định thêm một bước. */
-.flowmap-addflowrow { margin-top: 14px; }
-
-/* TIÊU ĐỀ CỦA LUỒNG NGƯỜI DÙNG TỰ THÊM. Luồng BA bày ra chở tên/loại/vai ở data-* và tiêu đề chỉ là chữ;
-   luồng tự thêm thì bốn trường ấy phải gõ được, nên cùng chỗ đó thành một khối ô.
-
-   GRID hai hàng ĐẶT CỨNG TỪNG Ô chứ không phải flex-wrap, và cũng không để grid tự xếp: bốn ô tự xuống
-   dòng theo bề rộng khung chat sẽ đẩy nút xóa-cả-luồng xuống nằm cạnh ô "kích hoạt khi", và ở đó nó đọc
-   như nút xóa của riêng ô ấy. Hàng trên là phần định danh (tên · loại · nút xóa), hàng dưới là phần bổ
-   nghĩa (vai · điều kiện kích hoạt); mỗi ô khai grid-area đủ bốn cạnh nên vị trí không phụ thuộc thứ tự
-   thẻ trong DOM — ô "kích hoạt khi" ẩn đi cũng không kéo ô nào chạy chỗ. */
-.flowmap-newhead {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto min-content;
-    gap: 6px 8px;
-    align-items: center;
-}
-
-    .flowmap-newhead .permmap-cellinput { border-color: var(--line, #e5e7eb); }
-
-    /* Tên luồng giữ nguyên nét đậm của .permmap-screen để khối ô này vẫn đọc như một tiêu đề, không như
-       một dòng nữa của bảng. */
-    .flowmap-newhead .flowmap-nameinput {
-        grid-area: 1 / 1 / 2 / 3;
-        font-weight: 600;
-        color: var(--bosch-blue, #2563eb);
-    }
-
-    .flowmap-newhead .flowmap-roleinput { grid-area: 2 / 1 / 3 / 2; }
-    .flowmap-newhead .flowmap-triggerinput { grid-area: 2 / 2 / 3 / 5; }
-
-    /* Ô "kích hoạt khi" chỉ có nghĩa với ngoại lệ. .permmap-cellinput đặt display:block nên thuộc tính
-       hidden của HTML một mình không giấu nổi nó. */
-    .flowmap-newhead .permmap-cellinput[hidden] { display: none; }
-
-/* Ô chọn loại đội lốt cái nhãn .flowmap-kind của luồng BA bày ra — cùng chỗ, cùng hình viên thuốc — vì nó
-   đúng là thứ đó, chỉ khác là bấm được. width:auto để đè luật `select { width: 100% }` của site.css, thứ
-   một mình đã đủ đẩy ba ô còn lại xuống ba dòng riêng. */
-.flowmap-kindselect {
-    grid-area: 1 / 3 / 2 / 4;
-    width: auto;
-    max-width: 150px;
-    padding: 2px 6px;
-    border: 1px solid var(--line, #e5e7eb);
-    border-radius: 999px;
-    background: #fff;
-    color: #4338ca;
-    font-family: inherit;
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .3px;
-    cursor: pointer;
-}
-
-/* Nút xóa cả luồng vừa thêm đứng ở cuối HÀNG TRÊN, xa các ô bổ nghĩa — nó xóa nhiều hơn hẳn nút × của
-   một bước, nên không được đứng lẫn vào hàng nút cuối dòng. */
-.flowmap-delflow {
-    grid-area: 1 / 4 / 2 / 5;
-    padding: 0 6px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #9aa3af;
-    font-size: 15px;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-    .flowmap-delflow:hover {
-        border-color: #fecaca;
-        background: #fef2f2;
-        color: #b91c1c;
-    }
 
 /* ==== Hai nút của lượt vừa gửi: "↻ thử lại" + "✎ sửa" ==== */
 

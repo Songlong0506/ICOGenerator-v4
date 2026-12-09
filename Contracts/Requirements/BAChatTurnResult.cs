@@ -69,16 +69,6 @@ public class BAChatTurnResult
     // (BAChatService.UpdateDecisionsAsync) nhưng không còn mặt UI nào để đẩy về — bản tổng kết ở cổng tạo
     // tài liệu đã gỡ, xem Views/Requirements/Index.cshtml. Người đọc nhật ký nay chỉ còn là máy.
 
-    // KHÔNG có FlowDiagram ở đây: sơ đồ luồng chỉ-đọc ở lượt mời đã gỡ, luồng được chốt bằng bảng luồng
-    // (FlowMap bên dưới) — xem BAChatReply.
-
-    /// <summary>
-    /// Bảng LUỒNG nghiệp vụ để user rà từng bước — CHỈ có ở lượt <see cref="ICOGenerator.Services.Requirements.FlowMapGate"/>
-    /// mở. Đi kèm frame done để client dựng tại chỗ, còn bản sống sót qua F5 nằm ở
-    /// <c>AgentConversation.FlowMap</c>.
-    /// </summary>
-    public List<FlowMapRow> FlowMap { get; set; } = new();
-
     /// <summary>
     /// True khi lượt chắt lọc "Bản đồ bao phủ" của lượt này THẤT BẠI (đã thử lại): <see cref="Coverage"/>
     /// là bản CŨ, chưa gộp câu trả lời vừa rồi. Phải hiện cho người dùng thấy vì triệu chứng của nó —

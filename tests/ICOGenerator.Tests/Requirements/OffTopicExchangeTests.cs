@@ -47,7 +47,7 @@ public class OffTopicExchangeTests : IDisposable
             Turn("assistant", "Câu này nằm ngoài phạm vi…", 6, offTopic: true),
         };
 
-        var gate = WriteRequirementGate.Resolve(conversations, new[] { DraftRun(finishedMinute: 2) }, briefExists: true, tablePending: false);
+        var gate = WriteRequirementGate.Resolve(conversations, new[] { DraftRun(finishedMinute: 2) }, briefExists: true);
 
         Assert.Equal(WriteRequirementGate.Done, gate.Value);
         Assert.False(gate.IsOpen);
@@ -65,7 +65,7 @@ public class OffTopicExchangeTests : IDisposable
             Turn("assistant", "Khu vực do ai tạo?", 6),
         };
 
-        var gate = WriteRequirementGate.Resolve(conversations, new[] { DraftRun(finishedMinute: 2) }, briefExists: true, tablePending: false);
+        var gate = WriteRequirementGate.Resolve(conversations, new[] { DraftRun(finishedMinute: 2) }, briefExists: true);
 
         Assert.Equal(WriteRequirementGate.Waiting, gate.Value);
     }
@@ -82,11 +82,11 @@ public class OffTopicExchangeTests : IDisposable
             Turn("assistant", "Câu này nằm ngoài phạm vi…", 3, offTopic: true),
         };
 
-        var gate = WriteRequirementGate.Resolve(conversations, Array.Empty<WorkflowRun>(), briefExists: false, tablePending: false);
+        var gate = WriteRequirementGate.Resolve(conversations, Array.Empty<WorkflowRun>(), briefExists: false);
 
         Assert.Equal(WriteRequirementGate.Ready, gate.Value);
         // …và lời mời vẫn không có bong bóng riêng: thẻ cổng ở cuối khung chat nói thay nó.
-        Assert.Equal(conversations[1].Id, RequirementReadinessGate.InviteTurnToHide(conversations, tableGatePending: false)?.Id);
+        Assert.Equal(conversations[1].Id, RequirementReadinessGate.InviteTurnToHide(conversations)?.Id);
         // Bước soạn tài liệu cũng thấy hội thoại đang đứng trên lời mời đã verify.
         Assert.True(RequirementReadinessGate.IsReadinessVerifiedLatestTurn(conversations));
     }
@@ -131,18 +131,16 @@ public class OffTopicExchangeTests : IDisposable
         Assert.StartsWith(Loc.T("OffTopicExchange.Decline"), draft.Reply);
     }
 
-    // Không có câu nào đang dở ⇒ câu từ chối + một câu mời quay lại dự án, không chip, không hỏi gì. Lời mời,
-    // lượt bày bảng và lượt user chưa có lượt BA nối tiếp đều KHÔNG phải câu đang dở.
+    // Không có câu nào đang dở ⇒ câu từ chối + một câu mời quay lại dự án, không chip, không hỏi gì. Lời mời
+    // và lượt user chưa có lượt BA nối tiếp đều KHÔNG phải câu đang dở.
     [Theory]
     [InlineData("invite")]
-    [InlineData("table")]
     [InlineData("user-last")]
     public void PendingAsk_IsNull_WhenTheUserOwesNoAnswer(string shape)
     {
         var prior = shape switch
         {
             "invite" => new List<AgentConversation> { Turn("assistant", "", 0, verified: true) },
-            "table" => new List<AgentConversation> { Turn("assistant", "Anh/chị rà bảng luồng giúp mình.", 0, flowMap: "[{}]") },
             _ => new List<AgentConversation> { Turn("assistant", "Ai cấp tủ?", 0), Turn("user", "FCM", 1) },
         };
 
@@ -335,7 +333,7 @@ public class OffTopicExchangeTests : IDisposable
     private static AgentConversation Turn(
         string role, string message, int minute,
         bool verified = false, bool offTopic = false,
-        string? suggestions = null, string? questions = null, string? flowMap = null)
+        string? suggestions = null, string? questions = null)
         => new()
         {
             Role = role,
@@ -344,8 +342,7 @@ public class OffTopicExchangeTests : IDisposable
             ReadinessVerified = verified,
             OffTopic = offTopic,
             Suggestions = suggestions,
-            Questions = questions,
-            FlowMap = flowMap
+            Questions = questions
         };
 
     private static WorkflowRun DraftRun(int finishedMinute) => new()

@@ -51,8 +51,7 @@ public static class OffTopicExchange
     /// <para>
     /// Lượt thuộc buổi làm việc ĐỨNG CUỐI phải là lượt BA, và lượt đó phải đang chờ trả lời: hỏi (dấu hỏi
     /// hoặc có chip/thẻ hỏi — cùng phép thử <see cref="AskedQuestionHistory.IsAskingTurn"/>) hoặc xin file.
-    /// Không tính: lời mời (cổng tạo tài liệu là chỗ trả lời của nó, và cổng vẫn đứng nguyên), lượt bày bảng
-    /// (bảng treo theo dự án nên nó vẫn nằm trên màn hình), lượt ⚠️ lỗi. Lượt cuối là lượt USER (đã trả lời
+    /// Không tính: lời mời (cổng tạo tài liệu là chỗ trả lời của nó, và cổng vẫn đứng nguyên), lượt ⚠️ lỗi. Lượt cuối là lượt USER (đã trả lời
     /// nhưng chưa có lượt BA nối tiếp) thì BA không còn câu nào đang chờ.
     /// </para>
     /// </summary>
@@ -62,8 +61,7 @@ public static class OffTopicExchange
         if (last == null
             || !ConversationTurnRenderer.IsAssistant(last)
             || ConversationTurnRenderer.IsFailureTurn(last)
-            || last.ReadinessVerified
-            || !string.IsNullOrWhiteSpace(last.FlowMap))
+            || last.ReadinessVerified)
             return null;
 
         var hasAnswerPlace = ConversationTurnRenderer.ParseSuggestions(last.Suggestions).Count > 0

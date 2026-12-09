@@ -41,7 +41,7 @@ public class GetDebugConversationQuery
             .Select(c => new
             {
                 c.Id, c.CreatedAt, c.Role, Agent = c.Agent.RoleKey, c.Message, c.Suggestions, c.Questions,
-                c.ColumnMap, c.FlowMap, c.Attachments, c.ReadinessVerified, c.SourceRequested, c.MentionsSource,
+                c.ColumnMap, c.Attachments, c.ReadinessVerified, c.SourceRequested, c.MentionsSource,
                 c.OffTopic, c.ArchivedAt,
             })
             .ToListAsync(cancellationToken);
@@ -53,7 +53,6 @@ public class GetDebugConversationQuery
                 NullIfEmpty(DebugTextWindow.Preview(c.Suggestions, SidePreviewChars)),
                 NullIfEmpty(DebugTextWindow.Preview(c.Questions, SidePreviewChars)),
                 NullIfEmpty(DebugTextWindow.Preview(c.ColumnMap, SidePreviewChars)),
-                NullIfEmpty(DebugTextWindow.Preview(c.FlowMap, SidePreviewChars)),
                 NullIfEmpty(DebugTextWindow.Preview(c.Attachments, SidePreviewChars)),
                 c.ReadinessVerified, c.SourceRequested, c.MentionsSource, c.OffTopic, c.ArchivedAt))
             .ToList();
@@ -78,7 +77,6 @@ public sealed record DebugConversationMessage(
     string? Suggestions,
     string? Questions,
     string? ColumnMap,
-    string? FlowMap,
     string? Attachments,
     bool ReadinessVerified,
     bool SourceRequested,

@@ -7,8 +7,7 @@
 
 Đường chat chính là `POST /Requirements/ChatStream` — cùng một request xử lý trọn lượt chat và trả
 **Server-Sent Events**: frame `status` ("BA đang soạn câu trả lời…"), frame `token` (BA "đang gõ" —
-đã lọc cú pháp JSON qua `BAChatTokenFilter`, chỉ phần `message` hiển thị được stream; **lượt bày bảng
-không phát frame này**, xem [Lượt bày bảng mà model quên trả bảng](#lượt-bày-bảng-mà-model-quên-trả-bảng)), và frame `done`
+đã lọc cú pháp JSON qua `BAChatTokenFilter`, chỉ phần `message` hiển thị được stream), và frame `done`
 mang bản chốt (reply + suggestions + cờ mời Write Requirement) để client render tại chỗ **không reload
 trang**. Client dùng `fetch` + đọc `ReadableStream` (EventSource không POST được).
 Lượt chat chạy với `CancellationToken.None` — người dùng đóng tab giữa chừng thì turn vẫn hoàn tất và lưu
@@ -65,8 +64,8 @@ Một lượt chat nằm ở bốn file, chia theo thứ đọc khi sửa:
 | File | Giữ gì |
 |---|---|
 | `BAChatService` | trình tự của lượt: chốt ngữ cảnh tất định (`TurnContext`) → lắp message → gọi model → chạy các chốt chặn → lưu. Mỗi chốt chặn một method, và **thứ tự chạy là một phần của hành vi** (xem [Lượt hỏi GỘP, chuẩn `[RÕ]` và phanh chống hỏi lại](#lượt-hỏi-gộp-chuẩn-rõ-và-phanh-chống-hỏi-lại)) |
-| `BAChatPromptBlocks` | văn bản mọi khối system message dựng từ **dữ liệu dự án** (các bảng đã chốt, sáu khối `## LƯỢT NÀY:`). Không quyết định gì — chọn khối nào là việc của `InterviewTableGate` + `BAChatService`. Với sáu khối bày bảng, class này chỉ NỐI hai nửa: nửa luật nạp từ `Prompts/BusinessAnalyst/table-*.v1.md`, nửa dữ liệu dựng tại chỗ — xem [Nửa luật ở prompt riêng](#nửa-luật-ở-prompt-riêng-nửa-dữ-liệu-ở-code). Riêng lệnh *"ĐỂ CUỐI, đừng hỏi lẻ"* của hai nhóm chốt-bằng-bảng là văn bản thuần luật nhưng **ở lại đây**, vì nó là một nhánh trạng thái chứ không phải câu dặn chung — xem [Lệnh "ĐỂ CUỐI, đừng hỏi lẻ" ở lại code](#lệnh-cấm-hỏi-lẻ-ở-lại-code-và-vì-sao-nó-không-đi-cùng-đường) |
-| `BAChatTurnDraft` | hình dạng lượt trả lời đang được nắn (nội dung, chip, thẻ hỏi, bảng người dùng chốt) + các phép thay lượt. Thay lượt là **một** lời gọi vì thay nội dung mà quên hạ chip là bày ra câu hỏi kèm nút của câu trước |
+| `BAChatPromptBlocks` | văn bản mọi khối system message dựng từ **dữ liệu dự án** (các bảng BA đã soạn — mỗi khối mở bằng nhãn nói rõ ai viết nó, các khối `## LƯỢT NÀY:` của nhịp phỏng vấn). Không quyết định gì — chọn khối nào là việc của `BAChatService`. Lượt chat không bày bảng nào: bảng được soạn bằng lời gọi riêng — xem [Mỗi bảng một prompt soạn riêng](#mỗi-bảng-một-prompt-soạn-riêng-ngoài-lượt-chat). Riêng lệnh *"ĐỂ CUỐI, đừng hỏi lẻ"* là văn bản thuần luật nhưng **ở lại đây**, vì nó là một nhánh trạng thái chứ không phải câu dặn chung — xem [Lệnh "ĐỂ CUỐI, đừng hỏi lẻ" ở lại code](#lệnh-cấm-hỏi-lẻ-ở-lại-code-và-vì-sao-nó-không-đi-cùng-đường) |
+| `BAChatTurnDraft` | hình dạng lượt trả lời đang được nắn (nội dung, chip, thẻ hỏi) + các phép thay lượt. Thay lượt là **một** lời gọi vì thay nội dung mà quên hạ chip là bày ra câu hỏi kèm nút của câu trước |
 | `BASourceAckPrompt` | ba khối dựng từ dữ liệu của lượt đọc tài liệu nguồn (file nào cần chốt bảng cột, phạm vi kể lại, bối cảnh hội thoại) — xem [Lượt đọc file](#lượt-đọc-file-hiểu-luôn-rồi-hỏi-tiếp) |
 
 Phần luật viết thuần văn phong — cách hỏi, giọng, nhịp phỏng vấn — vẫn nằm ở file prompt (`Prompts/BusinessAnalyst/*`), sửa được ở Prompt Studio và đo được ở Prompt Evals.
@@ -353,7 +352,7 @@ Cách chốt: ở **chính lượt BA đọc file**, BA trả thêm `columns` �
 
 File nào cần chốt bảng do **cơ chế** nói ra (`BASourceAckPrompt.ColumnScope` → khối `## BẢNG CỘT CỦA LƯỢT NÀY`): bảng tính có text bóc được mà `ColumnMap == null`. Model nhìn thấy text của **mọi** nguồn trong project (kể cả file đã có bảng từ lần upload trước) nên nó không tự suy ra được file nào đang chờ. File đã có bảng thì không bao giờ bị dựng lại — nếu không, mỗi lần đính thêm một file là bảng cũ (có thể người dùng đã sửa tay) bị một lời gọi model khác ghi đè.
 
-Bảng cột không bao giờ **chặn** gì: `PendingConfirmTableGate` không còn xét nó, vì không còn trạng thái "chờ gửi" nào.
+Bảng cột không bao giờ **chặn** gì: không có trạng thái "chờ gửi" nào, và cổng "Write Requirement" không xét bảng nào.
 
 Các quyết định của thiết kế này, mỗi cái vá một đường hỏng đã gặp:
 
@@ -373,36 +372,36 @@ Chốt xong, bản đồ cột được **tiêu thụ ở hai đầu** — đây
 
 Chưa chốt (file không phải bảng tính, hoặc model không đề xuất được dòng nào khớp cột thật) ⇒ không có bảng, không có khối ngữ cảnh, không lọc gì. Bảng cột không khớp hàng tiêu đề nào cũng không lọc: cắt sạch dữ liệu mẫu tệ hơn nhiều so với để lọt vài cột thừa.
 
-## Các bảng của buổi phỏng vấn: một bảng người dùng chốt, ba bảng BA tự soạn
+## Các bảng của buổi phỏng vấn: BA tự soạn cả bốn
 
-Buổi phỏng vấn có bốn bảng, chia làm hai loại theo đúng một câu hỏi: **đó là YÊU CẦU hay là THIẾT KẾ?**
-Ai nhận email ở sự kiện nào thì không có bảng nào — xem [Nhóm thông báo không chốt ở buổi phỏng
+Có bốn bảng, và **không bảng nào bày ra trong chat bắt người dùng rà rồi bấm gửi**. Việc của người dùng là
+cung cấp YÊU CẦU (ai làm gì, khi nào, hỏng thì sao); dựng các yêu cầu đó thành bảng là việc của BA. Ai nhận
+email ở sự kiện nào thì không có bảng nào — xem [Nhóm thông báo không chốt ở buổi phỏng
 vấn](#nhóm-thông-báo-không-chốt-ở-buổi-phỏng-vấn).
 
-- **Yêu cầu** — ai làm gì, khi nào, trạng thái nào — là thứ người dùng cung cấp. Có những yêu cầu **BA ráp
-  lại từ hội thoại** mà người dùng chưa bao giờ nhìn thấy để bác (chuỗi bước của một luồng), nên chúng được
-  bày thành **bảng người dùng tự tay chốt**: bảng là chỗ họ nhìn thấy
-  và sửa được, và bằng chứng thu về là **một thao tác trên từng dòng** thay vì một chip trả lời thay cho tất
-  cả.
-- **Thiết kế** — cần bao nhiêu màn hình, việc/nút nào đặt ở màn nào, vai nào được làm việc nào — là phần
-  người dùng đi thuê BA để làm. Phần thiết kế **BA tự soạn ngầm**, lưu thẳng, không lượt nào
-  bắt người dùng rà: bảng báo cáo ở đầu lượt chat, còn bản thiết kế UX và bảng phân quyền ở bước **"Write
-  Requirement"** (xem [Thứ tự phụ thuộc](#một-cổng-đúng-một-bảng-mỗi-lượt--và-phần-thiết-kế-chạy-ở-write-requirement)). Bày chúng ra cho người dùng chốt là đẩy ngược phần thiết kế về cho
-  người đi thuê — ca thật (dự án Locker, thời bảng màn hình còn là một bảng): người dùng thêm trạng thái Need
-  Clean sau khi bảng màn hình đã chốt, và BA hỏi *"Nút «Thu hồi tủ» và nút «Đã clean» nên đặt ở màn hình nào?"* + ba chip tên màn hình.
+Bảng luồng từng là ngoại lệ — bày trong chat cho người dùng sửa/bỏ/đổi thứ tự từng bước rồi bấm gửi — và nó bị
+gỡ vì đúng lý do đã gỡ các bảng chốt khác: khi chạy thử, **mọi người dùng tới bước đó đều bấm gửi ngay, không
+sửa gì**. Một cổng rà soát bị bấm qua còn tệ hơn không có cổng: nó đóng dấu "đã duyệt" lên bản BA tự hiểu. Phần
+thiết kế (cần bao nhiêu màn hình, nút nào ở màn nào, vai nào làm việc nào) thì càng không: bày nó ra là đẩy
+ngược việc thiết kế về cho người đi thuê BA — ca thật (dự án Locker, thời bảng màn hình còn là một bảng): người
+dùng thêm trạng thái Need Clean sau khi bảng màn hình đã chốt, và BA hỏi *"Nút «Thu hồi tủ» và nút «Đã clean»
+nên đặt ở màn hình nào?"* + ba chip tên màn hình.
 
-| Bảng | Cột trên `Project` | Ai chốt | Chốt cái gì | Đường tiêu thụ ngoài chat |
-|---|---|---|---|---|
-| Luồng nghiệp vụ | `FlowMap` | **người dùng** (bày trong chat) | luồng chính + 1–2 ngoại lệ, mỗi luồng là chuỗi bước *ai làm → làm gì → trạng thái sau đó* | chuyển trạng thái ở `## 8. Business Rules` + nút/hành động ở `## 6. Screens To Generate` |
-| Báo cáo / thống kê | `ReportMap` | BA tự ráp | các báo cáo người dùng đã chọn ở hội thoại, mỗi cái đứng ở màn tổng quan hay màn riêng | mỗi báo cáo thành một tác vụ của bản thiết kế UX + khối báo cáo của spec |
-| Bản thiết kế UX | `UxBlueprint` | BA dựng danh mục tác vụ, **UiUx** tổ chức màn hình | đối tượng + vòng đời, **tác vụ** có ID ổn định (phục vụ bước luồng nào), màn hình theo pattern library, hành động đặt ở đâu, menu theo vai | DÒNG của bảng phân quyền (theo ID tác vụ) + *"Các màn hình chính"* của Brief + `## 5`/`## 6`/`## 6c`/`## 6d` của spec |
-| Phân quyền | `PermissionMatrix` | BA tự soạn, **người dùng sửa được** ở popup | quyền theo từng TÁC VỤ, kèm phạm vi dữ liệu | `## 6b. Permission Matrix` + hành vi lọc thật ở `## 6. Screens To Generate` |
+| Bảng | Cột trên `Project` | Ai soạn, lúc nào | Nội dung | Người dùng đọc/sửa ở đâu | Đường tiêu thụ |
+|---|---|---|---|---|---|
+| Luồng nghiệp vụ | `FlowMap` | BA ráp ở "Write Requirement" (`FlowMapDraftService`) | luồng chính + ngoại lệ, mỗi luồng là chuỗi bước *ai làm → làm gì → trạng thái sau đó* | mục «Luồng sử dụng điển hình» của Product Brief; bản demo ở POC Review | tác vụ của bản thiết kế UX (mỗi bước có tác vụ nhận) + chuyển trạng thái ở `## 8. Business Rules` của spec |
+| Báo cáo / thống kê | `ReportMap` | BA ráp ở đầu lượt chat, ráp bù ở "Write Requirement" | các báo cáo người dùng đã chọn ở hội thoại, mỗi cái đứng ở màn tổng quan hay màn riêng | bản demo | mỗi báo cáo thành một tác vụ của bản thiết kế UX + khối báo cáo của spec |
+| Bản thiết kế UX | `UxBlueprint` | BA dựng danh mục tác vụ, **UiUx** tổ chức màn hình, ở "Write Requirement" | đối tượng + vòng đời, **tác vụ** có ID ổn định (phục vụ bước luồng nào), màn hình theo pattern library, hành động đặt ở đâu, menu theo vai | «Các màn hình chính» của Brief; bản demo | DÒNG của bảng phân quyền (theo ID tác vụ) + `## 5`/`## 6`/`## 6c`/`## 6d` của spec |
+| Phân quyền | `PermissionMatrix` | BA soạn ở "Write Requirement" | quyền theo từng TÁC VỤ, kèm phạm vi dữ liệu | popup «Xem bảng phân quyền» — **sửa được** | `## 6b. Permission Matrix` + hành vi lọc thật ở `## 6. Screens To Generate` |
 
-Phần thiết kế có ba mục riêng: [Bảng báo cáo](#bảng-báo-cáo-gom-về-một-màn-hình-tổng-quan),
+Mỗi bảng có mục riêng: [Bảng luồng](#bảng-luồng-ba-ráp-ở-write-requirement-người-dùng-đọc-nó-trong-product-brief),
+[Bảng báo cáo](#bảng-báo-cáo-gom-về-một-màn-hình-tổng-quan),
 [Bản thiết kế UX](#bản-thiết-kế-ux-ba-dựng-danh-mục-tác-vụ-uiux-tổ-chức-màn-hình) và
 [Bảng phân quyền](#bảng-phân-quyền-ba-tự-soạn-người-dùng-sửa-ở-popup). Chỗ người dùng góp ý về màn hình là
-**POC Review**, nơi họ thấy màn hình thật chứ không phải một bảng chữ; chỗ họ sửa quyền là popup mở từ nút
-«Xem bảng phân quyền» dưới panel Tiến độ khai thác.
+**POC Review**, nơi họ thấy màn hình thật chứ không phải một bảng chữ.
+
+Đừng tìm `ConfirmFlowMap`, `PendingConfirmTableGate`, `InterviewTableGate`, `table-flow-map.v1.md`, khối
+`#tableGate` hay cột `AgentConversation.FlowMap`: đã gỡ cùng bảng chốt cuối cùng.
 
 ### Không có bảng đối tượng nghiệp vụ
 
@@ -432,47 +431,29 @@ sống ở prompt sinh spec (`BAChatEntityNamingRuleTests`).
 
 Đừng tìm cột `EntityMap` trên `Project` hay `AgentConversation`: đã gỡ.
 
-### Nửa luật ở prompt riêng, nửa dữ liệu ở code
+### Mỗi bảng một prompt soạn riêng, ngoài lượt chat
 
-Khối `## LƯỢT NÀY: BÀY BẢNG …` của bảng người dùng chốt (bảng luồng) là nửa LUẬT, nằm ở prompt riêng. Phần BA tự soạn không có khối này — mỗi phần có prompt soạn riêng
-(`report-map-draft`, `ux-inventory` + `UiUx/ux-blueprint`, `permission-matrix-draft`), gọi bằng lời gọi structured
-output riêng chứ không qua lượt chat (bảng báo cáo ở đầu lượt chat; thiết kế và phân quyền ở bước "Write
-Requirement" — `DesignPreparationService`), và nửa dữ liệu của chúng dựng trong chính service soạn
-(`UxDesignService` + `UxDesignInputBuilder`, `PermissionMatrixDraftService.RenderInput`).
+Lượt chat **không có trường bảng nào** (`BAChatReply` chỉ chở lời, chip, câu hỏi gộp). Mỗi bảng có prompt soạn
+riêng — `flow-map-draft`, `report-map-draft`, `ux-inventory` + `UiUx/ux-blueprint`, `permission-matrix-draft` —
+gọi bằng lời gọi structured output riêng; nửa dữ liệu dựng trong chính service soạn
+(`FlowMapDraftService.RenderInput`, `UxDesignService` + `UxDesignInputBuilder`,
+`PermissionMatrixDraftService.RenderInput`).
 
-| Nửa | Ở đâu | Vì sao |
-|---|---|---|
-| **LUẬT** — đặc tả từng trường, cách viết, thứ tuyệt đối không làm | `Prompts/BusinessAnalyst/table-flow-map.v1.md` | sửa được ở Prompt Studio, đo được ở Prompt Evals, có `PromptKey` để lần vết phiên bản |
-| **DỮ LIỆU** — các bước luồng đã chốt | `BAChatPromptBlocks` / `FlowMapBuilder` | dựng từ dữ liệu dự án và phải khớp đúng với builder đọc lại kết quả |
+Lượt chat chỉ ĐỌC các bảng đã có, qua những khối mở bằng nhãn nói rõ ai viết chúng
+(`BAChatPromptBlocks.DraftedFlowMap`: *"BẠN tổng hợp từ hội thoại — KHÔNG phải lời người dùng"*). Nhãn ấy là
+một chốt chặn, không phải trang trí — xem [Văn xuôi của BA không bao giờ thành lời người
+dùng](#ba-chốt-chặn-tất-định-dùng-chung).
 
-`BAChatService.AppendTableBlocks` nạp file đó **chỉ** ở đúng lượt cổng của nó mở. Đó là toàn bộ điểm của
-việc tách: một lượt chat thường không phải đọc đặc tả của mọi bảng chỉ để thi hành các lệnh *"để mảng
-rỗng"* — và các lệnh phủ định thường trực chính là loại lệnh model hay rò rỉ nhất.
-
-**Lý do KHÔNG phải là token.** Prompt nền nằm ở message đầu tiên, tức vị trí prefix cache tốt nhất có thể,
-nên phần cắt đi (~5.400 token, 20% file) vốn được phục vụ với giá rẻ hơn 10 lần — cỡ nửa xu cho cả buổi
-phỏng vấn. Vị trí đính khối bảng cũng theo đúng logic ấy: nó nằm ở **vùng biến động** của danh sách message,
-SAU khối tài liệu nguồn tĩnh, nên prefix cache không mất gì. Đính một khối biến động lên TRƯỚC khối nguồn
-(tới 20.000 ký tự mỗi file) sẽ vô hiệu hoá cache của toàn bộ phần sau — tốn hơn nhiều lần thứ tách được.
-
-**Lý do thật là một bản sao thứ hai đã trôi lệch.** Trước lần tách, nửa LUẬT sống ở CẢ HAI chỗ: chuỗi C#
-trong `BAChatPromptBlocks` và một bản thứ hai trong `requirement-chat.v4.md`. Hai bản đã lệch nhau đúng
-theo cách [llm-and-prompts.md](llm-and-prompts.md) cảnh báo — bản C# bắt model điền `evidence` cho **từng
-bước** của bảng luồng và **từng dòng** của bảng màn hình (nay đã thay bằng bản thiết kế UX), trong khi các
-contract đó không hề có trường ấy nên nó bị bỏ lúc parse; bản prompt thì nói đúng rằng các bảng ấy không có
-`evidence`. Model được dạy tìm trích dẫn cho một ô
-không tồn tại, và được hứa một hệ quả không có thật (*"dòng có trích dẫn được tích sẵn kèm dấu ✓"*).
-`InterviewTablePromptTests` nay so prompt với contract để bản sao đó không mọc lại.
-
-**Cái ở lại `requirement-chat.v4.md`** chỉ còn một bất biến, và nó là thứ giữ cho lượt chat thường không tự
-đẻ ra bảng: *không có khối `## LƯỢT NÀY: BÀY BẢNG …` trong ngữ cảnh ⇒ không dựng bảng nào*. Các ví dụ JSON của lượt thường cũng không liệt kê khóa bảng nữa —
-`BAChatReplyParser` dùng `List<…>?` + `?? new()` nên khóa thiếu không sao, và lượt chat stream bằng
-`ChatResponseFormat.JsonObject` chứ không phải json_schema nên không có schema nào đòi đủ khóa.
+**Prompt không được hứa trường mà contract không có.** Bảng luồng từng có hai bản đặc tả (chuỗi C# và một bản
+trong prompt nền), và chúng đã lệch nhau: bản C# bắt model điền `evidence` cho **từng bước** trong khi contract
+không có trường ấy, nên nó bị bỏ lúc parse — model được dạy tìm trích dẫn cho một ô không tồn tại.
+`InterviewTablePromptTests` nay so mọi prompt soạn bảng với contract của nó (`TablesWithoutEvidence`), và giữ
+cho `requirement-chat.v4.md` không mọc lại trường bảng nào.
 
 > **Cạm bẫy vận hành.** Prompt Studio ưu tiên bản DB active hơn nội dung file (`DbPromptOverrideProvider`).
-> Dự án nào đang có bản override active cho `requirement-chat.v4.md` thì việc cắt ở file **không có hiệu
-> lực** cho tới khi bản active ấy được cập nhật — nếu không, model đọc lại đúng bản cũ, cộng thêm khối
-> mới, tức quay về đúng hai bản. Đúng cho cả phần đặc tả bảng ở trên lẫn lệnh cấm hỏi lẻ ở mục dưới.
+> Dự án nào đang có bản override active cho `requirement-chat.v4.md` thì việc sửa ở file **không có hiệu
+> lực** cho tới khi bản active ấy được cập nhật — nếu không, model đọc lại đúng bản cũ (kể cả đặc tả trường
+> bảng đã gỡ). Đúng cho cả lệnh cấm hỏi lẻ ở mục dưới.
 
 ### Lệnh cấm hỏi lẻ ở lại code, và vì sao nó KHÔNG đi cùng đường
 
@@ -495,30 +476,33 @@ chở đủ bản sao của lệnh cấm, và nó đã trôi lệch: có ngoại
 hằng C# thì không. `InterviewTablePromptTests` nay giữ cả
 hai chiều: các mẩu đặc tả cấm phải có trong hằng và **không** được xuất hiện lại ở prompt nền.
 
-### Một cổng, đúng một bảng mỗi lượt — và phần thiết kế chạy ở "Write Requirement"
+### Thứ tự soạn ở "Write Requirement": luồng → báo cáo → thiết kế → phân quyền
 
-`InterviewTableGate.Select` là chỗ DUY NHẤT quyết định lượt này bày bảng nào — nay chỉ còn một ứng viên,
-bảng luồng. Chỗ chọn duy nhất vẫn giữ vì nếu để mỗi cổng tự quyết thì mỗi cổng bơm một khối `## LƯỢT NÀY:` vào ngữ
-cảnh, và hai khối như thế cùng lúc là hai mệnh lệnh chọi nhau — model trả một bảng lai hoặc bỏ cả hai.
-
-Phần thiết kế không đi qua `Select`. **Thứ tự là thứ tự PHỤ THUỘC, không phải thứ tự tiện tay:**
+**Thứ tự là thứ tự PHỤ THUỘC, không phải thứ tự tiện tay:**
 
 ```
-trong buổi phỏng vấn:  luồng (người dùng chốt) → báo cáo (BA ráp, đầu lượt chat)
-bấm "Write Requirement": thiết kế UX (BA dựng tác vụ, UiUx tổ chức màn) → phân quyền (BA soạn) → Product Brief
+trong buổi phỏng vấn:  báo cáo (BA ráp ngầm, đầu lượt chat)
+bấm "Write Requirement": luồng (BA ráp) → báo cáo (ráp bù) → thiết kế UX (BA dựng tác vụ, UiUx tổ chức màn)
+                         → phân quyền (BA soạn) → Product Brief
 ```
 
-Luồng trước, vì mọi thứ sau đều trỏ về bước luồng — mỗi tác vụ có ô *"phục vụ bước nào"*. **Bảng báo cáo được
-ráp TRƯỚC lượt thiết kế**, vì nó là một NGUỒN tác vụ: mỗi báo cáo thành một tác vụ đứng đúng chỗ bảng báo cáo
-ghi (khối của màn tổng quan, ô đếm, hay màn riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết
-kế**, vì các DÒNG của nó là các tác vụ. Tác vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng
-(`PermissionMatrixGate.MissingTasks`).
+Luồng trước, vì mọi thứ sau đều trỏ về bước luồng — mỗi tác vụ có ô *"phục vụ bước nào"*, và mục «Luồng sử
+dụng điển hình» của Brief kể đúng các luồng ấy. **Bảng báo cáo đứng TRƯỚC lượt thiết kế**, vì nó là một NGUỒN
+tác vụ: mỗi báo cáo thành một tác vụ đứng đúng chỗ bảng báo cáo ghi (khối của màn tổng quan, ô đếm, hay màn
+riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết kế**, vì các DÒNG của nó là các tác vụ. Tác
+vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`).
+
+`DesignPreparationService.PrepareAsync` chạy bốn bước theo đúng thứ tự đó và trả câu lỗi (đã báo lên panel
+tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/DesignGates.cs`:
 
 | Bước | Ở đâu | Cổng |
 |---|---|---|
-| Ráp báo cáo | đầu lượt chat (`BAChatService.BuildTurnContextAsync`); bước "Write Requirement" ráp bù nếu lần đó lỗi | `ReportMapGate.ShouldDraft`: cổng luồng đủ điều kiện mở (`FlowMapGate.CoverageReady`) + «Báo cáo / thống kê» `[RÕ]` |
-| Thiết kế UX | `DesignPreparationService` → `UxDesignService.PrepareAsync`, sau cổng readiness | `UxDesignGate.IsStale`: chưa thiết kế, hội thoại có lượt mới từ lần thiết kế gần nhất, hoặc phạm vi trôi trên các bảng (`NeedsRedesign`) |
-| Soạn phân quyền | `DesignPreparationService` → `PermissionMatrixDraftService`, ngay sau thiết kế | `PermissionMatrixGate.ShouldDraft(Project)` (lần đầu: đã có bản thiết kế, không còn tác vụ chưa xếp chỗ) / `MissingTasks` (bổ sung) |
+| Ráp luồng | `FlowMapDraftService.UpdateAsync` | `FlowMapGate.ShouldDraft`: chưa có bảng đọc được, hoặc hội thoại có lượt mới kể từ lần ráp gần nhất (`Project.FlowMapDraftedTurnCount`) |
+| Ráp báo cáo | đầu lượt chat (`BAChatService.BuildTurnContextAsync`); bước "Write Requirement" ráp bù nếu lần đó lỗi | `ReportMapGate.ShouldDraft`: luồng đã thành hình trên bản đồ (`FlowMapGate.CoverageReady`) + «Báo cáo / thống kê» `[RÕ]` |
+| Thiết kế UX | `UxDesignService.PrepareAsync` | `UxDesignGate.IsStale`: chưa thiết kế, hội thoại có lượt mới từ lần thiết kế gần nhất, hoặc phạm vi trôi trên các bảng (`NeedsRedesign`) |
+| Soạn phân quyền | `PermissionMatrixDraftService`, ngay sau thiết kế | `PermissionMatrixGate.ShouldDraft(Project)` (lần đầu: đã có bản thiết kế, không còn tác vụ chưa xếp chỗ) / `MissingTasks` (bổ sung) |
+
+Không có lượt mới và các bảng không đổi ⇒ bấm lại nút không gọi model lần nào cho cả bốn bước.
 
 #### Vì sao thiết kế chạy ở "Write Requirement" chứ không giữa buổi
 
@@ -532,68 +516,68 @@ quyền theo nghiệp vụ» từng là một dòng của bản đồ bao phủ 
 Nay nhóm đó đã bỏ (xem [Bảng phân quyền](#bảng-phân-quyền-ba-tự-soạn-người-dùng-sửa-ở-popup)), nên không gì
 buộc thiết kế phải chạy trong buổi. Tới lúc bấm nút thì cổng readiness đã xác nhận mọi nhóm áp dụng `[RÕ]` —
 mọi nguồn tác vụ đã ngã ngũ — nên MỘT lần thiết kế đọc trọn hội thoại là đủ, và lượt chắt phạm vi giữa buổi
-(`InterviewScopeService`) không còn việc gì để làm — đã gỡ.
+(`InterviewScopeService`) không còn việc gì để làm — đã gỡ. Bảng luồng đi theo đúng lý lẽ ấy: nó là bản ráp
+của các nhóm luồng chính / vai trò / ngoại lệ, nên ráp nó trước khi các nhóm đó `[RÕ]` là ráp trên cát.
 
 Cái giá chấp nhận: trước lần bấm đầu tiên, popup «Xem bảng phân quyền» trống (nó tự nói "BA sẽ soạn khi bấm
-Write Requirement"), và lượt chat chưa có khối "các màn hình của ứng dụng"
-— trước khi có Brief, BA vốn không bàn màn hình với người dùng.
+Write Requirement"), và lượt chat chưa có khối bảng luồng hay khối "các màn hình của ứng dụng" — trước khi có
+Brief, BA vốn không bàn màn hình với người dùng, còn luồng thì BA nắm từ chính hội thoại và bản đồ bao phủ.
 
 #### Hai luật lỗi khác nhau
 
+- **Luồng lỗi ⇒ fail-closed.** Bản thiết kế, bảng phân quyền, spec và mục luồng của Brief đều đứng trên bảng
+  luồng; thiết kế khi chưa có nó là thiếu nguồn tác vụ lõi. Đã có bảng từ lần bấm trước mà lượt ráp lại lỗi
+  cũng dừng: thiết kế trên bản cũ là thiếu đúng phần vừa kể thêm. Model trả lời mà không ra luồng nào dùng được
+  (mọi luồng một bước) tính là lỗi — không bao giờ ghi một bảng rỗng.
 - **Thiết kế lỗi ⇒ fail-closed.** Brief đọc mục *"Các màn hình chính"* từ bản thiết kế
-  (`UxBlueprintRenderer.RenderBriefBlock`); soạn khi không có nó là soạn một tài liệu thiếu màn hình. Vòng soạn
-  dừng với thông báo lỗi trên panel tiến độ, người dùng bấm lại. Cùng luật khi lượt bổ sung (đã có bản thiết
-  kế) lỗi: soạn trên bản cũ là thiếu đúng phần vừa kể thêm.
+  (`UxBlueprintRenderer.RenderBriefBlock`); soạn khi không có nó là soạn một tài liệu thiếu màn hình. Cùng luật
+  khi lượt bổ sung (đã có bản thiết kế) lỗi.
 - **Phân quyền lỗi ⇒ fail-open.** Brief không đọc bảng phân quyền (nó chỉ vào `## 6b` của AI Design Spec, sinh
-  sau khi duyệt), nên vòng soạn đi tiếp và lần bấm sau soạn bù. Bảng báo cáo cũng fail-open.
+  sau khi duyệt), nên vòng soạn đi tiếp và lần bấm sau soạn bù. Bảng báo cáo cũng fail-open: nó vốn được ráp
+  trong buổi phỏng vấn, ở đây chỉ là lượt ráp bù.
 
-#### Bảng luồng là điều kiện của cổng readiness
+Fail-closed nghĩa là vòng soạn dừng với thông báo lỗi trên panel tiến độ và cổng chuyển sang trạng thái
+`failed` — xem [Vòng soạn hỏng](#vòng-soạn-hỏng-chỉ-còn-nút-thử-lại).
 
-`RequirementReadinessGate.Evaluate(Project, …)` / `IsReady(Project)` — bản mà mọi chỗ production gọi — đòi
-thêm đúng một vế ngoài bản đồ: **bảng luồng đã chốt** (`FlowMapGate.ShouldAsk` = false). Đủ mọi nhóm `[RÕ]`
-thì cổng luồng đương nhiên đã đủ điều kiện mở, nên vế này chỉ chặn một ca: model quên bày bảng ở lượt cổng mở
-(hoặc người dùng chưa gửi), mà bản thiết kế lại dựng từ chính các bước luồng đã chốt. Trước đây ca này được
-chặn GIÁN TIẾP — dòng phân quyền chờ bảng phân quyền, bảng đó chờ bản thiết kế, bản thiết kế chờ bảng luồng;
-bỏ dòng phân quyền thì phải nói thẳng ra. Câu chặn (`RequirementReadinessGate.FlowTablePending`) mời người
-dùng nhắn một tiếng để lượt sau bày bảng.
+#### Cổng readiness không đòi bảng luồng
 
-### Vì sao bảng luồng và bảng báo cáo không được là điều kiện để một nhóm lên `[RÕ]`
+`RequirementReadinessGate.Evaluate(Project, …)` / `IsReady(Project)` chỉ xét bản đồ bao phủ. Bảng luồng được
+ráp SAU khi bấm nút, nên nó không thể là điều kiện để mời bấm; và các nhóm nó ráp từ — «Chức năng & luồng
+nghiệp vụ chính», «Đối tượng người dùng & vai trò», «Luồng ngoại lệ» — đã bị cổng đòi `[RÕ]` (hoặc
+`[KHÔNG ÁP DỤNG]`) từ trước. Hồi bảng còn là bảng chốt, cổng có thêm vế *"bảng luồng đã gửi"* và trạng thái
+`table` chặn nút — đã gỡ cùng bảng chốt.
 
-Hai nhóm của chúng được hỏi suốt buổi, và bảng chỉ **xác nhận lại** (luồng) hoặc **ráp lại** (báo cáo) thứ
-hội thoại đã trả lời. Với bảng báo cáo thì `[RÕ]` còn là **điều kiện mở cổng**, không chỉ một lựa chọn ghi
-trong bản đồ — xem mục riêng của nó bên dưới.
+### Vì sao bảng báo cáo không được là điều kiện để một nhóm lên `[RÕ]`
 
-Bắt nhóm phụ thuộc vào bảng là dựng một vòng khóa kín: cổng đòi nhóm `[RÕ]` mới mở, bản đồ đòi có bảng mới
-`[RÕ]`, không bên nào đi trước được. Triệu chứng nếu làm sai rất khó truy: nút "Write Requirement" không bao
-giờ sáng, panel tiến độ đứng ở 10/11 vĩnh viễn. (Vế "bảng luồng đã chốt" ở mục trên KHÔNG phải luật như vậy:
-nó nằm ở cổng readiness, không ở bản đồ, và cổng luồng tự mở khi các nhóm của nó đã `[RÕ]`.)
+Nhóm «Báo cáo / thống kê» được hỏi suốt buổi, và bảng chỉ **ráp lại** thứ hội thoại đã trả lời — `[RÕ]` của
+nhóm là **điều kiện mở cổng** ráp bảng, không phải ngược lại (xem mục riêng của nó bên dưới). Bắt nhóm phụ
+thuộc vào bảng là dựng một vòng khóa kín: cổng đòi nhóm `[RÕ]` mới mở, bản đồ đòi có bảng mới `[RÕ]`, không bên
+nào đi trước được. Triệu chứng nếu làm sai rất khó truy: nút "Write Requirement" không bao giờ sáng, panel tiến
+độ đứng ở 10/11 vĩnh viễn. Bảng luồng còn chặt hơn: nó **không được là bằng chứng** cho bất kỳ nhóm nào — xem
+[mục bảng luồng](#bảng-luồng-ba-ráp-ở-write-requirement-người-dùng-đọc-nó-trong-product-brief).
 
 ### Ba chốt chặn tất định dùng chung
 
 Các builder áp cùng bộ luật, vì chúng hỏng theo cùng một kiểu:
 
-- **Luật bằng chứng.** Server chỉ khóa một ô/dòng khi model kèm được TRÍCH DẪN. Cờ suông bị bỏ. Không
-  có ranh giới này thì một bảng điền sẵn toàn bộ trông như đã chốt, và người dùng bấm gửi trong ba giây.
-  Ở **bảng phân quyền** (BA soạn,
-  không ai bấm gửi), ô có trích dẫn là ô *người dùng đã tự nói* — popup đánh dấu ✓ kèm câu gốc nhưng vẫn cho
-  sửa. Bảng luồng và bản thiết kế UX **không** có trường bằng chứng: mọi dòng của chúng đều ra ở trạng thái
-  được giữ, nên một trích dẫn ở đó không đổi được trạng thái nào — xem
+- **Luật bằng chứng.** Server chỉ khóa một ô/dòng khi model kèm được TRÍCH DẪN. Cờ suông bị bỏ. Ở **bảng phân
+  quyền**, ô có trích dẫn là ô *người dùng đã tự nói* — popup đánh dấu ✓ kèm câu gốc nhưng vẫn cho sửa. Bảng
+  luồng và bản thiết kế UX **không** có trường bằng chứng: mọi dòng của chúng đều được giữ, nên một trích dẫn ở
+  đó không đổi được trạng thái nào — xem
   [Vì sao bảng luồng và bản thiết kế không có dấu ✓ bằng chứng](#vì-sao-bảng-luồng-và-bản-thiết-kế-không-có-dấu--bằng-chứng).
-- **Cờ tích ở đề xuất của model luôn là TÍCH SẴN**, bất kể model trả gì. Cờ đó là chỗ NGƯỜI DÙNG loại bớt
-  (bảng luồng), không phải chỗ model tự phủ nhận đề xuất của mình — mà structured output buộc
-  điền đủ trường, nên một model điền `false` cho có sẽ âm thầm bỏ tích sạch bảng. Bản thiết kế UX (không ai
-  rà) vì thế không có cờ tích nào trong đề xuất của model: một tác vụ chỉ rời danh mục khi NGUỒN của nó biến
-  mất (bước luồng bị bỏ tích, báo cáo bị loại) — xem
-  [Bản thiết kế UX](#bản-thiết-kế-ux-ba-dựng-danh-mục-tác-vụ-uiux-tổ-chức-màn-hình).
-- **Bản kể là CHỮ, nhưng trên màn hình nó là THẺ.** Bong bóng của tin nhắn gửi bảng (bảng luồng; bảng thông
-  báo, bảng phân quyền, bảng màn hình, bảng báo cáo ở các buổi cũ, khi chúng còn được bày ra) được
-  `wwwroot/js/table-submission.js` dựng lại thành thẻ có cấu trúc (bảng phân
-  quyền là **ma trận** chức năng × vai trò — dòng gom theo màn hình và gập/mở được, ô là phạm vi dữ liệu tô
-  màu hoặc "—" khi vai đó không được làm, dòng tiêu đề vai và cột chức năng dính khi cuộn; dòng "không vai
-  nào" và điều kiện nổi bật, mục bị loại gạch ngang). Thẻ chỉ là cách HIỂN THỊ: nó
-  đọc ngược chính `<p>` chữ gốc (vẫn nằm trong bong bóng, chỉ ẩn, và vẫn là nguồn của ô "✎ sửa"), nên
-  transcript và mọi tầng chắt lọc không đổi. Parser bám đúng khuôn chữ của các `RenderUserMessage`; đổi
-  câu chữ ở builder mà quên file JS thì bong bóng **rơi về chữ thường**, không vỡ gì. Bảng luồng chưa có thẻ.
+- **Model không có cờ nào để tự phủ nhận đề xuất của mình.** Structured output buộc điền đủ trường, nên một cờ
+  "giữ/bỏ" trong schema là chỗ một model điền `false` cho có âm thầm xoá sạch bảng. Bảng luồng và bản thiết kế
+  UX vì thế không có cờ ấy: một tác vụ chỉ rời danh mục khi NGUỒN của nó biến mất (bước luồng không còn, báo
+  cáo bị loại) — xem [Bản thiết kế UX](#bản-thiết-kế-ux-ba-dựng-danh-mục-tác-vụ-uiux-tổ-chức-màn-hình). Cờ
+  `included` của bảng báo cáo luôn ra `true` (`ReportMapBuilder.Build`).
+- **Bản kể cũ là CHỮ, nhưng trên màn hình nó là THẺ.** Hội thoại cũ còn những lượt người dùng GỬI BẢNG (bảng
+  phân quyền, bảng màn hình, bảng báo cáo, bảng luồng) — tin nhắn chữ do app soạn thay. Không đường nào sinh
+  thêm chúng nữa; `wwwroot/js/table-submission.js` chỉ dựng lại các bản cũ thành thẻ có cấu trúc (bảng phân
+  quyền là **ma trận** chức năng × vai trò…) để lịch sử vẫn đọc được. Thẻ chỉ là cách HIỂN THỊ: nó đọc ngược
+  chính `<p>` chữ gốc, nên transcript và mọi tầng chắt lọc không đổi; không khớp khuôn thì bong bóng rơi về chữ
+  thường. Phía server, lượt gửi bảng cũ được nhận ra bằng cụm mở đầu `TableSubmission.Prefix` ở mọi ngôn ngữ
+  (`UserTurnOrigin.IsTableSubmission`) — dấu hiệu duy nhất còn lại sau khi cột bảng trên lượt BA đã gỡ — để nó
+  không bị coi là lời người dùng tự gõ (hồ sơ user) hay câu trả lời cho câu hỏi đứng trước (`AskedQuestionHistory`).
 - **Lượt trả lời câu hỏi CHỌN NHIỀU cũng lên thẻ, cùng file JS đó.** "Gửi các lựa chọn" gửi đi các chip đã
   tích nối bằng `", "`, mà mỗi chip là cả một câu *"<tên> — để <mục đích>"* và hay tự chứa dấu phẩy — ba
   báo cáo đọc ra thành một dòng chạy dài không thấy ranh giới. Bong bóng vì vậy hiện thành thẻ **«Các lựa
@@ -605,207 +589,80 @@ Các builder áp cùng bộ luật, vì chúng hỏng theo cùng một kiểu:
   `UserTurnOrigin.IsMadeOfChips`. Thẻ là **chung cho mọi câu chọn nhiều** (ý tưởng, báo cáo, vai trò…), không
   riêng báo cáo: lượt hỏi một câu không mang nhãn nhóm nào để biết nó đang hỏi về gì. Dưới hai dòng, hoặc
   không chip nào khớp (câu tự gõ, hay lượt đã "✎ sửa" thành câu khác) ⇒ để nguyên bong bóng chữ.
-- **Văn xuôi của BA không bao giờ thành lời người dùng.** Tin nhắn `RenderUserMessage` được lưu dưới **vai
-  NGƯỜI DÙNG**, nên chữ nào lọt vào đó cũng thành lời của họ với mọi tầng phía sau: bộ chắt bản đồ bao phủ
-  ghi thẳng vào `known`, bộ chắt "điểm cần làm rõ" lấy làm một vế mâu thuẫn, BA đem ra chất vấn ở lượt kế.
-  Nên bản kể chỉ chở các ô người dùng thật sự QUYẾT. Dòng **"là gì"** của mỗi màn hình là văn xuôi của thiết
-  kế (cả bản thiết kế UX là việc của BA/UiUx, không đi qua bản kể nào) — khối ngữ cảnh
-  (`UxBlueprintRenderer.RenderChatBlock`) mở bằng nhãn *"thiết kế của BA/UiUx, KHÔNG phải lời người dùng"*
-  kèm một câu cấm trích nó làm bằng chứng. Ca thật (JD Library 1, ở bảng đối tượng nay đã gỡ): ô mô tả ghi *"JD — Mô tả công việc
-  được Manager tạo, kiểm tra, verify và approve…"* trong khi người dùng đã kể ở chat VÀ tự tay rà bảng luồng
-  rằng HRBP verify rồi HoD approve; câu đó quay về trong vai họ, BA hỏi *"luồng nào đúng với thực tế ạ?"*,
-  và mục tồn đọng sinh ra từ đó hạ ba dòng bản đồ xuống `[MỘT PHẦN]` — khóa cổng "Write Requirement" ở đúng
-  lượt mọi nhóm vừa đủ. Phần prompt của cùng chốt chặn này: trường `purpose` nói màn hình **là gì**, không
-  kể **ai làm gì** (`UiUx/ux-blueprint.v1.md`), và ba bộ đọc — chat, bản đồ bao phủ, triển vọng phỏng vấn —
-  đều bị cấm coi dòng đó là lời người dùng.
+- **Văn xuôi của BA không bao giờ thành lời người dùng.** Chữ nào lọt vào vai NGƯỜI DÙNG cũng thành lời của họ
+  với mọi tầng phía sau: bộ chắt bản đồ bao phủ ghi thẳng vào `known`, bộ chắt "điểm cần làm rõ" lấy làm một vế
+  mâu thuẫn, BA đem ra chất vấn ở lượt kế. Nên mọi bảng BA soạn đi vào ngữ cảnh dưới nhãn nói rõ ai viết nó:
+  khối bảng luồng (`BAChatPromptBlocks.DraftedFlowMap`, *"BẠN tổng hợp từ hội thoại — KHÔNG phải lời người
+  dùng"*), khối màn hình (`UxBlueprintRenderer.RenderChatBlock`, *"thiết kế của BA/UiUx, KHÔNG phải lời người
+  dùng"*). Ca thật (JD Library 1, ở bảng đối tượng nay đã gỡ): ô mô tả ghi *"JD — Mô tả công việc được Manager
+  tạo, kiểm tra, verify và approve…"* trong khi người dùng đã kể ở chat rằng HRBP verify rồi HoD approve; câu
+  đó quay về trong vai họ, BA hỏi *"luồng nào đúng với thực tế ạ?"*, và mục tồn đọng sinh ra từ đó hạ ba dòng
+  bản đồ xuống `[MỘT PHẦN]` — khóa cổng "Write Requirement" ở đúng lượt mọi nhóm vừa đủ. Phần prompt của cùng
+  chốt chặn này: trường `purpose` nói màn hình **là gì**, không kể **ai làm gì** (`UiUx/ux-blueprint.v1.md`),
+  và ba bộ đọc — chat, bản đồ bao phủ, triển vọng phỏng vấn — đều bị cấm coi dòng đó là lời người dùng.
 - **Dòng bịa bị loại, dòng bị bỏ quên vẫn phải có mặt** (với danh sách gieo sẵn — dòng tác vụ của bảng phân
-  quyền, tác vụ của bản thiết kế UX) — và có mặt ở trạng thái TÍCH SẴN. "BA quên nêu" không phải "đã loại":
-  bỏ nó đi là làm một việc người dùng đã đặt hàng biến mất khỏi mọi tầng sau. Ở bảng phân quyền, dòng
-  khóa theo **ID tác vụ** (`T-NN`) nên một dòng model bịa (ID không có trong danh mục) bị loại thẳng, còn
-  tác vụ model quên nêu được gieo lại với cột vai trống — xem
-  [Bảng phân quyền](#bảng-phân-quyền-ba-tự-soạn-người-dùng-sửa-ở-popup).
+  quyền, tác vụ của bản thiết kế UX). "BA quên nêu" không phải "đã loại": bỏ nó đi là làm một việc người dùng
+  đã đặt hàng biến mất khỏi mọi tầng sau. Ở bảng phân quyền, dòng khóa theo **ID tác vụ** (`T-NN`) nên một
+  dòng model bịa (ID không có trong danh mục) bị loại thẳng, còn tác vụ model quên nêu được gieo lại với cột
+  vai trống — xem [Bảng phân quyền](#bảng-phân-quyền-ba-tự-soạn-người-dùng-sửa-ở-popup).
 
-Gửi bảng luồng đi là **hai bước**: `POST Requirements/ConfirmFlowMap` lưu vào cột `Project.FlowMap` (không
-gọi LLM), rồi trình duyệt gửi tiếp
-**một tin nhắn người dùng** do SERVER soạn qua đúng đường chat thường — hội thoại vẫn chỉ có một đường ghi.
-Lưu hỏng thì dừng hẳn, không gửi tin nhắn. Model không trả bảng dùng được thì lượt **đòi lại** trước đã —
-xem [Lượt bày bảng mà model quên trả bảng](#lượt-bày-bảng-mà-model-quên-trả-bảng); đòi hết trần mà vẫn không
-có thì fail-open, cổng mở lại ở lượt sau.
+**Mọi trường của `BAChatTurnResult` phải có mặt ở frame `done`.** Thứ gì được LƯU vào lượt hội thoại thì sau F5
+luôn hiện đúng — điều đó che mất ca một trường không được chở qua frame `done`: bảng báo cáo, hồi còn là bảng
+bày ra cho người dùng, đã hỏng đúng như vậy (`reportMap` thiếu trong frame) và chỉ hiện ra SAU cú bấm "Write
+Requirement" tải lại trang. `ChatStreamFrameCoverageTests` giữ bất biến này.
 
-**Mỗi bảng phải có mặt ở CẢ HAI đường render, và frame `done` là đường dễ quên.** Bảng được LƯU vào lượt hội thoại nên sau F5 nó luôn hiện đúng — điều đó che mất ca một bảng không được chở qua frame `done`: lượt bày bảng về tới client mà không có bảng, `render*` thấy mảng `undefined` nên bỏ qua, panel vẫn ẩn, và người dùng đọc đúng một câu BA mời *"rà bảng bên dưới rồi bấm Gửi bảng …"* trỏ vào chỗ trống. Đây chính là hình dạng "câu hỏi không có chỗ trả lời" mà lượt đọc bảng tính đã vấp một lần. Bảng báo cáo — hồi nó còn là một bảng bày ra cho người dùng — đã hỏng đúng như vậy (`reportMap` thiếu trong frame), và triệu chứng trên màn hình còn tệ hơn: bảng chỉ hiện ra vì cú bấm "Write Requirement" tải lại trang — tức người dùng nhìn thấy nó SAU khi đã lỡ soạn tài liệu thiếu nó. `ChatStreamFrameCoverageTests` giữ bất biến này: mọi trường của `BAChatTurnResult` phải được frame `done` đọc tới.
+### Bảng luồng: BA ráp ở "Write Requirement", người dùng đọc nó trong Product Brief
 
-Bảng **treo theo DỰ ÁN** (cột còn null) chứ không theo lượt, và lượt có bảng thì **bỏ** chip và thẻ
-hỏi gộp — chip bấm là GỬI NGAY, để cả hai cùng sống thì một cú bấm nhầm cuốn mất lượt trước khi người dùng
-rà xong.
+**Định nghĩa có bao nhiêu luồng chính, bao nhiêu ngoại lệ là việc của BA.** Người dùng cung cấp yêu cầu; BA
+hỏi cho rõ, đào ngoại lệ, và tư vấn quy trình. Prompt chat (`requirement-chat.v4.md`, mục *"LUỒNG CHÍNH VÀ LUỒNG
+NGOẠI LỆ LÀ VIỆC CỦA BẠN"*) dặn đúng việc ấy: không bắt người dùng tự liệt kê luồng hay bước; với mỗi bước dễ
+hỏng thì nêu tình huống cụ thể và **đề xuất cách xử lý thành chip** cho họ gật; thấy chỗ quy trình hiện tại
+thừa bước/đi vòng thì đề xuất luồng gọn hơn kèm lý do; và ở nhịp tóm tắt-kiểm-tra thì đọc lại trình tự bước
+bằng lời cho người dùng đính chính. Chuỗi bước sống trong HỘI THOẠI và bản đồ bao phủ; bảng chỉ là bản ráp.
 
-### Lượt bày bảng mà model quên trả bảng
+**Lượt ráp** (`FlowMapDraftService.UpdateAsync`, prompt `BusinessAnalyst/flow-map-draft.v1.md`, purpose
+`BAFlowMapDraft`) đọc ba thứ: các điều đã ghi nhận của năm nhóm bản đồ mà một chuỗi bước chạm tới (vai trò,
+luồng chính, ngoại lệ, vòng đời, quy tắc), bảng đang có (nếu có), và toàn bộ hội thoại trừ lượt ⚠️ và cặp hỏi–đáp
+ngoài phạm vi. Kết quả đi qua `FlowMapBuilder.Build` rồi lưu vào `Project.FlowMap`, kèm
+`Project.FlowMapDraftedTurnCount` = số lượt lúc ráp (mốc của `FlowMapGate.ShouldDraft`, cùng cách đếm với lượt
+thiết kế UX).
 
-Lượt bày bảng bị prompt ép vào một hình dạng rất hẹp: `message` đúng MỘT câu mời rà bảng rồi bấm nút,
-`suggestions` và `questions` rỗng, không kết bằng dấu hỏi — vì bảng là chỗ trả lời duy nhất của lượt, nên
-một câu hỏi ở đó là câu hỏi không có nút bấm.
+- **Ráp lại, không ráp mới.** Hội thoại có lượt mới ⇒ ráp lại với bảng đang có làm điểm xuất phát, và prompt
+  đòi giữ **nguyên văn** mọi luồng/bước hội thoại không đổi: bản thiết kế UX nối tác vụ với bước bằng CHỮ, nên
+  viết lại một bước không đổi là đẻ ra một tác vụ trùng. Cờ *làm ngoài phần mềm* (`OutsideSoftware`, do lượt
+  thiết kế quyết — xem [Bước làm NGOÀI PHẦN MỀM](#bước-làm-ngoài-phần-mềm)) được chép sang bước giữ nguyên chữ
+  (so khớp sau khi trim, không phân biệt hoa thường) — nó không có trong schema của lượt ráp, vì đó là quyết
+  định thiết kế chứ không phải yêu cầu.
+- **Ngoại lệ không bao giờ bị cắt trước.** Chuẩn `[RÕ]` của nhóm «Luồng ngoại lệ» đòi một tình huống hỏng cụ
+  thể kèm cách xử lý — loại thông tin không bao giờ tự nhiên xuất hiện trong phỏng vấn. `FlowMapBuilder.Build`
+  xếp luồng chính lên trước rồi mới cắt theo trần (`MaxFlows` = 10, `MaxExceptionFlows` = 4,
+  `MaxStepsPerFlow` = 10), nên trần không bao giờ vứt phần khó lấy nhất đi đầu tiên. Luồng dưới
+  `MinStepsPerFlow` = 2 bước bị loại (một câu mô tả không thành được chuyển trạng thái nào); luồng trùng tên bị
+  loại; bước thiếu người làm lấy vai của luồng; ô *"kích hoạt khi"* chỉ giữ ở luồng ngoại lệ.
+- **Bảng không phải bằng chứng.** `RequirementCoverageService` **không** đưa bảng luồng vào lượt chắt bản đồ:
+  bảng được ráp TỪ bản đồ, nên đem nó làm bằng chứng cho bản đồ là một vòng tự chứng minh — câu BA tự hiểu quay
+  về nâng chính nhóm nó suy ra lên `[RÕ]`. Ở lượt chat, khối bảng (`DraftedFlowMap`) chỉ để BA biết luồng đã
+  dựng tới đâu; người dùng kể khác bảng ⇒ lời người dùng thắng, và lần bấm "Write Requirement" sau ráp lại.
+- **Bảng cũ còn bước bị bỏ.** Bảng lưu từ thời luồng còn được bày cho người dùng chốt có thể mang bước
+  `"included": false`; `FlowMapBuilder.Parse` lọc chúng ngay lúc đọc, nên không đầu đọc nào phải biết cờ ấy.
 
-Hình dạng ấy **trùng khít với LƯỢT CÂM** (`BAChatTurnDraft.IsSilent`). Đó là chỗ fail-open cũ thủng: khi
-model viết đúng câu dẫn mà bỏ quên trường bảng, lượt không hề "chạy như một lượt chat thường" — nó rơi
-thẳng vào [chốt chặn lượt câm](#đường-chat-sse-và-bốn-chốt-chặn-không-lượt-nào-được-treo) và bị thay bằng
-câu chặn của cổng bao phủ, tức một câu hỏi về một nhóm khác hẳn việc BA vừa hứa ở chính câu đó.
+**Người dùng đọc và đính chính luồng ở đâu.** Mục **«Luồng sử dụng điển hình»** của Product Brief được soạn từ
+đúng bảng này (`ProductBriefDraftService.BuildDistilledState` đưa khối *"Các luồng nghiệp vụ của ứng dụng (BA
+ráp từ hội thoại…)"* vào; `product-brief.v3.md` dặn kể mỗi luồng dưới một tiêu đề `### <Tên luồng>`, không thêm
+bớt luồng hay bước, bước [NGOÀI PHẦN MỀM] kể là việc làm ngoài ứng dụng, và lời người dùng thắng khi mâu thuẫn).
+Brief là tài liệu người dùng THẬT SỰ đọc trước khi duyệt — văn xuôi theo vai, không phải một lưới ô — và nó có
+sẵn đường sửa: ghi chú trên bản xem trước, hoặc nhắn trong khung chat rồi bấm lại "Write Requirement" (lượt mới
+⇒ bảng được ráp lại ⇒ thiết kế và Brief theo sau). Chỗ thứ hai là **POC Review**: mỗi bước có tác vụ, mỗi tác
+vụ có nút ở một màn, nên một bước sai hiện ra thành một màn/nút sai trên bản demo.
 
-Ca thật (log `BAChat` 2026-09-08 03:35:04 UTC, `deepseek-v4-flash`, ở bảng đối tượng nay đã gỡ): cổng bảng
-mở, model trả đúng 168 token gồm mỗi câu *"…Anh/chị vui lòng xem bảng bên dưới và bấm nút «Gửi bảng …»…"* và
-**không có trường bảng**. Thứ hiện lên màn hình là câu phát lại của cổng bao phủ về một nhóm khác hẳn; câu
-của model thì không bao giờ được lưu. Người dùng mở AI Call Log thấy model nói một đằng, UI hiện một nẻo —
-mà cả hai đều "đúng" theo code.
+**Spec bám bảng, Brief thắng bảng.** `RequirementPromptBuilder` đưa bảng vào lượt sinh AI Design Spec với nhãn
+*"BA ráp từ hội thoại; người dùng đã duyệt qua mục «Luồng sử dụng điển hình» của Product Brief — bám đúng các
+bước này; chỗ nào nói khác Product Brief thì Product Brief thắng"*: Brief đã duyệt là thứ người dùng ký, bảng
+chỉ là nguồn dựng ra nó. Mỗi bước thành một chuyển trạng thái ở `## 8. Business Rules` và một nút/hành động ở
+đúng màn của `## 6`.
 
-**Chốt chặn: đòi lại ngay trong lượt.** `BAChatService.CallForTurnAsync` gọi model tối đa
-`MaxTableAttempts` = 4 lần cho một lượt bày bảng (lượt chat thường vẫn đúng MỘT lời gọi, không đổi gì).
-Bốn điều đáng nhớ:
-
-- **Điều kiện dừng là BẢNG DỰNG ĐƯỢC, không phải trường JSON có mặt.** `reportMap: []`, hay một bảng mà
-  builder loại sạch dòng (dòng trỏ vào màn hình ngoài phạm vi, dòng rỗng ruột), hỏng đúng bằng việc thiếu
-  hẳn trường — và chỉ builder mới biết. Nên vòng này dựng bảng thật bằng `FillTableRows` rồi hỏi
-  `CarriesTable`.
-- **Đòi lại bằng cách NỐI THÊM, không dựng lại prompt.** Bản trả lời hỏng được chép lại dưới vai
-  `assistant`, rồi tới lời đòi dưới vai `user` (`InterviewTableContract.RetryDemand`). Tiền tố dài giữ
-  nguyên nên endpoint đọc lại nó từ cache — ca thật: 68.561 token prompt, trong đó 49.408 từ cache.
-- **Lời đòi cấm luôn đường "gỡ" bằng một câu hỏi**, vì đó chính là hình dạng chốt chặn lượt câm sẽ bắt.
-- **Lượt bày bảng KHÔNG stream token.** Frame `token` chỉ biết CỘNG chữ vào bong bóng đang gõ, nên bản nháp
-  của lần hỏng không rút lại được và lần sau sẽ nối tiếp vào nó. Đổi lại không mất gì mấy — phần hiển thị
-  được của lượt này chỉ là một câu dẫn, còn thân bài là JSON bảng vốn đã bị `BAChatTokenFilter` lọc khỏi
-  luồng — và người dùng nhận dòng trạng thái gọi đúng tên việc (*"BA đang dựng bảng luồng nghiệp vụ…"*, rồi *"…đang làm lại (lần 2/4)…"*).
-
-Trần bốn lần là trần có chủ đích: mỗi lần đòi lại cộng thêm một lời gọi vào độ chờ của lượt (ca thật ~3,6
-giây mỗi lời gọi), nên trần cao hơn đổi một lượt hỏng lấy một lượt treo. Hết trần thì fail-open như cũ —
-cổng bảng đọc bản đồ bao phủ chứ không đọc lịch sử lượt, nên nó mở lại ở lượt kế và bảng được bày lại.
-
-Nửa còn lại của chốt chặn nằm ở **prompt**: hai file `table-*.v1.md` đều kết bằng một đoạn nói thẳng trường
-nào là bắt buộc, rằng một câu trả lời chỉ có `message` là câu trả lời HỎNG, và rằng hệ thống sẽ bắt trả
-lại — nên viết bảng TRƯỚC rồi mới viết câu dẫn. `BAChatTableRetryTests` giữ cả hai vế.
-
-### Bảng luồng: chuỗi bước người dùng tự tay duyệt, và đường của nó tới POC
-
-Bảng này đã **thay hẳn** sơ đồ luồng chỉ-đọc mà BA từng vẽ ở lượt mời "Write Requirement" (`flowDiagram`,
-đã gỡ — xem [Vì sao sơ đồ luồng ở lượt mời bị gỡ](#vì-sao-sơ-đồ-luồng-ở-lượt-mời-bị-gỡ)). Sơ đồ đó chỉ **vẽ
-ra để nhìn**: một luồng chính, không ngoại lệ, đính chính bằng lời trong khung chat rồi chờ BA vẽ lại. Bảng
-luồng khác ở chỗ quyết định — bước **sửa được và bỏ được** tại chỗ.
-
-Phần trả tiền lớn nhất nằm ở đường ra: mỗi bước của luồng đã chốt trở thành một chuyển trạng thái ở
-`## 8. Business Rules` của spec (và một nút/hành động ở đúng màn của `## 6`), tức **POC được dựng theo
-đúng chuỗi bước người dùng gật** chứ không theo bản BA tự hiểu từ transcript.
-
-Bảng bắt buộc chở NGOẠI LỆ vì chuẩn `[RÕ]` của nhóm «Luồng ngoại lệ» đòi một tình huống hỏng cụ thể kèm
-cách xử lý, mà đó là loại thông tin không bao giờ tự nhiên xuất hiện trong phỏng vấn — người dùng kể đường
-đi thuận, còn đường hỏng thì họ coi là hiển nhiên. `FlowMapBuilder.Build` vì vậy **không bao giờ cắt ngoại
-lệ trước** khi chạm trần: prompt xin ngoại lệ đứng sau luồng chính, nên cắt tuần tự sẽ luôn vứt đúng phần
-khó lấy nhất đi đầu tiên. Luồng một bước bị loại — đó là một câu mô tả, không thành được chuyển trạng thái nào và cũng
-không cho người dùng chỗ nào để bắt lỗi thứ tự.
-
-**Bỏ bước bằng nút ×, không bằng cột tích.** Bảng từng có một cột đầu tên *"Đúng"*: bước có bằng chứng hiện
-dấu ✓ khóa cứng, bước còn lại là một ô tích để bỏ. Cột ấy chết trên bảng thật — model kèm trích dẫn cho mọi
-bước nên **mọi dòng đều ra dấu ✓**, không dòng nào bấm được, và một cột 44px chỉ để bày ra một hàng ✓ giống
-hệt nhau thì người dùng đọc nó là trang trí (lý do đầy đủ ở [mục dưới](#vì-sao-bảng-luồng-và-bản-thiết-kế-không-có-dấu--bằng-chứng)).
-Nay mỗi dòng có nút **×** ở cột cuối, và nó là một cái LẬT chứ không phải xóa thật: dòng bị bỏ vẫn nằm
-nguyên trên bảng — mờ đi, gạch ngang, nút đổi thành **↩** để lấy về — và vẫn đi trong payload gửi lên. Hai
-điều kiện đó không phải chi tiết trình bày. Dòng còn nằm đó là cách người dùng nhìn lướt thấy ngay mình vừa
-loại những gì; còn dòng còn trong payload là cách `RenderUserMessage` gọi tên được nó (`- (bỏ: …)`) trong
-tin nhắn đi vào hội thoại — im lặng bỏ đi thì họ không có bằng chứng nào cho thấy mình vừa loại đúng thứ
-định loại. Cờ đi theo dòng nằm ở một `input` ẩn chứ không ở class, để phép gom
-bảng của trình duyệt vẫn đọc đúng một chỗ (`tableChecked`) cho mọi bảng.
-
-### Vì sao sơ đồ luồng ở lượt mời bị gỡ
-
-Ở lượt BA mời bấm **"Write Requirement"**, code từng đính thêm một **sơ đồ luồng** vẽ từ `flowDiagram` của
-lượt đó: luồng chính dựng thành các bước dọc, mỗi bước một nút *"chưa đúng?"* soạn sẵn câu đính chính vào ô
-nhập. Cả đường đó đã gỡ — trường `flowDiagram` ra khỏi schema trả lời, `renderFlowDiagram` và khối server
-render ra khỏi khung chat, và `AgentConversation` không còn cột lưu sơ đồ.
-
-Ba lý do, theo thứ tự nặng dần:
-
-1. **Nó không bày ra được gì người dùng chưa duyệt.** `InterviewTableGate.Select` trả bảng luồng ĐẦU TIÊN
-   và `FlowMapGate.ShouldAsk` chỉ tắt khi bảng đã chốt, nên **không bảng nào khác được bày trước khi bảng
-   luồng chốt xong**; mà lời mời thì đòi bản đồ bao phủ đủ, tức đòi bảng phân quyền đã có. Tới lúc sơ đồ hiện ra, chuỗi bước ấy đã được người dùng tự tay duyệt từng dòng.
-2. **Đường đính chính của nó là ngõ cụt.** `Project.FlowMap` chỉ được ghi bởi `ConfirmFlowMapUseCase`, và
-   `FlowMapGate` **không có đường mở lại** (khác cổng thiết kế UX). Bấm *"chưa đúng?"* rồi gõ đính chính
-   chỉ đẩy một câu vào transcript: bảng đã chốt không đổi, **các chuyển trạng thái của spec vẫn giữ
-   chuỗi bước cũ**. Người dùng tưởng mình vừa sửa, thực tế không. Sơ đồ lại do model vẽ
-   lại từ transcript chứ không dựng từ `FlowMap` đã chốt, nên nó còn lệch được với bản người dùng đã gật.
-3. **Nó là cổng rà soát bị bấm qua** — đúng thứ đã gỡ *"bản tổng kết trước khi tạo tài liệu"*: một cổng rà
-   soát bị bấm qua còn tệ hơn không có cổng nào, vì nó tạo cảm giác ĐÃ rà, và nó được bày ra đúng lúc người
-   dùng chỉ còn muốn bấm nút.
-
-**Cái mất: gần như không có.** Dòng transcript `(Sơ đồ luồng nghiệp vụ đã trình bày…)` từng nuôi bản đồ bao
-phủ và bước soạn Product Brief, nhưng khối *"bảng đã chốt"* của bảng luồng (`FlowMapBuilder.RenderConfirmedBlock`)
-đã vào đúng các chỗ đó — ngữ cảnh chat của BA và tài liệu — với nội dung giàu hơn
-hẳn (nhiều luồng, có ngoại lệ, đã được người dùng duyệt).
-
-**Luồng có trôi sau lúc chốt bảng không?** Có — hội thoại còn chạy tiếp sau bảng luồng. Nhưng một bản vẽ chỉ-đọc chỉ *cho thấy* trôi mà không sửa được (lý do 2), còn phần
-bắt trôi nằm ở chính lượt chat (BA soát mâu thuẫn ngay tại lượt — không còn cổng nào phía sau nút tạo
-tài liệu). Nếu đo được rằng
-trôi là rủi ro thật, cách đúng là mở **đường mở lại cho bảng luồng** như cổng soạn phạm vi, không phải dựng
-lại một bức tranh không bấm được.
-
-### Thêm bước, thêm luồng, và đổi thứ tự bước
-
-Bảng luồng thêm dòng được ngay trên bảng. Ba nút:
-
-- **+ thêm bước** ở cuối mỗi luồng — dòng trống, ba ô gõ, xóa hẳn được bằng **×**;
-- **+ thêm luồng** ở cuối bảng — một khối mới với bốn ô tiêu đề (tên · loại · vai khởi xướng · điều kiện
-  kích hoạt) và **đúng `MinStepsPerFlow` dòng bước gieo sẵn**. Ô *"kích hoạt khi"* chỉ hiện khi loại là
-  **ngoại lệ**: luồng chính không có điều kiện kích hoạt nào ngoài chính việc người dùng bắt đầu nó, và
-  server cũng xoá trắng ô đó ở luồng chính. Điều kiện ấy **không được in ra tiêu đề** của luồng BA bày ra —
-  tên một ngoại lệ thường đã chính là điều kiện của nó, nên dòng tiêu đề đọc lên thành *"Khóa học bị hủy ·
-  NGOẠI LỆ · HR · khi Khóa học bị hủy"*, nửa dòng lặp lại nửa kia ở mọi luồng ngoại lệ. Giá trị vẫn đi
-  trong payload và vẫn tới hội thoại qua `FlowMapBuilder.RenderUserMessage`;
-- **↑ ↓** ở cuối mỗi dòng — đổi chỗ bước, giới hạn **trong một luồng**.
-
-Lý do là lý do cũ, áp nguyên xi: đường duy nhất trước đó là gõ vào khung chat rồi chờ BA bày lại bảng — một
-vòng gọi LLM cho một bước họ đã biết chính xác mình muốn gì, và bảng bày lại thì không có gì bảo đảm giữ
-nguyên các ô họ vừa điền.
-
-**Không có chốt chặn nào phải nhường đường.** Bước là chữ tự do và tên luồng không phải khóa nối sang đâu cả:
-`FlowMapBuilder.Sanitize` không đối chiếu bước với danh sách cho phép nào. Bản thiết kế UX nối với bước bằng
-CHỮ (ô "phục vụ bước" của tác vụ, kéo về chữ bảng luồng bằng so khớp chứa-nhau), nên sửa chữ hay thêm một bước
-không làm vỡ gì — bước lệch chữ thành bước chưa có tác vụ nhận, và cổng thiết kế mở lượt thiết kế lại.
-`FlowMapStep.AddedByUser` và `FlowMapRow.AddedByUser` vì thế chỉ còn **đúng một việc** — để `RenderUserMessage`
-gọi tên chúng: *"Các luồng mình tự bổ sung vào bảng: …"* / *"Các bước mình tự bổ sung: …"*. Việc đó vẫn bắt
-buộc: mỗi bước được giữ là một bước mà bản thiết kế sau đó **buộc phải** có tác vụ nhận
-(`UxInventoryBuilder.UncoveredSteps`), và câu kể kia là chỗ hội thoại — nguồn lượt thiết kế đọc để hiểu bước
-đó — biết nó là đặt hàng của người dùng chứ không phải đề xuất của BA. Cờ vẫn bị ép về `false` ở đường **BÀY BẢNG**: ở đó nó là cờ
-của model, tức một chỗ để model gán chữ ký của người dùng lên luồng chính nó vừa bịa.
-
-**Vì sao ↑ ↓ chứ không phải kéo-thả.** Đây là đánh đổi có chủ ý, không phải bản rút gọn:
-
-| | kéo-thả | ↑ ↓ |
-|---|---|---|
-| Ô của bảng là `<textarea>` | `draggable` trên `<tr>` cướp mất thao tác bôi đen chữ trong ô — đúng thao tác chính của cả bảng. Tránh nó thì phải đẻ thêm một **cột tay cầm** trên bảng cố ý chỉ có ba cột | không đụng vào ô |
-| Bàn phím | không thao tác được | là `<button>`, có `aria-label` như mọi nút khác của panel |
-| Cảm ứng | HTML5 DnD không chạy nếu không kèm polyfill; repo không có thư viện kéo thả nào | chạy sẵn |
-| Quy mô | một luồng tối đa `MaxStepsPerFlow` bước và thường chỉ lệch một hai vị trí | một hai cú bấm |
-
-`↑` của dòng đầu và `↓` của dòng cuối bị **khóa chứ không giấu**: giấu đi thì cột cuối đổi bề rộng theo từng
-lần đổi chỗ và hai nút còn lại nhảy chỗ ngay dưới con trỏ vừa bấm. Sau mỗi lần đổi chỗ, focus được trả về
-đúng nút vừa bấm — đổi chỗ hiếm khi chỉ một nhịp, và một cú bấm phải đi tìm lại nút ở một dòng vừa nhảy chỗ
-là một nhịp thừa ở đúng chỗ người ta đang bấm liên tục.
-
-**Thứ tự bước là dữ liệu, không phải cách bày** — đó mới là lý do nút đổi chỗ tồn tại. Nó đi thẳng vào khối
-*"bảng đã chốt"* của mọi lượt chat sau đó và vào các chuyển trạng thái ở `## 8. Business Rules`, tức **POC
-được dựng theo đúng thứ tự này**. BA ráp sai thứ tự mà chỉ sửa được bằng cách gõ đè chữ của hai dòng (sáu ô) là một đường
-sửa đắt tới mức không ai đi, và cái sai thì đi tiếp vào tài liệu.
-
-**Cả bốn trần đều chặn ở TRÌNH DUYỆT, ngay tại nút bấm** — một dòng vừa gõ mà bị server nuốt lúc lưu là loại
-quyết định câm mà bảng sinh ra để chặn — và ở đây có một
-đường hỏng riêng: `NormalizeSteps` đếm **cả bước đã bỏ** rồi `break` khi chạm `MaxStepsPerFlow`, nên phép
-đếm phía trình duyệt cũng phải đếm cả dòng đã bỏ; đếm theo con số khác con số server dùng là vẫn còn đúng
-cái đường bị nuốt im lặng mà trần này sinh ra để bịt. Ba trần luồng/ngoại lệ/vai sống ở **một** chỗ,
-`InterviewTableLimits` (10 luồng, 4 ngoại lệ, 12 vai), và tới trình duyệt qua khối từ vựng
-(`REQUIREMENTS_VOCAB.limits`) — không chép số sang JS. `MaxFlows` chặn ở nút **+ thêm luồng**;
-`MaxExceptionFlows` chặn ngay **tại ô chọn loại** (chọn quá trần thì ô bật về *luồng chính* kèm một câu
-giải thích) chứ không đợi lúc gửi, vì quá trần thì `BuildCore` bỏ hẳn luồng ngoại lệ vượt trần — mà ngoại lệ
-là phần khó lấy nhất của cả buổi. `MinStepsPerFlow`, tên rỗng và trùng tên thì chặn ở **nút Gửi**
-(`validateFlowMap`): cả ba đều bị `BuildCore` `continue` qua không một lời nào, mà bảng thì biến mất ngay
-sau khi gửi nên người dùng cũng không còn chỗ nào để thấy mình vừa mất gì.
-
-**Ranh giới giữ nguyên ở một chỗ:** tiêu đề của luồng **BA đề xuất** vẫn chỉ-đọc (tên/loại/vai/điều kiện
-nằm ở `data-*`). Sửa được tên ở đó là đổi nhãn của một thứ model đề xuất trong khi tin nhắn gửi đi vẫn kể
-lại nó là đề xuất của model. Chỉ luồng người dùng tự thêm mới có bốn ô gõ đó.
+Đừng tìm sơ đồ luồng ở lượt mời (`flowDiagram`, `renderFlowDiagram`): đã gỡ từ trước bảng chốt — nó là một
+bản vẽ chỉ-đọc mà đường đính chính là ngõ cụt.
 
 ### Bản thiết kế UX: BA dựng danh mục tác vụ, UiUx tổ chức màn hình
 
@@ -859,15 +716,15 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
 [Cổng, chế độ, và bấm lại nút](#cổng-chế-độ-và-bấm-lại-nút)):
 
 1. **Danh mục** (một lời gọi structured output `UxInventoryDraft`, purpose `BAUxInventory`). Đầu vào: bảng kê
-   các bước luồng đã chốt (danh sách phẳng để đối chiếu), danh mục đang có (lần thiết kế lại — "chỉ bổ sung"),
+   các bước của bảng luồng (danh sách phẳng để đối chiếu), danh mục đang có (lần thiết kế lại — "chỉ bổ sung"),
    khối bảng báo cáo, các điều đã ghi nhận ở «Vai trò» / «Dữ liệu» / «Vòng đời» / «Quy tắc», rồi hội thoại.
    `UxInventoryBuilder.Build` kéo đề xuất về đúng chữ bảng luồng, giữ ID cũ, gieo tác vụ báo cáo, chỉ bỏ tác vụ
    cũ khi nguồn của nó biến mất ("model quên nêu" không phải "đã bỏ").
 2. **Mối nối luồng ⇄ tác vụ** (TẤT ĐỊNH — `UxInventoryBuilder.UncoveredSteps`, so CHỨA-NHAU sau chuẩn hoá): mọi
-   bước đã chốt phải có ít nhất một tác vụ nhận. Bước model khai ở `outsideSoftware` được ghi lên bảng luồng
+   bước của bảng luồng phải có ít nhất một tác vụ nhận. Bước model khai ở `outsideSoftware` được ghi lên bảng luồng
    (`FlowMapBuilder.MarkOutsideSoftware`, xem dưới). Bước còn mồ côi ⇒ hỏi lại ĐÚNG các bước đó một lần
    (purpose `BAUxInventoryOrphans`, nối thêm vào cùng hội thoại để tiền tố đọc lại từ cache); vẫn mồ côi ⇒
-   **lưới an toàn** dựng một tác vụ đúng bằng bước đó (`AddFallbackTasks`). Một bước người dùng đã chốt không bao
+   **lưới an toàn** dựng một tác vụ đúng bằng bước đó (`AddFallbackTasks`). Một bước của luồng không bao
    giờ rơi khỏi ứng dụng.
 3. **Thiết kế + phản biện** (purpose `UiUxBlueprint`, model của agent UiUx). Đầu vào là một khối **JSON** máy đọc
    được (`UxDesignInput`, `UxDesignInputBuilder`): vai, đối tượng, tác vụ có ID, luồng (mỗi bước gắn ID tác vụ),
@@ -947,8 +804,8 @@ là baseline của Prompt Evals (xem [supporting-features.md](supporting-feature
 
 #### Cổng, chế độ, và bấm lại nút
 
-`UxDesignGate` (cạnh các cổng khác ở `InterviewTableGate.cs`). Lượt thiết kế chạy SAU cổng readiness — mọi
-nhóm áp dụng đã `[RÕ]`, bảng luồng đã chốt — nên cổng không còn hỏi "đã tới lúc chưa" mà chỉ hỏi "bản đang lưu
+`UxDesignGate` (cạnh các cổng khác ở `DesignGates.cs`). Lượt thiết kế chạy SAU cổng readiness và SAU lượt ráp
+luồng — mọi nhóm áp dụng đã `[RÕ]`, bảng luồng đã ráp theo hội thoại mới nhất — nên cổng không còn hỏi "đã tới lúc chưa" mà chỉ hỏi "bản đang lưu
 còn đúng không" (`IsStale`):
 
 - **Chưa thiết kế lần nào** ⇒ đủ bốn bước.
@@ -979,7 +836,7 @@ file qua email (ca thật Locker management 10: *"Gửi cho FCM file Excel nhân
 email — ứng dụng chỉ bắt đầu ở bước FCM tải file lên). Lượt danh mục khai các bước đó ở `outsideSoftware[]` kèm
 một câu lý do; `UxInventoryBuilder.ResolveOutside` chỉ nhận bước ĐANG mồ côi (không có đường gạt một bước đã có
 tác vụ ra khỏi ứng dụng). Quyết định ghi lên bảng luồng (`FlowMapStep.OutsideSoftware` + `OutsideReason`): bước
-vẫn nằm trong luồng nhưng phép đối chiếu thôi đòi tác vụ cho nó, và khối "bảng luồng đã chốt" gắn nhãn
+vẫn nằm trong luồng nhưng phép đối chiếu thôi đòi tác vụ cho nó, và mọi khối bảng luồng (`FlowMapBuilder.RenderBlock`) gắn nhãn
 `[NGOÀI PHẦN MỀM — lý do]`. Prompt đặt phanh ở chiều đắt hơn: việc tay chân mà kết quả phải ghi vào ứng dụng vẫn
 thuộc ứng dụng, và **phân vân thì coi là thuộc ứng dụng**. Người CHỈ làm bước ngoài phần mềm (HR ở ví dụ trên)
 và "Hệ thống" không phải vai của ứng dụng — không có menu (`UxRoles`).
@@ -1023,11 +880,10 @@ bản demo nên cũng tiếng Anh, giữ vốn từ nghiệp vụ (`Recall Locke
 #### Vì sao bảng luồng và bản thiết kế không có dấu ✓ bằng chứng
 
 Bảng phân quyền có dấu **✓** cho phần người dùng đã tự nói: ở popup phân quyền nó đánh dấu ô người dùng đã tự
-nói để phân biệt với ô BA suy ra từ luồng. Bảng luồng từng chép dấu ✓ ấy về và hỏng: ở đó dấu ✓ **thay** ô tích
-thật — mọi bước ra khỏi `FlowMapBuilder.Build` đều được giữ sẵn, nên trích dẫn không thêm được trạng thái nào mà
-chỉ lấy đi một thao tác, và model thì luôn kèm được trích dẫn cho mọi bước — bảng thật chạy ra **toàn dấu ✓**,
-tức cả bảng thành chỉ-đọc ở đúng chiều người dùng cần bác. Bản thiết kế UX thì là thiết kế, không phải lời người
-dùng — không có gì để trích dẫn. Nên **cả hai không có** cờ `locked`/`evidence`: prompt không sinh, contract
+nói để phân biệt với ô BA suy ra từ luồng. Bảng luồng từng chép dấu ✓ ấy về (hồi nó còn bày cho người dùng rà)
+và hỏng: model luôn kèm được trích dẫn cho mọi bước, nên bảng thật chạy ra **toàn dấu ✓** và dấu ấy không phân
+biệt được gì. Nay bảng luồng là bản ráp của BA, đọc qua văn xuôi của Brief — một trích dẫn trên bước không đi tới
+mắt ai. Bản thiết kế UX thì là thiết kế, không phải lời người dùng — không có gì để trích dẫn. Nên **cả hai không có** cờ `locked`/`evidence`: prompt không sinh, contract
 không chở (`InterviewTablePromptTests` so prompt với contract).
 
 ### Bảng báo cáo: gom về một màn hình tổng quan
@@ -1089,7 +945,7 @@ vì không ai rà danh sách này nên mỗi dòng thừa là một phần phạ
 
 **Các ranh giới, đều là chỗ dễ làm hỏng nếu sửa mà không biết lý do:**
 
-- **Cổng ĐÒI nhóm đã `[RÕ]` mới ráp** (`ReportMapGate.ShouldDraft`), và mượn điều kiện bản đồ của cổng luồng
+- **Cổng ĐÒI nhóm đã `[RÕ]` mới ráp** (`ReportMapGate.ShouldDraft`), và mượn điều kiện "luồng đã thành hình trên bản đồ"
   (`FlowMapGate.CoverageReady`). Ráp sớm hơn là để model tự nghĩ ra báo cáo. "Qua hội thoại" **không** có
   nghĩa là một câu mở: tới nhóm này BA thường đã cầm đủ căn cứ (điểm đau đã nói, luồng/trạng thái đã chốt,
   sheet tổng hợp trong file nguồn). Ca thật (dự án *Locker management 4*, lượt 36): luồng thu hồi khi nghỉ
@@ -1173,7 +1029,7 @@ vì hình dạng: nó bắt một người dùng nghiệp vụ tự dựng cả 
 **Phần quyết định thật đã được hỏi ở chỗ khác.** Quyền định hình LUỒNG (*"HOD duyệt từng quý"*, *"manager trực
 tiếp duyệt ticket"*), ai quản lý danh mục nào, ai chỉ xem phần của mình — đều được hỏi trong hội thoại đúng lúc
 nó phát sinh (nhóm «Chức năng & luồng nghiệp vụ chính», «Dữ liệu / danh mục chính»; *ai đủ điều kiện làm một
-thao tác của người dùng cuối* ở «Quy tắc nghiệp vụ & ràng buộc») và chốt ở bảng luồng. Phần còn lại — quyền
+thao tác của người dùng cuối* ở «Quy tắc nghiệp vụ & ràng buộc») và BA ráp vào bảng luồng. Phần còn lại — quyền
 trên từng tác vụ của bản thiết kế UX — là **hệ quả** của những câu trả lời đó, nên `PermissionMatrixDraftService`
 tự SOẠN bảng ở bước "Write Requirement" và lưu thẳng; người dùng xem/sửa nó ở popup.
 
@@ -1199,7 +1055,7 @@ ngay trước nút tạo tài liệu, trong khi họ hiếm khi đổi ô nào.
 **Một lời gọi structured output** (`PermissionMatrixDraft`, prompt `permission-matrix-draft.v1.md`, purpose
 `BAPermissionMatrixDraft`). Đầu vào: danh mục tác vụ của bản
 thiết kế (`UxBlueprintRenderer.RenderTasksForPermission` — mỗi tác vụ một dòng: ID, màn nhà, tên, loại, người làm
-theo luồng, bước luồng nó phụ trách), bảng luồng đã chốt (ai làm bước nào), điều đã ghi nhận về vai trò, rồi hội
+theo luồng, bước luồng nó phụ trách), bảng luồng BA đã ráp (ai làm bước nào), điều đã ghi nhận về vai trò, rồi hội
 thoại. Prompt dạy cách suy theo thứ tự: *người làm một bước có quyền trên tác vụ phụ trách bước đó* → người quản
 lý danh mục có quyền trên tác vụ quản lý danh mục đó → ai cần thấy bản ghi để làm việc thì có quyền ở tác vụ
 xem/tra cứu đúng phạm vi họ cần → **không có căn cứ ⇒ để trống**. Fail-open: lời gọi lỗi, hoặc không ra được bảng
@@ -1304,7 +1160,7 @@ Text bóc từ **Excel/Word** còn được nạp vào prompt sinh AI Design Spe
 
 ## Sidebar đã gỡ: mọi cổng chờ người dùng chuyển vào khung chat
 
-**Sidebar không có panel nào của các lượt chắt lọc.** Những thứ chúng rút ra từ hội thoại — `OpenQuestions` (cùng lượt với bản đồ bao phủ), phần phạm vi mới (lượt thiết kế UX đọc lại trọn hội thoại ở mỗi lần bấm "Write Requirement" — [Cổng, chế độ, và bấm lại nút](#cổng-chế-độ-và-bấm-lại-nút)) — đi thẳng vào đường tiêu thụ của máy: ngữ cảnh chat của BA (`BAChatService`) và bước soạn Product Brief (`ProductBriefDraftService`). Tác vụ mới thì đi thẳng vào bản thiết kế UX ở trạng thái chưa xếp chỗ, rồi lượt thiết kế kế tiếp đặt nó vào màn hình; xem [Các bảng của buổi phỏng vấn](#các-bảng-của-buổi-phỏng-vấn-một-bảng-người-dùng-chốt-ba-bảng-ba-tự-soạn).
+**Sidebar không có panel nào của các lượt chắt lọc.** Những thứ chúng rút ra từ hội thoại — `OpenQuestions` (cùng lượt với bản đồ bao phủ), phần phạm vi mới (lượt thiết kế UX đọc lại trọn hội thoại ở mỗi lần bấm "Write Requirement" — [Cổng, chế độ, và bấm lại nút](#cổng-chế-độ-và-bấm-lại-nút)) — đi thẳng vào đường tiêu thụ của máy: ngữ cảnh chat của BA (`BAChatService`) và bước soạn Product Brief (`ProductBriefDraftService`). Tác vụ mới thì đi thẳng vào bản thiết kế UX ở trạng thái chưa xếp chỗ, rồi lượt thiết kế kế tiếp đặt nó vào màn hình; xem [Các bảng của buổi phỏng vấn](#các-bảng-của-buổi-phỏng-vấn-ba-tự-soạn-cả-bốn).
 **Stepper 5 chặng ở đầu trang đã bỏ.** Quy trình thực tế không chạy một chiều — người dùng sửa tới sửa lui (chat thêm → sinh lại brief → duyệt lại → dựng lại POC), nên một thanh tuyến tính vừa chiếm chỗ đầu trang vừa mô tả sai việc đang diễn ra. Trạng thái thật vẫn ở đúng chỗ cần đọc: tiến trình workflow nằm trong khung chat, các bản mô tả nằm ở panel tài liệu.
 
 **ĐỪNG TÌM panel "Điều đã chốt", và cũng đừng tìm nhật ký quyết định phía sau nó.** Panel bày nhật ký `DecisionLogService` (tới 40 dòng) cạnh khung chat để người dùng tự rà bị gỡ trước — nó bắt họ **vừa kể chuyện nghiệp vụ vừa làm QA cho BA**, hai chế độ tư duy song song đúng lúc cần tập trung nhất, và đặt việc soát mâu thuẫn nhầm vai: người dùng không có nghĩa vụ nhớ mình đã nói gì ở lượt thứ ba, còn BA thì đọc được cả hội thoại. Sau đó **cả cơ chế được gỡ theo**: cột `Project.DecisionLog` + `DecisionHarvestedTurnCount`, `DecisionLogService`, `DecisionUnderHarvestGuard`, prompt `decision-log.v1.md`, khối `## Điều đã chốt` trong ngữ cảnh chat, và `RequirementConflictService` — cổng soát mâu thuẫn vốn soát BẰNG CHÍNH danh sách này, nên giữ nó lại là giữ nguyên chi phí một lời gọi LLM cho một cổng đã mù.
@@ -1313,7 +1169,7 @@ Text bóc từ **Excel/Word** còn được nạp vào prompt sinh AI Design Spe
 
 **Cái được:** mỗi lượt chat bớt một lời gọi LLM ở hậu kỳ (`BADecisionLog`, cộng `BADecisionLogRecheck` mỗi khi guard nổ), cổng "Write Requirement" bớt một lời gọi nữa (`BAConflictCheck`), và bốn cột rời khỏi `Projects`.
 
-**CỔNG TẠO TÀI LIỆU (`#writeReqZone`) — chỗ DUY NHẤT có nút sinh Product Brief.** Cụm cuối khung chat. Đặt trong chat vì quy trình đang ĐỨNG CHỜ người dùng: câu hỏi và nút trả lời phải nằm cùng chỗ mắt đang nhìn. Vẫn là **một wrapper** (nay chứa `#summaryGate` và `#tableGate`) vì `syncWriteReqGate` phải dời cả cụm xuống cuối dòng hội thoại sau mỗi lượt — các bong bóng mới chèn vào trước `#thinkingBox`, nên dời lẻ thì một khối lạc lên giữa các lượt cũ; wrapper cũng giữ cụm không kề trực tiếp bong bóng BA nên quy tắc gộp "câu hỏi + chip gợi ý" (`.req-msg.ba:has(+ .suggestion-list …)`) không bị chen vào giữa. Hai khối trong cụm là **bong bóng BA đúng nghĩa**: nhãn "BA" đứng NGOÀI khung theo `.req-who` (một nhãn riêng ngay trước mỗi khối, ẩn/hiện cùng khối đó ở cả `Index.cshtml` lẫn `syncWriteReqGate`) chứ không nằm trong một dòng tiêu đề bên trong. `#summaryGate` không có tiêu đề nào — câu hint ngay dưới đã nói đúng điều một tiêu đề "Sẵn sàng tạo tài liệu" định nói; `#tableGate` thì giữ tiêu đề vì ở đó tin "chưa bấm được nút đâu" là câu chính, phải đọc được ngay dòng đầu.
+**CỔNG TẠO TÀI LIỆU (`#writeReqZone`) — chỗ DUY NHẤT có nút sinh Product Brief.** Cụm cuối khung chat. Đặt trong chat vì quy trình đang ĐỨNG CHỜ người dùng: câu hỏi và nút trả lời phải nằm cùng chỗ mắt đang nhìn. Vẫn là **một wrapper** (nay chỉ chứa `#summaryGate`) vì `syncWriteReqGate` phải dời cả cụm xuống cuối dòng hội thoại sau mỗi lượt — các bong bóng mới chèn vào trước `#thinkingBox`, nên dời lẻ thì một khối lạc lên giữa các lượt cũ; wrapper cũng giữ cụm không kề trực tiếp bong bóng BA nên quy tắc gộp "câu hỏi + chip gợi ý" (`.req-msg.ba:has(+ .suggestion-list …)`) không bị chen vào giữa. Khối trong cụm là **bong bóng BA đúng nghĩa**: nhãn "BA" đứng NGOÀI khung theo `.req-who` (một nhãn riêng ngay trước khối, ẩn/hiện cùng khối đó ở cả `Index.cshtml` lẫn `syncWriteReqGate`) chứ không nằm trong một dòng tiêu đề bên trong. `#summaryGate` không có tiêu đề nào — câu hint ngay dưới đã nói đúng điều một tiêu đề "Sẵn sàng tạo tài liệu" định nói.
 
 **ĐỪNG TÌM "bản tổng kết trước khi tạo tài liệu".** Nó từng là nhịp đầu của cụm: toàn bộ nhật ký `DecisionLogService` bày thành danh sách (thường ~40 dòng) kèm nút **✎ Sửa** cho từng ý, nút nổi "✎ Ghi chú đoạn này" khi bôi đen, và một nút "Gửi N đính chính cho BA" loại trừ với nút tạo tài liệu. Gỡ vì đúng cái lý do đã gỡ panel "Điều đã chốt" ở sidebar (và về sau là cả nhật ký), chỉ muộn hơn một nhịp: **một cổng rà soát bị bấm qua còn tệ hơn không có cổng nào** — nó tạo cảm giác đã rà. Bốn mươi dòng phẳng, không thứ tự ưu tiên, bày ra đúng lúc người dùng chỉ còn muốn bấm nút thì bị đọc lướt; và kể cả đọc kỹ, danh sách chỉ kể lại **những gì đã nói** nên nó không giúp thấy thứ đắt nhất ở bước này là điều còn **THIẾU**.
 
@@ -1322,21 +1178,20 @@ Việc rà soát không mất — nó đã nằm ở những chỗ **sửa đư�
 | rà cái gì | ở đâu |
 |---|---|
 | cách hiểu chung, theo từng chặng phỏng vấn | nhịp BA **chủ động đọc lại** sau mỗi ~5–7 câu đã trả lời (`requirement-chat.v4.md`) |
-| các bước quy trình | **bảng luồng** — sửa/bỏ/đổi thứ tự từng bước rồi bấm chốt ([Bảng luồng](#bảng-luồng-chuỗi-bước-người-dùng-tự-tay-duyệt-và-đường-của-nó-tới-poc)) |
-| cột dữ liệu, luồng | bảng cột + [bảng luồng](#các-bảng-của-buổi-phỏng-vấn-một-bảng-người-dùng-chốt-ba-bảng-ba-tự-soạn) — người dùng sửa trực tiếp trong ô rồi gửi |
+| các bước quy trình, luồng ngoại lệ | nhịp đọc lại trình tự bước trong chat; rồi mục «Luồng sử dụng điển hình» của Product Brief, soạn từ [bảng luồng BA ráp](#bảng-luồng-ba-ráp-ở-write-requirement-người-dùng-đọc-nó-trong-product-brief) |
+| cột dữ liệu của file bảng tính | [bảng cột](#bảng-cột-chốt-phạm-vi-cột-của-file-bảng-tính) — người dùng sửa trực tiếp trong ô rồi gửi |
 | phân quyền | popup mở từ nút «Xem bảng phân quyền» dưới panel tiến độ — [BA soạn ở bước "Write Requirement", người dùng sửa](#bảng-phân-quyền-ba-tự-soạn-người-dùng-sửa-ở-popup) |
 | những điều đã rõ có chọi nhau không | **chính lượt chat** — BA đối chiếu và gỡ ngay tại lượt nó xuất hiện; không còn cổng nào ở bước này |
 | toàn văn tài liệu | [ghim ghi chú thẳng trên bản xem trước Product Brief](#ghi-chú-trên-bản-xem-trước-product-brief) (`ReviseBriefFromNotesUseCase`) |
 
 Cái mất kèm theo: đường **✎ Sửa → Gửi đính chính** một-cú-bấm. Đính chính nay đi qua khung chat như mọi điều khác (nó vốn đã đi qua chat — nút cũ chỉ soạn hộ câu vào ô nhập). Nhật ký quyết định thì **không đổi gì**: vẫn được gộp sau mỗi lượt, chỉ mất mặt UI cuối cùng, nên nay hoàn toàn là dữ liệu cho máy (ngữ cảnh chat của BA, soát mâu thuẫn, `ProductBriefDraftService`) — client không nhận frame `decisions` nữa và `BAChatTurnResult` không mang danh sách này.
 
-**Sáu trạng thái, chỉ MỘT trạng thái có nút** (suy tất định bởi hàm thuần `WriteRequirementGate.Resolve`, `Index.cshtml` gọi nó rồi ghi vào `data-state` của wrapper để `requirements.js` khởi tạo từ đúng bản server render). Mọi trạng thái đều xét hội thoại **sau khi bỏ các cặp hỏi–đáp ngoài phạm vi** — xem [Câu ngoài phạm vi](#câu-ngoài-phạm-vi-cặp-hỏiđáp-trong-suốt):
+**Năm trạng thái, chỉ MỘT trạng thái có nút** (suy tất định bởi hàm thuần `WriteRequirementGate.Resolve`, `Index.cshtml` gọi nó rồi ghi vào `data-state` của wrapper để `requirements.js` khởi tạo từ đúng bản server render). Mọi trạng thái đều xét hội thoại **sau khi bỏ các cặp hỏi–đáp ngoài phạm vi** — xem [Câu ngoài phạm vi](#câu-ngoài-phạm-vi-cặp-hỏiđáp-trong-suốt):
 
 | trạng thái | điều kiện | trên màn hình |
 |---|---|---|
 | `waiting` | lượt BA mới nhất chưa mời — kể cả khi Brief đã có và bản đồ đã đủ | cổng ĐÓNG, không có nút nào; panel "Tiến độ khai thác" bên cạnh là chỗ nói điều còn thiếu |
-| `table` | còn [bảng luồng](#các-bảng-của-buổi-phỏng-vấn-một-bảng-người-dùng-chốt-ba-bảng-ba-tự-soạn) đang chờ người dùng bấm gửi (`PendingConfirmTableGate`) | cổng ĐÓNG; `#tableGate` nói ra **bảng nào** + **nút nào**, nhưng chỉ khi cổng lẽ ra đã mở — xem [dưới](#cổng-đóng-khi-còn-một-bảng-chờ-chốt) |
-| `ready` | lượt BA mới nhất mời tạo tài liệu (đường mở **duy nhất** — xem [dưới](#cổng-chỉ-mở-bằng-lời-mời)); và không còn bảng nào chờ chốt | cổng MỞ, nút "Write Requirement" — và lượt mời **không có bong bóng riêng**: thẻ cổng nói thay nó ([dưới](#lời-mời-không-có-bong-bóng-riêng)) |
+| `ready` | lượt BA mới nhất mời tạo tài liệu (đường mở **duy nhất** — xem [dưới](#cổng-chỉ-mở-bằng-lời-mời)) | cổng MỞ, nút "Write Requirement" — và lượt mời **không có bong bóng riêng**: thẻ cổng nói thay nó ([dưới](#lời-mời-không-có-bong-bóng-riêng)) |
 | `running` | vòng soạn đang xếp hàng/đang chạy | cổng ĐÓNG; tiến độ đã có panel `.workflow-progress` trong chat, xong thì `requirement-workflow.js` tải lại trang. Lượt mời vẫn **không có bong bóng** ([dưới](#lời-mời-không-có-bong-bóng-riêng)) |
 | `failed` | vòng soạn **mới nhất** `Failed` và chưa có lượt user nào **về dự án** kể từ lúc nó hỏng | cổng ĐÓNG; banner *"Workflow thất bại"* của panel tiến độ ngay phía trên có nút **"Thử lại"** — đường duy nhất, xem [dưới](#vòng-soạn-hỏng-chỉ-còn-nút-thử-lại). Người dùng nhắn thêm về dự án là cổng rời trạng thái này. Lượt mời vẫn **không có bong bóng** |
 | `done` | draft đã có và chưa có lượt user nào **về dự án** kể từ vòng soạn gần nhất | cổng ĐÓNG hẳn; người dùng nhắn thêm một câu về dự án là nó rời trạng thái này (một câu ngoài phạm vi thì không). Lượt mời vẫn **không có bong bóng** |
@@ -1358,7 +1213,7 @@ Nên hỏng mà hội thoại chưa có gì mới thì cổng **đóng**, "Thử
 **Trước đây tín hiệu là mặt chữ:** mọi tầng dò cụm `"Write Requirement"` trong nội dung lượt. Cái giá của nó:
 
 - **Phụ thuộc vào chữ model tự viết.** Đổi cách diễn đạt, dịch nhãn nút, hay chỉnh một dòng prompt là mất tín hiệu — **trong im lặng**, không test nào đỏ, không log nào kêu.
-- **Chiều ngược lại còn tệ hơn:** một lượt nhắc tới nút để nói rằng **CHƯA** nên bấm (*"Mình chưa mở nút 'Write Requirement' vì bảng luồng còn đang chờ chốt…"* — đúng câu mà `#tableGate` và cổng chặn tự soạn) cũng khớp phép dò, tức tự mở cổng bằng chính câu giải thích vì sao cổng đóng.
+- **Chiều ngược lại còn tệ hơn:** một lượt nhắc tới nút để nói rằng **CHƯA** nên bấm (*"Mình chưa mở nút 'Write Requirement' vì còn vài điểm cần làm rõ…"* — đúng loại câu mà cổng chặn tự soạn) cũng khớp phép dò, tức tự mở cổng bằng chính câu giải thích vì sao cổng đóng.
 - **Nó dò trên thứ vừa bị giấu đi.** Từ khi lượt mời được cổng nói thay ([mục trên](#lời-mời-không-có-bong-bóng-riêng)), nội dung ấy không còn lên màn hình nữa — đọc tín hiệu điều khiển từ một đoạn văn không ai thấy là chỗ dễ trôi nhất.
 
 `ready` **không được tin một mình** — model tự chấm mình thì chưa phải một cổng, và đó chính là cơ chế mà repo đã bỏ một lần (xem đầu mục [Bản đồ bao phủ](#cổng-chất-lượng-phía-yêu-cầu-đủ)). Hai chốt chặn tất định đứng sau nó, cả hai ở `ApplyReadinessGate`:
@@ -1366,7 +1221,7 @@ Nên hỏng mà hội thoại chưa có gì mới thì cổng **đóng**, "Thử
 1. **Cờ nói "đủ", nội dung lại đang HỎI ⇒ tin nội dung, hạ cờ.** Phép thử là phép thử dùng chung của phanh chống hỏi lại (`AskedQuestionHistory.IsAskingTurn`: có dấu hỏi, hoặc có sẵn chỗ trả lời). Đây là chốt chặn **thay cho thứ mà phép dò chuỗi vô tình làm được**: hồi đó một lượt `ready: true` mà thật ra đang hỏi thì cổng vẫn đóng vì câu chữ không mời gì. Không có nhánh này, đúng ca đó vừa mở cổng vừa **giấu mất câu hỏi** — người dùng chỉ còn thấy một cái nút. Lượt mời hợp lệ đi qua được vì prompt bắt lượt `ready` phải rỗng chip, rỗng thẻ hỏi, và câu mời thì không có dấu hỏi; lượt mời lỡ kết bằng dấu hỏi chỉ chậm đúng một nhịp.
 2. **Bản đồ bao phủ mới là nguồn chân lý.** Không đổi so với trước: `Evaluate` chưa đủ ⇒ lời mời bị thay bằng câu hỏi nêu đúng nhóm còn thiếu, và cờ rơi theo.
 
-Ba đường thay trọn lượt đều **hạ cờ**, cùng kỷ luật với `SummaryCheck`: `Replace` (mặc định `false`, riêng bước kế tất định của `BuildFollowUpAfterRepeat` tự nói ra khi câu nó soạn CHÍNH LÀ lời mời), `TakeOverForTable` (lượt có bảng không bao giờ là lời mời — bảng là chỗ trả lời duy nhất), và nhánh lượt trùng còn câu để hỏi.
+Hai đường thay trọn lượt đều **hạ cờ**, cùng kỷ luật với `SummaryCheck`: `Replace` (mặc định `false`, riêng bước kế tất định của `BuildFollowUpAfterRepeat` tự nói ra khi câu nó soạn CHÍNH LÀ lời mời), và nhánh lượt trùng còn câu để hỏi.
 
 Cùng nhịp này, hai chỗ khác thôi đọc mặt chữ: `BuildAssistantContext` echo `ready` từ **chính cột đã lưu** thay vì suy ngược từ `Message` (dạy model đúng cờ nó đã khai, không phải một cờ suy đoán), và eval phỏng vấn (`InterviewTranscript.Measure`) chấm "tới đích" bằng cờ của lượt — trước đó một kịch bản chỉ cần **nhắc tên nút** là bị tính là đã tới đích và eval dừng ngay tại đó.
 
@@ -1386,27 +1241,11 @@ Luật giữ nguyên **sau khi bấm nút** (trạng thái `running`, rồi `don
 
 **Vì không ai đọc, model không viết gì: lượt `ready` trả `message: ""`.** Trước đây prompt bắt lượt này tóm tắt lại cả buổi rồi mời bấm nút — ca thật (BAChat 2026-11-19, dự án tủ đồ): ~1.300 ký tự tóm tắt bốn mảng nghiệp vụ, phần lớn trong 1.739 token output của lượt, và là phần chiếm thời gian stream chính của lời gọi 12,8 giây, để rồi bong bóng ấy bị gỡ ngay ở frame `done`. Tệ hơn tốn token: đoạn tóm tắt đó vẫn đi vào transcript mà bước soạn Product Brief đọc, tức một bản diễn giải của BA mà người dùng **chưa từng nhìn thấy để bác** đứng cạnh lời của họ. Xác nhận cách hiểu là việc của các [nhịp tóm tắt kiểm chứng](#lượt-hỏi-gộp-chuẩn-rõ-và-phanh-chống-hỏi-lại) giữa buổi, nơi người dùng thấy và có chip để đính chính. Rỗng ở đây KHÔNG phải [lượt câm](#cổng-chất-lượng-phía-yêu-cầu-đủ) (`BAChatTurnDraft.IsSilent` loại lượt mời ra), và cổng readiness vẫn xét như cũ: cờ bị hạ thì `Replace` đè lượt bằng câu hỏi của cổng. `BAChatService.ApplyModelReply` điền câu mời cố định `BAChatService.ApplyModelReply.2` vào lượt lưu xuống, để những chỗ còn hiện nó (transcript, bản xuất chat, bong bóng lịch sử khi người dùng nhắn tiếp sau lời mời) đọc đúng. Model lỡ vẫn viết chữ thì chữ đó được giữ — chỉ phí token, không sai hành vi.
 
-Lượt vẫn được **LƯU nguyên văn** — nó là tín hiệu máy đọc (`requirementReady` mở cổng, `ReadinessVerified` đóng dấu lượt, transcript vẫn kể lại buổi phỏng vấn đúng như nó đã diễn ra); đây thuần là chuyện **vẽ hay không vẽ**. Luật ở `RequirementReadinessGate.InviteTurnToHide`, hai chỗ vẽ (`Index.cshtml` lúc tải trang, `absorbInviteBubble` của `requirements.js` ở frame `done`) đọc chung nó nên F5 không làm bong bóng hiện lại. Hai ranh giới:
+Lượt vẫn được **LƯU nguyên văn** — nó là tín hiệu máy đọc (`requirementReady` mở cổng, `ReadinessVerified` đóng dấu lượt, transcript vẫn kể lại buổi phỏng vấn đúng như nó đã diễn ra); đây thuần là chuyện **vẽ hay không vẽ**. Luật ở `RequirementReadinessGate.InviteTurnToHide`, hai chỗ vẽ (`Index.cshtml` lúc tải trang, `absorbInviteBubble` của `requirements.js` ở frame `done`) đọc chung nó nên F5 không làm bong bóng hiện lại. Ranh giới:
 
-- **Chỉ lượt CUỐI.** Một lời mời cũ nằm giữa hội thoại đã có lượt khác nối tiếp, giấu nó là đục một lỗ trong lịch sử — cùng luật với câu dẫn của các lượt gộp CŨ, vốn vẫn giữ bong bóng.
-- **Không khi còn bảng chờ chốt.** Ở trạng thái `table`, cái đứng dưới là `#tableGate`, và nó tồn tại để trả lời *"cái nút vừa được mời bấm đâu mất rồi?"* — giấu lời mời ở đó là lấy đi chính thứ nó đang trả lời. Lượt cuối KHÔNG phải lời mời thì không bao giờ bị giấu: không có cổng nào đứng dưới để nói thay nó.
+- **Chỉ lượt CUỐI.** Một lời mời cũ nằm giữa hội thoại đã có lượt khác nối tiếp, giấu nó là đục một lỗ trong lịch sử — cùng luật với câu dẫn của các lượt gộp CŨ, vốn vẫn giữ bong bóng. Lượt cuối KHÔNG phải lời mời thì không bao giờ bị giấu: không có cổng nào đứng dưới để nói thay nó.
 
-### Cổng đóng khi còn một bảng chờ chốt
-
-Lượt bày bảng không bao giờ là lời mời (`TakeOverForTable` hạ cờ), nhưng **bảng treo theo dự án, không theo lượt**: bảng của lượt TRƯỚC còn nằm đó (đã cuộn khỏi tầm mắt) trong khi lượt này model mời bấm nút — ca fail-open. Hai việc chọi nhau, và người dùng bấm cái nút.
-
-Cái giá đo được (dự án JD Libary, hồi bảng báo cáo còn là một bảng bày ra cho người dùng chốt, và cổng còn [một đường mở không đọc lượt cuối](#cổng-chỉ-mở-bằng-lời-mời)): Brief đã có, người dùng nhắn thêm hai báo cáo, BA bày bảng báo cáo — người dùng bấm "Write Requirement". Vòng soạn chạy trên một hội thoại mà bảng còn chưa chốt, nên chưa màn hình báo cáo nào được gieo vào bảng màn hình ⇒ tài liệu ra đời **thiếu hẳn phần báo cáo** ở `## 6. Screens To Generate`; rồi họ vẫn phải gửi bảng, và tin nhắn chốt bảng lại mở cổng lần nữa ⇒ một vòng soạn thứ hai ghi đè bản vừa sinh. Hai lần gọi LLM cho một tài liệu, lần đầu chắc chắn sai.
-
-`PendingConfirmTableGate.Select` là hàm tất định trả lời *"còn bảng nào đang chờ gửi không"*, và **ba** chỗ đọc nó — nên không có bản chép tay nào: `Index.cshtml` (trạng thái `table`), `requirements.js` (frame `done`), và `ProductBriefDraftService` (chặn TRƯỚC mọi lời gọi LLM, cho các đường không đi qua cái nút: tab mở từ trước, đường POC-feedback, đường ghi chú trên bản xem trước).
-
-Bốn ranh giới:
-
-- **Xét "bảng còn treo", không xét "lượt này có bày bảng".** Lượt bày bảng đã tự dọn lời mời rồi (`TakeOverTurn`), và chốt chặn đó KHÔNG đủ: bảng treo theo DỰ ÁN nên nó còn nguyên trên màn hình qua F5 và qua các lượt sau. Xét đúng câu hỏi mà chính panel dùng để tự ẩn/hiện còn phủ luôn ca fail-open — lượt sau model không trả nổi bảng dùng được nên lượt đó chạy như chat thường và mời bấm nút, trong khi bảng của lượt TRƯỚC vẫn nằm đó.
-- **Khi cổng lấy đi một cái nút thì phải GỌI TÊN bảng và nút.** `#tableGate` là một bong bóng BA xám, không nút, ngay dưới bảng: *"Mình chưa mở nút tạo tài liệu vì bảng luồng ngay phía trên còn đang chờ anh/chị chốt…"*. Nó chỉ dựng khi cổng **lẽ ra đã mở** (`tableGateSpeaks` ở `Index.cshtml`, `writeReqWouldOpen` ở `requirements.js`) — tức ca fail-open: bảng của lượt TRƯỚC còn treo, đã cuộn khỏi tầm mắt, lượt này model mời bấm nút. Ở đó im lặng đọc lên thành "hệ thống hỏng": người dùng vừa đọc một lời mời rồi nhìn xuống không thấy nút, mà cũng không có gì để bấm để biết vì sao. Tên bảng + nhãn nút đi từ chính cổng chặn ra `data-table-name`/`data-send-label` của từng panel, nên JS không chép lại danh sách bảng lần thứ hai.
-- **Ở lượt vừa bày bảng thì KHÔNG nói gì.** Trạng thái `table` nuốt cả ca lẽ ra là `waiting`: lượt BA vừa bày bảng ra và vừa nói *"rà lại rồi bấm Gửi bảng … giúp mình"* thì chưa có lời mời tạo tài liệu nào, cổng vốn đã đóng im lặng. Bong bóng ở đó là lần **thứ hai** nói cùng một việc — ngay dưới một cái bảng đã có sẵn nút gửi và câu dẫn của chính nó — mà lại còn kéo khái niệm *"nút tạo tài liệu"* vào đầu người dùng đúng lúc họ đang rà từng dòng, để giải thích vì sao thiếu một cái nút chưa ai hứa. Cổng **chặn** thì không đổi gì: trạng thái vẫn là `table`, nút vẫn không được dựng, `ProductBriefDraftService` vẫn chặn trước mọi lời gọi LLM. Đây thuần là chuyện nói hay không nói.
-- **Không có ngõ cụt.** Bảng luồng gửi được ngay: bỏ tích sạch vẫn là một quyết định hợp lệ và vẫn được lưu. Nên "cổng đóng" ở đây luôn kèm đúng một việc bấm một cái là xong — khác hẳn cái nút mờ-và-khóa mà repo đã cố ý bỏ.
-
-Chuỗi tự nhiên của đúng ca đó hôm nay: nhóm báo cáo `[RÕ]` lại ⇒ bảng báo cáo được ráp ngầm ⇒ `UxDesignGate` thấy bộ tác vụ báo cáo lệch bảng báo cáo và thiết kế lại ngay ở đầu lượt đó ⇒ không bảng nào treo, và vòng soạn tài liệu (nếu người dùng bấm) chạy trên bản thiết kế đã đủ. Bản thiết kế UX và bảng phân quyền không bao giờ là "bảng còn treo": BA soạn ngầm chúng (`PendingConfirmTableGateTests.Select_DesignTables_NeverBlock`).
+### Một cái nút thật, đúng tên bước
 
 **Không có nút mờ-và-khóa nào nữa.** Nút "Write Requirement" từng sống ở sidebar với cả bốn trạng thái, trong đó ba là nhiễu: `waiting` bày ra một nút mời bấm mà bấm không được, `running` lặp lại đúng điều panel tiến độ workflow đang nói, và ở `ready` thì người dùng đã có nút thật ngay dưới câu BA vừa mời — hai nút cùng một việc, cách nhau nửa màn hình. Nút nay là **nút submit thật** của `form.write-req` nằm trong cổng, nên không còn đường "bấm hộ" nào — và cũng không còn listener nào chen giữa cú bấm và form: bấm là submit.
 
@@ -1432,7 +1271,7 @@ Không có gì về dự án đổi, nên không có gì để soạn lại. Cá
 | lượt BA đứng ngay trước (bỏ qua các cặp ngoài phạm vi cũ) | lượt từ chối |
 |---|---|
 | đang chờ trả lời — có dấu hỏi, có chip/thẻ hỏi, hoặc là lời xin file (`PendingAsk`) | câu từ chối cố định + *"Mình quay lại câu đang dở nhé:"* + **chép nguyên văn** câu đó kèm đúng chip / thẻ hỏi của nó |
-| lời mời, lượt bày bảng, lượt ⚠️, hoặc lượt user chưa có lượt BA nối tiếp | câu từ chối cố định + câu mời quay lại dự án, không chip |
+| lời mời, lượt ⚠️, hoặc lượt user chưa có lượt BA nối tiếp | câu từ chối cố định + câu mời quay lại dự án, không chip |
 
 Câu chữ cố định (khoá `OffTopicExchange.*` ở `Text.resx`) chứ không để model viết: một lời từ chối không bao giờ được vô tình trả lời câu hỏi — một con số giá vàng do model đoán, đặt trong khung làm việc của nhà máy, còn tệ hơn không trả lời — và câu hỏi được chép lại phải khớp đúng bộ chip của nó. Lượt này **không qua chốt chặn nào** của `ShapeTurnAsync` (không gọi lượt trọng tài): phanh chống hỏi lại sẽ thấy câu vừa chép là "câu đã hỏi" và thay nó đi, còn chốt chặn lượt câm sẽ đổi lời từ chối thành lời mời — đúng ca ở trên. Ở lượt bày bảng, câu ngoài phạm vi cũng không kích vòng đòi lại bảng (`CallForTurnAsync`); cổng bảng đọc bản đồ nên mở lại ở lượt kế.
 
@@ -2018,18 +1857,16 @@ không âm thầm rơi khỏi sáu file prompt.
 
 Prompt dạy BA gộp câu hỏi và đi hết từng chủ đề, nhưng không luật nào trong đó biết buổi phỏng vấn **đã dài bao
 lâu** — model không đếm được lượt, bản đồ chỉ nói "còn thiếu gì". `InterviewPaceBudget.ClosingAfterUserTurns`
-(**25** lượt người dùng) là con số đó: một vòng hỏi–đáp đo được ~95 giây, phần bảng (bảng luồng người dùng chốt, ba bảng BA soạn ngầm) được để dành 15–20 phút, nên phần
+(**25** lượt người dùng) là con số đó: một vòng hỏi–đáp đo được ~95 giây, chừa 15–20 phút cho phần ngoài hỏi đáp (tài liệu nguồn, các nhịp đọc lại), nên phần
 hỏi đáp của một buổi một giờ còn chỗ cho khoảng 25 vòng. `BAChatService.BuildTurnContextAsync` đếm lượt người
 dùng trên **cả hội thoại** (không trên cửa sổ nguyên văn — nó bị lược bớt đúng lúc con số bắt đầu có nghĩa).
 
 Quá ngân sách thì `AppendInterviewClosing` đính khối `BAChatPromptBlocks.InterviewClosing`: BA thôi mở chủ đề
 mới, thôi đào thêm nhóm đã `[RÕ]`, thôi đề xuất ý tưởng, và gom các điểm còn hụt của những nhóm còn hở vào thẻ
-hỏi gộp — mỗi điểm một câu đóng kèm phương án cụ thể BA đề xuất. Ba điều kiện, thiếu một là không đính:
+hỏi gộp — mỗi điểm một câu đóng kèm phương án cụ thể BA đề xuất. Hai điều kiện, thiếu một là không đính:
 
 1. đã quá ngân sách;
-2. lượt này **không bày bảng** — lượt bày bảng đã mang một khối `## LƯỢT NÀY:`, thêm một mệnh lệnh nữa là hai
-   mệnh lệnh chọi nhau;
-3. còn ít nhất một nhóm hở **được phép hỏi** (`InterviewPaceBudget.GroupsToClose`). Nhóm không-hỏi «Thông báo /
+2. còn ít nhất một nhóm hở **được phép hỏi** (`InterviewPaceBudget.GroupsToClose`). Nhóm không-hỏi «Thông báo /
    nhắc nhở» luôn bị loại khỏi danh sách vì khối cấm hỏi của nó đang nằm trong cùng ngữ cảnh; chỉ còn nhóm đó
    thì một khối giục đóng nhóm với danh sách rỗng chỉ đẩy model sang hỏi lẻ đúng thứ nó bị cấm hỏi.
 
@@ -2054,8 +1891,8 @@ khi bản đồ đủ, chặng về đích không nâng trạng thái nào hộ 
 ### Sau Approve: khung chat chuyển sang chế độ yêu cầu thay đổi
 
 Sau khi người dùng Approve một Product Brief, mọi lượt chat là một yêu cầu THAY ĐỔI trên bản đã ký, không còn
-là buổi phỏng vấn. `RequirementChangeMode` chọn hình dạng ngữ cảnh: có Brief ĐÃ DUYỆT + mốc duyệt đã đóng +
-lượt này không bày bảng ⇒ `BAChatService.BuildChangeRequestMessagesAsync` thay cho đường phỏng vấn.
+là buổi phỏng vấn. `RequirementChangeMode` chọn hình dạng ngữ cảnh: có Brief ĐÃ DUYỆT + mốc duyệt đã đóng
+(`RequirementChangeMode.IsActive`) ⇒ `BAChatService.BuildChangeRequestMessagesAsync` thay cho đường phỏng vấn.
 
 | Khối | Phỏng vấn | Yêu cầu thay đổi |
 |---|---|---|
@@ -2076,10 +1913,9 @@ lượt này không bày bảng ⇒ `BAChatService.BuildChangeRequestMessagesAsy
 ký tự prompt, trong đó prompt phỏng vấn 46%, thống kê cột Excel 13%, bối cảnh tổ chức 11% (ràng buộc 9%, bức tranh toàn nhà máy 2%), bốn bảng 9%, hội
 thoại 13% — còn bản Brief đã duyệt thì vắng mặt.
 
-**Chỉ đổi thứ GỬI cho model chat.** Lượt distill bản đồ bao phủ, các lượt soạn ngầm (bản thiết kế UX, bảng phân
-quyền) và mọi chốt chặn sau lời gọi (phanh hỏi lại, cổng readiness, lượt câm, trọng tài) chạy y hệt — chúng tự đọc
-bảng đầy đủ, nên thay đổi người dùng vừa kể vẫn chảy vào phạm vi và vào cổng của nút "Write Requirement". Lượt bày
-bảng luồng sau mốc duyệt về chế độ phỏng vấn, vì luật của bảng viết cho prompt phỏng vấn.
+**Chỉ đổi thứ GỬI cho model chat.** Lượt distill bản đồ bao phủ, các lượt soạn ngầm (bảng luồng, bản thiết kế UX, bảng
+phân quyền) và mọi chốt chặn sau lời gọi (phanh hỏi lại, cổng readiness, lượt câm, trọng tài) chạy y hệt — chúng tự đọc
+bảng đầy đủ, nên thay đổi người dùng vừa kể vẫn chảy vào phạm vi và vào cổng của nút "Write Requirement".
 
 **Không đổi vòng soạn Brief.** Lời đề xuất "chỉ gửi Brief + đoạn chat sau Brief" đúng cho khung chat (nó chỉ cần
 chọn câu hỏi kế tiếp), nhưng không áp cho vòng soạn — lý do ở [Ngữ cảnh gửi lên model ở vòng soạn Brief](#ngữ-cảnh-gửi-lên-model-ở-vòng-soạn-brief).
@@ -2246,9 +2082,9 @@ Trần lượt vẫn còn, nhưng chỉ như cận trên thứ hai: cái nào ch
 ngay: mười lượt rất dài đã đủ kích hoạt gộp, trong khi luật đếm lượt cũ phải chờ tới lượt thứ 30.
 
 Token đo trên `ConversationTurnRenderer.Render` chứ **không** chỉ trên `Message`: thứ thật sự vào ngữ cảnh
-còn có các bảng đã chốt (gợi ý, bảng cột, bảng phân quyền, bảng luồng…). Đếm trên `Message` thuần sẽ ước
+còn có chip gợi ý, thẻ hỏi gộp và bảng cột của lượt đọc file. Đếm trên `Message` thuần sẽ ước
 lượng thiếu đúng ở những lượt **nặng nhất** — chính các lượt mà một trần token sinh ra để chặn. Cùng lý do đó, bước gộp cũng render qua `ConversationTurnRenderer`:
-gộp từ `Message` thuần là để các bảng người dùng đã tích tay bốc hơi đúng lúc chúng rời cửa sổ nguyên văn.
+gộp từ `Message` thuần là để các lựa chọn người dùng đã tích tay bốc hơi đúng lúc chúng rời cửa sổ nguyên văn.
 
 Việc tóm tắt **gom theo lô**: chỉ gọi LLM khi phần lượt cũ chưa gộp đã đạt `SummarizeBatchTokens` (=5.000
 token) — nên KHÔNG tóm tắt trên mỗi lượt chat. Trong lúc chờ đủ lô, các lượt đó vẫn gửi nguyên văn nên
@@ -2775,7 +2611,7 @@ nhóm đó không bao giờ được nhắc tới nữa và cách hiểu sai đi
 **chat**, và nó gồm ba mảnh:
 
 1. **BA chủ động đọc lại** — nhịp tóm tắt kiểm chứng sau mỗi ~5–7 câu đã trả lời
-   (`requirement-chat.v4.md`), cộng chính bảng người dùng chốt (bảng luồng). Người dùng nói "chưa đúng" bằng lời của họ, không
+   (`requirement-chat.v4.md`), kể cả nhịp đọc lại trình tự bước của luồng. Người dùng nói "chưa đúng" bằng lời của họ, không
    phải bằng tên nhóm.
 2. **Lượt chắt lọc hạ dòng bị đụng tới xuống `[MỘT PHẦN]`** kèm **đúng nguyên văn** cụm
    `còn thiếu: người dùng báo phần này chưa đúng — cần hỏi lại và chốt lại.`, giữ ghi nhận cũ trong ngoặc
@@ -2973,7 +2809,7 @@ của nó — xem [Cổng chất lượng phía yêu cầu](#cổng-chất-lư�
 
 **Không soạn chồng lên một lượt user chưa được trả lời — BA trả lời TRƯỚC.** Hai đường ghi chú (Brief và
 POC) ghi một lượt user rồi khởi động vòng soạn, nên lúc vòng soạn bắt đầu thì lượt cuối hội thoại là một yêu
-cầu mới chưa ai trả lời. Ngay sau [lưới bảng chốt đang chờ](#các-bảng-của-buổi-phỏng-vấn-một-bảng-người-dùng-chốt-ba-bảng-ba-tự-soạn),
+cầu mới chưa ai trả lời. Trước mọi lời gọi soạn,
 `ProductBriefDraftService` gọi `BAChatService.AnswerPendingUserTurnAsync`: một lượt chat bình thường trên
 đúng lượt user đó (cùng lõi `RunTurnGuaranteedAsync`, ghi dấu độc quyền vào `BAChatTurnTracker`). BA còn
 hỏi ⇒ vòng soạn dừng `NeedsMoreInfo`, không lời gọi soạn Brief nào; người dùng trả lời trong khung chat rồi

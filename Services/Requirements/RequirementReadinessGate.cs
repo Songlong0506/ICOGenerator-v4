@@ -114,17 +114,14 @@ public static class RequirementReadinessGate
     }
 
     /// <summary>
-    /// Cổng readiness của MỘT DỰ ÁN — bản mà mọi chỗ production phải gọi: bản đồ bao phủ đủ (<see
-    /// cref="Evaluate(string?, IReadOnlyList{OpenQuestionEntry}, IEnumerable{AgentConversation}?, string?)"/>)
-    /// VÀ bảng luồng đã được người dùng chốt.
+    /// Cổng readiness của MỘT DỰ ÁN — bản mà mọi chỗ production gọi: bản đồ bao phủ đủ (<see
+    /// cref="Evaluate(string?, IReadOnlyList{OpenQuestionEntry}, IEnumerable{AgentConversation}?, string?)"/>).
     ///
     /// <para>
-    /// <b>Vì sao phải đòi bảng luồng ở đây.</b> Bước "Write Requirement" dựng bản thiết kế UX từ chính các bước
-    /// luồng đã chốt (mỗi tác vụ có ô "phục vụ bước nào"). Đủ mọi nhóm <c>[RÕ]</c> thì cổng luồng đương nhiên đã
-    /// đủ điều kiện mở — nên vế này chỉ chặn đúng một ca: bảng luồng CHƯA được bày/gửi (model quên bày bảng ở
-    /// lượt cổng mở, hoặc người dùng chưa bấm gửi). Trước đây ca này được chặn GIÁN TIẾP bởi nhóm «Phân quyền»
-    /// (chỉ <c>[RÕ]</c> khi đã có bảng phân quyền, mà bảng đó chờ bản thiết kế, bản thiết kế chờ bảng luồng);
-    /// bỏ nhóm đó thì phải nói thẳng ra.
+    /// <b>Không đòi bảng luồng.</b> Bảng luồng là việc của BA, không phải của người dùng: BA tự ráp nó ở bước
+    /// "Write Requirement" (<see cref="FlowMapDraftService"/>) từ chính các nhóm luồng chính / vai trò / ngoại lệ
+    /// mà cổng này đã đòi <c>[RÕ]</c>. Chặn nút ở đây vì một bảng người dùng chưa gửi là bắt người dùng làm
+    /// hộ BA — ca thật cho thấy họ bấm gửi nguyên bảng mà không sửa gì.
     /// </para>
     /// </summary>
     public static RequirementReadiness Evaluate(
@@ -132,21 +129,9 @@ public static class RequirementReadinessGate
         IReadOnlyList<OpenQuestionEntry> openQuestions,
         IEnumerable<AgentConversation>? turns = null,
         string? relatedTo = null)
-    {
-        var readiness = Evaluate(project.RequirementCoverageMap, openQuestions, turns, relatedTo);
-        if (readiness.Ready && FlowMapGate.ShouldAsk(project))
-        {
-            return new RequirementReadiness
-            {
-                Ready = false,
-                Message = Loc.T("RequirementReadinessGate.FlowTablePending"),
-                OpenEnded = true
-            };
-        }
-        return readiness;
-    }
+        => Evaluate(project.RequirementCoverageMap, openQuestions, turns, relatedTo);
 
-    /// <summary>Cờ sẵn sàng của MỘT DỰ ÁN — cùng hai vế với <see cref="Evaluate(Project, IReadOnlyList{OpenQuestionEntry}, IEnumerable{AgentConversation}?, string?)"/>.</summary>
+    /// <summary>Cờ sẵn sàng của MỘT DỰ ÁN — cùng điều kiện với <see cref="Evaluate(Project, IReadOnlyList{OpenQuestionEntry}, IEnumerable{AgentConversation}?, string?)"/>.</summary>
     public static bool IsReady(Project project)
         => Evaluate(project, Array.Empty<OpenQuestionEntry>()).Ready;
 
@@ -455,7 +440,7 @@ public static class RequirementReadinessGate
     ///
     /// <para>
     /// Điều kiện: lượt CUỐI hội thoại là lượt MỜI tạo tài liệu đã được cổng cho đứng
-    /// (<see cref="AgentConversation.ReadinessVerified"/>) VÀ không còn bảng nào chờ chốt. Lời mời
+    /// (<see cref="AgentConversation.ReadinessVerified"/>). Lời mời
     /// (*"Mình đã nắm đủ các phần chính… anh/chị bấm nút Write Requirement để mình soạn tài liệu nhé"*)
     /// chỉ có MỘT việc là dẫn tới cái nút, và ở cả ba trạng thái nó có thể đứng cuối hội thoại thì đã có
     /// khung khác làm việc đó tốt hơn ngay dưới nó:
@@ -472,19 +457,14 @@ public static class RequirementReadinessGate
     /// </para>
     ///
     /// <para>
-    /// Hai ranh giới. <b>Chỉ lượt CUỐI</b>: các lời mời cũ nằm giữa hội thoại đã có lượt khác nối tiếp,
+    /// Ranh giới: <b>chỉ lượt CUỐI</b>. Các lời mời cũ nằm giữa hội thoại đã có lượt khác nối tiếp,
     /// giấu chúng là đục một lỗ trong lịch sử (cùng luật với câu dẫn của các lượt gộp CŨ — chúng vẫn giữ
-    /// bong bóng). <b>Không khi còn bảng chờ chốt</b> (trạng thái <c>table</c>): cái đứng dưới lúc đó là
-    /// <c>#tableGate</c> — nó tồn tại để giải thích vì sao cái nút người dùng VỪA ĐƯỢC MỜI bấm lại không
-    /// có, nên giấu mất lời mời là lấy đi chính thứ nó đang trả lời.
+    /// bong bóng).
     /// </para>
     /// </summary>
     public static AgentConversation? InviteTurnToHide(
-        IEnumerable<AgentConversation> conversations, bool tableGatePending)
+        IEnumerable<AgentConversation> conversations)
     {
-        if (tableGatePending)
-            return null;
-
         // Thứ tự CreatedAt rồi Id — như IsReadinessVerifiedLatestTurn và ConversationTranscriptBuilder —
         // vì CreatedAt có thể trùng. "Lượt cuối" là lượt cuối THUỘC buổi làm việc: cặp hỏi–đáp ngoài phạm vi
         // nối sau lời mời không làm lời mời hết hiệu lực (cổng vẫn mở — xem OffTopicExchange), nên thẻ cổng

@@ -34,8 +34,8 @@ namespace ICOGenerator.Services.Requirements;
 ///
 /// <para>
 /// <b>Chạy ở đường GHI, không ở đường đọc.</b> Bản đồ là "nguồn chân lý duy nhất" mà cổng readiness, panel
-/// tiến độ và bốn cổng bảng cùng đọc (<see cref="RequirementReadinessGate"/>,
-/// <see cref="InterviewTableGate"/>). Lọc lúc đọc ở MỘT chỗ là để các tầng khác thấy một sự thật khác —
+/// tiến độ và các cổng phần thiết kế cùng đọc (<see cref="RequirementReadinessGate"/>,
+/// <see cref="ReportMapGate"/>). Lọc lúc đọc ở MỘT chỗ là để các tầng khác thấy một sự thật khác —
 /// nên bản đã hạ cấp là bản được LƯU, và mọi consumer thấy cùng một trạng thái.
 /// </para>
 /// </summary>

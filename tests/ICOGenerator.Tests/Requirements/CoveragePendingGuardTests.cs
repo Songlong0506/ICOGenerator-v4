@@ -72,8 +72,8 @@ public class CoveragePendingGuardTests
     }
 
     // Lượt chắt lọc viết "Luồng ngoại lệ" còn bản đồ ghi "Luồng ngoại lệ & trường hợp đặc biệt" — vẫn là
-    // một nhóm. So khớp nguyên văn ở đây là để guard câm trong im lặng, cùng lý do mà InterviewTableGate
-    // và PermissionMatrixGate đều so bằng tiền tố.
+    // một nhóm. So khớp nguyên văn ở đây là để guard câm trong im lặng, cùng lý do mà PermissionMatrixGate
+    // so bằng tiền tố.
     [Theory]
     [InlineData("Luồng ngoại lệ")]
     [InlineData("Luồng ngoại lệ & trường hợp đặc biệt")]

@@ -103,18 +103,14 @@ public class LocTests
     public void AKeyWithoutAnEnglishTranslation_FallsBackToTheVietnameseOriginal()
         => Assert.Equal("luồng chính", Loc.In(Loc.DefaultLanguage, "FlowKind.Label.main"));
 
-    // Lượt người dùng GỬI BẢNG được nhận ra (UserTurnOrigin) bằng cụm mở đầu chung của các câu dẫn do
-    // *Builder.RenderUserMessage soạn. Cụm và các câu đều nằm ở resource; một bản dịch đổi câu dẫn mà quên
-    // cụm thì lượt gửi bảng bị coi là lời người dùng TỰ GÕ và lọt vào hồ sơ user như tính cách của họ.
-    [Theory]
-    [InlineData("FlowMapBuilder.RenderUserMessage")]
-    public void EveryTableSubmissionIntroStartsWithTheSharedPrefix_InEveryLanguage(string introKey)
+    // Hội thoại cũ còn những lượt GỬI BẢNG do app gõ thay người dùng; dấu hiệu duy nhất còn lại để nhận ra chúng
+    // (UserTurnOrigin) là cụm mở đầu ở resource. Mất cụm ở một ngôn ngữ thì lượt gửi bảng cũ bị coi là lời người
+    // dùng TỰ GÕ và lọt vào hồ sơ user như tính cách của họ.
+    [Fact]
+    public void TableSubmissionPrefix_ExistsInEveryLanguage()
     {
         foreach (var language in Loc.SupportedLanguages)
-        {
-            var prefix = Loc.In(language, UserTurnOrigin.TableSubmissionPrefixResource);
-            Assert.StartsWith(prefix, Loc.In(language, introKey), StringComparison.Ordinal);
-        }
+            Assert.False(string.IsNullOrWhiteSpace(Loc.In(language, UserTurnOrigin.TableSubmissionPrefixResource)));
     }
 
     private static HashSet<string> ResourceKeys(string root)

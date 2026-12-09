@@ -13,11 +13,8 @@ const COVERAGE_STATUS = REQ_VOCAB.status || {};          // = CoverageStatus
 const COVERAGE_ICONS = REQ_VOCAB.coverageIcons || {};    // = RequirementScreenText.CoverageIcons
 const COVERAGE_ICON_UNKNOWN = REQ_VOCAB.coverageIconUnknown || "";
 const PERM_SCOPES = REQ_VOCAB.permScopes || [];          // = PermissionScope.Granted
-const FLOW_KIND_HAPPY = (REQ_VOCAB.flowKinds || {}).happy || "";        // = FlowKind.Happy
-const FLOW_KIND_EXCEPTION = (REQ_VOCAB.flowKinds || {}).exception || ""; // = FlowKind.Exception
-// Hai bộ trên là MÃ; chữ hiện cho người dùng là nhãn server gửi kèm (mã → nhãn theo ngôn ngữ).
+// Bộ trên là MÃ; chữ hiện cho người dùng là nhãn server gửi kèm (mã → nhãn theo ngôn ngữ).
 const permScopeLabel = s => (REQ_VOCAB.permScopeLabels || {})[s] || s;
-const flowKindLabel = k => (REQ_VOCAB.flowKindLabels || {})[k] || k;
 const REQ_TEXT = REQ_VOCAB.labels || {};
 
 const chatForm = document.getElementById("chatForm");
@@ -1113,524 +1110,17 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         if (value !== previous) syncPermissionRoles(previous, value);
     }
 
-    // ==== HAI BẢNG CHỐT của lượt chat: LUỒNG → THÔNG BÁO ====
-    // Khuôn hai bước: (1) POST lưu bảng, (2) gửi tin nhắn mà SERVER soạn qua đúng đường chat thường. Tin
-    // nhắn lấy từ response chứ không ghép ở đây, vì nó phải khớp bảng đã được server chuẩn hoá VÀ lưu — hai
-    // bản lệch nhau thì hội thoại kể một đằng còn dữ liệu dự án ghi một nẻo, mà mọi tầng chắt lọc tin vào
-    // bản kể.
-    //
-    // Phần gửi giống nhau ở cả hai nên nó là MỘT hàm: hai bản sao của cùng đoạn xử lý lỗi là hai chỗ để một
-    // bản quên mất luật "lưu hỏng thì DỪNG hẳn, không gửi tin nhắn".
-    //
-    // `validate` (tùy chọn) chạy TRƯỚC khi gửi và trả false để chặn lượt gửi. Nó tự lo phần giao diện của
-    // mình, vì một câu chữ nhỏ cạnh nút thì người dùng đang rà một bảng dài không thấy. Chốt chặn THẬT vẫn
-    // ở server.
-    function initTablePanel(panelId, btnId, msgId, field, collect, savingText, errorText, validate) {
-        const panel = document.getElementById(panelId);
-        if (!panel) return null;
-
-        panel.addEventListener("click", async function (e) {
-            if (!e.target.closest("#" + btnId) || chatBusy) return;
-
-            const btn = document.getElementById(btnId);
-            const msgEl = document.getElementById(msgId);
-            const rows = panel.hidden ? [] : collect(panel);
-            if (rows.length === 0) return;
-
-            if (validate && !validate(panel, rows)) return;
-
-            btn.disabled = true;
-            msgEl.textContent = savingText;
-
-            let message = "";
-            try {
-                const fd = new FormData();
-                fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
-                fd.append("__RequestVerificationToken", antiForgeryToken());
-                fd.append(field, JSON.stringify(rows));
-
-                const resp = await fetch(panel.dataset.confirmUrl, { method: "POST", body: fd });
-                const data = await resp.json();
-                if (!data.ok || !data.message) throw new Error(data.error || "");
-                message = data.message;
-            } catch (err) {
-                // Lưu hỏng thì DỪNG hẳn, không gửi tin nhắn — cùng lý do với bảng cột và bảng phân quyền:
-                // hội thoại ghi nhận "đã chốt" trong khi dự án vẫn trống là trạng thái tệ nhất, vì bản đồ
-                // bao phủ nâng nhóm lên [RÕ] dựa trên tin nhắn đó rồi cấm hỏi lại, còn bảng thì không ai
-                // còn thấy đâu để rà lại.
-                //
-                // Server GỌI TÊN được chỗ hỏng (bảng vi phạm bất biến, không phải mạng chập) thì in đúng câu
-                // đó: câu "bấm gửi lại giúp mình" ở ca ấy mời người dùng bấm lại đúng cái vừa bị từ chối.
-                btn.disabled = false;
-                msgEl.textContent = (err && err.message) ? err.message : errorText;
-                return;
-            }
-
-            panel.hidden = true;
-            panel.innerHTML = "";
-            messageInput.value = message;
-            chatForm.requestSubmit();
-        });
-
-        return panel;
-    }
-
-    // Cờ giữ/bỏ của một dòng không phải lúc nào cũng là checkbox: dòng ĐÃ KHÓA của bảng phân quyền / đối
-    // tượng render thành input hidden value="1" (chỗ của ô tích là dấu ✓), và cả bảng LUỒNG cũng dùng input
-    // ẩn vì cột tích ở đó đã được thay bằng nút ×. Đọc mỗi `.checked` thì đúng những dòng ấy gửi đi ở trạng
-    // thái BỊ LOẠI — tức người dùng vô tình loại sạch thứ họ chưa đụng tới.
-    function tableChecked(el) {
-        if (!el) return false;
-        return el.type === "checkbox" ? el.checked : (el.value || "") === "1";
-    }
-
-    // Ô sửa của ba bảng chốt là TEXTAREA cao theo nội dung, không phải input một dòng — lý do ở
-    // requirements.css, mục .permmap-cellinput. Phải tính lại chiều cao SAU khi panel hiện ra: lúc còn
-    // `hidden` thì scrollHeight bằng 0 và mọi ô sẽ dẹt lại thành một dòng.
-    function autoGrowCell(el) {
-        el.style.height = "auto";
-        // Cộng bề dày hai viền: scrollHeight KHÔNG tính viền, mà box-sizing của ô là border-box nên gán
-        // thẳng scrollHeight là ô luôn hụt đúng 2px và dòng cuối bị cắt mất một vệt chân chữ.
-        el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-    }
-
-    function autoGrowCells(root) {
-        (root || document).querySelectorAll(".permmap-cellinput").forEach(autoGrowCell);
-    }
-
-    document.addEventListener("input", function (e) {
-        if (e.target.classList && e.target.classList.contains("permmap-cellinput")) autoGrowCell(e.target);
-    });
-
-    // Bảng hẹp lại thì chữ xuống thêm dòng, mà chiều cao thì vẫn là chiều cao tính ở bề rộng cũ — tức là
-    // chữ bị cắt đúng như hồi còn dùng input. Gom vào một khung hình để kéo cạnh cửa sổ không tính lại
-    // hàng chục ô mỗi pixel.
-    let autoGrowFrame = 0;
-    window.addEventListener("resize", function () {
-        if (autoGrowFrame) return;
-        autoGrowFrame = requestAnimationFrame(function () {
-            autoGrowFrame = 0;
-            autoGrowCells();
-        });
-    });
-
-    autoGrowCells(); // bản server render đã có sẵn trong DOM lúc nạp trang
-
-    // Ô là textarea nên người dùng gõ được xuống dòng, nhưng mọi ô ở đây (trừ "phục vụ bước", xem chỗ gom
-    // bảng màn hình) là MỘT giá trị: textarea chỉ để chữ tự xuống dòng cho dễ đọc, không phải để soạn đoạn
-    // văn. Nuốt xuống dòng ngay lúc gom để tin nhắn kể lại và tài liệu không lĩnh một đoạn xuống dòng giữa
-    // câu.
+    // Giá trị của MỘT ô trong bảng sửa được, gọn trên một dòng: dán từ Excel có thể kéo theo xuống dòng, mà
+    // mọi ô ở đây là một giá trị — không để tài liệu lĩnh một đoạn xuống dòng giữa câu.
     function tableValue(root, selector) {
-        return tableRawValue(root, selector).replace(/\s*\n\s*/g, " ");
-    }
-
-    function tableRawValue(root, selector) {
         const el = root.querySelector(selector);
-        return ((el || {}).value || "").trim();
+        return ((el || {}).value || "").trim().replace(/\s*\n\s*/g, " ");
     }
 
-    // ---- BẢNG LUỒNG ----
-    // Trần, chép từ FlowMapBuilder. Chặn ở CLIENT chứ không để server cắt — cùng lý do với bảng màn hình,
-    // mà ở bảng này còn kín hơn: NormalizeSteps đếm CẢ bước đã bỏ rồi `break` khi chạm trần, nên một bước
-    // người dùng vừa gõ mà vượt trần sẽ biến mất lúc lưu không một lời nào nói vì sao. Chặn tại nút bấm thì
-    // họ đọc được lý do ngay lúc bấm.
-    const MAX_FLOW_STEPS = 10;              // = FlowMapBuilder.MaxStepsPerFlow
-    const MIN_FLOW_STEPS = 2;               // = FlowMapBuilder.MinStepsPerFlow
-    const MAX_FLOWS = (REQ_VOCAB.limits || {}).maxFlows || 10;                     // = InterviewTableLimits.MaxFlows
-    const MAX_EXCEPTION_FLOWS = (REQ_VOCAB.limits || {}).maxExceptionFlows || 4;   // = InterviewTableLimits.MaxExceptionFlows
-
-    const flowMapPanel = initTablePanel(
-        "flowMapPanel", "flowMapSendBtn", "flowMapMsg", "flowJson",
-        panel => Array.from(panel.querySelectorAll(".flowmap-block")).map(block => {
-            // Luồng BA bày ra chở tên/loại/vai/điều kiện ở `data-*` và không sửa được — sửa tên ở đó là đổi
-            // nhãn của một thứ model đề xuất mà vẫn kể lại là đề xuất của nó. Luồng NGƯỜI DÙNG tự thêm thì
-            // bốn trường ấy là bốn ô gõ, nên đọc từ ô; cờ `addedByUser` đi kèm để tin nhắn gửi vào hội thoại
-            // gọi tên được nó (xem FlowMapRow.AddedByUser).
-            const table = block.querySelector(".flowmap-table");
-            const added = !!block.querySelector(".flowmap-nameinput");
-            return {
-                name: added ? tableValue(block, ".flowmap-nameinput") : (table.dataset.flow || ""),
-                kind: added ? tableRawValue(block, ".flowmap-kindselect") : (table.dataset.kind || ""),
-                role: added ? tableValue(block, ".flowmap-roleinput") : (table.dataset.role || ""),
-                trigger: added ? tableValue(block, ".flowmap-triggerinput") : (table.dataset.trigger || ""),
-                addedByUser: added,
-                steps: Array.from(table.querySelectorAll(".flowmap-row")).map(tr => ({
-                    actor: tableValue(tr, ".flowmap-actor"),
-                    action: tableValue(tr, ".flowmap-action"),
-                    outcome: tableValue(tr, ".flowmap-outcome"),
-                    included: tableChecked(tr.querySelector(".flowmap-check")),
-                    addedByUser: tr.dataset.added === "1"
-                }))
-            };
-        }),
-        "Đang lưu bảng luồng…",
-        "Chưa lưu được bảng luồng — anh/chị bấm gửi lại giúp mình nhé.",
-        validateFlowMap);
-
-    // Nhãn dùng chung cho cả ba nút cuối dòng. Bước vừa thêm chưa có chữ nào để gọi tên, mà một aria-label
-    // cụt ("Bỏ bước ") thì trình đọc màn hình đọc ra đúng như thế.
-    function flowStepLabel(action) {
-        return action ? ` bước ${action}` : " bước vừa thêm";
-    }
-
-    // Dựng nút qua DOM rồi lấy outerHTML: chữ người dùng gõ nằm trong cả `title` lẫn `aria-label`, ghép
-    // thẳng vào chuỗi HTML là mở đúng cái lỗ mà escapeHtml sinh ra để bịt.
-    function flowIconButton(className, text, label, attrs) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = className;
-        btn.textContent = text;
-        btn.title = label;
-        btn.setAttribute("aria-label", label);
-        Object.keys(attrs || {}).forEach(name => btn.setAttribute(name, attrs[name]));
-        return btn.outerHTML;
-    }
-
-    // Nút BỎ/LẤY LẠI của một bước BA đề xuất. Hai trạng thái dùng chung MỘT nút vì chúng là một thao tác
-    // lật; mọc thêm một nút "hoàn tác" riêng ở dòng đã bỏ sẽ làm cột cuối đổi bề rộng theo từng cú bấm.
-    function applyFlowStepDropState(btn, included, action) {
-        const label = (included ? "Bỏ" : "Lấy lại") + flowStepLabel(action);
-        btn.textContent = included ? "×" : "↩";
-        btn.title = label;
-        btn.setAttribute("aria-label", label);
-    }
-
-    // Cột cuối của một dòng: ↑ ↓ rồi tới nút bỏ/xóa.
-    //
-    // Ba nút chứ không phải một tay cầm KÉO-THẢ, và đó là quyết định chứ không phải bước rút gọn: ô của
-    // bảng này là <textarea>, nên đặt `draggable` lên <tr> là cướp mất thao tác bôi đen chữ trong ô — đúng
-    // thao tác chính của cả bảng. Tránh nó thì phải đẻ thêm một CỘT tay cầm trên bảng cố ý chỉ có ba cột,
-    // mà kéo-thả lại không dùng được bằng bàn phím và không chạy trên cảm ứng nếu không kèm polyfill. Một
-    // luồng dài tối đa MAX_FLOW_STEPS bước và thường chỉ lệch một hai vị trí, tức ↑ ↓ là một hai cú bấm.
-    function flowStepControls(step, added) {
-        const action = (step && step.action) || "";
-        const included = !step || step.included !== false;
-        const label = flowStepLabel(action);
-        const move = flowIconButton("flowmap-move", "↑", REQ_TEXT.moveStepUp + label, { "data-dir": "up" })
-            + flowIconButton("flowmap-move", "↓", REQ_TEXT.moveStepDown + label, { "data-dir": "down" });
-
-        // Bước BA đề xuất: nút LẬT — dòng bị bỏ vẫn phải nằm trong payload để tin nhắn gửi đi gọi tên được
-        // nó. Bước NGƯỜI DÙNG vừa gõ: xóa hẳn, vì nó chưa bao giờ là một đề xuất nên không có gì để kể lại,
-        // và bắt họ "bỏ" một dòng chính họ vừa tạo ra thì dòng trống ấy nằm lại trên bảng mãi.
-        const drop = added
-            ? flowIconButton("flowmap-remove", "×", "Xóa" + label)
-            : flowIconButton("flowmap-del", included ? "×" : "↩", (included ? "Bỏ" : "Lấy lại") + label);
-
-        return `<input type="hidden" class="flowmap-check" value="${included ? "1" : "0"}" />${move}${drop}`;
-    }
-
-    // MỘT bước. `step` null = dòng TRỐNG người dùng vừa thêm bằng nút "+ thêm bước".
-    function flowStepRow(step, added) {
-        const s = step || {};
-        const included = s.included !== false;
-        return `
-            <tr class="flowmap-row${included ? "" : " flowmap-row-dropped"}"${added ? ' data-added="1"' : ""}>
-                <td><textarea rows="1" class="permmap-cellinput flowmap-actor" placeholder="${REQ_TEXT.flowActor}">${escapeHtml(s.actor || "")}</textarea></td>
-                <td><textarea rows="1" class="permmap-cellinput flowmap-action" placeholder="${REQ_TEXT.flowAction}">${escapeHtml(s.action || "")}</textarea></td>
-                <td><textarea rows="1" class="permmap-cellinput flowmap-outcome" placeholder="${REQ_TEXT.flowOutcome}">${escapeHtml(s.outcome || "")}</textarea></td>
-                <td class="flowmap-delcell">${flowStepControls(s, added)}</td>
-            </tr>`;
-    }
-
-    // Dòng cuối mỗi luồng: nút thêm bước. Tên luồng chỉ nằm ở nhãn trợ năng, không nằm trong chữ của nút —
-    // cùng lý do với "+ thêm chức năng" của bảng màn hình: mọi ô của .permmap-table là nowrap.
-    function flowStepAddRow(name) {
-        const label = `${REQ_TEXT.addStepForFlow} ${name || "vừa thêm"}`;
-        return `
-            <tr class="flowmap-addsteprow">
-                <td colspan="4">${flowIconButton("flowmap-add flowmap-addstep", REQ_TEXT.addStepLabel, label)}</td>
-            </tr>`;
-    }
-
-    function flowTable(name, kind, role, trigger, body) {
-        return `
-                <table class="permmap-table flowmap-table" data-no-empty-row data-flow="${escapeHtml(name)}" data-kind="${escapeHtml(kind)}"
-                       data-role="${escapeHtml(role)}" data-trigger="${escapeHtml(trigger)}">
-                    <thead>
-                        <tr>
-                            <th class="flowmap-th-actor">Ai làm</th>
-                            <th class="flowmap-th-action">Làm gì</th>
-                            <th class="flowmap-th-outcome">Sau đó</th>
-                            <th class="flowmap-th-del"></th>
-                        </tr>
-                    </thead>
-                    <tbody>${body}</tbody>
-                </table>`;
-    }
-
-    // Luồng BA bày ra: tiêu đề chỉ-đọc + bảng bước.
-    function flowBlock(flow) {
-        const name = flow.name || "";
-        const kind = flow.kind || FLOW_KIND_HAPPY;
-        const role = flow.role ? `<span class="flowmap-role">· ${escapeHtml(flow.role)}</span>` : "";
-        const body = (flow.steps || []).map(s => flowStepRow(s, false)).join("") + flowStepAddRow(name);
-        // Điều kiện kích hoạt KHÔNG được in ra tiêu đề: tên một luồng ngoại lệ thường đã chính là điều kiện
-        // của nó, nên dòng đọc lên thành "Khóa học bị hủy · NGOẠI LỆ · HR · khi Khóa học bị hủy" — nửa dòng
-        // lặp lại nửa kia, ở mọi luồng ngoại lệ. Nó vẫn đi trong payload (ô ẩn của `flowTable`) và vẫn tới
-        // hội thoại qua `FlowMapBuilder.RenderUserMessage`, chỉ không chiếm chỗ trên tiêu đề.
-        return `
-            <div class="flowmap-block">
-                <div class="permmap-screen">${escapeHtml(name)} <span class="flowmap-kind">${escapeHtml(kind)}</span>${role}</div>
-                ${flowTable(name, kind, flow.role || "", flow.trigger || "", body)}
-            </div>`;
-    }
-
-    // Luồng NGƯỜI DÙNG tự thêm: bốn trường của tiêu đề thành bốn ô gõ, và bảng được gieo sẵn đúng
-    // MIN_FLOW_STEPS dòng trống — luồng ít bước hơn thế bị server loại, nên gieo sẵn là cách nói ra cái
-    // luật đó mà không bắt họ khám phá ra nó bằng cách mất một luồng vừa gõ.
-    //
-    // Ô "kích hoạt khi" chỉ hiện với NGOẠI LỆ: luồng chính không có điều kiện kích hoạt nào ngoài chính
-    // việc người dùng bắt đầu nó (server cũng xóa trắng ô này ở luồng chính), nên bày nó ra là bày một ô mà
-    // người ta phải đoán xem mình nên điền gì.
-    function flowNewBlock() {
-        const steps = Array.from({ length: MIN_FLOW_STEPS }, () => flowStepRow(null, true)).join("");
-        return `
-            <div class="flowmap-block">
-                <div class="permmap-screen flowmap-newhead">
-                    <textarea rows="1" class="permmap-cellinput flowmap-nameinput" placeholder="tên luồng…" aria-label="Tên luồng vừa thêm"></textarea>
-                    <select class="flowmap-kindselect" aria-label="Loại của luồng vừa thêm">
-                        <option value="${escapeHtml(FLOW_KIND_HAPPY)}">${escapeHtml(flowKindLabel(FLOW_KIND_HAPPY))}</option>
-                        <option value="${escapeHtml(FLOW_KIND_EXCEPTION)}">${escapeHtml(flowKindLabel(FLOW_KIND_EXCEPTION))}</option>
-                    </select>
-                    <textarea rows="1" class="permmap-cellinput flowmap-roleinput" placeholder="ai khởi xướng luồng này?" aria-label="Vai trò khởi xướng luồng vừa thêm"></textarea>
-                    <textarea rows="1" class="permmap-cellinput flowmap-triggerinput" placeholder="kích hoạt khi…" aria-label="Điều kiện kích hoạt luồng vừa thêm" hidden></textarea>
-                    ${flowIconButton("flowmap-delflow", "×", "Xóa luồng vừa thêm")}
-                </div>
-                ${flowTable("", FLOW_KIND_HAPPY, "", "", steps + flowStepAddRow(""))}
-            </div>`;
-    }
-
-    // Markup khớp bản server render trong Index.cshtml — hai đường lệch nhau thì người dùng rà xong bảng
-    // vừa hiện ra rồi F5 và thấy một bảng khác.
-    function renderFlowMap(rows) {
-        if (!flowMapPanel || !Array.isArray(rows) || rows.length === 0) return;
-
-        flowMapPanel.innerHTML = `
-            ${rows.map(flowBlock).join("")}
-            <div class="flowmap-addflowrow">
-                ${flowIconButton("flowmap-add flowmap-addflow", REQ_TEXT.addFlowLabel, REQ_TEXT.addFlow)}
-            </div>
-            <div class="permmap-bar">
-                <button type="button" class="btn primary" id="flowMapSendBtn">Gửi bảng luồng</button>
-                <div class="permmap-msg" id="flowMapMsg"></div>
-            </div>`;
-        flowMapPanel.hidden = false;
-        thinkingBox.before(flowMapPanel);
-        autoGrowCells(flowMapPanel);
-        refreshFlowMoves();
-    }
-
-    // ↑ của dòng đầu và ↓ của dòng cuối bị KHÓA chứ không để bấm rồi không có gì xảy ra: một nút bấm được
-    // mà không làm gì đọc như một lỗi vừa xảy ra. Chạy lại sau MỌI lần thêm/xóa/đổi chỗ.
-    function refreshFlowMoves() {
-        if (!flowMapPanel) return;
-        flowMapPanel.querySelectorAll(".flowmap-table tbody").forEach(function (tbody) {
-            const rows = Array.from(tbody.querySelectorAll(".flowmap-row"));
-            rows.forEach(function (row, i) {
-                const up = row.querySelector('.flowmap-move[data-dir="up"]');
-                const down = row.querySelector('.flowmap-move[data-dir="down"]');
-                if (up) up.disabled = i === 0;
-                if (down) down.disabled = i === rows.length - 1;
-            });
-        });
-    }
-
-    function countExceptionFlows() {
-        return Array.from(flowMapPanel.querySelectorAll(".flowmap-block")).filter(function (block) {
-            const select = block.querySelector(".flowmap-kindselect");
-            const table = block.querySelector(".flowmap-table");
-            return (select ? select.value : (table.dataset.kind || "")) === FLOW_KIND_EXCEPTION;
-        }).length;
-    }
-
-    // Khóa so trùng tên luồng, chép luật của FlowMapBuilder.Normalize. Hai luồng trùng tên thì server giữ
-    // cái đầu và bỏ IM LẶNG cái sau — mà cái sau gần như luôn là luồng người dùng vừa gõ.
-    function flowNameKey(name) {
-        return (name || "").toLowerCase()
-            .split(/\s+/).filter(Boolean).join(" ")
-            .replace(/^[.,:;\-–]+|[.,:;\-–]+$/g, "");
-    }
-
-    function focusFlowField(block, selector) {
-        const field = block && block.querySelector(selector);
-        if (field) field.focus();
-    }
-
-    // Chốt chặn phía CLIENT cho đúng những gì server sẽ lặng lẽ bỏ đi: luồng không tên, luồng chưa đủ
-    // MIN_FLOW_STEPS bước, luồng trùng tên. Cả ba đều bị `BuildCore` `continue` qua không một lời nào — mà
-    // người dùng thì vừa gõ tay cả luồng đó, và bảng biến mất ngay sau khi gửi nên họ cũng không còn chỗ
-    // nào để thấy là mình đã mất gì.
-    function validateFlowMap(panel, rows) {
-        const msgEl = document.getElementById("flowMapMsg");
-        const note = text => { if (msgEl) msgEl.textContent = text; };
-        const blocks = Array.from(panel.querySelectorAll(".flowmap-block"));
-        const seen = new Set();
-
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            const block = blocks[i];
-            const key = flowNameKey(row.name);
-
-            if (row.addedByUser && key.length === 0) {
-                note("Luồng anh/chị vừa thêm chưa có tên — điền tên giúp mình, hoặc bấm × ở đầu luồng để bỏ nó đi.");
-                focusFlowField(block, ".flowmap-nameinput");
-                return false;
-            }
-
-            if (row.addedByUser && row.steps.filter(s => s.action.length > 0).length < MIN_FLOW_STEPS) {
-                note(`Luồng "${row.name}" chưa đủ ${MIN_FLOW_STEPS} bước có nội dung — ít hơn thế thì đó là một câu mô tả `
-                    + `chứ chưa phải một luồng, và bản demo sẽ không có gì để chấm theo.`);
-                focusFlowField(block, ".flowmap-action");
-                return false;
-            }
-
-            if (key.length > 0 && seen.has(key)) {
-                note(`Đang có hai luồng cùng tên "${row.name}" — đặt cho luồng vừa thêm một cái tên khác giúp mình nhé.`);
-                focusFlowField(block, ".flowmap-nameinput");
-                return false;
-            }
-            seen.add(key);
-        }
-
-        note("");
-        return true;
-    }
-
-    // Ủy quyền trên PANEL chứ không gắn vào từng nút: renderFlowMap thay sạch innerHTML mỗi lượt BA bày
-    // bảng, nên listener gắn vào nút sẽ chết ngay lần render kế. Panel thì sống suốt phiên.
-    if (flowMapPanel) {
-        flowMapPanel.addEventListener("click", function (e) {
-            const toggle = e.target.closest(".flowmap-del");
-            const removeStep = e.target.closest(".flowmap-remove");
-            const move = e.target.closest(".flowmap-move");
-            const addStep = e.target.closest(".flowmap-addstep");
-            const addFlow = e.target.closest(".flowmap-addflow");
-            const removeFlow = e.target.closest(".flowmap-delflow");
-            if (!toggle && !removeStep && !move && !addStep && !addFlow && !removeFlow) return;
-
-            const msgEl = document.getElementById("flowMapMsg");
-            const note = text => { if (msgEl) msgEl.textContent = text; };
-
-            // Bấm × ở một bước BA đề xuất là ĐÁNH DẤU bỏ chứ không xóa dòng khỏi bảng: payload vẫn phải chở
-            // bước đó thì tin nhắn server soạn mới gọi tên được nó ("(bỏ: …)"), và dòng còn nằm đó — mờ đi,
-            // gạch ngang — mới cho người dùng nhìn lướt thấy ngay mình vừa loại những gì. Bấm lần nữa lấy
-            // về: một thao tác loại mà không hoàn tác được tại chỗ thì cú bấm nhầm chỉ sửa được bằng cách
-            // gõ tay lại cả bước.
-            if (toggle) {
-                const row = toggle.closest(".flowmap-row");
-                const flag = row.querySelector(".flowmap-check");
-                const included = flag.value !== "1";
-                flag.value = included ? "1" : "0";
-                row.classList.toggle("flowmap-row-dropped", !included);
-                applyFlowStepDropState(toggle, included, tableValue(row, ".flowmap-action"));
-                note("");
-                return;
-            }
-
-            if (removeStep) {
-                removeStep.closest(".flowmap-row").remove();
-                refreshFlowMoves();
-                note("");
-                return;
-            }
-
-            if (removeFlow) {
-                removeFlow.closest(".flowmap-block").remove();
-                note("");
-                return;
-            }
-
-            if (move) {
-                const row = move.closest(".flowmap-row");
-                const dir = move.dataset.dir;
-                const sibling = dir === "up" ? row.previousElementSibling : row.nextElementSibling;
-                // Dòng "+ thêm bước" cũng là một <tr>: đi tới nó là đẩy bước xuống dưới cái nút thêm.
-                if (!sibling || !sibling.classList.contains("flowmap-row")) return;
-
-                if (dir === "up") sibling.before(row); else sibling.after(row);
-                refreshFlowMoves();
-                // Chèn lại một node là mất focus, mà đổi chỗ thì hiếm khi chỉ một nhịp: không trả focus về
-                // thì cú bấm thứ hai phải đi tìm lại đúng cái nút vừa bấm ở một dòng vừa nhảy chỗ. Nút vừa
-                // bấm mà thành khóa (dòng đã chạm đầu/cuối) thì đưa focus sang nút còn lại của chính dòng đó.
-                const back = move.disabled ? row.querySelector(".flowmap-move:not([disabled])") : move;
-                if (back) back.focus();
-                note("");
-                return;
-            }
-
-            if (addStep) {
-                const table = addStep.closest(".flowmap-table");
-                const anchor = addStep.closest(".flowmap-addsteprow");
-                // Đếm CẢ bước đã bỏ, đúng như NormalizeSteps đếm — chặn theo một con số khác con số server
-                // dùng thì vẫn còn đúng cái đường bị nuốt im lặng mà trần này sinh ra để bịt.
-                if (table.querySelectorAll(".flowmap-row").length >= MAX_FLOW_STEPS) {
-                    note(`Một luồng chỉ nhận tối đa ${MAX_FLOW_STEPS} bước — dài hơn thì đó là bản mô tả thao tác `
-                        + `chứ không còn là luồng nghiệp vụ. Anh/chị bỏ bớt bước không cần, hoặc tách phần sau thành một luồng riêng giúp mình nhé.`);
-                    return;
-                }
-
-                anchor.insertAdjacentHTML("beforebegin", flowStepRow(null, true));
-                focusNewRow(anchor.previousElementSibling, ".flowmap-actor");
-                refreshFlowMoves();
-                note("");
-                return;
-            }
-
-            const anchor = addFlow.closest(".flowmap-addflowrow");
-            if (flowMapPanel.querySelectorAll(".flowmap-block").length >= MAX_FLOWS) {
-                note(`Bảng đã tới trần ${MAX_FLOWS} luồng — nhiều hơn thì không rà nổi trong một lượt. Anh/chị bỏ bớt `
-                    + `một luồng vừa thêm, hoặc nhắn vào khung chat để mình gộp lại giúp nhé.`);
-                return;
-            }
-
-            anchor.insertAdjacentHTML("beforebegin", flowNewBlock());
-            const block = anchor.previousElementSibling;
-            autoGrowCells(block);
-            focusFlowField(block, ".flowmap-nameinput");
-            refreshFlowMoves();
-            note("");
-        });
-
-        flowMapPanel.addEventListener("change", function (e) {
-            const select = e.target.closest(".flowmap-kindselect");
-            if (!select) return;
-
-            const block = select.closest(".flowmap-block");
-            const msgEl = document.getElementById("flowMapMsg");
-
-            // Trần NGOẠI LỆ chặn ngay tại chỗ chọn, không đợi lúc gửi: quá trần thì `BuildCore` bỏ hẳn luồng
-            // thứ tư, mà ngoại lệ là phần khó lấy nhất của cả buổi phỏng vấn.
-            if (select.value === FLOW_KIND_EXCEPTION && countExceptionFlows() > MAX_EXCEPTION_FLOWS) {
-                select.value = FLOW_KIND_HAPPY;
-                if (msgEl) {
-                    msgEl.textContent = `Bảng chỉ nhận tối đa ${MAX_EXCEPTION_FLOWS} luồng ngoại lệ — anh/chị gộp `
-                        + `tình huống này vào một ngoại lệ đã có, hoặc nhắn vào khung chat giúp mình nhé.`;
-                }
-            } else if (msgEl) {
-                msgEl.textContent = "";
-            }
-
-            // CSS đọc `data-kind` của BẢNG để đổi viền và nhãn loại, nên nó phải chạy theo ô chọn.
-            block.querySelector(".flowmap-table").dataset.kind = select.value;
-
-            const triggerEl = block.querySelector(".flowmap-triggerinput");
-            if (triggerEl) {
-                triggerEl.hidden = select.value !== FLOW_KIND_EXCEPTION;
-                if (!triggerEl.hidden) autoGrowCell(triggerEl);
-            }
-        });
-
-        // Bản server render đã nằm sẵn trong DOM lúc nạp trang, tức nó chưa đi qua renderFlowMap nào —
-        // không gọi ở đây thì ↑ của dòng đầu và ↓ của dòng cuối bấm được cho tới cú bấm đầu tiên.
-        refreshFlowMoves();
-    }
-
-    // Ô của dòng vừa chèn chưa qua autoGrowCell nào (chiều cao do JS tính, xem autoGrowCells), và con trỏ
-    // phải nhảy thẳng vào ô tên: bấm "thêm" rồi phải đi tìm chỗ gõ là một nhịp thừa ở đúng chỗ người dùng
-    // đang gõ liên tục.
+    // Con trỏ nhảy thẳng vào ô tên của dòng vừa chèn: bấm "thêm" rồi phải đi tìm chỗ gõ là một nhịp thừa ở
+    // đúng chỗ người dùng đang gõ liên tục.
     function focusNewRow(row, selector) {
         if (!row) return;
-        autoGrowCells(row);
         const field = row.querySelector(selector);
         if (field) field.focus();
     }
@@ -2005,49 +1495,13 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // cùng chỗ mắt đang nhìn (chat tự cuộn đáy).
     // Markup phải khớp bản server render trong Index.cshtml.
     //
-    // gateState — "waiting" | "table" | "ready" | "running" | "failed" | "done". Suy từ cờ mời của lượt BA mới nhất
-    // (frame done) + bảng còn treo trên màn hình,
-    // chỉ được sửa qua setWriteReqInvited rồi gọi syncWriteReqGate(). Giá trị đầu lấy thẳng từ bản server
+    // gateState — "waiting" | "ready" | "running" | "failed" | "done". Suy từ cờ mời của lượt BA mới nhất
+    // (frame done), chỉ được sửa qua setWriteReqInvited rồi gọi syncWriteReqGate(). Giá trị đầu lấy thẳng từ bản server
     // vừa render (data-state) chứ không đoán qua "khối đang ẩn hay hiện": server có những trạng thái mà JS
     // không tự suy lại được ("done" — vừa soạn xong và hội thoại chưa có gì mới; "failed" — vòng soạn vừa hỏng
     // và hội thoại chưa có gì mới, nút "Thử lại" của banner lỗi là đường duy nhất), và F5 phải giữ nguyên chúng.
     const writeReqZone = document.getElementById("writeReqZone");
     let gateState = writeReqZone?.dataset.state || "waiting";
-
-    // Cổng LẼ RA ĐÃ MỞ nếu không vướng bảng nào — điều kiện DUY NHẤT để #tableGate lên tiếng (xem
-    // tableGateSpeaks ở Index.cshtml: bong bóng đó chỉ có nghĩa khi nó đang lấy đi một cái nút người dùng
-    // vừa được mời bấm; ở lượt BA vừa bày bảng thì cổng vốn đã đóng im lặng và nói thêm chỉ là lặp lại).
-    // Cờ này chỉ được ĐỌC ở trạng thái "table", và ở đúng trạng thái đó data-gate-speaks của server mang
-    // cùng một giá trị — nên khởi tạo từ nó là bản server render, cùng luật với gateState.
-    let writeReqWouldOpen = writeReqZone?.dataset.gateSpeaks === "true";
-
-    // PANEL BẢNG CHỐT mà cổng chặn phía server xét (PendingConfirmTableGate.Select) — nay chỉ còn bảng luồng.
-    const TABLE_PANEL_IDS = ["flowMapPanel"];
-
-    // Panel của bảng đang treo, hoặc null. Đây KHÔNG phải bản chép lại luật của server: "panel đang hiện"
-    // chính là kết luận của server — bản render đầu đặt hidden theo PendingConfirmTableGate, các render*
-    // của frame done chỉ mở panel ở đúng lượt có bảng, và initTablePanel đóng panel lại ngay khi gửi thành
-    // công. Hàm này chỉ ĐỌC lại sự thật đó, và vì thế nó phủ được cả ca bảng treo từ một lượt TRƯỚC — thứ
-    // mà frame done của lượt này không chở (lượt bày bảng hỏng ⇒ fail-open ⇒ lượt chạy như chat thường,
-    // trong khi bảng của lượt trước vẫn nằm nguyên trên màn hình).
-    function pendingTablePanel() {
-        for (const id of TABLE_PANEL_IDS) {
-            const el = document.getElementById(id);
-            if (el && !el.hidden) return el;
-        }
-        return null;
-    }
-
-    // Câu chặn của cổng. Phải khớp TỪNG CHỮ với PendingConfirmTable.GateHint phía server, cùng lý do mọi
-    // markup dựng hai đường ở đây phải khớp: rà xong một câu rồi F5 mà thấy câu khác thì người dùng không
-    // biết bên nào mới là thật. Tên bảng + nhãn nút đọc từ data-* của chính panel (server render từ cổng
-    // chặn), nên danh sách bảng không bị chép lại lần thứ hai vào JS.
-    function tableGateHint(panel) {
-        const name = panel.dataset.tableName || "bảng phía trên";
-        const send = panel.dataset.sendLabel || "Gửi bảng";
-        return `Mình chưa mở nút tạo tài liệu vì ${name} ngay phía trên còn đang chờ anh/chị chốt. `
-            + `Anh/chị rà lại rồi bấm "${send}" giúp mình — gửi xong mình mời tạo bản mô tả ngay.`;
-    }
 
     // Cờ mời của lượt BA mới nhất (frame done).
     function setWriteReqInvited(invited) {
@@ -2063,17 +1517,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         //
         // Lời mời là đường mở cổng DUY NHẤT (khớp Index.cshtml) — không có vế "draft đã có + bản đồ đã đủ"
         // nào mở cổng ở lượt BA đang hỏi; lý do gỡ vế đó ở BAChatTurnResult.InvitesWriteRequirement.
-        //
-        // CÒN BẢNG CHỜ CHỐT thì cổng đóng kể cả khi lượt này mời (khớp nhánh "table" ở Index.cshtml): ca
-        // fail-open — bảng của lượt TRƯỚC còn treo mà lượt này model mời bấm nút. Bấm thì tài liệu ra đời
-        // thiếu đúng phần cái bảng chở. Xem PendingConfirmTableGate.
-        //
-        // Vế "cổng lẽ ra đã mở" tách riêng vì #tableGate cần đúng nó: có lượt chat mới ⇒ trạng thái "done"
-        // của server không còn, nên lời mời là toàn bộ đường mở cổng ở frame này.
-        writeReqWouldOpen = invited === true;
-        gateState = pendingTablePanel() ? "table"
-            : writeReqWouldOpen ? "ready"
-            : "waiting";
+        gateState = invited === true ? "ready" : "waiting";
         syncWriteReqGate();
     }
 
@@ -2088,28 +1532,10 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         // Dời CẢ CỤM xuống cuối dòng hội thoại (cùng cách renderSuggestions dời khay chip): các bong bóng
         // mới được chèn vào ngay trước #thinkingBox, nên một khối đứng yên ở vị trí tĩnh sẽ bị các lượt sau
         // vượt qua — lời mời tạo tài liệu nổi lên phía trên chính câu trả lời vừa sinh ra nó. Dời wrapper
-        // chứ không dời từng khối, để #tableGate không lạc khỏi lời mời đi kèm nó.
+        // chứ không dời từng khối, để nhãn "BA" không lạc khỏi bong bóng của nó.
         // Dời KỂ CẢ khi cổng đang đóng: "cụm này luôn là khối cuối" phải đúng ở mọi lượt, không chỉ ở lượt
-        // mời — và từ khi cụm có khối #tableGate thì nó không còn là chuyện vô hình nữa: ở lượt khối đó
-        // HIỆN, cụm nằm lại giữa hội thoại là câu chặn nổi lên trên chính cái bảng nó bảo người dùng đi rà.
+        // mời.
         thinkingBox.before(writeReqZone);
-
-        // CÒN BẢNG CHỜ CHỐT: khối này loại trừ với cổng mở ở dưới (hai câu trả lời khác nhau cho cùng câu
-        // hỏi "bấm gì tiếp"), và khi nói thì nó phải GỌI TÊN bảng — một cái nút vừa được mời bấm mà biến
-        // mất trong im lặng ở cuối khung chat đọc lên thành "hệ thống hỏng".
-        //
-        // Nhưng CHỈ nói khi cổng lẽ ra đã mở (writeReqWouldOpen). Bảng còn treo mà lượt này BA chưa mời gì
-        // — ca thường gặp nhất: BA vừa bày bảng ra và vừa bảo "rà lại rồi bấm Gửi bảng … giúp mình" — thì
-        // cổng vốn đã đóng im lặng như trạng thái "waiting", và một bong bóng ngay dưới cái bảng đang có
-        // sẵn nút gửi của nó là lần thứ hai nói cùng một việc. Xem tableGateSpeaks ở Index.cshtml.
-        const tableGate = document.getElementById("tableGate");
-        if (tableGate) {
-            const panel = gateState === "table" && writeReqWouldOpen ? pendingTablePanel() : null;
-            const hintEl = document.getElementById("tableGateHint");
-            if (panel && hintEl) hintEl.textContent = tableGateHint(panel);
-            tableGate.hidden = !panel;
-            syncGateWho(tableGate);
-        }
 
         if (gateState !== "ready") {
             // BA quay lại hỏi tiếp (vd vừa phát hiện chỗ hụt từ chính đính chính user vừa gửi) ⇒ lời mời
@@ -2149,12 +1575,11 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // cùng nhãn "BA" của nó (cổng có nhãn .req-who của riêng nó); lượt vẫn được lưu nguyên văn ở server.
     // Bản chốt của luật này là RequirementReadinessGate.InviteTurnToHide — đường tải lại trang
     // (Index.cshtml) bỏ qua ĐÚNG lượt đó, nên F5 (hay lần tải lại sau khi bấm nút) không làm bong bóng
-    // hiện lại. Ở frame done chỉ có hai trạng thái chở lời mời: "ready" (giấu) và "table" (giữ).
+    // hiện lại.
     //
     // Cả hai vế đều cần: `invited` (lượt NÀY là lời mời — chỉ lời mời mới được cổng nói thay; một bong bóng
-    // khác ở đây là lượt thật, giấu nó là mất lời của BA) và gateState "ready" (còn bảng chờ chốt thì cái
-    // đứng dưới là #tableGate — nó giải thích vì sao cái nút vừa được mời bấm lại không có, nên giấu lời
-    // mời là lấy đi chính thứ nó đang trả lời).
+    // khác ở đây là lượt thật, giấu nó là mất lời của BA) và gateState "ready" (vòng soạn đang chạy thì cổng
+    // giữ "running" và không có thẻ nào nói thay lời mời).
     function absorbInviteBubble(bubble, invited) {
         if (!invited || gateState !== "ready") return;
         if (!bubble || !bubble.isConnected || bubble.classList.contains("chat-error")) return;
@@ -2428,10 +1853,9 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // KHÔNG còn panel "giả định của bản thiết kế" nào để bắt sự kiện: cổng rà giả định giữa spec và POC
     // đã gỡ (xem Index.cshtml). Giả định nào sai thì người dùng nói trong chat như mọi điều khác.
 
-    // KHÔNG còn sơ đồ luồng ở lượt mời "Write Requirement" (renderFlowDiagram + nút "chưa đúng?" cho từng
-    // bước): nó vẽ lại MỘT luồng chính mà người dùng đã tự tay duyệt từng bước ở BẢNG LUỒNG từ giữa buổi
-    // — và bấm "chưa đúng?" ở đó cũng không sửa được bảng đã chốt, vì FlowMapGate không mở lại. Đính chính
-    // luồng đi qua chính bảng đó; xem docs/requirement-flow.md.
+    // KHÔNG có bảng luồng hay sơ đồ luồng nào trong khung chat: định ra luồng chính / luồng ngoại lệ là việc
+    // của BA, BA tự ráp chúng ở bước "Write Requirement" (FlowMapDraftService). Người dùng đọc và đính chính
+    // luồng ở mục "Luồng sử dụng điển hình" của Product Brief và ở bản demo — xem docs/requirement-flow.md.
 
     // Tiền tố lượt BA "lời gọi AI thất bại". Lượt như vậy được lưu DB như lượt thường (done ok=true) nên
     // phải nhận diện bằng NỘI DUNG — tức đây là một cụm chữ hai bên cùng đọc, và nó đến từ khối từ vựng
@@ -2453,17 +1877,8 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             renderSuggestions(data.suggestions, data.suggestionsMultiSelect === true, data.dissentSuggestions);
             setComposerOpenEnded(data.openEnded === true);
             renderCoverage(data.coverage, data.coverageStale === true);
-            // Bảng chốt của lượt chat (nay chỉ còn bảng luồng). Không dựng trong `bubble` mà vào panel cố
-            // định của trang — bảng treo tới khi dự án chốt nó, sống lâu hơn lượt sinh ra nó. Bảng màn hình
-            // và bảng phân quyền không có ở đây: BA soạn ngầm chúng; bảng phân quyền xem/sửa ở popup mở từ
-            // panel tiến độ.
-            renderFlowMap(data.flowMap);
             // Cổng tạo tài liệu chỉ mở ở lượt BA MỜI tạo tài liệu — cùng cờ mời điều khiển cả việc mở cổng
             // lẫn nhãn nút bên trong, nên hai thứ không thể vênh nhau.
-            //
-            // SAU các lời gọi render bảng, không trước: cổng đóng khi còn bảng chờ chốt, và nó đọc điều đó
-            // từ chính các panel — chạy trước thì lượt vừa bày bảng ra vẫn thấy màn hình "chưa có bảng nào"
-            // và mở cổng đúng một lượt, tức đúng cái lỗi cần sửa.
             //
             // Lượt đáp câu NGOÀI PHẠM VI thì cổng ĐỨNG NGUYÊN — kể cả ở "done": cặp hỏi–đáp đó không nói gì
             // về dự án, nên nó không phải "lượt chat mới" đẩy cổng khỏi trạng thái đã soạn. Đúng điều server

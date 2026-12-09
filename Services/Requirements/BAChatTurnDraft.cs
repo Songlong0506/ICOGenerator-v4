@@ -78,8 +78,7 @@ internal sealed class BAChatTurnDraft
 
     /// <summary>
     /// Lượt trọng tài (<see cref="InterviewJudge"/>) phán rằng lượt MODEL viết này là một lời nhờ gửi file.
-    /// Đi theo NỘI DUNG lượt: mọi đường thay trọn lượt (<see cref="Replace"/>, <see cref="TakeOverForTable"/>)
-    /// đều hạ cờ, vì câu thay vào không còn là câu trọng tài đã đọc.
+    /// Đi theo NỘI DUNG lượt: đường thay trọn lượt (<see cref="Replace"/>) hạ cờ, vì câu thay vào không còn là câu trọng tài đã đọc.
     /// </summary>
     public bool JudgedAsFileRequest { get; set; }
 
@@ -92,16 +91,8 @@ internal sealed class BAChatTurnDraft
 
     public List<BAChatQuestion> Questions { get; set; } = new();
 
-    public List<FlowMapRow> FlowMap { get; set; } = new();
-
     /// <summary>
-    /// Lượt này có chở một BẢNG CHỐT nào không — chỗ trả lời duy nhất của lượt, nên mọi chốt chặn về
-    /// "chỗ trả lời" đều phải nhường nó.
-    /// </summary>
-    public bool CarriesTable => FlowMap.Count > 0;
-
-    /// <summary>
-    /// LƯỢT CÂM: không chip, không thẻ hỏi, không bảng, không dấu hỏi, không nhắc tới nút — người dùng
+    /// LƯỢT CÂM: không chip, không thẻ hỏi, không dấu hỏi, không nhắc tới nút — người dùng
     /// không có chỗ nào để trả lời.
     ///
     /// <para>
@@ -126,10 +117,7 @@ internal sealed class BAChatTurnDraft
            && !Reply.Contains('\uff1f', StringComparison.Ordinal)
            && !AsksForFile
            // Lượt MỜI bấm nút không câm: chỗ trả lời của nó là cái nút thật ở cổng tạo tài liệu.
-           && !InvitesWriteRequirement
-           // Lượt có BẢNG không câm: bảng chính là chỗ trả lời DUY NHẤT của lượt, và câu dẫn của nó cố
-           // tình không phải câu hỏi (xem TakeOverForTable).
-           && !CarriesTable;
+           && !InvitesWriteRequirement;
 
     /// <summary>
     /// Thay TRỌN lượt bằng một câu do CƠ CHẾ soạn (bước kế tất định, câu chặn của cổng readiness, lời nhờ
@@ -152,44 +140,6 @@ internal sealed class BAChatTurnDraft
         OpenEnded = openEnded;
         SummaryCheck = false;
         InvitesWriteRequirement = invites;
-        OffTopic = false;
-        Questions = new List<BAChatQuestion>();
-    }
-
-    /// <summary>
-    /// Bảng dựng được thì nó là chỗ trả lời DUY NHẤT của lượt: dọn chip và thẻ hỏi gộp. Chip bấm là GỬI
-    /// NGAY, nên để cả hai cùng sống thì một cú bấm nhầm cuốn mất lượt trước khi người dùng chọn xong
-    /// bảng — và bảng thì không bao giờ được chốt. Cùng luật với bảng cột.
-    ///
-    /// <para>
-    /// Câu dẫn của model chỉ được dùng khi lượt đó KHÔNG khai <c>ready</c>: một lời mời đặt trên đầu bảng
-    /// bảo người dùng bấm nút, trong khi việc thật sự phải làm nằm ở bảng ngay dưới — đúng kiểu "câu hỏi
-    /// không có nút trả lời" mà lượt đọc file đã vấp. Lượt có bảng thì <b>không bao giờ</b> là lời mời:
-    /// bảng là chỗ trả lời duy nhất của lượt, nên cờ bị hạ ở đây bất kể model khai gì.
-    /// </para>
-    /// </summary>
-    /// <param name="force">
-    /// Câu dẫn của CƠ CHẾ thắng câu của model, dùng cho lượt bày lại bảng màn hình: model không biết lượt
-    /// này là lượt bổ sung nên câu nó viết ra mời rà lại cả bảng đã chốt.
-    /// </param>
-    /// <param name="modelInvites">
-    /// Cờ <c>ready</c> của chính lượt model vừa trả về. true ⇒ câu dẫn của model là một lời mời bấm nút,
-    /// không dùng được làm câu dẫn bảng.
-    /// </param>
-    public void TakeOverForTable(string fallbackIntro, string? modelMessage, bool modelInvites, bool force = false)
-    {
-        Reply = force
-                || string.IsNullOrWhiteSpace(modelMessage)
-                || modelInvites
-            ? fallbackIntro
-            : EndpointQuirks.StripInternalNotices(modelMessage);
-        JudgedAsFileRequest = false;
-        SuggestionsJson = null;
-        SuggestionsMultiSelect = false;
-        DissentChips = new List<string>();
-        OpenEnded = false;
-        SummaryCheck = false;
-        InvitesWriteRequirement = false;
         OffTopic = false;
         Questions = new List<BAChatQuestion>();
     }

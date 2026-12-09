@@ -56,14 +56,6 @@ public class BAChatService
     public static IReadOnlyList<string> SummaryCheckSuggestions =>
         new[] { Loc.T("BAChatService.SummaryCheck.Confirm"), Loc.T("BAChatService.SummaryCheck.Revise") };
 
-    /// <summary>
-    /// Câu dẫn dự phòng cho lượt bày bảng luồng, dùng khi model không viết được câu dẫn
-    /// dùng được. Nó phải CHỈ VÀO BẢNG chứ không kết bằng một câu hỏi đóng: lượt có bảng không có chip, nên
-    /// một câu hỏi ở đây là câu hỏi KHÔNG CÓ NÚT TRẢ LỜI — người dùng đi tìm nút "Đúng rồi" không thấy trong
-    /// khi việc thật sự phải làm nằm ngay dưới.
-    /// </summary>
-    public static string FlowMapIntro => Loc.T("BAChatService.FlowMapIntro");
-
     public BAChatService(
         AppDbContext db,
         ILlmClient llm,
@@ -466,7 +458,6 @@ public class BAChatService
         bool SourceTextInPrefix,
         int LastUserIndex,
         List<AskedQuestionHistory.AskedTurn> AskedBefore,
-        InterviewTableKind Table,
         int UserTurnCount,
         ProjectDocumentLookup.ApprovedDocument? ApprovedBrief,
         bool ChangeMode)
@@ -490,16 +481,10 @@ public class BAChatService
 
         var messages = await BuildMessagesAsync(turn, ba, cancellationToken);
 
-        var tableContract = InterviewTableContract.For(turn.Table);
-        onStatus?.Invoke(tableContract == null
-            ? Loc.T("BAChatService.RunTurnAsync.2")
-            : Loc.T("BAChatService.RunTurnAsync.3", tableContract.Label));
+        onStatus?.Invoke(Loc.T("BAChatService.RunTurnAsync.2"));
 
-        // Bảng của lượt được dựng NGAY TRONG vòng gọi model (xem CallForTurnAsync): "model có trả bảng
-        // không" là điều kiện dừng của vòng đó, nên nó phải được trả lời trước khi lượt đi tiếp — và dựng
-        // một lần rồi dùng lại thì bước nắn lượt phía dưới không phải dựng lại y hệt lần thứ hai.
         var draft = new BAChatTurnDraft();
-        var (callResult, parsedReply) = await CallForTurnAsync(draft, turn, messages, ba, model, onStatus, onToken, cancellationToken);
+        var (callResult, parsedReply) = await CallForTurnAsync(turn, messages, ba, model, onToken, cancellationToken);
 
         if (!callResult.IsSuccess || parsedReply == null)
         {
@@ -526,106 +511,31 @@ public class BAChatService
     }
 
     /// <summary>
-    /// Số lần gọi model TỐI ĐA cho một lượt bày bảng: một lần đầu cộng tối đa ba lần đòi lại. Lượt chat
-    /// thường không đếm — nó chỉ gọi đúng một lần như trước.
-    ///
-    /// <para>
-    /// Vì sao phải đòi lại chứ không chấp nhận lượt đầu: lượt bày bảng bị prompt ép vào một hình dạng —
-    /// <c>message</c> một câu, không chip, không thẻ hỏi, không kết bằng dấu hỏi — TRÙNG KHÍT với hình dạng
-    /// LƯỢT CÂM (<see cref="BAChatTurnDraft.IsSilent"/>). Nên khi model viết đúng câu dẫn mà quên trường
-    /// bảng, lượt ấy không "chạy như một lượt chat thường" như fail-open dự tính: nó rơi thẳng vào chốt
-    /// chặn lượt câm và bị thay bằng một câu hỏi của cổng bao phủ, lạc hẳn khỏi việc BA vừa hứa. Ca thật
-    /// (2026-09-08, một lượt bày bảng): model trả 168 token gồm mỗi câu *"…bấm nút Gửi bảng … để xác nhận
-    /// giúp mình ạ"* và không có trường bảng; người dùng nhận được một câu hỏi về nhóm «Thông báo / nhắc
-    /// nhở», còn câu của model thì không bao giờ được lưu.
-    /// </para>
-    ///
-    /// <para>
-    /// Ba lần là trần CÓ CHỦ ĐÍCH, không phải con số cho đẹp: mỗi lần đòi lại cộng thêm một lời gọi vào độ
-    /// chờ của lượt (ca thật: ~3,6 giây mỗi lời gọi), nên trần cao hơn đổi một lượt hỏng lấy một lượt treo.
-    /// Hết trần thì lượt vẫn fail-open như cũ — cổng bảng đọc bản đồ bao phủ chứ không đọc lịch sử lượt
-    /// (<see cref="InterviewTableGate.Select(Project)"/>), nên nó mở lại ở lượt kế và bảng được bày lại.
-    /// </para>
-    /// </summary>
-    public const int MaxTableAttempts = 4;
-
-    /// <summary>
-    /// Gọi model cho một lượt — và với lượt BÀY BẢNG thì gọi lại tới khi model chịu trả bảng, tối đa
-    /// <see cref="MaxTableAttempts"/> lần. Trả về lời gọi CUỐI CÙNG cùng bản đã chuẩn hoá của nó;
-    /// <paramref name="draft"/> đi ra mang sẵn các dòng bảng dựng được (rỗng khi model không chịu trả).
-    ///
-    /// <para>
-    /// <b>Điều kiện dừng là BẢNG DỰNG ĐƯỢC, không phải trường JSON có mặt.</b> Một trường
-    /// <c>reportMap: []</c>, hay một bảng mà mọi dòng đều bị builder loại (dòng trỏ vào màn hình ngoài
-    /// phạm vi, dòng rỗng ruột), hỏng đúng bằng việc thiếu hẳn trường — và chỉ có builder mới biết. Nên
-    /// vòng này dựng bảng thật bằng <see cref="FillTableRows"/> rồi hỏi
-    /// <see cref="BAChatTurnDraft.CarriesTable"/>, thay vì soi JSON thô.
-    /// </para>
-    ///
-    /// <para>
-    /// <b>Lượt bày bảng KHÔNG stream.</b> Frame token chỉ biết CỘNG chữ vào bong bóng đang gõ (xem
-    /// <c>handleFrame</c> trong <c>requirements.js</c>) nên một lượt có thể phải gọi lại vài lần thì không
-    /// stream được: bản nháp của lần hỏng không rút lại được, và lần sau sẽ nối tiếp vào nó. Đổi lại không
-    /// mất gì mấy — phần hiển thị được của lượt này chỉ là MỘT câu dẫn, còn thân bài là JSON bảng vốn đã bị
-    /// <see cref="BAChatTokenFilter"/> lọc khỏi luồng — và người dùng nhận dòng trạng thái gọi đúng tên
-    /// việc đang chạy thay cho một câu dẫn nhấp nháy rồi biến mất.
-    /// </para>
+    /// Gọi model một lần cho lượt và trả về kết quả gọi cùng bản đã chuẩn hoá của nó.
     /// </summary>
     private async Task<(LlmCallResult Result, BAChatReply? Parsed)> CallForTurnAsync(
-        BAChatTurnDraft draft, TurnContext turn, List<ChatMessage> messages, Agent ba, AiModel model,
-        Action<string>? onStatus, Action<string>? onToken, CancellationToken cancellationToken)
+        TurnContext turn, List<ChatMessage> messages, Agent ba, AiModel model,
+        Action<string>? onToken, CancellationToken cancellationToken)
     {
-        // Lượt chat thường thoát ngay ở vòng đầu (nhánh `contract == null` bên dưới), nên trần này chỉ
-        // thật sự đếm cho lượt bày bảng.
-        var contract = InterviewTableContract.For(turn.Table);
+        // BA được nhắc trả JSON {message, suggestions}: dùng structured output khi model được bật, ngược
+        // lại parser luôn fallback an toàn về text thuần. Khi có onToken, luồng token thô (cú pháp JSON)
+        // được lọc qua BAChatTokenFilter để chỉ phần message hiển thị được stream lên UI — ở mọi mức
+        // structured output, vì mức nào cũng đi đường stream. UI vẫn nhận bản chốt ở done.
+        var tokenFilter = onToken == null ? null : new BAChatTokenFilter(onToken);
+        var (callResult, structuredReply) = await _llm.ChatStructuredAsync<BAChatReply>(
+            model, messages, new ModelCallLogContext(turn.ProjectId, ba, "BAChat"),
+            tokenFilter == null ? null : tokenFilter.Feed, cancellationToken);
 
-        for (var attempt = 1; ; attempt++)
-        {
-            // BA được nhắc trả JSON {message, suggestions}: dùng structured output khi model được bật, ngược
-            // lại parser luôn fallback an toàn về text thuần. Khi có onToken, luồng token thô (cú pháp JSON)
-            // được lọc qua BAChatTokenFilter để chỉ phần message hiển thị được stream lên UI — ở mọi mức
-            // structured output, vì mức nào cũng đi đường stream. UI vẫn nhận bản chốt ở done.
-            var tokenFilter = onToken == null || contract != null ? null : new BAChatTokenFilter(onToken);
-            var (callResult, structuredReply) = await _llm.ChatStructuredAsync<BAChatReply>(
-                model, messages, new ModelCallLogContext(turn.ProjectId, ba, "BAChat"),
-                tokenFilter == null ? null : tokenFilter.Feed, cancellationToken);
+        if (!callResult.IsSuccess)
+            return (callResult, null);
 
-            if (!callResult.IsSuccess)
-                return (callResult, null);
-
-            // Đường structured output trả thẳng BAChatReply (không qua Parse), nên phải chuẩn hoá RIÊNG:
-            // trần "tối đa 4 câu hỏi một lượt" và việc hạ lượt-gộp-một-câu về đường một-câu sống trong
-            // Normalize. Bỏ bước này thì các model tốt (đường mặc định) là các model KHÔNG bị chặn.
-            var parsedReply = structuredReply != null
-                ? _replyParser.Normalize(structuredReply)
-                : _replyParser.Parse(callResult.Content);
-
-            // Câu NGOÀI PHẠM VI cũng thoát ngay, kể cả ở lượt bày bảng: đòi lại bảng ở đây là đốt thêm tới ba
-            // lời gọi để ép model bày bảng làm câu trả lời cho một câu hỏi giá vàng. Bảng không mất gì — cổng
-            // của nó đọc bản đồ bao phủ, nên nó mở lại ở lượt kế.
-            if (contract == null || parsedReply.OffTopic)
-                return (callResult, parsedReply);
-
-            // Dựng đè lên chính draft của lượt: turn.Table cố định suốt lượt nên mỗi lần dựng ghi đè đúng
-            // một danh sách, và lần dựng CUỐI là thứ bước nắn lượt đọc.
-            FillTableRows(draft, parsedReply, turn);
-            if (draft.CarriesTable || attempt >= MaxTableAttempts)
-                return (callResult, parsedReply);
-
-            onStatus?.Invoke(Loc.T("BAChatService.CallForTurnAsync", contract.Label, attempt + 1, MaxTableAttempts));
-
-            // ĐÒI LẠI bằng cách NỐI THÊM vào cuối, không dựng lại prompt: tiền tố dài (ca thật 68k token,
-            // phần lớn đọc từ cache của endpoint) giữ nguyên thì lần gọi lại rẻ hơn hẳn một lượt mới. Lượt
-            // hỏng được chép lại đúng vai assistant rồi mới tới lời đòi — model đọc lại chính thứ mình vừa
-            // trả và biết phải sửa gì, thay vì nhận một mệnh lệnh treo lơ lửng.
-            //
-            // Lượt rỗng thì KHÔNG chép: một message assistant rỗng bị nhiều endpoint từ chối thẳng, và ở đây
-            // nó cũng chẳng cho model đọc lại được gì. Lời đòi đứng một mình vẫn đủ nghĩa.
-            if (!string.IsNullOrWhiteSpace(callResult.Content))
-                messages.Add(new ChatMessage(ChatRole.Assistant, callResult.Content));
-
-            messages.Add(new ChatMessage(ChatRole.User, contract.RetryDemand));
-        }
+        // Đường structured output trả thẳng BAChatReply (không qua Parse), nên phải chuẩn hoá RIÊNG:
+        // trần "tối đa 4 câu hỏi một lượt" và việc hạ lượt-gộp-một-câu về đường một-câu sống trong
+        // Normalize. Bỏ bước này thì các model tốt (đường mặc định) là các model KHÔNG bị chặn.
+        var parsedReply = structuredReply != null
+            ? _replyParser.Normalize(structuredReply)
+            : _replyParser.Parse(callResult.Content);
+        return (callResult, parsedReply);
     }
 
     /// <summary>
@@ -641,9 +551,9 @@ public class BAChatService
         // Đã có Brief ĐÃ DUYỆT ⇒ phần hội thoại trước mốc duyệt được GỘP hẳn vào tóm tắt (một lần, lượt đầu
         // tiên sau mốc), không gửi nguyên văn nữa: bản đã duyệt chở nó. Xem RequirementChangeMode.
         var approvedBrief = await LoadApprovedBriefAsync(project.Id, cancellationToken);
-        var hasApprovedBaseline = RequirementChangeMode.HasApprovedBaseline(approvedBrief, project.BriefApprovedTurnCount);
+        var changeMode = RequirementChangeMode.IsActive(approvedBrief, project.BriefApprovedTurnCount);
         var (memory, userMemory, coverageUpdate) = await PrepareTurnContextAsync(
-            project, ba, model, hasApprovedBaseline ? project.BriefApprovedTurnCount : 0, cancellationToken);
+            project, ba, model, changeMode ? project.BriefApprovedTurnCount : 0, cancellationToken);
         var recent = memory.RecentTurns;
 
         // Ba nhánh (khi chạy song song) ghi cột bộ nhớ qua context riêng — đồng bộ lại giá trị bản đồ lên
@@ -669,11 +579,6 @@ public class BAChatService
         // là thiết kế trên một phạm vi còn trôi, rồi phải thiết kế lại mỗi khi nó trôi tiếp.
         await DraftReportMapAsync(project, ba, model, cancellationToken);
 
-        // MỘT cổng chọn bảng bày ra (nay chỉ còn bảng luồng), TẤT ĐỊNH và mỗi lượt nhiều nhất MỘT bảng: hai
-        // khối "## LƯỢT NÀY:" cùng lúc là hai mệnh lệnh chọi nhau. Xem InterviewTableGate.
-        var table = InterviewTableGate.Select(project);
-        var changeMode = RequirementChangeMode.IsActive(approvedBrief, project.BriefApprovedTurnCount, table);
-
         // Ở chế độ yêu cầu thay đổi chỉ gửi tài liệu nguồn người dùng tải lên SAU mốc duyệt: các file trước
         // mốc đã được đọc ở buổi phỏng vấn và nội dung của chúng đã chảy vào Brief đã duyệt (khối thống kê
         // cột của một file Excel lớn là ~20.000 ký tự mỗi lượt). File mới thì Brief chưa hề thấy.
@@ -696,7 +601,6 @@ public class BAChatService
             // kèm câu người dùng đáp từng lượt — là thứ duy nhất phân biệt được "hỏi tiếp phần còn thiếu"
             // (kể cả câu người dùng đã bỏ qua) với "hỏi lại điều vừa được trả lời".
             AskedQuestionHistory.CollectTurns(recent),
-            table,
             // SỐ LƯỢT người dùng đã trả lời, đếm trên CẢ hội thoại chứ không trên `recent`: cửa sổ nguyên
             // văn bị lược bớt khi hội thoại dài, tức đúng lúc con số này bắt đầu có nghĩa. Lượt người dùng
             // vừa gửi đã được lưu trước khi vào đây nên nó nằm trong số đếm. Xem InterviewPaceBudget.
@@ -888,23 +792,23 @@ public class BAChatService
     public const string ChangeRequestPromptKey = "BusinessAnalyst/requirement-change.v1.md";
 
     /// <summary>
-    /// Các khối bảng, chia làm hai loại: bảng ĐÃ CHỐT (đính vào mọi lượt sau, không phụ thuộc cổng nào đang
-    /// mở) và nhiều nhất MỘT khối "## LƯỢT NÀY:" của cổng đang mở (bảng luồng), đến từ một lời gọi <see cref="InterviewTableGate.Select"/>.
+    /// Các khối bảng ĐÃ CÓ (luồng, thiết kế màn hình, báo cáo, phân quyền) cùng các lệnh hoãn đi kèm. Không
+    /// bảng nào được BÀY ra trong khung chat: cả bốn do BA soạn ngầm (bảng báo cáo giữa buổi, ba bảng còn lại
+    /// ở bước "Write Requirement"), nên ở đây chúng chỉ là NGỮ CẢNH cho lượt chat.
     ///
     /// <para>
-    /// Nửa LUẬT của khối "## LƯỢT NÀY:" nạp từ prompt riêng của từng bảng, và CHỈ nạp ở đúng lượt cổng của
-    /// nó mở. Vị trí đính cũng là một quyết định về CHI PHÍ: khối này nằm ở vùng biến động của danh sách
-    /// message, SAU khối tài liệu nguồn tĩnh, nên prefix cache không mất gì (xem ghi chú prompt cache ở
+    /// Vị trí đính là một quyết định về CHI PHÍ: các khối này nằm ở vùng biến động của danh sách message, SAU
+    /// khối tài liệu nguồn tĩnh, nên prefix cache không mất gì (xem ghi chú prompt cache ở
     /// <see cref="BuildMessagesAsync"/>).
     /// </para>
     /// </summary>
-    private void AppendTableBlocks(List<ChatMessage> messages, TurnContext turn)
+    private static void AppendTableBlocks(List<ChatMessage> messages, TurnContext turn)
     {
         var project = turn.Project;
 
-        AppendConfirmedTable(messages, FlowMapBuilder.RenderConfirmedBlock(project.FlowMap), BAChatPromptBlocks.ConfirmedFlowMap);
-        AppendConfirmedTable(messages, UxBlueprintRenderer.RenderChatBlock(project.UxBlueprint), BAChatPromptBlocks.ConfirmedUxBlueprint);
-        AppendConfirmedTable(messages, ReportMapBuilder.RenderConfirmedBlock(project.ReportMap), BAChatPromptBlocks.ConfirmedReportMap);
+        AppendKnownTable(messages, FlowMapBuilder.RenderBlock(project.FlowMap), BAChatPromptBlocks.DraftedFlowMap);
+        AppendKnownTable(messages, UxBlueprintRenderer.RenderChatBlock(project.UxBlueprint), BAChatPromptBlocks.ConfirmedUxBlueprint);
+        AppendKnownTable(messages, ReportMapBuilder.RenderConfirmedBlock(project.ReportMap), BAChatPromptBlocks.ConfirmedReportMap);
 
         // PHÂN QUYỀN — hai trạng thái, hai lệnh khác nhau, và lệnh nào cũng do CƠ CHẾ chọn chứ không để model
         // tự đoán: đã có bảng (BA soạn ở bước "Write Requirement", người dùng sửa được ở popup) / chưa (cấm hỏi lẻ).
@@ -914,10 +818,6 @@ public class BAChatService
         else
             messages.Add(new ChatMessage(ChatRole.System, BAChatPromptBlocks.PermissionMatrixDeferred));
 
-        if (turn.Table == InterviewTableKind.FlowMap)
-            messages.Add(new ChatMessage(ChatRole.System, BAChatPromptBlocks.FlowMapTable(
-                _promptTemplateService.Get(BAChatPromptBlocks.FlowMapPromptKey))));
-
         // THÔNG BÁO / NHẮC NHỞ — lệnh KHÔNG HỎI vô điều kiện. Lệnh này không cần đường thoát nào: nhóm không
         // bao giờ chặn cổng readiness (CoverageUnaskedGroupGuard đặt nó về trạng thái không chặn ở mọi lượt
         // distill), nên cấm hỏi không khóa chết được nút "Write Requirement".
@@ -926,13 +826,10 @@ public class BAChatService
 
     /// <summary>
     /// Đính khối "## CHẶNG VỀ ĐÍCH" khi buổi phỏng vấn đã quá ngân sách lượt mà bản đồ còn nhóm hở phải
-    /// đóng bằng câu hỏi. Ba điều kiện, thiếu một là không đính:
+    /// đóng bằng câu hỏi. Hai điều kiện, thiếu một là không đính:
     ///
     /// <list type="bullet">
     ///   <item>đã quá ngân sách (<see cref="InterviewPaceBudget.IsClosing"/>);</item>
-    ///   <item>lượt này KHÔNG bày bảng — lượt bày bảng đã mang một khối "## LƯỢT NÀY:", thêm một mệnh
-    ///   lệnh nữa là hai mệnh lệnh chọi nhau (cùng lý do <see cref="InterviewTableGate"/> chỉ chọn một
-    ///   bảng mỗi lượt);</item>
     ///   <item>còn ít nhất một nhóm hở được phép hỏi — hết rồi thì một khối giục "đóng các nhóm còn hở" với
     ///   danh sách rỗng chỉ đẩy model sang hỏi lẻ đúng nhóm nó bị cấm hỏi.</item>
     /// </list>
@@ -942,7 +839,7 @@ public class BAChatService
     /// </summary>
     private static void AppendInterviewClosing(List<ChatMessage> messages, TurnContext turn)
     {
-        if (!InterviewPaceBudget.IsClosing(turn.UserTurnCount) || turn.Table != InterviewTableKind.None)
+        if (!InterviewPaceBudget.IsClosing(turn.UserTurnCount))
             return;
 
         var groups = InterviewPaceBudget.GroupsToClose(turn.Project.RequirementCoverageMap);
@@ -1016,7 +913,6 @@ public class BAChatService
         if (openedYesNo)
             ApplyAskAloneRule(draft);
         ApplyReadinessGate(draft, turn);
-        BuildInterviewTable(draft, parsedReply, turn);
         ApplySourceRequestTurn(draft, turn, verdict);
         ApplySummaryCheckChips(draft);
 
@@ -1424,44 +1320,6 @@ public class BAChatService
     }
 
     /// <summary>
-    /// Dựng các DÒNG bảng của cổng đang mở từ đề xuất model — thuần dữ liệu, không gọi LLM, không đụng tới
-    /// nội dung lượt. Tách riêng vì nó chạy ở HAI chỗ: vòng đòi lại của <see cref="CallForTurnAsync"/> (nơi
-    /// "bảng có dựng được không" là điều kiện dừng) và bước nắn lượt ngay dưới. Gọi lại nhiều lần là an
-    /// toàn — mỗi builder dựng một danh sách MỚI từ hạt giống trong <paramref name="turn"/> và không sửa
-    /// gì trong đó.
-    /// </summary>
-    private static void FillTableRows(BAChatTurnDraft draft, BAChatReply parsedReply, TurnContext turn)
-    {
-        switch (turn.Table)
-        {
-            case InterviewTableKind.FlowMap:
-                draft.FlowMap = FlowMapBuilder.Build(parsedReply.FlowMap);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// Đặt CÂU DẪN của bảng vừa dựng. Các dòng đã do <see cref="FillTableRows"/> dựng xong từ trong vòng gọi
-    /// model. Chỉ chạy khi cổng đã mở (xem <see cref="InterviewTableGate"/>).
-    ///
-    /// <para>
-    /// Model vẫn không trả bảng dùng được sau cả <see cref="MaxTableAttempts"/> lượt gọi ⇒ FAIL-OPEN: lượt đi
-    /// tiếp không có bảng và cổng sẽ mở lại ở lượt sau. Chốt chặn lượt câm phía dưới là thứ đỡ lượt đó, nên
-    /// nó không bao giờ ra màn hình dưới dạng một lượt không có chỗ trả lời.
-    /// </para>
-    /// </summary>
-    private static void BuildInterviewTable(BAChatTurnDraft draft, BAChatReply parsedReply, TurnContext turn)
-    {
-        switch (turn.Table)
-        {
-            case InterviewTableKind.FlowMap:
-                if (draft.FlowMap.Count > 0)
-                    draft.TakeOverForTable(FlowMapIntro, parsedReply.Message, parsedReply.Ready);
-                break;
-        }
-    }
-
-    /// <summary>
     /// LƯỢT XIN FILE — người dùng vừa nhắc tới một file/bảng tính họ đang dùng mà dự án chưa có tài liệu
     /// nguồn nào. Luật "xin file NGAY TẠI LƯỢT ĐÓ" nằm trong prompt từ lâu và vẫn trượt im lặng (ca thật:
     /// JD Libary 5, người dùng nhắc hai file excel ở lượt 3 và 5, BA không xin lần nào trong 26 lượt) —
@@ -1497,8 +1355,7 @@ public class BAChatService
     {
         if (SourceRequestStillPossible(turn)
             && verdict.UserMentionsExistingSource
-            && !draft.AsksForFile
-            && !draft.CarriesTable)
+            && !draft.AsksForFile)
         {
             draft.Replace(SourceRequestTurn.Message, openEnded: true);
         }
@@ -1535,7 +1392,6 @@ public class BAChatService
     {
         if (string.IsNullOrEmpty(draft.SuggestionsJson)
             && draft.Questions.Count == 0
-            && !draft.CarriesTable
             && draft.SummaryCheck)
         {
             // Vế "sửa" là vế BÁC — cơ chế tự soạn bộ chip nên biết chắc, không cần (và trọng tài cũng không
@@ -1550,14 +1406,12 @@ public class BAChatService
     {
         var project = turn.Project;
         var questionsJson = draft.Questions.Count > 0 ? JsonSerializer.Serialize(draft.Questions) : null;
-        var flowMapJson = draft.FlowMap.Count > 0 ? FlowMapBuilder.Serialize(draft.FlowMap) : null;
         // ĐÓNG DẤU "cổng readiness đã pass ở lượt này" lên chính lượt sắp lưu — thứ mà bước soạn tài liệu
         // đọc để biết có được bỏ qua lần xét lại hay không (xem AgentConversation.ReadinessVerified).
         //
         // Suy từ bản CHỐT (`draft.Reply`) chứ không từ nhánh nào phía trên, và đó là điểm mấu chốt: nội
-        // dung lượt còn bị nhiều chốt chặn sau đó viết lại — lượt có BẢNG thay lời mời bằng câu dẫn của
-        // bảng (TakeOverForTable), lượt câm bị thay bằng bước kế tất định (có thể LÀ lời mời khi bản đồ đã
-        // đủ). Đặt cờ ở nhánh "lời mời được giữ" rồi mang xuống đây là dựng lại đúng kiểu vênh mà cột này
+        // dung lượt còn bị nhiều chốt chặn sau đó viết lại — lượt câm bị thay bằng bước kế tất định (có thể
+        // LÀ lời mời khi bản đồ đã đủ). Đặt cờ ở nhánh "lời mời được giữ" rồi mang xuống đây là dựng lại đúng kiểu vênh mà cột này
         // sinh ra để dẹp: cờ nói một đằng, lượt được lưu một nẻo. Bản đồ dùng để xét là bản đã gộp ở ĐẦU
         // lượt này — cùng dữ liệu mà cổng readiness đã xét, nên hai chỗ không thể lệch nhau.
         var readinessVerified = RequirementReadinessGate.IsReadinessVerifiedTurn(draft.InvitesWriteRequirement, project);
@@ -1586,7 +1440,7 @@ public class BAChatService
         }
 
         var dissentChips = draft.FinalDissentChips();
-        await _conversationLog.AppendAsync(turn.ProjectId, ba.Id, "assistant", draft.Reply, draft.SuggestionsJson, draft.SuggestionsMultiSelect, dissentChips.Count > 0 ? JsonSerializer.Serialize(dissentChips) : null, questionsJson: questionsJson, flowMapJson: flowMapJson, readinessVerified: readinessVerified, sourceRequested: sourceRequested, offTopic: draft.OffTopic, cancellationToken: cancellationToken);
+        await _conversationLog.AppendAsync(turn.ProjectId, ba.Id, "assistant", draft.Reply, draft.SuggestionsJson, draft.SuggestionsMultiSelect, dissentChips.Count > 0 ? JsonSerializer.Serialize(dissentChips) : null, questionsJson: questionsJson, readinessVerified: readinessVerified, sourceRequested: sourceRequested, offTopic: draft.OffTopic, cancellationToken: cancellationToken);
 
         // Trả bản CHỐT (đúng bản vừa lưu) để endpoint streaming render tại chỗ — bản preview đã stream
         // có thể khác (vd lời mời bị gate thay bằng câu hỏi), client luôn thay preview bằng bản này.
@@ -1607,7 +1461,6 @@ public class BAChatService
             // lời sẽ được gộp ở lượt sau — đủ tươi cho panel tiến độ.
             Coverage = CoverageMapParser.AttachQuestions(
                 CoverageMapParser.Parse(project.RequirementCoverageMap), turn.CoverageUpdate.Questions).ToList(),
-            FlowMap = draft.FlowMap,
             // Bản đồ KHÔNG gộp được lượt này (đã thử lại): panel tiến độ đang hiển thị bản cũ và BA vừa
             // dẫn lượt bằng bản cũ đó. Nói thẳng ra thay vì để người dùng tự đoán vì sao tiến độ đứng im.
             CoverageStale = turn.CoverageUpdate.DistillFailed
@@ -1615,11 +1468,10 @@ public class BAChatService
     }
 
     /// <summary>
-    /// Đính một khối "bảng … ĐÃ CHỐT" vào ngữ cảnh lượt chat. Không có khối này thì bảng chỉ là một màn bấm
-    /// đẹp: BA vẫn hỏi lại đúng thứ người dùng vừa duyệt từng dòng, và mọi tầng phía sau vẫn phải tự đoán.
-    /// Chưa chốt (<paramref name="block"/> null/rỗng) ⇒ không đính gì, lượt chạy đúng như trước.
+    /// Đính một khối bảng ĐÃ CÓ vào ngữ cảnh lượt chat, sau dòng tiêu đề + câu lệnh của nó. Bảng chưa có
+    /// (<paramref name="block"/> null/rỗng) ⇒ không đính gì.
     /// </summary>
-    private static void AppendConfirmedTable(List<ChatMessage> messages, string? block, string instruction)
+    private static void AppendKnownTable(List<ChatMessage> messages, string? block, string instruction)
     {
         if (string.IsNullOrWhiteSpace(block))
             return;
@@ -2105,9 +1957,8 @@ public class BAChatService
         // khai `ready` VÀ cổng readiness cho đứng). Trước đây nó được suy ngược từ mặt chữ của lượt, nên
         // model học lại một cờ không phải cờ nó đã khai — dạy sai chính cái trường mà nay cổng đọc.
         var ready = c.ReadinessVerified;
-        // KHÔNG echo sơ đồ luồng nữa: trường đã ra khỏi schema trả lời (xem BAChatReply), nên dựng lại một
-        // lượt cũ có nó là dạy model đúng cái format vừa gỡ. Luồng mà người dùng đã duyệt quay lại ngữ cảnh
-        // ở khối "bảng đã chốt" (FlowMapBuilder.RenderConfirmedBlock), đầy đủ hơn hẳn.
+        // KHÔNG echo sơ đồ luồng: lượt chat không bao giờ mang bảng (BA soạn bảng luồng ngầm ở bước "Write
+        // Requirement"). Bảng luồng quay lại ngữ cảnh ở khối bảng đã có (FlowMapBuilder.RenderBlock).
         // Echo cả các câu hỏi của lượt GỘP: đây là chỗ model học rằng gộp là hợp lệ VÀ học nhịp gộp của
         // chính nó. Bỏ trường này thì mọi lượt cũ trông như lượt một-câu và model trượt về một-câu-một-lượt
         // sau vài vòng — đúng kiểu trượt format mà hàm này sinh ra để chặn.

@@ -76,9 +76,6 @@ public static class RequirementScreenText
 
     // ---------------------------------------------------------------- nút của các bảng
 
-    /// <summary>Nút thêm một luồng vào bảng luồng nghiệp vụ.</summary>
-    public static string AddFlow => Loc.T("RequirementScreenText.AddFlow");
-
     /// <summary>Nút xóa một dòng bảng (báo cáo, thông báo).</summary>
     public static string DeleteRow => Loc.T("RequirementScreenText.DeleteRow");
 
@@ -94,8 +91,7 @@ public static class RequirementScreenText
 
     // ---------------------------------------------------------------- ô nhập của các bảng
     //
-    // Placeholder và nhãn trợ năng của các ô trong bảng luồng / màn hình / báo cáo / thông báo / phân
-    // quyền. Đây đúng là lớp chữ mà cả Razor lẫn requirements.js CÙNG viết ra trên cùng một phần tử
+    // Placeholder và nhãn trợ năng của các ô trong bảng màn hình / phân quyền. Đây đúng là lớp chữ mà cả Razor lẫn requirements.js CÙNG viết ra trên cùng một phần tử
     // <textarea>/<input>, nên bản chép ở đây trôi lệch là hai đường render bày ra hai ô khác chữ nhau.
 
     /// <summary>Nhãn trợ năng ô tên vai trò (bảng phân quyền).</summary>
@@ -103,30 +99,6 @@ public static class RequirementScreenText
 
     /// <summary>Placeholder ô điều kiện của một dòng bảng phân quyền.</summary>
     public static string PermissionCondition => Loc.T("RequirementScreenText.PermissionCondition");
-
-    /// <summary>Tiền tố tooltip nút ↑ của một bước luồng — hai bên nối thêm tên bước vào sau.</summary>
-    public static string MoveStepUp => Loc.T("RequirementScreenText.MoveStepUp");
-
-    /// <summary>Tiền tố tooltip nút ↓ của một bước luồng — hai bên nối thêm tên bước vào sau.</summary>
-    public static string MoveStepDown => Loc.T("RequirementScreenText.MoveStepDown");
-
-    /// <summary>Tiền tố nhãn trợ năng nút thêm bước — hai bên nối thêm tên luồng vào sau.</summary>
-    public static string AddStepForFlow => Loc.T("RequirementScreenText.AddStepForFlow");
-
-    /// <summary>Placeholder ô "ai làm" của một bước luồng.</summary>
-    public static string FlowActor => Loc.T("RequirementScreenText.FlowActor");
-
-    /// <summary>Placeholder ô "làm gì" của một bước luồng.</summary>
-    public static string FlowAction => Loc.T("RequirementScreenText.FlowAction");
-
-    /// <summary>Placeholder ô "sau đó" của một bước luồng.</summary>
-    public static string FlowOutcome => Loc.T("RequirementScreenText.FlowOutcome");
-
-    /// <summary>Nhãn nút thêm một bước vào cuối luồng.</summary>
-    public static string AddStepLabel => Loc.T("RequirementScreenText.AddStepLabel");
-
-    /// <summary>Nhãn nút thêm một luồng vào cuối bảng (tooltip là <see cref="AddFlow"/>).</summary>
-    public static string AddFlowLabel => Loc.T("RequirementScreenText.AddFlowLabel");
 
     /// <summary>Placeholder ô tên chức năng (bảng màn hình).</summary>
     public static string ScreenFunction => Loc.T("RequirementScreenText.ScreenFunction");
@@ -185,27 +157,19 @@ public static class RequirementScreenText
         },
         ["coverageIcons"] = CoverageIcons,
         ["coverageIconUnknown"] = CoverageIconUnknown,
-        // Phạm vi dữ liệu của một ô bảng phân quyền (PermissionScope) và hai loại luồng (FlowKind): hai bộ
-        // giá trị NGHIỆP VỤ đi thẳng vào JSON đã lưu, nên bản JS phải là chính chúng chứ không phải bản chép.
+        // Phạm vi dữ liệu của một ô bảng phân quyền (PermissionScope): bộ giá trị NGHIỆP VỤ đi thẳng vào JSON
+        // đã lưu, nên bản JS phải là chính nó chứ không phải bản chép.
         ["permScopes"] = PermissionScope.Granted,
-        ["flowKinds"] = new Dictionary<string, string>
-        {
-            ["happy"] = FlowKind.Happy,
-            ["exception"] = FlowKind.Exception
-        },
 
-        // Hai bộ trên là MÃ (không phụ thuộc ngôn ngữ). Chữ người dùng đọc ở ô chọn và trong tin nhắn gửi
-        // bảng là NHÃN của chúng — mã → nhãn theo ngôn ngữ đang dùng.
         // Trần kích thước bảng — nút thêm dòng ở trình duyệt chặn đúng con số server dùng khi chuẩn hoá.
         ["limits"] = new Dictionary<string, int>
         {
-            ["maxFlows"] = InterviewTableLimits.MaxFlows,
-            ["maxExceptionFlows"] = InterviewTableLimits.MaxExceptionFlows,
             ["maxPermRoles"] = InterviewTableLimits.MaxRoles
         },
 
+        // Bộ trên là MÃ (không phụ thuộc ngôn ngữ). Chữ người dùng đọc ở ô chọn là NHÃN của nó — mã → nhãn
+        // theo ngôn ngữ đang dùng.
         ["permScopeLabels"] = PermissionScope.Granted.ToDictionary(x => x, PermissionScope.Label),
-        ["flowKindLabels"] = FlowKind.All.ToDictionary(x => x, x => FlowKind.Label(x)),
 
         ["labels"] = new Dictionary<string, string>
         {
@@ -220,7 +184,6 @@ public static class RequirementScreenText
             ["otherAnswerPlaceholder"] = OtherAnswerPlaceholder,
             ["openAnswerPlaceholder"] = OpenAnswerPlaceholder,
             ["batchNoAnswerYet"] = BatchNoAnswerYet,
-            ["addFlow"] = AddFlow,
             ["deleteRow"] = DeleteRow,
             ["deleteRole"] = DeleteRole,
             ["sendNotesToBa"] = SendNotesToBa,
@@ -228,14 +191,6 @@ public static class RequirementScreenText
 
             ["roleName"] = RoleName,
             ["permissionCondition"] = PermissionCondition,
-            ["moveStepUp"] = MoveStepUp,
-            ["moveStepDown"] = MoveStepDown,
-            ["addStepForFlow"] = AddStepForFlow,
-            ["flowActor"] = FlowActor,
-            ["flowAction"] = FlowAction,
-            ["flowOutcome"] = FlowOutcome,
-            ["addStepLabel"] = AddStepLabel,
-            ["addFlowLabel"] = AddFlowLabel,
             ["screenFunction"] = ScreenFunction,
             ["screenFunctionSteps"] = ScreenFunctionSteps,
             ["screenPurpose"] = ScreenPurpose

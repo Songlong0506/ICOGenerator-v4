@@ -26,9 +26,6 @@ public class PromptConventionTests
     //    kịch bản nghiệm thu (WorkflowTaskPromptBuilder.BuildPocUatFix).
     //  - Shared/tool-agent-native: khung system prompt bọc quanh {{instruction}} của vai, bản thân nó
     //    không phải một vai.
-    //  - table-*: khối "## LƯỢT NÀY: BÀY BẢNG …" (bảng luồng — bảng người dùng chốt) — BAChatService đính
-    //    nó vào đúng lượt mà InterviewTableGate mở cổng của bảng đó. Chúng không phải prompt của một vai mà là một mệnh lệnh cho
-    //    MỘT lượt của vai BA; nằm ở file riêng để đo được ở Prompt Evals và sửa được ở Prompt Studio.
     private static readonly HashSet<string> RoleHeadingExempt = new(StringComparer.OrdinalIgnoreCase)
     {
         "BusinessAnalyst/organization-context.v2.md",
@@ -37,7 +34,6 @@ public class PromptConventionTests
         "BusinessAnalyst/organization-facts.v1.md",
         "BusinessAnalyst/organization-context-doc.v1.md",
         "BusinessAnalyst/ai-design-spec-patterns.v1.md",
-        "BusinessAnalyst/table-flow-map.v1.md",
         "Shared/revision.v1.md",
         "Shared/tool-agent-native.v1.md",
         "Developer/poc-uat-fix.v1.md",

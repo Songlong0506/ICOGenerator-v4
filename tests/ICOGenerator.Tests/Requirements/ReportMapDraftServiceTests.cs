@@ -150,7 +150,7 @@ public class ReportMapDraftServiceTests : IDisposable
     }
 
     // Fail-open: lời gọi hỏng (hoặc không dòng nào dùng được) thì KHÔNG ghi gì — cổng còn mở nên lượt kế ráp
-    // lại, và InterviewTableGate.Select giữ các bảng đứng sau lại cho tới lúc đó.
+    // lại.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -166,7 +166,6 @@ public class ReportMapDraftServiceTests : IDisposable
         Assert.Equal(0, saved);
         Assert.Null(project.ReportMap);
         Assert.True(ReportMapGate.ShouldDraft(project));
-        Assert.Equal(InterviewTableKind.FlowMap, InterviewTableGate.Select(project));
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

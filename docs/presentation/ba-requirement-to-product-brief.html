@@ -224,7 +224,7 @@
       <div class="agent-row">
         <span class="agent-chip"><b>01</b>Nghe &amp; đọc tài liệu</span>
         <span class="agent-chip"><b>02</b>Hỏi theo bản đồ bao phủ</span>
-        <span class="agent-chip"><b>03</b>Chốt bằng bảng</span>
+        <span class="agent-chip"><b>03</b>BA ráp bảng</span>
         <span class="agent-chip"><b>04</b>Qua hai cổng</span>
         <span class="agent-chip"><b>05</b>Soạn &amp; tự soát</span>
       </div>
@@ -292,9 +292,9 @@
           <path d="M408 158 H356" class="d-line" marker-end="url(#ah)"/>
           <text x="378" y="176" class="d-s" text-anchor="middle">hỏi tiếp</text>
           <path d="M277 172 V210" class="d-line" marker-end="url(#ah)"/>
-          <rect x="205" y="214" width="350" height="52" rx="9" class="d-box human"/>
-          <text x="380" y="236" class="d-t" text-anchor="middle">Năm bảng chốt</text>
-          <text x="380" y="254" class="d-s" text-anchor="middle">người dùng tích / sửa từng dòng</text>
+          <rect x="205" y="214" width="350" height="52" rx="9" class="d-box ai"/>
+          <text x="380" y="236" class="d-t" text-anchor="middle">Bốn bảng BA tự soạn</text>
+          <text x="380" y="254" class="d-s" text-anchor="middle">người dùng đọc ở Brief, sửa quyền ở popup</text>
 
           <!-- cổng chất lượng -->
           <rect x="610" y="110" width="150" height="92" rx="10" class="d-box human"/>
@@ -424,9 +424,9 @@
     <!-- 08 · BỐN BẢNG -->
     <section class="slide">
       <p class="eyebrow warm">Bước 4 · Chốt</p>
-      <h2 class="sm wide">Bốn bảng theo đúng thứ tự phụ thuộc — người dùng chỉ chốt một, BA tự soạn ba (hai cái cuối khi bấm Write Requirement)</h2>
+      <h2 class="sm wide">Bốn bảng theo đúng thứ tự phụ thuộc — BA tự soạn cả bốn (ba cái khi bấm Write Requirement)</h2>
       <div class="flow">
-        <span class="stage human"><span class="dot"></span>Luồng nghiệp vụ</span>
+        <span class="stage"><span class="dot"></span>Luồng nghiệp vụ</span>
         <span class="arrow">›</span>
         <span class="stage"><span class="dot"></span>Báo cáo / thống kê</span>
         <span class="arrow">›</span>
@@ -435,28 +435,28 @@
         <span class="stage"><span class="dot"></span>Phân quyền</span>
       </div>
       <div class="cols c3" style="margin-top:24px">
-        <div class="card"><span class="k warm">Yêu cầu hay thiết kế</span><h3>Người dùng chốt YÊU CẦU, BA lo THIẾT KẾ</h3><p>Chuỗi bước của luồng là yêu cầu — người dùng rà bảng. Ai nhận email thì không chốt ở buổi này: bản demo không gửi email thật, đội Dev xác nhận với người dùng sau POC. Cần màn hình nào, nút nào đặt ở đâu, ai được làm gì trên từng màn là thiết kế — BA soạn ngầm từ hội thoại; bản thiết kế và bảng quyền người dùng xem được ở hai popup dưới khung Tiến độ khai thác, quyền thì sửa được.</p></div>
-        <div class="card"><span class="k warm">Vì sao thứ tự này</span><h3>Thứ đẻ ra việc phải xong trước khi thiết kế màn hình</h3><p>Mỗi bước luồng và mỗi báo cáo thành một tác vụ; rồi UiUx sắp các tác vụ vào ít màn nhất mà luồng vẫn trôi (báo cáo gom về màn tổng quan, đổi trạng thái là nút chứ không phải trang). Thiết kế trước khi đủ việc là phải thiết kế lại — nên thiết kế và phân quyền chỉ chạy khi bấm "Write Requirement", lúc mọi nhóm đã [RÕ].</p></div>
-        <div class="card"><span class="k warm">Một lượt, đúng một bảng</span><h3>Hai cái bảng cùng lúc là hai mệnh lệnh chọi nhau</h3><p>Chỉ một cổng duy nhất quyết định lượt này có bày bảng không; bảng báo cáo được ráp ở một lời gọi riêng đầu lượt, còn thiết kế và phân quyền ở bước "Write Requirement" — không chen vào lượt chat.</p></div>
+        <div class="card"><span class="k warm">Yêu cầu hay thiết kế</span><h3>Người dùng nói YÊU CẦU, BA dựng mọi bảng</h3><p>Người dùng kể ai làm gì, khi nào, hỏng thì sao; BA ráp thành chuỗi bước của từng luồng chính và ngoại lệ. Ai nhận email thì không chốt ở buổi này: bản demo không gửi email thật, đội Dev xác nhận với người dùng sau POC. Cần màn hình nào, nút nào đặt ở đâu, ai được làm gì trên từng màn là thiết kế — BA soạn ngầm từ hội thoại; bảng quyền người dùng xem và sửa được ở popup dưới khung Tiến độ khai thác.</p></div>
+        <div class="card"><span class="k warm">Vì sao thứ tự này</span><h3>Thứ đẻ ra việc phải xong trước khi thiết kế màn hình</h3><p>Mỗi bước luồng và mỗi báo cáo thành một tác vụ; rồi UiUx sắp các tác vụ vào ít màn nhất mà luồng vẫn trôi (báo cáo gom về màn tổng quan, đổi trạng thái là nút chứ không phải trang). Thiết kế trước khi đủ việc là phải thiết kế lại — nên luồng, thiết kế và phân quyền chỉ được dựng khi bấm "Write Requirement", lúc mọi nhóm đã [RÕ].</p></div>
+        <div class="card"><span class="k warm">Không chen vào lượt chat</span><h3>Lượt chat chỉ hỏi, không bày bảng nào</h3><p>Mỗi bảng có một lời gọi soạn riêng: bảng báo cáo ở đầu lượt chat khi nhóm của nó vừa [RÕ]; luồng, thiết kế và phân quyền ở bước "Write Requirement". Bấm lại mà hội thoại không đổi thì không gọi model lần nào.</p></div>
       </div>
-      <p class="loop-note">⇄&nbsp;<span>Bốn cái bảng không chỉ để người dùng gật: mỗi <b>luồng</b> đã chốt trở thành ví dụ để chấm bản demo về sau,
+      <p class="loop-note">⇄&nbsp;<span>Bốn cái bảng là phạm vi thật: mỗi <b>luồng</b> BA ráp vừa thành mục «Luồng sử dụng điển hình» của Brief vừa thành ví dụ để chấm bản demo về sau,
         mỗi <b>màn hình</b> và mỗi ô <b>quyền</b> đi thẳng vào bản đặc tả kỹ thuật, còn <b>mô hình dữ liệu</b> để bước thiết kế tự dựng — người dùng góp ý giao diện ở bản demo, nơi họ thấy màn hình thật.</span></p>
       <div class="foot"><span>Từ phỏng vấn tới Product Brief</span><span><span class="n">08</span> / 17</span></div>
     </section>
 
-    <!-- 09 · VÌ SAO PHẢI LÀ BẢNG -->
+    <!-- 09 · VÌ SAO NGƯỜI DÙNG KHÔNG RÀ BẢNG -->
     <section class="slide">
       <p class="eyebrow warm">Bước 4 · Vì sao</p>
-      <h2 class="wide">Có những thứ BA tự ráp lại mà người dùng chưa bao giờ nhìn thấy để bác</h2>
-      <p class="lede tight">Chuỗi bước của một luồng — nó vẫn đi thẳng vào tài liệu,
-        <strong>mang chữ ký của người dùng</strong>. Bảng là chỗ họ nhìn thấy và sửa được.</p>
+      <h2 class="wide">Người dùng cung cấp yêu cầu — định nghĩa luồng là việc của BA</h2>
+      <p class="lede tight">Chạy thử: mọi người dùng tới bước rà bảng luồng đều bấm gửi ngay, không sửa gì.
+        <strong>Một cổng rà soát bị bấm qua còn tệ hơn không có cổng</strong> — nó đóng dấu "đã duyệt" lên bản BA tự hiểu.</p>
       <div class="cols c3">
-        <div class="card warm"><span class="k warm">Bằng chứng</span><h3>Một thao tác trên từng dòng</h3><p>Thay cho một chip "Đúng rồi" trả lời thay cho tất cả. Bảng phơi <b>đủ</b> mọi dòng — cột model bỏ sót vẫn được bổ sung vào cuối bảng.</p></div>
-        <div class="card warm"><span class="k warm">Điền sẵn</span><h3>BA đoán trước, người dùng sửa một dòng</h3><p>Một cái bảng 18 dòng trống là bắt người dùng nghiệp vụ đi giải nghĩa 18 cột — và đọc lên như "tôi chưa mở file của anh/chị".</p></div>
-        <div class="card warm"><span class="k warm">Chốt chặn</span><h3>Không có trích dẫn thì không được khóa</h3><p>Model khai một ô đã chắc mà không kèm được trích dẫn từ hội thoại ⇒ ô đó không khóa. Dòng bịa bị loại; dòng BA <b>quên nêu</b> vẫn phải có mặt, ở trạng thái tích sẵn.</p></div>
+        <div class="card warm"><span class="k warm">Trong chat</span><h3>BA đào ngoại lệ, đề xuất luồng gọn hơn</h3><p>Không bắt người dùng liệt kê luồng hay bước. Bước nào dễ hỏng thì nêu tình huống cụ thể kèm cách xử lý đề xuất thành chip để họ gật; quy trình đi vòng thì đề xuất luồng gọn hơn kèm lý do; rồi đọc lại trình tự bước bằng lời.</p></div>
+        <div class="card warm"><span class="k warm">Khi bấm Write Requirement</span><h3>BA ráp bảng luồng trước khi thiết kế</h3><p>Ráp từ bản đồ bao phủ và hội thoại; lần sau ráp <b>lại</b>, giữ nguyên văn bước không đổi để tác vụ của bản thiết kế không bị nhân đôi. Ráp hỏng thì dừng — không thiết kế trên bản thiếu.</p></div>
+        <div class="card warm"><span class="k warm">Người dùng đọc ở đâu</span><h3>Văn xuôi của Brief, màn hình của bản demo</h3><p>Mục «Luồng sử dụng điển hình» kể đúng các luồng BA ráp. Sai thì ghi chú lên Brief hoặc nhắn trong chat — bấm lại là bảng được ráp lại, thiết kế và Brief theo sau.</p></div>
       </div>
-      <p class="loop-note">⇄&nbsp;<span>Gửi bảng đi <b>hai bước</b>: lưu bảng vào dự án, rồi trình duyệt gửi tiếp một tin nhắn do <b>máy chủ soạn</b> qua đúng đường chat thường —
-        hội thoại luôn chỉ có một đường ghi, nên mọi tầng phía sau đọc được điều người dùng vừa chốt.</span></p>
+      <p class="loop-note">⇄&nbsp;<span>Bảng BA ráp <b>không bao giờ là bằng chứng</b> cho bản đồ bao phủ, và vào ngữ cảnh chat dưới nhãn "BA tổng hợp — KHÔNG phải lời người dùng":
+        nếu không, câu BA tự hiểu sẽ quay về nâng chính nhóm nó suy ra lên [RÕ].</span></p>
       <div class="foot"><span>Từ phỏng vấn tới Product Brief</span><span><span class="n">09</span> / 17</span></div>
     </section>
 
@@ -521,7 +521,7 @@
         <div class="doc-row"><span class="h"><span>##</span>Dành cho ai?</span><span class="x">Các nhóm người dùng và họ được lợi gì.</span></div>
         <div class="doc-row"><span class="h"><span>##</span>Người dùng làm được những gì?</span><span class="x">Mỗi tính năng một dòng, ngôn ngữ thường.</span></div>
         <div class="doc-row"><span class="h"><span>##</span>Các màn hình chính</span><span class="x">Tên màn hình + mỗi màn cho làm gì.</span></div>
-        <div class="doc-row"><span class="h"><span>##</span>Luồng sử dụng điển hình</span><span class="x">Kể chuyện từng bước, kèm nhánh bị từ chối / hủy / ngoại lệ nếu hội thoại có nói tới.</span></div>
+        <div class="doc-row"><span class="h"><span>##</span>Luồng sử dụng điển hình</span><span class="x">Kể đúng các luồng BA đã ráp — mỗi luồng một tiểu mục, kể cả luồng ngoại lệ; lời người dùng thắng khi mâu thuẫn.</span></div>
         <div class="doc-row"><span class="h"><span>##</span>Quy tắc cần nhớ</span><span class="x">Ai duyệt, giới hạn, hạn mức, thời hạn — bỏ mục này nếu hội thoại không có.</span></div>
       </div>
       <p class="cov-note">Không thuật ngữ kỹ thuật — không "API", không "schema", không "non-functional requirement". Mục tiêu:
@@ -561,9 +561,9 @@
       <p class="eyebrow">Phụ lục A · Cho người đọc code</p>
       <h2 class="sm wide">Mỗi cơ chế trên slide nằm ở đúng một chỗ trong mã nguồn</h2>
       <div class="tech-rows">
-        <div class="tech-row"><span class="t">BAChatService</span><span class="d">Trọn một lượt chat: dựng ngữ cảnh, gọi model, parse, chọn cổng bảng nào được bày, chặn lượt câm.</span></div>
+        <div class="tech-row"><span class="t">BAChatService</span><span class="d">Trọn một lượt chat: dựng ngữ cảnh, gọi model, parse, chạy các chốt chặn, chặn lượt câm.</span></div>
         <div class="tech-row"><span class="t">RequirementCoverageService</span><span class="d">Chắt lọc hội thoại thành bản đồ bao phủ 11 nhóm. Lỗi thì giữ bản cũ và <b>báo lên panel</b>.</span></div>
-        <div class="tech-row"><span class="t">InterviewTableGate</span><span class="d">Chỗ DUY NHẤT quyết định lượt này bày bảng nào trong năm bảng.</span></div>
+        <div class="tech-row"><span class="t">FlowMapDraftService</span><span class="d">Ráp bảng luồng ở "Write Requirement" — bước đầu của DesignPreparationService; ráp lại khi hội thoại có lượt mới.</span></div>
         <div class="tech-row"><span class="t">RequirementReadinessGate</span><span class="d">Cổng ĐỦ, tất định. Kèm câu mở đầu riêng cho từng nhóm và sổ "đã hỏi nhóm nào".</span></div>
         <div class="tech-row"><span class="t">ProductBriefDraftService</span><span class="d">Ba lượt LLM (soạn / tự soát / sửa), hai van thoát, rồi ghi file .docx.</span></div>
         <div class="tech-row"><span class="t">BAChatReplyParser</span><span class="d">Các chốt chặn tất định của một lượt trả lời: trần 4 câu, câu mở thì bỏ chip, chip "Khác" trần bị xóa. Luật chung: <b>chỉ sửa một chiều</b>.</span></div>
@@ -591,8 +591,8 @@
     <!-- 17 · CLOSING -->
     <section class="slide closing">
       <p class="eyebrow">Tóm lại</p>
-      <h1>AI hỏi và soạn.<br><span class="accent">Người dùng chốt từng dòng.</span></h1>
-      <p class="lede">Bản đồ bao phủ quyết định hỏi gì tiếp theo · năm cái bảng biến "BA hiểu vậy" thành "người dùng đã tích" ·
+      <h1>Người dùng nói yêu cầu.<br><span class="accent">BA hỏi, dựng và soạn.</span></h1>
+      <p class="lede">Bản đồ bao phủ quyết định hỏi gì tiếp theo · BA tự ráp luồng và thiết kế, người dùng đọc lại ở Brief và bản demo ·
         hai cổng chặn trước khi viết một chữ nào · ba lượt AI để soạn rồi tự soát lại chính mình.<br>
         Kết quả là một tài liệu mà mọi dòng đều truy ngược được về lời người dùng.</p>
       <div class="foot"><span>Từ phỏng vấn tới Product Brief</span><span><span class="n">17</span> / 17</span></div>

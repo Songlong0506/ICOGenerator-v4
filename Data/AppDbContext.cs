@@ -180,9 +180,6 @@ public class AppDbContext : DbContext
         builder.Entity<AgentConversation>().Property(x => x.ColumnMap).HasConversion(
             plain => _apiKeyProtector.Protect(plain),
             stored => _apiKeyProtector.Unprotect(stored));
-        builder.Entity<AgentConversation>().Property(x => x.FlowMap).HasConversion(
-            plain => _apiKeyProtector.Protect(plain),
-            stored => _apiKeyProtector.Unprotect(stored));
         builder.Entity<AgentConversation>().Property(x => x.Attachments).HasConversion(
             plain => _apiKeyProtector.Protect(plain),
             stored => _apiKeyProtector.Unprotect(stored));

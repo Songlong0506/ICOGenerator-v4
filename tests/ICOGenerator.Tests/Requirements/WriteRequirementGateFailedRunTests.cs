@@ -20,7 +20,7 @@ public class WriteRequirementGateFailedRunTests
     public void Resolve_ClosesTheGate_WhenTheLatestDraftRunFailedAndNothingIsNew()
     {
         var gate = WriteRequirementGate.Resolve(InvitedConversation(), new[] { Run(WorkflowRunStatus.Failed, 2, 3) },
-            briefExists: false, tablePending: false);
+            briefExists: false);
 
         Assert.Equal(WriteRequirementGate.Failed, gate.Value);
         Assert.False(gate.IsOpen);
@@ -35,7 +35,7 @@ public class WriteRequirementGateFailedRunTests
         conversations.Add(Turn("assistant", "", 6, verified: true));
 
         var gate = WriteRequirementGate.Resolve(conversations, new[] { Run(WorkflowRunStatus.Failed, 2, 3) },
-            briefExists: false, tablePending: false);
+            briefExists: false);
 
         Assert.Equal(WriteRequirementGate.Ready, gate.Value);
     }
@@ -49,7 +49,7 @@ public class WriteRequirementGateFailedRunTests
         conversations.Add(Turn("assistant", "Câu này nằm ngoài phạm vi…", 6, offTopic: true));
 
         var gate = WriteRequirementGate.Resolve(conversations, new[] { Run(WorkflowRunStatus.Failed, 2, 3) },
-            briefExists: false, tablePending: false);
+            briefExists: false);
 
         Assert.Equal(WriteRequirementGate.Failed, gate.Value);
     }
@@ -60,7 +60,7 @@ public class WriteRequirementGateFailedRunTests
     {
         var runs = new[] { Run(WorkflowRunStatus.Failed, 2, 3), Run(WorkflowRunStatus.Running, 4, null) };
 
-        var gate = WriteRequirementGate.Resolve(InvitedConversation(), runs, briefExists: false, tablePending: false);
+        var gate = WriteRequirementGate.Resolve(InvitedConversation(), runs, briefExists: false);
 
         Assert.Equal(WriteRequirementGate.Running, gate.Value);
     }
@@ -72,7 +72,7 @@ public class WriteRequirementGateFailedRunTests
     {
         var conversations = InvitedConversation();
 
-        Assert.Same(conversations[^1], RequirementReadinessGate.InviteTurnToHide(conversations, tableGatePending: false));
+        Assert.Same(conversations[^1], RequirementReadinessGate.InviteTurnToHide(conversations));
     }
 
     // Câu lỗi nằm NGAY TRÊN nút "Thử lại" của banner — nó không được chỉ sang cái nút giờ đã không còn đó.

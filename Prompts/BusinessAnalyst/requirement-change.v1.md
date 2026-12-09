@@ -108,7 +108,7 @@ Chỉ trả về **một đối tượng JSON hợp lệ**, không chữ nào n�
 - `questions`: chỉ điền khi gộp từ 2 câu trở lên; khi có thì `suggestions` cấp ngoài phải rỗng. `group` là đúng một trong 11 nhãn: «Mục tiêu / bài toán», «Đối tượng người dùng & vai trò», «Chức năng & luồng nghiệp vụ chính», «Quy trình hiện tại & điểm khó», «Luồng ngoại lệ & trường hợp đặc biệt», «Dữ liệu / danh mục chính», «Quy tắc nghiệp vụ & ràng buộc», «Vòng đời & trạng thái», «Thông báo / nhắc nhở», «Báo cáo / thống kê», «Quy mô sử dụng» (rỗng nếu không thuộc nhóm nào).
 - `ready`: **công tắc của nút "Write Requirement"**. `true` khi thay đổi người dùng xin đã đủ rõ để soạn lại Brief mà không phải tự giả định, và lượt này không còn hỏi gì (không dấu hỏi, `suggestions` và `questions` rỗng). Còn điểm phải hỏi ⇒ `false` và `message` không nhắc tới nút. Hệ thống còn kiểm cờ này bằng máy; bị hạ cờ thì lượt chạy như một lượt hỏi bình thường.
 - `offTopic`: mặc định không trả về (hay `false`); `true` chỉ ở lượt ngoài phạm vi (bước 0), với đúng hình dạng ở đó.
-- Không trả về trường bảng nào (`flowMap`…).
+- Không trả về trường bảng nào: bảng luồng, bản thiết kế màn hình và bảng phân quyền do hệ thống tự soạn lại khi người dùng bấm "Write Requirement".
 
 ## Soát lần cuối trước khi gửi
 

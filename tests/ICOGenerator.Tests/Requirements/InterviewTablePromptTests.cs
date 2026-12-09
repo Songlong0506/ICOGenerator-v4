@@ -5,42 +5,20 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 
-// Khối "## LƯỢT NÀY: BÀY BẢNG …" của bảng luồng nạp từ file prompt riêng, chỉ đi vào ngữ cảnh ở đúng lượt
-// cổng của nó mở (InterviewTableGate.Select); phần thiết kế (danh mục tác vụ, bản thiết kế UX, phân quyền)
-// có prompt soạn ngầm riêng (ux-inventory / ux-blueprint / permission-matrix-draft), không qua lượt chat. Trước đó nửa LUẬT của chúng sống ở HAI chỗ —
-// chuỗi C# trong BAChatPromptBlocks và một bản thứ hai trong requirement-chat.v4.md — và hai bản đã trôi
-// lệch nhau đúng theo cách docs/llm-and-prompts.md đã cảnh báo: bản C# bắt model điền `evidence` cho từng
-// bước bảng luồng và từng dòng bảng màn hình, hai trường KHÔNG tồn tại trên bước luồng và dòng bảng màn hình (nay đã gỡ) nên bị
-// bỏ lúc parse, còn bản prompt lại nói đúng. Bộ test này giữ ba thứ:
+// Các bảng của dự án (luồng, thiết kế màn hình, phân quyền) đều do BA soạn ngầm bằng prompt riêng
+// (flow-map-draft / ux-inventory / ux-blueprint / permission-matrix-draft), không qua lượt chat. Trước đó nửa
+// LUẬT của chúng từng sống ở HAI chỗ — chuỗi C# trong BAChatPromptBlocks và một bản thứ hai trong
+// requirement-chat.v4.md — và hai bản đã trôi lệch nhau đúng theo cách docs/llm-and-prompts.md đã cảnh báo:
+// bản C# bắt model điền `evidence` cho từng bước bảng luồng, một trường KHÔNG tồn tại trên bước luồng nên bị
+// bỏ lúc parse. Bộ test này giữ ba thứ:
 //
 //  1. Mỗi đặc tả trường chỉ còn MỘT bản, và nó không quay lại prompt nền.
 //  2. Prompt của một bảng chỉ bắt điền `evidence` khi contract của bảng đó THẬT SỰ có trường ấy.
-//  3. Prompt nền vẫn giữ nguyên bất biến "không có khối LƯỢT NÀY ⇒ không dựng bảng nào" — thứ duy nhất
-//     còn lại ở đó sau khi cắt, và cũng là thứ giữ cho lượt chat thường không tự đẻ ra bảng.
+//  3. Lượt chat không bày bảng nào: prompt nền không còn trường bảng, và khối bảng luồng đính vào lượt chat
+//     nói rõ đó là bản BA tổng hợp, không phải lời người dùng.
 public class InterviewTablePromptTests
 {
     private const string ChatPromptKey = "BusinessAnalyst/requirement-chat.v4.md";
-
-    public static TheoryData<string, string, string> TablePrompts() => new()
-    {
-        { BAChatPromptBlocks.FlowMapPromptKey, "BÀY BẢNG LUỒNG NGHIỆP VỤ", "flowMap" },
-    };
-
-    [Theory]
-    [MemberData(nameof(TablePrompts))]
-    public void EachTablePrompt_CarriesItsOwnTurnBlockAndField(string promptKey, string heading, string field)
-    {
-        var prompt = ReadPrompt(promptKey);
-
-        Assert.Contains("## LƯỢT NÀY:", prompt, StringComparison.Ordinal);
-        Assert.Contains(heading, prompt, StringComparison.Ordinal);
-        Assert.Contains("`" + field + "`", prompt, StringComparison.Ordinal);
-
-        // Lượt bày bảng là lượt KHÔNG có chip: bảng là chỗ trả lời duy nhất. Luật này trước đây nằm ở prompt
-        // nền cho cả năm bảng một lượt, nên tách ra thì mỗi file phải tự mang nó.
-        Assert.Contains("`suggestions`", prompt, StringComparison.Ordinal);
-        Assert.Contains("`questions`", prompt, StringComparison.Ordinal);
-    }
 
     // Đặc tả trường của một bảng chỉ được sống ở MỘT chỗ. Mỗi token dưới đây là một ô đặc thù của đúng một
     // bảng; thấy nó ở hai file (hoặc quay lại prompt nền) nghĩa là bản sao thứ hai đã mọc lại.
@@ -69,7 +47,8 @@ public class InterviewTablePromptTests
     }
 
     [Theory]
-    [InlineData(BAChatPromptBlocks.FlowMapPromptKey, typeof(FlowMapRow), typeof(FlowMapStep))]
+    [InlineData(FlowMapDraftService.PromptKey, typeof(FlowDraftRow), typeof(FlowDraftStep))]
+    [InlineData(FlowMapDraftService.PromptKey, typeof(FlowMapRow), typeof(FlowMapStep))]
     [InlineData(UxDesignService.BlueprintPromptKey, typeof(UxScreen), typeof(UxAction))]
     public void TablesWithoutEvidence_SayThatOutLoud(string promptKey, Type row, Type child)
     {
@@ -79,19 +58,27 @@ public class InterviewTablePromptTests
         Assert.Contains("KHÔNG có trường `evidence`", ReadPrompt(promptKey), StringComparison.Ordinal);
     }
 
-    // Thứ DUY NHẤT còn lại ở prompt nền sau khi cắt: không có khối "LƯỢT NÀY" thì không dựng bảng nào.
+    // Lượt chat không bày bảng: prompt nền không còn trường bảng, không còn con trỏ tới khối "LƯỢT NÀY: BÀY
+    // BẢNG", và nói thẳng rằng định ra luồng chính / ngoại lệ là việc của BA.
     [Fact]
-    public void ChatPrompt_KeepsOnlyThePointerToTheTurnBlock()
+    public void ChatPrompt_HasNoTableField_AndOwnsTheFlowsAsTheBAsJob()
     {
         var prompt = ReadPrompt(ChatPromptKey);
 
-        Assert.Contains("mặc định KHÔNG trả về", prompt, StringComparison.Ordinal);
-        Assert.Contains("## LƯỢT NÀY: BÀY BẢNG", prompt, StringComparison.Ordinal);
-
-        // Ví dụ JSON của lượt thường không được liệt kê các khóa bảng nữa — chúng là nhiễu ở 90% số lượt,
-        // và parser bỏ qua khóa thiếu (BAChatReplyParser dùng List<…>? + ?? new()).
+        Assert.DoesNotContain("flowMap", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("## LƯỢT NÀY: BÀY BẢNG", prompt, StringComparison.Ordinal);
+        Assert.Contains("LUỒNG CHÍNH VÀ LUỒNG NGOẠI LỆ LÀ VIỆC CỦA BẠN", prompt, StringComparison.Ordinal);
         Assert.DoesNotContain("\"permissionMatrix\": []", prompt, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"flowMap\": []", prompt, StringComparison.Ordinal);
+    }
+
+    // Bảng luồng đính vào lượt chat là suy diễn của BA. Một nhãn kiểu "người dùng ĐÃ CHỐT" biến nó thành lời
+    // người dùng, rồi BA dựa vào đó để bác chính người dùng.
+    [Fact]
+    public void DraftedFlowBlock_SaysItIsTheBAsSynthesis_NotTheUsersWords()
+    {
+        Assert.Contains("KHÔNG phải lời người dùng", BAChatPromptBlocks.DraftedFlowMap, StringComparison.Ordinal);
+        Assert.DoesNotContain("ĐÃ CHỐT", BAChatPromptBlocks.DraftedFlowMap, StringComparison.Ordinal);
+        Assert.Contains("lời người dùng", BAChatPromptBlocks.DraftedFlowMap, StringComparison.Ordinal);
     }
 
     // ── Lệnh cấm hỏi lẻ của hai nhóm không-hỏi ───────────────────────────────────────────────────────
@@ -192,7 +179,7 @@ public class InterviewTablePromptTests
         var keys = new[]
         {
             ChatPromptKey,
-            BAChatPromptBlocks.FlowMapPromptKey,
+            FlowMapDraftService.PromptKey,
             UxDesignService.InventoryPromptKey,
             UxDesignService.BlueprintPromptKey,
             PermissionMatrixDraftService.PromptKey,

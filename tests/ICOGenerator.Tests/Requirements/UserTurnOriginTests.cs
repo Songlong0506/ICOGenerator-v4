@@ -64,15 +64,18 @@ public class UserTurnOriginTests
             UserTurnOrigin.Classify(User("- Ai duyệt?: Manager\n- Bao lâu?: 1 ngày"), ba));
     }
 
+    // Lượt gửi bảng của hội thoại cũ: dấu hiệu duy nhất còn lại là câu mở đầu do chính app sinh (cột bảng
+    // trên lượt BA đã gỡ), nên nó được nhận ra bất kể lượt BA trước đó là gì — còn một câu gõ tay nhắc tới
+    // "bảng luồng" ở giữa câu thì vẫn là lời người dùng.
     [Fact]
-    public void TableSubmission_AfterTableTurn_IsSubmittedTable_ButNotWithoutTable()
+    public void LegacyTableSubmission_IsRecognisedByThePrefixAlone()
     {
-        var withTable = Ba();
-        withTable.FlowMap = "[{}]";
         const string msg = "Mình đã rà bảng luồng, đây là các bước của luồng:\n- Xin tủ";
 
-        Assert.Equal(Kind.SubmittedTable, UserTurnOrigin.Classify(User(msg), withTable));
-        Assert.Equal(Kind.Typed, UserTurnOrigin.Classify(User(msg), Ba()));
+        Assert.Equal(Kind.SubmittedTable, UserTurnOrigin.Classify(User(msg), Ba()));
+        Assert.True(UserTurnOrigin.IsTableSubmission(User(msg)));
+        Assert.False(UserTurnOrigin.IsTableSubmission(User("Bảng luồng hôm trước mình đã rà bảng rồi")));
+        Assert.Equal(Kind.Typed, UserTurnOrigin.Classify(User("Bảng luồng hôm trước mình đã rà rồi"), Ba()));
     }
 
     [Fact]

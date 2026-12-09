@@ -166,12 +166,15 @@ Bảng phân quyền người dùng ĐÃ CHỐT (họ tự chọn từng ô ở 
 """;
     }
 
-    // Khối "bảng luồng nghiệp vụ đã chốt": người dùng đã rà từng bước của từng luồng (chính + ngoại lệ).
-    // Rỗng thì biến mất (dự án cũ, hoặc chưa chốt bảng).
+    // Khối "bảng luồng nghiệp vụ": từng bước của từng luồng (chính + ngoại lệ). Rỗng thì biến mất.
     //
-    // Đây là đường DUY NHẤT để chuỗi bước người dùng TỰ TAY duyệt tới được spec ở dạng máy đọc được: mỗi
-    // bước thành một chuyển trạng thái ở "## 8. Business Rules", và bộ kịch bản UAT sinh từ spec đi lại
-    // đúng các luồng đó. Không có nó, luồng chỉ còn là văn xuôi của Product Brief.
+    // Đây là đường DUY NHẤT để chuỗi bước của từng luồng tới được spec ở dạng máy đọc được: mỗi bước thành
+    // một chuyển trạng thái ở "## 8. Business Rules", và bộ kịch bản UAT sinh từ spec đi lại đúng các luồng
+    // đó. Không có nó, luồng chỉ còn là văn xuôi của Product Brief.
+    //
+    // Nhãn nói đúng nguồn gốc: BA ráp bảng này từ hội thoại, và người dùng duyệt nó qua mục "Luồng sử dụng
+    // điển hình" của Product Brief (mục đó kể lại đúng các luồng này). Brief và bảng nói khác nhau ở đâu thì
+    // Brief đã duyệt thắng — nó là thứ người dùng đọc.
     private static string FlowMapSection(string? flowMap)
     {
         if (string.IsNullOrWhiteSpace(flowMap))
@@ -179,7 +182,7 @@ Bảng phân quyền người dùng ĐÃ CHỐT (họ tự chọn từng ô ở 
 
         return $"""
 
-Bảng luồng nghiệp vụ người dùng ĐÃ CHỐT (họ rà từng bước — đây là YÊU CẦU, không phải giả định):
+Bảng luồng nghiệp vụ (BA ráp từ hội thoại; người dùng đã duyệt qua mục "Luồng sử dụng điển hình" của Product Brief — bám đúng các bước này; chỗ nào nói khác Product Brief thì Product Brief thắng):
 {flowMap.Trim()}
 
 """;

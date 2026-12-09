@@ -10,7 +10,7 @@ namespace ICOGenerator.Contracts.Requirements;
 ///   <item><see cref="Objects"/> — ứng dụng quản lý NHỮNG BẢN GHI nào, mỗi bản ghi đi qua những trạng thái
 ///   nào. Thiết kế UI tốt cho app nghiệp vụ là thiết kế quanh đối tượng, không quanh câu chữ người dùng kể.</item>
 ///   <item><see cref="Tasks"/> — danh mục TÁC VỤ (ai làm gì trên bản ghi nào) có ID ỔN ĐỊNH. Đây là chỗ giữ
-///   truy vết: mỗi bước luồng người dùng đã chốt phải có tác vụ nhận, và bảng phân quyền khoá theo ID tác vụ
+///   truy vết: mỗi bước của bảng luồng phải có tác vụ nhận, và bảng phân quyền khoá theo ID tác vụ
 ///   chứ không theo tên màn hình.</item>
 ///   <item><see cref="Screens"/> + <see cref="Navigation"/> — cách tổ chức các tác vụ thành màn hình: dạng
 ///   màn (danh sách, chi tiết, hàng chờ duyệt…), hành động nào đặt ở đâu, mỗi vai vào ứng dụng từ đâu.</item>
@@ -130,7 +130,7 @@ public static class UxTaskKind
 /// <summary>Nguồn của một tác vụ — tác vụ nào cũng phải truy được về một điều người dùng đã nói.</summary>
 public static class UxTaskSource
 {
-    public const string Flow = "flow";                 // một bước của bảng luồng người dùng đã chốt
+    public const string Flow = "flow";                 // một bước của bảng luồng
     public const string Report = "report";             // một báo cáo của bảng báo cáo
     public const string Catalog = "catalog";           // quản lý một danh mục ứng dụng tự quản lý
     public const string Conversation = "conversation"; // một thao tác người dùng kể trong hội thoại
@@ -160,7 +160,7 @@ public class UxTask
     /// <summary>Các vai làm tác vụ này.</summary>
     public List<string> Actors { get; set; } = new();
 
-    /// <summary>Các bước của bảng luồng đã chốt tác vụ này phụ trách — chép phần <c>action</c> của bước.</summary>
+    /// <summary>Các bước của bảng luồng tác vụ này phụ trách — chép phần <c>action</c> của bước.</summary>
     public List<string> FlowSteps { get; set; } = new();
 
     /// <summary>Trạng thái trước / sau (tác vụ chuyển trạng thái). Rỗng khi không đổi trạng thái.</summary>

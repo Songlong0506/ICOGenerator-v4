@@ -118,7 +118,6 @@ public class BAChatReplyParser
             reply.OpenEnded = false;
             reply.SummaryCheck = false;
             reply.Ready = false;
-            reply.FlowMap = new List<FlowMapRow>();
             return reply;
         }
 

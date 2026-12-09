@@ -225,20 +225,11 @@
   <data name="BAChatService.BuildFollowUpAfterRepeat.2" xml:space="preserve">
     <value>Mình đã ghi nhận đủ thông tin cần thiết và không còn câu hỏi nào mới. Nếu anh/chị không còn gì bổ sung, bấm nút "Write Requirement" để mình tạo tài liệu nhé.</value>
   </data>
-  <data name="BAChatService.CallForTurnAsync" xml:space="preserve">
-    <value>BA chưa dựng xong {0}, đang làm lại (lần {1}/{2})…</value>
-  </data>
-  <data name="BAChatService.FlowMapIntro" xml:space="preserve">
-    <value>Mình ráp lại các luồng nghiệp vụ từ những gì anh/chị đã kể. Anh/chị xem giúp bảng bên dưới: bước nào sai thì sửa hoặc bỏ tích, rồi bấm "Gửi bảng luồng" nhé.</value>
-  </data>
   <data name="BAChatService.RunTurnAsync" xml:space="preserve">
     <value>BA đang đọc lại ngữ cảnh hội thoại…</value>
   </data>
   <data name="BAChatService.RunTurnAsync.2" xml:space="preserve">
     <value>BA đang soạn câu trả lời…</value>
-  </data>
-  <data name="BAChatService.RunTurnAsync.3" xml:space="preserve">
-    <value>BA đang dựng {0}…</value>
   </data>
   <data name="BAChatService.RunTurnAsync.4" xml:space="preserve">
     <value>{0}, chưa thể trả lời. Chi tiết: {1}</value>
@@ -561,24 +552,6 @@
   <data name="FlowKind.Label.main" xml:space="preserve">
     <value>luồng chính</value>
   </data>
-  <data name="FlowMapBuilder.AppendUserAdditions" xml:space="preserve">
-    <value>Các luồng mình tự bổ sung vào bảng: {0}.</value>
-  </data>
-  <data name="FlowMapBuilder.AppendUserAdditions.2" xml:space="preserve">
-    <value>{0} (ở {1})</value>
-  </data>
-  <data name="FlowMapBuilder.AppendUserAdditions.3" xml:space="preserve">
-    <value>Các bước mình tự bổ sung: {0}.</value>
-  </data>
-  <data name="FlowMapBuilder.RenderUserMessage" xml:space="preserve">
-    <value>Mình đã rà bảng luồng nghiệp vụ, đây là các luồng đúng:</value>
-  </data>
-  <data name="FlowMapBuilder.RenderUserMessage.2" xml:space="preserve">
-    <value>- (không bước nào đúng — mình sẽ mô tả lại luồng này)</value>
-  </data>
-  <data name="FlowMapBuilder.RenderUserMessage.3" xml:space="preserve">
-    <value>- (bỏ: {0})</value>
-  </data>
   <data name="GetUsageOverviewQuery.BuildDepartmentResolver" xml:space="preserve">
     <value>(Chưa gắn đơn vị)</value>
   </data>
@@ -590,9 +563,6 @@
   </data>
   <data name="IdentityServerService.EnsureAuthorized" xml:space="preserve">
     <value>IdentityServer từ chối access_token (401) — phiên SSO đã hết hạn.</value>
-  </data>
-  <data name="InterviewTable.Label.flowMap" xml:space="preserve">
-    <value>bảng luồng nghiệp vụ</value>
   </data>
   <data name="ListPocVariantsQuery.ExecuteAsync" xml:space="preserve">
     <value>(không rõ — chưa có log)</value>
@@ -863,18 +833,6 @@
   <data name="OffTopicExchange.Steer" xml:space="preserve">
     <value>Anh/chị có gì muốn bổ sung hay thay đổi cho dự án thì cứ nhắn mình nhé.</value>
   </data>
-  <data name="PendingConfirmTable.BlockedTurn" xml:space="preserve">
-    <value>Mình chưa soạn bản mô tả được vì {0} vẫn đang chờ anh/chị chốt — nội dung của bảng đó là một phần của tài liệu, soạn trước rồi chốt sau là tài liệu vừa ra đã cũ. Anh/chị rà lại {0} trong khung chat rồi bấm "{1}" giúp mình nhé, xong mình soạn ngay.</value>
-  </data>
-  <data name="PendingConfirmTable.GateHint" xml:space="preserve">
-    <value>Mình chưa mở nút tạo tài liệu vì {0} ngay phía trên còn đang chờ anh/chị chốt. Anh/chị rà lại rồi bấm "{1}" giúp mình — gửi xong mình mời tạo bản mô tả ngay.</value>
-  </data>
-  <data name="PendingConfirmTable.Name.FlowMap" xml:space="preserve">
-    <value>bảng luồng</value>
-  </data>
-  <data name="PendingConfirmTable.SendLabel.FlowMap" xml:space="preserve">
-    <value>Gửi bảng luồng</value>
-  </data>
   <data name="PermissionScope.Cues.all" xml:space="preserve">
     <value>tất cả|tat ca|toàn bộ|toan bo|mọi|moi |any</value>
   </data>
@@ -1060,9 +1018,6 @@
   </data>
   <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.18" xml:space="preserve">
     <value>BA cần làm rõ yêu cầu vừa gửi trước khi soạn tài liệu — xem câu hỏi trong khung chat.</value>
-  </data>
-  <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.2" xml:space="preserve">
-    <value>Còn {0} chờ anh/chị chốt — xem lời nhắn của BA trong khung chat.</value>
   </data>
   <data name="ProductBriefDraftService.GenerateOrUpdateDraftAsync.3" xml:space="preserve">
     <value> + bản mô tả đã duyệt {0}</value>
@@ -1551,18 +1506,6 @@ Cần làm rõ
 ## Luồng sử dụng điển hình
 Cần làm rõ</value>
   </data>
-  <data name="RequirementScreenText.AddFlow" xml:space="preserve">
-    <value>Thêm một luồng mới vào bảng</value>
-  </data>
-  <data name="RequirementScreenText.AddFlowLabel" xml:space="preserve">
-    <value>+ thêm luồng</value>
-  </data>
-  <data name="RequirementScreenText.AddStepForFlow" xml:space="preserve">
-    <value>Thêm bước cho luồng</value>
-  </data>
-  <data name="RequirementScreenText.AddStepLabel" xml:space="preserve">
-    <value>+ thêm bước</value>
-  </data>
   <data name="RequirementScreenText.BatchNoAnswerYet" xml:space="preserve">
     <value>Chưa trả lời câu nào</value>
   </data>
@@ -1581,23 +1524,8 @@ Cần làm rõ</value>
   <data name="RequirementScreenText.EditLastTurn" xml:space="preserve">
     <value>Sửa lại câu vừa gửi — BA sẽ trả lời lại từ nội dung mới</value>
   </data>
-  <data name="RequirementScreenText.FlowAction" xml:space="preserve">
-    <value>bước này làm gì?</value>
-  </data>
-  <data name="RequirementScreenText.FlowActor" xml:space="preserve">
-    <value>ai làm bước này?</value>
-  </data>
-  <data name="RequirementScreenText.FlowOutcome" xml:space="preserve">
-    <value>trạng thái sau bước (nếu có)</value>
-  </data>
   <data name="RequirementScreenText.LlmFailurePrefix" xml:space="preserve">
     <value>⚠️ Lời gọi AI thất bại</value>
-  </data>
-  <data name="RequirementScreenText.MoveStepDown" xml:space="preserve">
-    <value>Đưa xuống dưới</value>
-  </data>
-  <data name="RequirementScreenText.MoveStepUp" xml:space="preserve">
-    <value>Đưa lên trên</value>
   </data>
   <data name="RequirementScreenText.NoteSendFailed" xml:space="preserve">
     <value>Không gửi được ghi chú.</value>
@@ -1670,9 +1598,6 @@ Cần làm rõ</value>
   </data>
   <data name="RequirementsController.ConfirmColumnMap" xml:space="preserve">
     <value>Không lưu được bảng cột — tải lại trang rồi thử lại nhé.</value>
-  </data>
-  <data name="RequirementsController.ConfirmFlowMap" xml:space="preserve">
-    <value>Không lưu được bảng luồng — tải lại trang rồi thử lại nhé.</value>
   </data>
   <data name="RequirementsController.ConfirmPermissionMatrix" xml:space="preserve">
     <value>Không lưu được bảng phân quyền — tải lại trang rồi thử lại nhé.</value>
@@ -1917,6 +1842,15 @@ Cần làm rõ</value>
   <data name="PocUatGate.Handoff.Round" xml:space="preserve">
     <value>### Vòng tự sửa {0}</value>
   </data>
+  <data name="DesignPreparationService.DraftingFlows" xml:space="preserve">
+    <value>Đang ráp các luồng nghiệp vụ từ hội thoại…</value>
+  </data>
+  <data name="DesignPreparationService.FlowDraftFailed" xml:space="preserve">
+    <value>Chưa ráp được các luồng nghiệp vụ nên chưa soạn tài liệu. Anh/chị bấm "Thử lại" ngay bên dưới giúp mình nhé.</value>
+  </data>
+  <data name="DesignPreparationService.FlowRedraftFailed" xml:space="preserve">
+    <value>Chưa cập nhật được các luồng nghiệp vụ theo phần anh/chị vừa kể thêm nên chưa soạn tài liệu. Anh/chị bấm "Thử lại" ngay bên dưới giúp mình nhé.</value>
+  </data>
   <data name="DesignPreparationService.Designing" xml:space="preserve">
     <value>Đang thiết kế màn hình và soạn bảng phân quyền…</value>
   </data>
@@ -1931,9 +1865,6 @@ Cần làm rõ</value>
   </data>
   <data name="DesignPreparationService.Done" xml:space="preserve">
     <value>Đã cập nhật bản thiết kế màn hình và bảng phân quyền.</value>
-  </data>
-  <data name="RequirementReadinessGate.FlowTablePending" xml:space="preserve">
-    <value>Trước khi soạn tài liệu, mình cần anh/chị xác nhận lại các luồng nghiệp vụ trong một bảng — anh/chị nhắn cho mình một tiếng để mình bày bảng ra nhé?</value>
   </data>
   <data name="EnvCheck.Auth.BadUrl" xml:space="preserve">
     <value>IdentityServer:BaseURL không hợp lệ: '{0}'.</value>

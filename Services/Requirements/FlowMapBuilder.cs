@@ -1,6 +1,6 @@
-using ICOGenerator.Localization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ICOGenerator.Contracts.Requirements;
 using static ICOGenerator.Services.Common.TextClip;
 using static ICOGenerator.Services.Requirements.RequirementText;
@@ -9,11 +9,11 @@ namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
 /// Dựng và chuẩn hoá "bảng luồng nghiệp vụ" — các luồng của ứng dụng theo vai trò, mỗi luồng là một chuỗi
-/// bước sửa được và bỏ được (xem <see cref="FlowMapRow"/>).
+/// bước (xem <see cref="FlowMapRow"/>). BA ráp bảng này từ hội thoại ở bước "Write Requirement"
+/// (<see cref="FlowMapDraftService"/>); người dùng không rà nó.
 ///
 /// <para>
-/// Cùng vai trò chốt chặn TẤT ĐỊNH với <see cref="PermissionMatrixBuilder"/> và
-/// <see cref="SourceColumnMapBuilder"/>, và vá ba đường hỏng cùng họ:
+/// Chốt chặn TẤT ĐỊNH trên lời model, vá bốn đường hỏng:
 /// </para>
 /// <list type="bullet">
 ///   <item><b>Luồng không có ngoại lệ nào.</b> Model luôn có xu hướng chỉ vẽ đường đi thuận — đó là thứ
@@ -24,25 +24,23 @@ namespace ICOGenerator.Services.Requirements;
 ///   phần "ai làm bước nào" — thứ quyết định cả phân quyền lẫn thông báo — biến mất mà không ai thấy.
 ///   Bước thiếu vai được gán về vai chủ luồng.</item>
 ///   <item><b>Luồng một bước.</b> Một "luồng" chỉ có một bước không phải luồng mà là một câu mô tả; nó
-///   không thành được chuyển trạng thái nào và cũng không cho người dùng chỗ nào để bắt lỗi thứ tự. Bị loại.</item>
+///   không thành được chuyển trạng thái nào. Bị loại.</item>
+///   <item><b>Ráp lại làm mất quyết định của lượt thiết kế.</b> Cờ "làm ngoài phần mềm" do lượt danh mục tác vụ
+///   đặt lên bước đã lưu; lượt ráp lại sinh bảng mới từ đầu nên <see cref="Build"/> chép cờ sang bước giữ
+///   nguyên chữ (<see cref="CarryOver"/>) — không thì mỗi lần ráp lại là một lần lượt thiết kế phải quyết lại
+///   đúng điều nó đã quyết.</item>
 /// </list>
-///
-/// <para>
-/// <b>Không có luật bằng chứng ở bảng này.</b> Bước từng khóa được bằng trích dẫn như bảng phân quyền, và
-/// đó là một đường hỏng: mọi bước ra khỏi đây đều được GIỮ sẵn, nên trích dẫn không đổi trạng thái nào mà
-/// chỉ khóa cứng ô — model kèm trích dẫn cho tất cả (nó luôn kèm được) là cả bảng thành chỉ-đọc ở đúng
-/// chiều người dùng cần bác, tức đúng cái chip "Đồng ý phương án này" phóng to mà luật ấy sinh ra để chặn.
-/// Bỏ bước sai nay là nút <b>×</b> trên từng dòng, không cửa nào khóa được. Xem
-/// <c>docs/requirement-flow.md</c>, mục "Vì sao bảng luồng và bảng màn hình không có dấu ✓ bằng chứng".
-/// </para>
 /// </summary>
 public static class FlowMapBuilder
 {
-    /// <summary>Trần số luồng — con số sống ở <see cref="InterviewTableLimits"/> để trình duyệt chặn cùng con số.</summary>
-    public const int MaxFlows = InterviewTableLimits.MaxFlows;
+    /// <summary>
+    /// Trần số luồng. Chọn theo dự án nghiệp vụ lớn thật (CMMS nhà máy: sửa chữa + bảo trì định kỳ + kho):
+    /// trần thấp hơn buộc BA bỏ hẳn một nghiệp vụ lõi khỏi bảng.
+    /// </summary>
+    public const int MaxFlows = 10;
 
-    /// <summary>Trần số luồng NGOẠI LỆ (xem <see cref="InterviewTableLimits"/>). Prompt xin 1–2 mỗi nghiệp vụ.</summary>
-    public const int MaxExceptionFlows = InterviewTableLimits.MaxExceptionFlows;
+    /// <summary>Trần số luồng NGOẠI LỆ trong <see cref="MaxFlows"/>. Prompt xin 1–2 mỗi nghiệp vụ.</summary>
+    public const int MaxExceptionFlows = 4;
 
     /// <summary>Trần số bước một luồng. Dài hơn là bản mô tả thao tác chứ không còn là luồng nghiệp vụ.</summary>
     public const int MaxStepsPerFlow = 10;
@@ -57,7 +55,7 @@ public static class FlowMapBuilder
     /// <summary>
     /// Không escape non-ASCII: bảng toàn tiếng Việt, mà mặc định của System.Text.Json biến mỗi chữ có dấu
     /// thành <c>\uXXXX</c> — cột phình gấp vài lần và đọc DB/log không ra chữ. Agent không đọc cột thô
-    /// (đi qua <see cref="RenderConfirmedBlock"/>), nên đây là chuyện dung lượng và người đọc, không phải
+    /// (đi qua <see cref="RenderBlock"/>), nên đây là chuyện dung lượng và người đọc, không phải
     /// prompt.
     /// </summary>
     private static readonly JsonSerializerOptions WriteOptions = new()
@@ -66,34 +64,24 @@ public static class FlowMapBuilder
     };
 
     /// <summary>
-    /// Đường ghi DUY NHẤT của bảng luồng ra chuỗi lưu trữ (<c>Project.FlowMap</c>,
-    /// <c>AgentConversation.FlowMap</c>) — mọi nơi ghi đi qua đây để không chỗ nào quay lại escape.
+    /// Đường ghi DUY NHẤT của bảng luồng ra chuỗi lưu trữ (<c>Project.FlowMap</c>) — mọi nơi ghi đi qua đây
+    /// để không chỗ nào quay lại escape.
     /// </summary>
     public static string Serialize(IEnumerable<FlowMapRow> rows) => JsonSerializer.Serialize(rows, WriteOptions);
 
     /// <summary>
-    /// Bảng cuối cùng cho lượt BA BÀY BẢNG: bỏ luồng rỗng/một bước/trùng tên, kéo <c>kind</c> về hai giá
-    /// trị hợp lệ, gán vai chủ luồng cho bước thiếu vai, rồi xếp luồng CHÍNH trước, ngoại lệ sau. Trả rỗng
-    /// khi không đề xuất nào dùng được — caller fail-open, lượt chạy như một lượt chat thường và cổng mở
-    /// lại ở lượt sau.
-    ///
-    /// <para>
-    /// Mọi bước ra khỏi đây đều ở trạng thái ĐƯỢC GIỮ, bất kể model trả gì: cờ <c>included</c> là chỗ
-    /// NGƯỜI DÙNG nói "bước này sai", không phải chỗ model tự phủ nhận đề xuất của chính nó — mà structured
-    /// output thì luôn phải điền đủ trường, nên một model điền <c>false</c> cho có sẽ âm thầm loại sạch
-    /// bảng và người dùng gửi đi một bảng rỗng nghĩ rằng mình vừa xác nhận cả luồng.
-    /// </para>
+    /// Bảng cuối cùng từ lời model của lượt ráp luồng: bỏ luồng rỗng/một bước/trùng tên, kéo <c>kind</c> về hai
+    /// giá trị hợp lệ, gán vai chủ luồng cho bước thiếu vai, xếp luồng CHÍNH trước, ngoại lệ sau, rồi chép cờ "làm
+    /// ngoài phần mềm" từ bảng đang lưu (<paramref name="previous"/>) sang bước giữ nguyên chữ. Trả rỗng khi
+    /// không đề xuất nào dùng được — caller không ghi gì.
     /// </summary>
-    public static List<FlowMapRow> Build(IEnumerable<FlowMapRow>? proposed)
-        => BuildCore(proposed, respectIncluded: false);
-
-    private static List<FlowMapRow> BuildCore(IEnumerable<FlowMapRow>? proposed, bool respectIncluded)
+    public static List<FlowMapRow> Build(IEnumerable<FlowDraftRow>? proposed, IReadOnlyList<FlowMapRow>? previous = null)
     {
         var happy = new List<FlowMapRow>();
         var exceptions = new List<FlowMapRow>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var row in proposed ?? Enumerable.Empty<FlowMapRow>())
+        foreach (var row in proposed ?? Enumerable.Empty<FlowDraftRow>())
         {
             if (row == null || string.IsNullOrWhiteSpace(row.Name))
                 continue;
@@ -103,7 +91,7 @@ public static class FlowMapBuilder
                 continue;
 
             var role = Clip((row.Role ?? string.Empty).Trim(), MaxTextChars);
-            var steps = NormalizeSteps(row.Steps, role, respectIncluded);
+            var steps = NormalizeSteps(row.Steps, role);
             if (steps.Count < MinStepsPerFlow)
                 continue;
 
@@ -113,14 +101,10 @@ public static class FlowMapBuilder
                 Name = name,
                 Kind = kind,
                 Role = role,
-                // Điều kiện kích hoạt chỉ có nghĩa với ngoại lệ; giữ nó trên luồng chính là bày ra một ô
-                // mà người dùng phải đoán xem mình nên điền gì.
+                // Điều kiện kích hoạt chỉ có nghĩa với ngoại lệ; luồng chính không có điều kiện nào ngoài chính
+                // việc người dùng bắt đầu nó.
                 Trigger = kind == FlowKind.Exception ? Clip((row.Trigger ?? string.Empty).Trim(), MaxTextChars) : string.Empty,
-                Steps = steps,
-                // Chỉ đường GỬI mới được mang cờ này. Ở lượt BÀY BẢNG nó là cờ của MODEL, mà cái nó đánh
-                // dấu lại là "người dùng tự thêm" — tức một chỗ để model gán chữ ký của người dùng lên
-                // luồng chính nó vừa bịa, rồi tin nhắn gửi đi kể lại y như thế. Xem FlowMapRow.AddedByUser.
-                AddedByUser = respectIncluded && row.AddedByUser
+                Steps = steps
             };
 
             if (kind == FlowKind.Exception)
@@ -142,23 +126,43 @@ public static class FlowMapBuilder
         var roomForHappy = Math.Max(1, MaxFlows - exceptions.Count);
         var result = happy.Take(roomForHappy).ToList();
         result.AddRange(exceptions);
+
+        CarryOver(result, previous);
         return result;
     }
 
     /// <summary>
-    /// Bản chuẩn hoá cho dữ liệu ĐẾN TỪ TRÌNH DUYỆT. Cùng luật với <see cref="Build"/> — server không tin
-    /// bảng client gửi kể cả khi chính nó vừa render ra — khác đúng một điểm: đường này TÔN TRỌNG cờ
-    /// <c>included</c>, vì ở đây nó là lựa chọn của người dùng chứ không phải của model.
+    /// Chép cờ "làm ngoài phần mềm" (cùng lý do) từ bảng cũ sang bước có CÙNG chữ hành động ở bảng mới. Khớp
+    /// nguyên văn (cắt khoảng trắng, không phân biệt hoa thường) — cùng phép khớp mà
+    /// <see cref="MarkOutsideSoftware"/> dùng để đặt cờ. Bước đổi chữ thì mất cờ, và đó là đúng: bước đã đổi thì
+    /// lượt danh mục tác vụ kế tiếp phải xét lại nó.
+    /// </summary>
+    private static void CarryOver(List<FlowMapRow> rows, IReadOnlyList<FlowMapRow>? previous)
+    {
+        if (previous == null || previous.Count == 0)
+            return;
+
+        var outside = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var step in previous.SelectMany(r => r.Steps).Where(s => s.OutsideSoftware))
+            outside.TryAdd(step.Action.Trim(), step.OutsideReason);
+
+        foreach (var step in rows.SelectMany(r => r.Steps))
+        {
+            if (!outside.TryGetValue(step.Action.Trim(), out var reason))
+                continue;
+            step.OutsideSoftware = true;
+            step.OutsideReason = reason;
+        }
+    }
+
+    /// <summary>
+    /// Đọc JSON bảng luồng đã lưu. null/rỗng/hỏng ⇒ mảng rỗng.
     ///
     /// <para>
-    /// Bước người dùng BỎ vẫn được giữ lại ở đây (không lọc): tin nhắn gửi vào hội thoại phải kể được rằng
-    /// bước đó đã bị loại. Các đường tiêu thụ phía sau (khối ngữ cảnh, spec) mới là chỗ lọc.
+    /// Bảng lưu từ thời luồng còn được bày cho người dùng chốt có thể mang bước <c>"included": false</c> — bước
+    /// người dùng đã bấm × bỏ. Bước đó bị lọc NGAY Ở ĐÂY, nên không tầng nào phía sau còn phải biết tới cờ ấy.
     /// </para>
     /// </summary>
-    public static List<FlowMapRow> Sanitize(IEnumerable<FlowMapRow>? submitted)
-        => BuildCore(submitted, respectIncluded: true);
-
-    /// <summary>Đọc JSON bảng luồng đã lưu (cột DB hoặc payload client). null/rỗng/hỏng ⇒ mảng rỗng.</summary>
     public static List<FlowMapRow> Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -166,7 +170,11 @@ public static class FlowMapBuilder
 
         try
         {
-            var rows = JsonSerializer.Deserialize<List<FlowMapRow>>(json, ReadOptions) ?? new List<FlowMapRow>();
+            if (JsonNode.Parse(json) is not JsonArray array)
+                return new List<FlowMapRow>();
+            DropRejectedSteps(array);
+
+            var rows = array.Deserialize<List<FlowMapRow>>(ReadOptions) ?? new List<FlowMapRow>();
             return rows
                 .Where(r => r != null && !string.IsNullOrWhiteSpace(r.Name) && r.Steps is { Count: > 0 })
                 .ToList();
@@ -177,19 +185,36 @@ public static class FlowMapBuilder
         }
     }
 
-    /// <summary>Dự án này đã chốt bảng luồng chưa.</summary>
-    public static bool IsConfirmed(string? json) => Parse(json).Count > 0;
+    private static void DropRejectedSteps(JsonArray rows)
+    {
+        foreach (var row in rows.OfType<JsonObject>())
+        {
+            if ((row["steps"] ?? row["Steps"]) is not JsonArray steps)
+                continue;
+            for (var i = steps.Count - 1; i >= 0; i--)
+            {
+                if (steps[i] is JsonObject step
+                    && (step["included"] ?? step["Included"]) is JsonValue flag
+                    && flag.TryGetValue<bool>(out var included)
+                    && !included)
+                    steps.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>Dự án này đã có bảng luồng chưa.</summary>
+    public static bool IsDrafted(string? json) => Parse(json).Count > 0;
 
     /// <summary>
-    /// Các bước ĐƯỢC GIỮ mà ỨNG DỤNG phải làm, phẳng thành danh sách hành động — nguyên liệu của phép kiểm
-    /// "tác vụ nào phụ trách bước nào" của bản thiết kế UX (<see cref="UxInventoryBuilder.UncoveredSteps"/>). Bước
-    /// BA đã xác định là làm ngoài phần mềm (<see cref="FlowMapStep.OutsideSoftware"/>) không nằm trong danh
-    /// sách: đòi một tác vụ phụ trách nó là đòi dựng một màn hình cho việc không diễn ra trên màn hình nào.
+    /// Các bước mà ỨNG DỤNG phải làm, phẳng thành danh sách hành động — nguyên liệu của phép kiểm "tác vụ nào
+    /// phụ trách bước nào" của bản thiết kế UX (<see cref="UxInventoryBuilder.UncoveredSteps"/>). Bước BA đã xác
+    /// định là làm ngoài phần mềm (<see cref="FlowMapStep.OutsideSoftware"/>) không nằm trong danh sách: đòi một
+    /// tác vụ phụ trách nó là đòi dựng một màn hình cho việc không diễn ra trên màn hình nào.
     /// </summary>
-    public static List<string> IncludedActions(string? json)
+    public static List<string> AppActions(string? json)
         => Parse(json)
             .SelectMany(r => r.Steps)
-            .Where(s => s.Included && !s.OutsideSoftware && !string.IsNullOrWhiteSpace(s.Action))
+            .Where(s => !s.OutsideSoftware && !string.IsNullOrWhiteSpace(s.Action))
             .Select(s => s.Action.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -210,47 +235,36 @@ public static class FlowMapBuilder
                 reasons[action] = Clip((item.Reason ?? string.Empty).Trim(), MaxTextChars);
         }
 
-        return Rewrite(json, step =>
-        {
-            if (!step.Included || step.OutsideSoftware || !reasons.TryGetValue(step.Action.Trim(), out var reason))
-                return false;
-
-            step.OutsideSoftware = true;
-            step.OutsideReason = reason;
-            return true;
-        });
-    }
-
-    private static string? Rewrite(string? json, Func<FlowMapStep, bool> change)
-    {
         var rows = Parse(json);
         var changed = false;
         foreach (var step in rows.SelectMany(r => r.Steps))
-            changed |= change(step);
+        {
+            if (step.OutsideSoftware || !reasons.TryGetValue(step.Action.Trim(), out var reason))
+                continue;
+
+            step.OutsideSoftware = true;
+            step.OutsideReason = reason;
+            changed = true;
+        }
 
         return changed ? Serialize(rows) : null;
     }
 
     /// <summary>
-    /// Khối ngữ cảnh gắn vào MỌI lượt chat sau khi bảng đã chốt, vào lượt distill bản đồ bao phủ, và vào
-    /// prompt sinh AI Design Spec. Không có khối này thì bảng chỉ là một màn bấm đẹp: BA vẫn hỏi lại đúng
-    /// các bước người dùng vừa duyệt, và spec vẫn tự ráp lại luồng từ văn xuôi. Trả null khi chưa chốt.
+    /// Các luồng dạng chữ cho mọi tầng đọc: lượt chat sau "Write Requirement", lượt soạn bảng phân quyền, lượt soạn
+    /// Product Brief, prompt sinh AI Design Spec và lượt ráp lại chính bảng này. KHÔNG kèm dòng tiêu đề: mỗi tầng tự
+    /// nói bảng này là gì với nó (với lượt chat: bản hiểu của BA, KHÔNG phải lời người dùng). Trả null khi chưa có
+    /// bảng.
     /// </summary>
-    public static string? RenderConfirmedBlock(string? json)
+    public static string? RenderBlock(string? json)
     {
-        var rows = Parse(json)
-            .Where(r => r.Steps.Any(s => s.Included))
-            .ToList();
-        // Mọi bước đều bị bỏ ⇒ không có gì để khẳng định. Trả về một khối chỉ gồm hai dòng tiêu đề là
-        // nói dối cả hai chiều: BA đọc thấy "đã chốt" nên thôi hỏi lại luồng, còn nội dung thì trống.
+        var rows = Parse(json);
         if (rows.Count == 0)
             return null;
 
         var sb = new StringBuilder();
-        sb.AppendLine("\n--- Bảng luồng nghiệp vụ đã được NGƯỜI DÙNG CHỐT (đừng hỏi lại các bước này) ---");
-        sb.AppendLine("Mỗi luồng: tên · loại · vai trò khởi xướng, rồi các bước theo đúng thứ tự. Bước người dùng "
-            + "ĐÃ BỎ không có trong danh sách dưới đây — KHÔNG nhắc lại chúng, đó là thứ họ vừa đóng.");
-        if (rows.Any(r => r.Steps.Any(s => s.Included && s.OutsideSoftware)))
+        sb.AppendLine("Mỗi luồng: tên · loại · vai trò khởi xướng, rồi các bước theo đúng thứ tự (vai: việc ⇒ trạng thái sau bước).");
+        if (rows.Any(r => r.Steps.Any(s => s.OutsideSoftware)))
         {
             sb.AppendLine("Bước gắn nhãn [NGOÀI PHẦN MỀM] vẫn là một phần của quy trình nhưng con người làm nó "
                 + "bên ngoài ứng dụng: KHÔNG dựng màn hình, chức năng, nút bấm hay thông báo nào cho bước đó.");
@@ -258,90 +272,14 @@ public static class FlowMapBuilder
 
         foreach (var row in rows)
         {
-            var steps = row.Steps.Where(s => s.Included).ToList();
             var role = string.IsNullOrWhiteSpace(row.Role) ? string.Empty : $" · vai: {row.Role}";
             var trigger = string.IsNullOrWhiteSpace(row.Trigger) ? string.Empty : $" · kích hoạt khi: {row.Trigger}";
             sb.AppendLine($"* {row.Name} [{FlowKind.Label(row.Kind)}]{role}{trigger}");
-            foreach (var step in steps)
+            foreach (var step in row.Steps)
                 sb.AppendLine("  - " + RenderStep(step));
         }
 
         return sb.ToString().TrimEnd();
-    }
-
-    /// <summary>
-    /// Tin nhắn mà TRÌNH DUYỆT gửi tiếp vào khung chat sau khi bảng đã lưu — bảng đi vào hội thoại bằng cửa
-    /// của người dùng, y như bảng cột và bảng phân quyền. Soạn ở server (chứ không ghép trong JS) vì nó
-    /// phải khớp đúng bảng đã được chuẩn hoá VÀ lưu: hai bản lệch nhau thì hội thoại kể một đằng còn dữ
-    /// liệu dự án ghi một nẻo, mà mọi tầng chắt lọc đều tin vào bản kể.
-    /// </summary>
-    public static string RenderUserMessage(IReadOnlyList<FlowMapRow> rows)
-    {
-        if (rows.Count == 0)
-            return string.Empty;
-
-        var sb = new StringBuilder();
-        sb.AppendLine(Loc.T("FlowMapBuilder.RenderUserMessage"));
-
-        foreach (var row in rows)
-        {
-            sb.AppendLine();
-            var role = string.IsNullOrWhiteSpace(row.Role) ? string.Empty : $" — {row.Role}";
-            var trigger = string.IsNullOrWhiteSpace(row.Trigger) ? string.Empty : $" (khi {row.Trigger})";
-            sb.AppendLine($"{row.Name} [{FlowKind.Label(row.Kind)}]{role}{trigger}:");
-
-            var kept = row.Steps.Where(s => s.Included).ToList();
-            if (kept.Count == 0)
-                sb.AppendLine(Loc.T("FlowMapBuilder.RenderUserMessage.2"));
-            foreach (var step in kept)
-                sb.AppendLine("- " + RenderStep(step));
-
-            // Bước bị loại phải được NÓI RA. Im lặng bỏ đi thì người dùng không có bằng chứng nào cho thấy
-            // mình vừa loại đúng thứ định loại — cùng lý do bảng cột gọi tên cả cột bị bỏ tích. Đây cũng là
-            // lý do nút × chỉ ĐÁNH DẤU bỏ chứ không xóa dòng khỏi payload.
-            var dropped = row.Steps.Where(s => !s.Included && !string.IsNullOrWhiteSpace(s.Action)).ToList();
-            if (dropped.Count > 0)
-                sb.AppendLine(Loc.T("FlowMapBuilder.RenderUserMessage.3", string.Join("; ", dropped.Select(s => s.Action.Trim()))));
-        }
-
-        AppendUserAdditions(sb, rows);
-        return sb.ToString().TrimEnd();
-    }
-
-    /// <summary>
-    /// Phần bảng KHÁC ĐI so với thứ BA vừa bày ra phải được gọi tên, cùng luật với các bước bị bỏ ở trên:
-    /// mọi tầng chắt lọc phía sau đọc bản kể này chứ không đọc cột DB, nên một luồng hay một bước lặng lẽ
-    /// đi vào phạm vi là một thay đổi không ai còn cửa nào để bắt. Ở bảng này việc đó nặng hơn các bảng
-    /// khác: mỗi bước được giữ là một mục <see cref="IncludedActions"/> mà bảng màn hình sau đó buộc phải
-    /// có chức năng phụ trách — người dùng thêm một bước ở lượt này sẽ gặp cảnh báo ở lượt sau, và câu kể
-    /// ở đây là chỗ duy nhất nối được hai lượt ấy lại.
-    ///
-    /// <para>
-    /// Luồng tự thêm chỉ kể TÊN LUỒNG, không kể lại từng bước trong nó: bước nào của một luồng người dùng
-    /// vừa tự dựng cũng là bước họ tự gõ, liệt kê ra là lặp lại nguyên cái danh sách vừa in ngay bên trên.
-    /// </para>
-    /// </summary>
-    private static void AppendUserAdditions(StringBuilder sb, IReadOnlyList<FlowMapRow> rows)
-    {
-        // Luồng/bước đã bị bỏ hết thì không có gì đi vào phạm vi để mà kể.
-        var addedFlows = rows.Where(r => r.AddedByUser && r.Steps.Any(s => s.Included)).ToList();
-        if (addedFlows.Count > 0)
-        {
-            sb.AppendLine();
-            sb.AppendLine(Loc.T("FlowMapBuilder.AppendUserAdditions", string.Join(", ", addedFlows.Select(r => r.Name))));
-        }
-
-        var addedSteps = rows
-            .Where(r => !r.AddedByUser)
-            .SelectMany(r => r.Steps
-                .Where(s => s.AddedByUser && s.Included && !string.IsNullOrWhiteSpace(s.Action))
-                .Select(s => Loc.T("FlowMapBuilder.AppendUserAdditions.2", s.Action.Trim(), r.Name)))
-            .ToList();
-        if (addedSteps.Count > 0)
-        {
-            sb.AppendLine();
-            sb.AppendLine(Loc.T("FlowMapBuilder.AppendUserAdditions.3", string.Join("; ", addedSteps)));
-        }
     }
 
     // ==== chuẩn hoá từng phần ====
@@ -356,10 +294,10 @@ public static class FlowMapBuilder
         return $"{actor}{step.Action.Trim()}{outcome}{outside}";
     }
 
-    private static List<FlowMapStep> NormalizeSteps(IEnumerable<FlowMapStep>? proposed, string flowRole, bool respectIncluded)
+    private static List<FlowMapStep> NormalizeSteps(IEnumerable<FlowDraftStep>? proposed, string flowRole)
     {
         var result = new List<FlowMapStep>();
-        foreach (var step in proposed ?? Enumerable.Empty<FlowMapStep>())
+        foreach (var step in proposed ?? Enumerable.Empty<FlowDraftStep>())
         {
             if (step == null || string.IsNullOrWhiteSpace(step.Action))
                 continue;
@@ -370,12 +308,7 @@ public static class FlowMapBuilder
                 // định cả phân quyền lẫn thông báo ở các bảng sau — biến mất mà không ai nhìn thấy để hỏi.
                 Actor = Clip(string.IsNullOrWhiteSpace(step.Actor) ? flowRole : step.Actor.Trim(), MaxTextChars),
                 Action = Clip(step.Action.Trim(), MaxTextChars),
-                Outcome = Clip((step.Outcome ?? string.Empty).Trim(), MaxTextChars),
-                // Lượt BÀY BẢNG: mọi bước được giữ (người dùng bấm × để BỎ bước sai — bắt họ tích từng
-                // bước đúng là đổi một thao tác đính chính lấy mười thao tác xác nhận). Lượt GỬI: giữ đúng
-                // thứ họ đã chọn. Xem ghi chú của Build.
-                Included = !respectIncluded || step.Included,
-                AddedByUser = respectIncluded && step.AddedByUser
+                Outcome = Clip((step.Outcome ?? string.Empty).Trim(), MaxTextChars)
             });
 
             if (result.Count >= MaxStepsPerFlow)

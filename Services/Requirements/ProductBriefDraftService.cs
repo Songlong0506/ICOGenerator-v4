@@ -99,24 +99,6 @@ public class ProductBriefDraftService
         var ba = await _agentResolver.GetRequiredAsync(cancellationToken);
         var model = ba.AiModel!;
 
-        // CÒN BẢNG CHỐT ĐANG CHỜ ⇒ dừng ngay, trước mọi lời gọi LLM. Một bảng chở NỘI DUNG của chính tài
-        // liệu, và nội dung đó chỉ chảy vào tài liệu khi bảng được GỬI: mỗi màn hình chờ duyệt (kể cả màn
-        // hình báo cáo vừa được gieo) chỉ thành một mục ở "## 6. Screens To Generate" sau khi bảng màn
-        // hình được chốt, mỗi dòng bảng thông báo chỉ thành một quy tắc gửi mail sau khi chốt. Soạn
-        // trước là soạn một bản chắc chắn thiếu — rồi tin nhắn chốt bảng mở cổng lần nữa và vòng soạn thứ
-        // hai ghi đè lên: hai lần gọi LLM cho một tài liệu, lần đầu bỏ đi.
-        //
-        // Cổng #writeReqZone đã đóng ở ca này (Index.cshtml + requirements.js đọc cùng
-        // PendingConfirmTableGate), nên nhánh này là LƯỚI cho các đường không đi qua cái nút đó: một tab mở
-        // từ trước lúc bảng hiện ra, đường POC-feedback và đường ghi chú trên bản xem trước — hai đường sau
-        // thêm một lượt user rồi gọi thẳng vào đây, không qua khung chat.
-        if (PendingConfirmTableGate.Select(project) is { } pendingTable)
-        {
-            await _conversationLog.AppendAsync(projectId, ba.Id, "assistant", pendingTable.BlockedTurn, cancellationToken: cancellationToken);
-            Report("final", Loc.T("ProductBriefDraftService.GenerateOrUpdateDraftAsync.2", pendingTable.Name), pendingTable.BlockedTurn);
-            return RequirementDraftOutcome.NeedsMoreInfo;
-        }
-
         // KHÔNG SOẠN CHỒNG LÊN MỘT LƯỢT USER CHƯA ĐƯỢC TRẢ LỜI. Đường POC-feedback và đường ghi chú trên bản
         // xem trước ghi một lượt user (yêu cầu mới / đính chính) rồi gọi thẳng vào đây. Cho BA trả lời lượt
         // đó TRƯỚC: còn chỗ hở thì BA hỏi ngay và vòng này dừng — Brief soạn đúng một lần, sau khi người dùng
@@ -221,12 +203,13 @@ public class ProductBriefDraftService
             }
         }
 
-        // PHẦN THIẾT KẾ (bảng báo cáo → bản thiết kế UX → bảng phân quyền) chạy Ở ĐÂY, sau cổng readiness — không
-        // trong buổi phỏng vấn: tới lúc này phạm vi đã ngã ngũ nên một lần thiết kế đọc trọn hội thoại là đủ. Brief
-        // đọc mục "Các màn hình chính" từ bản thiết kế (BuildDistilledState), nên thiết kế lỗi thì DỪNG (fail-closed)
-        // thay vì soạn một tài liệu thiếu màn hình. Xem DesignPreparationService.
-        if (!await _design.PrepareAsync(project, ba, model, onProgress, cancellationToken))
-            throw new InvalidOperationException(Loc.T("DesignPreparationService.DesignFailed"));
+        // PHẦN THIẾT KẾ (bảng luồng → bảng báo cáo → bản thiết kế UX → bảng phân quyền) chạy Ở ĐÂY, sau cổng
+        // readiness — không trong buổi phỏng vấn: tới lúc này phạm vi đã ngã ngũ nên một lần ráp/thiết kế đọc trọn
+        // hội thoại là đủ. Brief đọc mục "Luồng sử dụng điển hình" từ bảng luồng và "Các màn hình chính" từ bản thiết
+        // kế (BuildDistilledState), nên một trong hai lỗi thì DỪNG (fail-closed) thay vì soạn một tài liệu thiếu
+        // luồng hoặc thiếu màn hình. Xem DesignPreparationService.
+        if (await _design.PrepareAsync(project, ba, model, onProgress, cancellationToken) is { } designFailure)
+            throw new InvalidOperationException(designFailure);
 
         Report("thinking", Loc.T("ProductBriefDraftService.GenerateOrUpdateDraftAsync.9"), conversationTranscript);
 
@@ -457,6 +440,13 @@ public class ProductBriefDraftService
         // phạm vi màn hình, Brief đi theo trí nhớ của model) — vòng sửa parity rồi kéo spec về phía Brief sai.
         AppendBlock(sb, "Các màn hình của ứng dụng (bản thiết kế UX — mục «Các màn hình chính» liệt kê ĐÚNG các màn này, đúng thứ tự, mỗi màn MỘT bullet `**<Tên màn hình>**: <mô tả dễ hiểu: ai dùng, làm được gì>`; giữ nguyên tên màn hình, không thêm/bớt màn)",
             UxBlueprintRenderer.RenderBriefBlock(project.UxBlueprint));
+        // BẢNG LUỒNG BA ráp (FlowMapDraftService, chạy ngay trước ở DesignPreparationService): mục "Luồng sử dụng
+        // điển hình" của Brief kể lại ĐÚNG các luồng này. Đó là chỗ DUY NHẤT người dùng đọc các luồng chính /
+        // ngoại lệ mà BA đã định ra — họ không rà bảng nào trong khung chat — nên Brief kể một bộ luồng khác
+        // với bảng là để người dùng duyệt một thứ, còn spec và POC dựng theo một thứ khác. Ghi chú của người
+        // dùng trên mục đó thành lượt hội thoại mới ⇒ bảng được ráp lại ở vòng soạn kế.
+        AppendBlock(sb, "Các luồng nghiệp vụ của ứng dụng (BA ráp từ hội thoại — mục «Luồng sử dụng điển hình» kể ĐÚNG các luồng này, đúng thứ tự, cả luồng chính lẫn luồng ngoại lệ; giữ nguyên tên luồng)",
+            FlowMapBuilder.RenderBlock(project.FlowMap));
 
         return sb.ToString().TrimEnd();
     }

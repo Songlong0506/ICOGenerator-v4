@@ -159,7 +159,7 @@ public class CloneProjectUseCase
         CoverageHarvestedTurnCount = source.CoverageHarvestedTurnCount,
         OpenQuestions = source.OpenQuestions,
 
-        // Bốn bảng đã chốt của buổi phỏng vấn.
+        // Bốn bảng của dự án (luồng, thiết kế UX, báo cáo do BA ráp; phân quyền BA soạn, người dùng sửa được).
         PermissionMatrix = source.PermissionMatrix,
         FlowMap = source.FlowMap,
         UxBlueprint = source.UxBlueprint,
@@ -244,7 +244,6 @@ public class CloneProjectUseCase
                 DissentSuggestions = turn.DissentSuggestions,
                 Questions = turn.Questions,
                 ColumnMap = turn.ColumnMap,
-                FlowMap = turn.FlowMap,
                 Attachments = RemapAttachments(turn.Attachments, sourceFileIdMap),
                 ReadinessVerified = turn.ReadinessVerified,
                 // Bản sao phải giữ dấu "ngoài phạm vi", nếu không cặp hỏi–đáp đó thành lượt thường trong dự

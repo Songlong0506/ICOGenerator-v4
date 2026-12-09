@@ -239,14 +239,6 @@ def widget(ui):
     data = p.evaluate(r"""() => {
       const vis = e => e && !e.hidden && e.getAttribute('hidden') === null && e.offsetParent !== null;
       const txt = e => (e ? e.innerText : '').trim();
-      const fm = document.querySelector('#flowMapPanel');
-      if (fm && fm.querySelector('.flowmap-block') && vis(fm)) {
-        const flows = [...fm.querySelectorAll('table.flowmap-table')].map(t => ({
-          name: t.dataset.flow, kind: t.dataset.kind,
-          steps: [...t.querySelectorAll('tr.flowmap-row')].map(r => [...r.querySelectorAll('textarea')].map(x => x.value).join(' | '))
-        }));
-        return { kind: 'flowmap', flows };
-      }
       const bq = document.querySelector('#batchQuestions');
       if (bq && bq.querySelectorAll('li.batchq-item').length && !bq.hidden) {
         return { kind: 'batch', lead: txt(bq.querySelector('.batchq-lead')),
@@ -281,9 +273,6 @@ def show(w):
         for qi, q in enumerate(w["questions"]):
             lines.append(f"Q{qi + 1}{' (multi)' if q['multi'] else ''}: {q['q']}")
             lines += [f"    {i + 1}. {o}" for i, o in enumerate(q["options"])]
-    elif w["kind"] == "flowmap":
-        lines.append(f"flow map: {len(w['flows'])} flows")
-        lines += [f"  - {f['name']} [{f['kind']}] {len(f['steps'])} steps" for f in w["flows"]]
     log("\n".join(lines))
     with open(RUN / "transcript.md", "a", encoding="utf-8") as f:
         f.write("\n\n### BA\n" + w.get("ba", "") + "\n" + json.dumps({k: v for k, v in w.items() if k != "ba"}, ensure_ascii=False) + "\n")
@@ -350,11 +339,6 @@ def do_batch(ui, answers):
     _user(f"batch {json.dumps(answers, ensure_ascii=False)}")
 
 
-def do_flow_send(ui):
-    ui.page.locator("#flowMapPanel").get_by_role("button", name=re.compile("Gửi bảng luồng")).click()
-    _user("send flow map")
-
-
 def _turn(ui, action):
     action()
     t = wait_reply(ui)
@@ -389,15 +373,6 @@ def cmd_batch(a):
     with Ui() as ui:
         open_chat(ui)
         _turn(ui, lambda: do_batch(ui, json.loads(a.answers)))
-
-
-def cmd_flow(a):
-    with Ui() as ui:
-        open_chat(ui)
-        if a.send:
-            _turn(ui, lambda: do_flow_send(ui))
-        else:
-            show(widget(ui))
 
 
 def cmd_state(a):
@@ -975,14 +950,6 @@ def answer_turn(ui, w, persona, model):
              + '\n\nTrả về {"answers":[ <cho MỖI câu theo thứ tự: số thứ tự lựa chọn, hoặc chuỗi tự nhập, hoặc [số, "chữ thêm"]> ]}.')
         r = ask_answerer(persona, q, model)
         return lambda: do_batch(ui, r.get("answers", []))
-    if w["kind"] == "flowmap":
-        q = (f"BA trình bảng luồng để bạn rà:\n" + json.dumps(w["flows"], ensure_ascii=False)
-             + '\n\nTrả về {"missing":"<luồng/bước nghiệp vụ quan trọng trong hồ sơ mà bảng còn thiếu, hoặc rỗng>"}.')
-        r = ask_answerer(persona, q, model)
-        if (r.get("missing") or "").strip():
-            finding("interview", "Người dùng giả lập thấy bảng luồng thiếu: " + r["missing"].strip())
-            st = state(); st["pendingSay"] = "Bảng luồng còn thiếu: " + r["missing"].strip(); save_state(st)
-        return lambda: do_flow_send(ui)
     q = (f"Đoạn hội thoại gần nhất:\n{tail}\n\nBA vừa nói:\n{w['ba']}\n\n"
          'Trả về {"say":"<câu trả lời của bạn>"}.')
     r = ask_answerer(persona, q, model)
@@ -1102,7 +1069,6 @@ def main():
     s = sub.add_parser("say"); s.add_argument("text", help="'-' = read stdin"); s.add_argument("--attach", help="files separated by ;"); s.set_defaults(f=cmd_say)
     s = sub.add_parser("pick"); s.add_argument("choices", nargs="?", default=""); s.add_argument("--other"); s.set_defaults(f=cmd_pick)
     s = sub.add_parser("batch"); s.add_argument("answers", help='JSON: [1, "text", [2, "more"], null]'); s.set_defaults(f=cmd_batch)
-    s = sub.add_parser("flow"); s.add_argument("--send", action="store_true"); s.set_defaults(f=cmd_flow)
     sub.add_parser("state").set_defaults(f=cmd_state)
     sub.add_parser("write").set_defaults(f=cmd_write)
     sub.add_parser("brief").set_defaults(f=cmd_brief)

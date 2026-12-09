@@ -73,22 +73,11 @@ public class AskedQuestionHistoryTests
         Assert.Equal(new[] { "Anh/chị kể giúp mình một lần gần nhất khi tạo và gán một JD cho nhân viên?" }, asked);
     }
 
-    // Lượt bày BẢNG CHỐT đứng ngoài sổ: chỗ trả lời của nó là chính cái bảng, `Message` chỉ là câu dẫn —
-    // mà câu dẫn của hai bảng khác nhau thì na ná nhau, để vào sổ là chặn oan lượt bày bảng kế tiếp.
-    [Fact]
-    public void Collect_SkipsTurnsThatCarryAConfirmationTable()
-    {
-        var withTable = Assistant("Anh/chị rà giúp mình bảng luồng dưới đây nhé?");
-        withTable.FlowMap = "[]";
-
-        Assert.Empty(AskedQuestionHistory.Collect(new List<AgentConversation> { withTable }));
-    }
-
     // SỔ THEO LƯỢT, KÈM CÂU ĐÁP — nguyên liệu để trọng tài phân biệt "hỏi lại điều đã được trả lời" với
     // "hỏi lại câu người dùng bỏ qua". Mỗi lượt người dùng thuộc về lượt hỏi gần nhất đứng trước nó, kể cả
     // khi giữa hai bên có một lượt tóm tắt (câu đính chính sau tóm tắt vẫn có thể là câu trả lời muộn); file
-    // đính kèm là một câu trả lời thật; cặp hỏi–đáp ngoài phạm vi không trả lời gì; lượt trả lời một BẢNG
-    // thuộc về cái bảng.
+    // đính kèm là một câu trả lời thật; cặp hỏi–đáp ngoài phạm vi không trả lời gì; lượt GỬI BẢNG của hội
+    // thoại cũ thuộc về cái bảng — nhận ra bằng câu mở đầu app từng sinh, vì cột bảng trên lượt BA đã gỡ.
     [Fact]
     public void CollectTurns_AttachesEachUserTurnToTheLatestAskingTurn()
     {
@@ -98,8 +87,6 @@ public class AskedQuestionHistoryTests
         offTopicBa.OffTopic = true;
         var attachedFile = User(string.Empty);
         attachedFile.Attachments = JsonSerializer.Serialize(new[] { new ChatAttachment(Guid.NewGuid(), "ke-hoach-dao-tao.xlsx", false) });
-        var table = Assistant("Anh/chị rà giúp mình bảng luồng dưới đây nhé.");
-        table.FlowMap = "[]";
 
         var turns = new List<AgentConversation>
         {
@@ -111,8 +98,7 @@ public class AskedQuestionHistoryTests
             Assistant("Mình tóm tắt lại: HR lên kế hoạch bằng Excel."),
             attachedFile,
             Assistant("Ở ứng dụng mới, ai duyệt kế hoạch?", new[] { "HoD HR", "Trưởng phòng" }),
-            table,
-            User("Gửi bảng luồng đã rà"),
+            User("Mình đã rà bảng luồng, đây là các bước của luồng:\n- Lập kế hoạch"),
             Assistant("Hiện nay, nhân viên đăng ký học bằng cách nào?")
         };
 
@@ -122,7 +108,7 @@ public class AskedQuestionHistoryTests
         Assert.Equal(new[] { "Hiện nay, HR đang dùng công cụ gì để lên kế hoạch mở lớp?" }, asked[0].Questions);
         // Lời mở đầu của người dùng đứng TRƯỚC mọi câu hỏi: không thuộc lượt nào.
         Assert.Equal(new[] { "File Excel, Email", "[đính kèm: ke-hoach-dao-tao.xlsx]" }, asked[0].Replies);
-        // Lượt trả lời BẢNG không bị gán cho câu "ai duyệt kế hoạch".
+        // Lượt gửi bảng cũ không bị gán cho câu "ai duyệt kế hoạch".
         Assert.Empty(asked[1].Replies);
         // Câu chưa ai đáp: sổ nói rõ là chưa có câu đáp.
         Assert.Empty(asked[2].Replies);
