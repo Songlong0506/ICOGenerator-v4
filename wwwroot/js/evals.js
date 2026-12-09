@@ -5,16 +5,7 @@
 
     const POLL_INTERVAL_MS = 3000;
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text ?? '';
-        return div.innerHTML;
-    }
-
-    function formatTime(utc) {
-        const d = new Date(utc);
-        return isNaN(d.getTime()) ? '' : d.toLocaleString();
-    }
+    // escapeHtml / formatLocalTime dùng chung ở site.js.
 
     function scoreClass(score) {
         if (score == null) return '';
@@ -159,7 +150,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.eval-time[data-utc]').forEach(function (el) {
-            el.textContent = formatTime(el.dataset.utc);
+            el.textContent = formatLocalTime(el.dataset.utc);
         });
 
         if (document.querySelector('tr[data-run-id][data-live="true"]')) {
@@ -287,7 +278,7 @@
                 return '<div class="eval-cmp-run"><span class="eval-cmp-label">' + label + '</span>' +
                     '<b>' + escapeHtml(run.targetModelName) + '</b>' +
                     (run.note ? ' · ' + escapeHtml(run.note) : '') +
-                    '<span class="muted"> (' + formatTime(run.createdAt) + ')</span>' +
+                    '<span class="muted"> (' + formatLocalTime(run.createdAt) + ')</span>' +
                     ' — TB: <b class="eval-score ' + scoreClass(run.averageScore) + '">' +
                     (run.averageScore != null ? run.averageScore.toFixed(2) : '–') + '</b></div>';
             };

@@ -1,6 +1,7 @@
 using System.Text;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements;
 using Microsoft.Extensions.AI;
@@ -86,8 +87,7 @@ public abstract class JudgeAuditSubject
     internal static IEnumerable<JudgeClaim> CoverageClaims(CoverageQuestionVerdict v) =>
         v.Drop.Where(d => d.Question > 0).Select(d => d.Question).Distinct().Select(n => new JudgeClaim("drop", $"Q{n}"));
 
-    private static string OneLine(string? text) =>
-        string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    private static string OneLine(string? text) => TextClip.CollapseWhitespace(text);
 
     private sealed class Typed<TVerdict> : JudgeAuditSubject where TVerdict : class
     {

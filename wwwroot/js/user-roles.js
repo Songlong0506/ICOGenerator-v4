@@ -45,10 +45,7 @@
     // Bộ đếm lượt nạp: đóng popup rồi mở role khác nhanh thì kết quả của role cũ về muộn bị bỏ qua.
     var loadSeq = 0;
 
-    function antiForgeryToken() {
-        var el = document.querySelector('input[name="__RequestVerificationToken"]');
-        return el ? el.value : "";
-    }
+    // antiForgeryToken dùng chung ở site.js.
 
     function showFlash(message, kind) {
         if (window.toast) { window.toast(message, kind || "info"); }

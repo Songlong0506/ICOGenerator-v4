@@ -85,6 +85,7 @@ Services/
                          #   PocTemplate/PocAudit/PocSpec, ImplementationSourcePackager,
                          #   ProjectRepositoryLayout/ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
   Budget/                # BudgetGuard/BudgetPolicy — trần chi phí LLM theo USD
+  Common/                # Helper không thuộc nghiệp vụ nào: TextClip (cắt chuỗi), SafeFile (dọn file tạm)
   Diagnostics/           # Nút Test Environment: EnvironmentDiagnostics + Checks/ (mỗi nhóm một IEnvironmentCheck)
   Evals/                 # Prompt eval harness: EvalRunnerService, EvalRunWorker, EvalJudgeParser
   Feedback/              # FeedbackAttachmentStore (lưu file đính kèm)

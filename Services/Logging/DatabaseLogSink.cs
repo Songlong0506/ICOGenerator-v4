@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Serilog.Core;
 using Serilog.Events;
 using Serilog.Formatting.Json;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Logging;
 
@@ -133,8 +134,7 @@ public sealed class DatabaseLogSink : ILogEventSink
     private static string? ScalarText(LogEventPropertyValue value)
         => value is ScalarValue { Value: var v } ? v?.ToString() : value.ToString();
 
-    private static string? Clip(string? text, int max)
-        => text is null || text.Length <= max ? text : text[..max];
+    private static string? Clip(string? text, int max) => text is null ? null : TextClip.Clip(text, max);
 
     private sealed class SuppressScope : IDisposable
     {

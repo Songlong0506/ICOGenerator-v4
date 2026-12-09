@@ -164,12 +164,7 @@ public class StageRevisionMemoryService
         var sb = new StringBuilder();
         sb.AppendLine($"## Vai đang rút kinh nghiệm: {agent.RoleKey.GetTitle()}");
         sb.AppendLine();
-
-        if (context.Text.Length > 0)
-        {
-            sb.AppendLine(context.Text);
-            sb.AppendLine();
-        }
+        ChecklistLessonDistiller.AppendContext(sb, context);
 
         sb.AppendLine("## Nhận xét của người duyệt ở các bước vai này đã chạy (bước đó sau đó ĐÃ được duyệt)");
         foreach (var task in tasks)
@@ -185,26 +180,8 @@ public class StageRevisionMemoryService
             sb.AppendLine();
         }
 
-        var messages = new List<ChatMessage>
-        {
-            new(ChatRole.System, _prompts.Get("Shared/stage-revision-lesson.v1.md")),
-            new(ChatRole.User, sb.ToString())
-        };
-
-        var (result, structured) = await _llm.ChatStructuredAsync<ChecklistLessonSet>(
-            model, messages, new ModelCallLogContext(projectId, agent, "StageRevisionLesson"),
-            cancellationToken: cancellationToken);
-
-        if (!result.IsSuccess)
-            return null;
-
-        var lessons = structured ?? LlmJson.TryDeserialize<ChecklistLessonSet>(result.Content, requireKnownProperty: true);
-        if (lessons != null)
-            return lessons;
-
-        // Gọi được nhưng phản hồi không đọc nổi: coi như không rút được gì và VẪN hạ cờ — các nhận xét này
-        // đã tiêu một lời gọi, gộp lại ở vòng sau chỉ tốn thêm mà không khá hơn.
-        _logger.LogWarning("Stage revision lesson harvest for project {ProjectId} returned unparseable output.", projectId);
-        return new ChecklistLessonSet();
+        return await ChecklistLessonDistiller.DistillAsync(
+            _llm, _logger, model, _prompts.Get("Shared/stage-revision-lesson.v1.md"), sb.ToString(),
+            new ModelCallLogContext(projectId, agent, "StageRevisionLesson"), cancellationToken);
     }
 }

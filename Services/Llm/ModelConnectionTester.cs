@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Llm;
 
@@ -121,11 +122,5 @@ public sealed class ModelConnectionTester : IModelConnectionTester
     };
 
     private static string? Truncate(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-
-        text = LlmExceptionDetail.ToReadableText(text).Trim();
-        return text.Length <= DetailMaxLength ? text : text[..DetailMaxLength] + "…";
-    }
+        => string.IsNullOrWhiteSpace(text) ? null : TextClip.Excerpt(LlmExceptionDetail.ToReadableText(text), DetailMaxLength);
 }

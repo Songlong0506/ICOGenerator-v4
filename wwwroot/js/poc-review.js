@@ -9,7 +9,7 @@
 
     const root = document.getElementById("pocReviewRoot");
     const frame = document.getElementById("pocFrame");
-    if (!root || !frame || !window.PocNotes) return;
+    if (!root || !frame || !window.PocNotes || !window.PocFrame) return;
 
     const commentsUrl = root.dataset.commentsUrl;
     const addUrl = root.dataset.addUrl;
@@ -22,15 +22,6 @@
     // PocAcceptanceGate); lớp này chỉ để người dùng không bấm vào những nút chắc chắn bị từ chối.
     const locked = root.dataset.locked === "true";
 
-    // Nút "Bật chế độ ghim" là một ICON nổi trên góc khung demo (.poc-frame-actions, cạnh "mở tab riêng"),
-    // không có nhãn chữ nhìn thấy — nên trạng thái bật phải đọc được ở những chỗ còn lại: icon rỗng/đặc,
-    // nền xanh (CSS bám aria-pressed), aria-pressed + aria-label (screen reader) và title (tooltip).
-    const pinModeBtn = document.getElementById("pinModeBtn");
-    const pinModeIcon = pinModeBtn.querySelector("i");
-    // Chữ của trạng thái TẮT là chữ server đã render lên nút (PocReview.cshtml). Đọc lại từ DOM chứ KHÔNG
-    // chép vào đây: một nhãn viết ở hai chỗ thì đổi ở Razor xong, lần bấm tắt đầu tiên đã trả nút về nhãn cũ.
-    const pinLabelOff = pinModeBtn.getAttribute("aria-label") || "";
-    const pinTitleOff = pinModeBtn.title;
     // Khối chứa nút "Gửi ghi chú cho đội xử lý". Nó chỉ hiện khi CÓ ghi chú Draft — triage/dispatch chỉ
     // quét ghi chú Open, nên với bảng rỗng (hoặc chỉ còn ghi chú Waiting/Apply) nút ấy là một lời mời bấm
     // vào chỗ không có gì để bấm. Razor render sẵn khối này ở trạng thái hidden và refreshSendButton() mới
@@ -41,59 +32,7 @@
     const antiForgery = document.querySelector('#pocCommentForm input[name="__RequestVerificationToken"]');
     const uatList = document.getElementById("uatList");
 
-    let pinMode = false;
-    let frameReady = false;
-    let currentView = ""; // màn hình đang mở trong bản demo — mặc định của dropdown Screen trong popup
-    let pendingTour = null; // <li> của bước vừa bấm "chỉ chỗ", chờ annotator trả lời tìm được hay không
-
     // escapeHtml dùng chung ở site.js (nạp qua _Layout trước file này).
-
-    function postToFrame(msg) {
-        if (frame.contentWindow) frame.contentWindow.postMessage(msg, "*");
-    }
-
-    function clearTourHint() {
-        if (uatList) uatList.querySelectorAll(".uat-step-hint").forEach(el => el.remove());
-    }
-
-    // Chỉ chỗ TRƯỢT thì nói ra, đừng im lặng: im lặng để người dùng ngồi soi bản demo tìm một hiệu ứng
-    // không bao giờ tới. Mỗi trạng thái là một việc khác nhau họ cần làm tiếp. Ba hàm này ở TOP-LEVEL
-    // (không nằm trong khối `if (uatList)` bên dưới) vì listener message gọi tới chúng — khai báo hàm
-    // trong khối là block-scoped ở chế độ strict.
-    const TOUR_HINT = {
-        missing: "The demo has not marked a spot for this step — please look for it on the screen yourself.",
-        unsupported: "This demo was built before step-by-step guidance existed, so it cannot point to the spot.",
-        hidden: "The spot for this step appears only after you finish the previous steps."
-    };
-
-    function showTourResult(status) {
-        const li = pendingTour;
-        pendingTour = null;
-        clearTourHint();
-        if (!li || status === "ok") return;
-
-        const hint = document.createElement("div");
-        hint.className = "uat-step-hint";
-        hint.textContent = TOUR_HINT[status] || TOUR_HINT.missing;
-        li.appendChild(hint);
-    }
-
-    function setPinMode(enabled) {
-        // Khoá thì không có chế độ ghim: mọi ghi chú mới sẽ bị server từ chối, nên để người dùng đi hết
-        // một vòng "bật ghim → click phần tử → gõ ghi chú" rồi mới báo lỗi là tệ nhất trong các cách nói không.
-        if (locked) enabled = false;
-        pinMode = enabled;
-        postToFrame({ type: "poc-mode", enabled: pinMode });
-        pinModeBtn.setAttribute("aria-pressed", pinMode ? "true" : "false");
-        pinModeBtn.setAttribute("aria-label", pinMode ? "Pinning — click to turn off" : pinLabelOff);
-        pinModeBtn.title = pinMode
-            ? "Pinning — click an element in the POC to add a note (click again or press Esc to turn off)"
-            : pinTitleOff;
-        if (pinModeIcon) {
-            pinModeIcon.classList.toggle("bi-pin-angle-fill", pinMode);
-            pinModeIcon.classList.toggle("bi-pin-angle", !pinMode);
-        }
-    }
 
     function postForm(url, fields) {
         const fd = new FormData();
@@ -117,7 +56,7 @@
         root: root.querySelector(".poc-notes-table-root"),
         guest: false,
         locked,
-        currentView: () => currentView,
+        currentView: () => demo.currentView(),
 
         async onSubmit(p) {
             let response;
@@ -174,36 +113,31 @@
         },
 
         onFocus(item) {
-            // Bảng nằm DƯỚI khung demo: đọc tới dòng thứ mười là khung demo đã trôi lên khỏi màn hình, và
-            // cú nháy pin bên trong nó thành ra vô hình. Chỉ cuộn khi khung thật sự đã trôi qua mép trên —
-            // còn nhìn thấy thì đừng giật trang dưới tay người dùng.
-            if (frame.getBoundingClientRect().top < 0) {
-                frame.scrollIntoView({ block: "start", behavior: "smooth" });
-            }
-            postToFrame({ type: "poc-focus", id: item.id });
+            demo.focusPin(item.id);
         },
 
         onChange(items) {
             refreshSendButton(items);
-            pushCommentsToFrame();
+            demo.pushPins();
         }
     });
 
-    // Pin chỉ cho ghi chú neo vào một phần tử; số trên pin = số # của dòng trong bảng.
-    function pushCommentsToFrame() {
-        if (frameReady) postToFrame({ type: "poc-comments", items: notes.pins() });
-    }
+    // ===== Khung demo: chế độ ghim, pin, "chỉ chỗ" — module dùng chung với trang khách (poc-frame.js) =====
+    // Nút ghim là một ICON nổi trên góc khung demo (.poc-frame-actions, cạnh "mở tab riêng"), không có nhãn
+    // chữ nhìn thấy — trạng thái bật đọc được ở icon, nền, aria-pressed/aria-label và title (module lo).
+    const demo = window.PocFrame.create({
+        frame,
+        pinModeBtn: document.getElementById("pinModeBtn"),
+        uatList,
+        locked,
+        pinTitleOn: "Pinning — click an element in the POC to add a note (click again or press Esc to turn off)",
+        lockedTitle: "The demo has been accepted — click \"Withdraw Approve\" to add notes again",
+        pins: () => notes.pins(),
+        onPick: (data, view) => notes.openAdd(data, view),
+        onPinClick: id => notes.highlight(id)
+    });
 
-    async function loadComments() {
-        let list = [];
-        try {
-            const response = await fetch(commentsUrl);
-            list = response.ok ? await response.json() : [];
-        } catch {
-            list = [];
-        }
-        notes.setItems(list);
-    }
+    const loadComments = () => window.PocFrame.loadNotes(commentsUrl, notes);
 
     // ===== Nghiệm thu: công tắc HAI CHIỀU trên command bar =====
     //
@@ -532,39 +466,6 @@
         });
     }
 
-    // ===== Tin nhắn từ annotator trong iframe =====
-
-    window.addEventListener("message", function (e) {
-        if (e.source !== frame.contentWindow || !e.data || typeof e.data !== "object") return;
-
-        // Mọi message từ annotator đều chứng tỏ nó đã sẵn sàng (phòng khi poc-ready bị lỡ do race lúc load).
-        frameReady = true;
-
-        // Màn hình đang mở trong bản demo: annotator báo kèm poc-ready và mỗi lần đổi (poc-view).
-        if (typeof e.data.view === "string") currentView = e.data.view;
-
-        if (e.data.type === "poc-ready") {
-            pushCommentsToFrame();
-            postToFrame({ type: "poc-mode", enabled: pinMode });
-        } else if (e.data.type === "poc-pick") {
-            notes.openAdd(e.data, currentView);
-            setPinMode(false); // đã chọn xong phần tử — tắt để không click nhầm khi đang gõ
-        } else if (e.data.type === "poc-exit-mode") {
-            setPinMode(false);
-        } else if (e.data.type === "poc-tour-result") {
-            showTourResult(e.data.status);
-        } else if (e.data.type === "poc-pin-click") {
-            notes.highlight(e.data.id);
-        }
-    });
-
-    if (locked) {
-        pinModeBtn.disabled = true;
-        pinModeBtn.title = "The demo has been accepted — click \"Withdraw Approve\" to add notes again";
-    }
-
-    pinModeBtn.addEventListener("click", () => setPinMode(!pinMode));
-
     // ===== Toàn màn hình bản demo =====
     // Phóng CẢ THẺ .poc-frame-panel, không phóng riêng iframe: pin ghi chú và khung tô sáng "chỉ chỗ"
     // do trang cha vẽ ĐÈ lên khung demo, phóng mỗi iframe là đẩy chúng xuống dưới lớp toàn màn hình —
@@ -658,35 +559,7 @@
             openState[card.dataset.index] = card.open;
             try { localStorage.setItem(openKey, JSON.stringify(openState)); } catch { }
         }, true);
-
-        // "Chỉ chỗ": bấm chữ một bước → POC mở đúng màn hình + tô sáng phần tử của ĐÚNG bước đó, để
-        // người xem biết bấm vào đâu thay vì tự mò. READ-ONLY: annotator chỉ highlight, không tự thao
-        // tác — user vẫn tự bấm để thấy nghiệp vụ chạy thật.
-        //
-        // Cái đi xuống iframe là MÃ NEO của bước (data-anchor="2.3", do Razor in ra từ chỉ số gốc của
-        // kịch bản/bước), không phải câu chữ của bước: annotator tra [data-uat~="2.3"] — thứ agent dựng
-        // POC đã khai báo — thay vì đoán phần tử từ tiếng Việt và khoanh nhầm.
-        function tourStep(stepEl, screen) {
-            pendingTour = stepEl.closest("li") || stepEl;
-            clearTourHint();
-            postToFrame({ type: "poc-tour-step", screen: screen || "", anchor: stepEl.dataset.anchor || "" });
-        }
-
-        // Bước đang được chỉ chỗ: tô nền để người xem nối "chỗ đang sáng bên kia" với "câu đang đọc bên này".
-        function markCurrent(li) {
-            uatList.querySelectorAll(".uat-steps li.is-current").forEach(x => x.classList.remove("is-current"));
-            if (li) li.classList.add("is-current");
-        }
-
-        uatList.addEventListener("click", function (e) {
-            // Bấm chữ của một bước → chỉ chỗ ngay bước đó.
-            const stepText = e.target.closest(".uat-step-text");
-            if (stepText) {
-                const card = stepText.closest(".uat-scenario");
-                markCurrent(stepText.closest("li"));
-                tourStep(stepText, card?.dataset.screen || "");
-            }
-        });
+        // Bấm chữ một bước để "chỉ chỗ": poc-frame.js lo (cùng giao thức với trang khách).
     }
 
     loadComments();

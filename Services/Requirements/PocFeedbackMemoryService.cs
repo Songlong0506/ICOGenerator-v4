@@ -36,14 +36,16 @@ namespace ICOGenerator.Services.Requirements;
 public class PocFeedbackMemoryService
 {
     private readonly AppDbContext _db;
+    private readonly BAAgentResolver _baResolver;
     private readonly ILlmClient _llm;
     private readonly PromptTemplateService _prompts;
     private readonly ChecklistNoteStore _noteStore;
     private readonly ILogger<PocFeedbackMemoryService> _logger;
 
-    public PocFeedbackMemoryService(AppDbContext db, ILlmClient llm, PromptTemplateService prompts, ChecklistNoteStore noteStore, ILogger<PocFeedbackMemoryService> logger)
+    public PocFeedbackMemoryService(AppDbContext db, BAAgentResolver baResolver, ILlmClient llm, PromptTemplateService prompts, ChecklistNoteStore noteStore, ILogger<PocFeedbackMemoryService> logger)
     {
         _db = db;
+        _baResolver = baResolver;
         _llm = llm;
         _prompts = prompts;
         _noteStore = noteStore;
@@ -63,9 +65,7 @@ public class PocFeedbackMemoryService
             if (project == null || !project.PendingPocFeedbackHarvest)
                 return;
 
-            var ba = await _db.Agents
-                .Include(a => a.AiModel)
-                .FirstOrDefaultAsync(a => a.RoleKey == Domain.Enums.AgentRoleKey.BusinessAnalyst && a.AiModel != null, cancellationToken);
+            var ba = await _baResolver.FindConfiguredAsync(cancellationToken);
             if (ba == null)
                 return;
 
@@ -139,34 +139,12 @@ public class PocFeedbackMemoryService
         CancellationToken cancellationToken)
     {
         var sb = new StringBuilder();
-        if (context.Text.Length > 0)
-        {
-            sb.AppendLine(context.Text);
-            sb.AppendLine();
-        }
+        ChecklistLessonDistiller.AppendContext(sb, context);
         sb.AppendLine("## Ghi chú người dùng ghim trên bản demo của một dự án (gom tới lúc họ bấm duyệt bản demo)");
         PocCommentDigest.AppendBullets(sb, comments);
 
-        var messages = new List<ChatMessage>
-        {
-            new(ChatRole.System, _prompts.Get("BusinessAnalyst/poc-feedback-gap.v2.md")),
-            new(ChatRole.User, sb.ToString())
-        };
-
-        var (result, structured) = await _llm.ChatStructuredAsync<ChecklistLessonSet>(
-            model, messages, new ModelCallLogContext(projectId, ba, "BAPocFeedbackGap"),
-            cancellationToken: cancellationToken);
-
-        if (!result.IsSuccess)
-            return null;
-
-        var lessons = structured ?? LlmJson.TryDeserialize<ChecklistLessonSet>(result.Content, requireKnownProperty: true);
-        if (lessons != null)
-            return lessons;
-
-        // Gọi được nhưng phản hồi không đọc nổi: coi như không rút được gì và VẪN dời con trỏ — các ghi
-        // chú này đã tiêu một lời gọi, gộp lại ở vòng sau chỉ tốn thêm mà không khá hơn.
-        _logger.LogWarning("POC feedback harvest for project {ProjectId} returned unparseable output.", projectId);
-        return new ChecklistLessonSet();
+        return await ChecklistLessonDistiller.DistillAsync(
+            _llm, _logger, model, _prompts.Get("BusinessAnalyst/poc-feedback-gap.v2.md"), sb.ToString(),
+            new ModelCallLogContext(projectId, ba, "BAPocFeedbackGap"), cancellationToken);
     }
 }

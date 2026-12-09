@@ -66,11 +66,10 @@ public static partial class SpecBriefParityChecker
         var inRules = false;
         foreach (var raw in aiDesignSpec.Replace("\r\n", "\n").Split('\n'))
         {
-            var heading = Level2HeadingRegex().Match(raw.Trim());
-            if (heading.Success && !raw.TrimStart().StartsWith("###", StringComparison.Ordinal))
+            if (AiDesignSpecFormat.Level2HeadingText(raw) is { } heading)
             {
                 Flush();
-                inRules = IsRulesHeading(heading.Groups[1].Value);
+                inRules = IsRulesHeading(heading);
                 continue;
             }
             if (!inRules || raw.Trim().Length == 0)
@@ -227,10 +226,9 @@ public static partial class SpecBriefParityChecker
         {
             var line = raw.Trim();
 
-            var heading = Level2HeadingRegex().Match(line);
-            if (heading.Success)
+            if (AiDesignSpecFormat.Level2HeadingText(raw) is { } heading)
             {
-                inSection = isWantedHeading(heading.Groups[1].Value);
+                inSection = isWantedHeading(heading);
                 continue;
             }
 
@@ -257,9 +255,6 @@ public static partial class SpecBriefParityChecker
         var sep = text.IndexOfAny([':', '—', '–']);
         return sep > 0 ? text[..sep].Trim() : text;
     }
-
-    [GeneratedRegex(@"^##(?!#)\s*(.+)$")]
-    private static partial Regex Level2HeadingRegex();
 
     [GeneratedRegex(@"^[-*+]\s+(.+)$")]
     private static partial Regex BulletRegex();

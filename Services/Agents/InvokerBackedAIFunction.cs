@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Tools.Abstractions;
 using ICOGenerator.Services.Tools.Execution;
 using ICOGenerator.Services.Tools.Registry;
@@ -115,7 +116,7 @@ public sealed class InvokerBackedAIFunction : DelegatingAIFunction
         var parts = args.Select(kv =>
         {
             var value = kv.Value.ToString();
-            if (value.Length > 80) value = value[..80] + "…";
+            value = TextClip.Ellipsize(value, 80);
             return $"{kv.Key}: {value}";
         });
 

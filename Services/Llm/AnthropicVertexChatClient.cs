@@ -359,7 +359,7 @@ public sealed class AnthropicVertexChatClient : IChatClient
         if (!string.IsNullOrWhiteSpace(options?.Instructions))
             systemParts.Add((options.Instructions, false));
         var turns = new List<(string Role, JsonArray Blocks)>();
-        var advertisesTools = AdvertisedFunctions(options).Count > 0;
+        var advertisesTools = AnthropicContentBlocks.AdvertisedFunctions(options).Count > 0;
 
         foreach (var message in messages)
         {
@@ -392,7 +392,7 @@ public sealed class AnthropicVertexChatClient : IChatClient
 
         // Lượt đầu phải là user. Lịch sử chat BA có thể mở bằng lời chào của assistant.
         if (turns.Count == 0 || turns[0].Role != "user")
-            turns.Insert(0, ("user", new JsonArray { TextBlock("Bắt đầu.") }));
+            turns.Insert(0, ("user", new JsonArray { AnthropicContentBlocks.Text("Bắt đầu.") }));
 
         // Prompt cache của Anthropic phải xin TƯỜNG MINH: điểm cắt cuối hội thoại để lượt sau đọc lại nguyên
         // phần đã có (chỗ tốn nhất của BA chat là prompt nền ~19k token gửi lại mỗi lượt).
@@ -414,14 +414,14 @@ public sealed class AnthropicVertexChatClient : IChatClient
         var breakpoints = promptCache ? SystemBreakpoints(systemParts) : [];
         for (var i = 0; i < systemParts.Count; i++)
         {
-            var block = TextBlock(systemParts[i].Text);
+            var block = AnthropicContentBlocks.Text(systemParts[i].Text);
             if (breakpoints.Contains(i))
                 block["cache_control"] = Ephemeral();
             system.Add(block);
         }
         // Chỉ dẫn JSON đứng SAU điểm cache của system: nó đổi theo từng loại lời gọi, còn prompt nền thì không.
         if (StructuredOutputInstruction(options) is { } instruction)
-            system.Add(TextBlock(instruction));
+            system.Add(AnthropicContentBlocks.Text(instruction));
         if (system.Count > 0)
             body["system"] = system;
 
@@ -539,7 +539,7 @@ public sealed class AnthropicVertexChatClient : IChatClient
     /// </summary>
     internal static JsonObject? ResponseToolSchema(ChatOptions? options)
     {
-        if (options?.ResponseFormat is not ChatResponseFormatJson format || AdvertisedFunctions(options).Count > 0)
+        if (options?.ResponseFormat is not ChatResponseFormatJson format || AnthropicContentBlocks.AdvertisedFunctions(options).Count > 0)
             return null;
 
         if (format.Schema is not { } schema)
@@ -568,44 +568,19 @@ public sealed class AnthropicVertexChatClient : IChatClient
             {
                 // Anthropic từ chối block text rỗng.
                 case TextContent { Text: { Length: > 0 } text } when !string.IsNullOrWhiteSpace(text):
-                    blocks.Add(TextBlock(text));
+                    blocks.Add(AnthropicContentBlocks.Text(text));
                     break;
-                case DataContent data when data.HasTopLevelMediaType("image"):
-                    blocks.Add(new JsonObject
-                    {
-                        ["type"] = "image",
-                        ["source"] = new JsonObject
-                        {
-                            ["type"] = "base64",
-                            ["media_type"] = data.MediaType,
-                            ["data"] = Convert.ToBase64String(data.Data.Span),
-                        },
-                    });
+                case DataContent data when AnthropicContentBlocks.Media(data) is { } media:
+                    blocks.Add(media);
                     break;
-                case DataContent data when data.MediaType == "application/pdf":
-                    blocks.Add(new JsonObject
-                    {
-                        ["type"] = "document",
-                        ["source"] = new JsonObject
-                        {
-                            ["type"] = "base64",
-                            ["media_type"] = data.MediaType,
-                            ["data"] = Convert.ToBase64String(data.Data.Span),
-                        },
-                    });
-                    break;
-                case UriContent uri when uri.HasTopLevelMediaType("image"):
-                    blocks.Add(new JsonObject
-                    {
-                        ["type"] = "image",
-                        ["source"] = new JsonObject { ["type"] = "url", ["url"] = uri.Uri.ToString() },
-                    });
+                case UriContent uri when AnthropicContentBlocks.ImageUrl(uri) is { } image:
+                    blocks.Add(image);
                     break;
                 case FunctionCallContent call when !toolBlocks:
-                    blocks.Add(TextBlock($"[Đã gọi tool {call.Name}: {JsonSerializer.Serialize(call.Arguments, ArgumentJson)}]"));
+                    blocks.Add(AnthropicContentBlocks.Text($"[Đã gọi tool {call.Name}: {JsonSerializer.Serialize(call.Arguments, ArgumentJson)}]"));
                     break;
                 case FunctionResultContent result when !toolBlocks:
-                    blocks.Add(TextBlock($"[Kết quả tool: {ToolResultText(result)}]"));
+                    blocks.Add(AnthropicContentBlocks.Text($"[Kết quả tool: {AnthropicContentBlocks.ToolResultText(result)}]"));
                     break;
                 case FunctionCallContent call when message.Role == ChatRole.Assistant:
                     blocks.Add(new JsonObject
@@ -623,7 +598,7 @@ public sealed class AnthropicVertexChatClient : IChatClient
                         ["type"] = "tool_result",
                         ["tool_use_id"] = result.CallId,
                     };
-                    if (ToolResultText(result) is { Length: > 0 } output)
+                    if (AnthropicContentBlocks.ToolResultText(result) is { Length: > 0 } output)
                         block["content"] = output;
                     if (result.Exception is not null)
                         block["is_error"] = true;
@@ -634,22 +609,9 @@ public sealed class AnthropicVertexChatClient : IChatClient
         return blocks;
     }
 
-    private static string ToolResultText(FunctionResultContent result) => result.Result switch
-    {
-        null => result.Exception?.Message ?? string.Empty,
-        string text => text,
-        JsonElement element => element.ValueKind == JsonValueKind.String ? element.GetString() ?? string.Empty : element.GetRawText(),
-        var other => JsonSerializer.Serialize(other, ArgumentJson),
-    };
-
-    private static List<AIFunctionDeclaration> AdvertisedFunctions(ChatOptions? options) =>
-        options is null || (options.ToolMode is NoneChatToolMode)
-            ? []
-            : options.Tools?.OfType<AIFunctionDeclaration>().ToList() ?? [];
-
     private static void AddTools(JsonObject body, ChatOptions? options, bool forcedToolChoice)
     {
-        var functions = AdvertisedFunctions(options);
+        var functions = AnthropicContentBlocks.AdvertisedFunctions(options);
         if (functions.Count == 0)
             return;
 
@@ -695,8 +657,6 @@ public sealed class AnthropicVertexChatClient : IChatClient
     internal static JsonObject ResponseToolChoice(bool forcedToolChoice) => forcedToolChoice
         ? new JsonObject { ["type"] = "tool", ["name"] = ResponseToolName }
         : new JsonObject { ["type"] = "auto", ["disable_parallel_tool_use"] = true };
-
-    private static JsonObject TextBlock(string text) => new() { ["type"] = "text", ["text"] = text };
 
     private static JsonObject Ephemeral() => new() { ["type"] = "ephemeral" };
 

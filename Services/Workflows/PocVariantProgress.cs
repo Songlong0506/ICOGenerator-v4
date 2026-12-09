@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Workflows;
 
@@ -15,7 +16,7 @@ public sealed class PocVariantProgress
     public void Report(Guid variantId, string message)
     {
         if (!string.IsNullOrWhiteSpace(message))
-            _latest[variantId] = message.Length > 300 ? message[..300] + "…" : message;
+            _latest[variantId] = TextClip.Ellipsize(message, 300);
     }
 
     public string? Get(Guid variantId) => _latest.TryGetValue(variantId, out var message) ? message : null;

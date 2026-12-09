@@ -169,8 +169,6 @@
     // restart = true: bỏ checkpoint của bước hỏng và chạy lại cả bước (mặc định là chạy tiếp từ checkpoint).
     async function retryWorkflow(panel, btn, restart) {
         const runId = leadRunId(panel);
-        const tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-
         const oldLabel = btn.textContent;
         btn.disabled = true;
         btn.textContent = 'Đang khởi động lại…';
@@ -179,7 +177,7 @@
         fd.append('projectId', PID);
         if (runId) fd.append('runId', runId);
         if (restart) fd.append('restart', 'true');
-        if (tokenEl) fd.append('__RequestVerificationToken', tokenEl.value);
+        fd.append('__RequestVerificationToken', antiForgeryToken());
 
         try {
             const resp = await fetch(appUrl('/Requirements/RetryWorkflow'), { method: 'POST', body: fd });

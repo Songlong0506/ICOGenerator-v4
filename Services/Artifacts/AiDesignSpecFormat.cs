@@ -89,6 +89,35 @@ public static partial class AiDesignSpecFormat
         $"^(?:n/?a|none|{Regex.Escape(EmptyBullet[2..])}|{LocList.Alternation("Cues.EmptyBullet")})\\.?$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled));
 
+    /// <summary>
+    /// Dòng tiêu đề mục cấp 2 (<c>## …</c>, không phải <c>###</c>) — luật DUY NHẤT để mọi parser cắt spec/Brief thành
+    /// mục. Trước đây mỗi file giữ một regex riêng (có bản cho thụt lề, có bản đòi dấu cách sau <c>##</c>), nên cùng
+    /// một dòng <c>"  ## 7. …"</c> hay <c>"##Màn hình"</c> là ranh giới mục ở parser này mà là dòng thân ở parser kia.
+    /// Lấy bản rộng nhất: thụt tối đa 3 dấu cách (như Markdown), dấu cách sau <c>##</c> không bắt buộc, phải có chữ.
+    /// </summary>
+    public static bool IsLevel2Heading(string? line) => Level2HeadingRegex().IsMatch(line ?? string.Empty);
+
+    /// <summary>Chữ của tiêu đề mục cấp 2 (đã trim, giữ nguyên số mục); dòng không phải tiêu đề cấp 2 → null.</summary>
+    public static string? Level2HeadingText(string? line)
+    {
+        var m = Level2HeadingRegex().Match(line ?? string.Empty);
+        return m.Success ? m.Groups[1].Value.Trim() : null;
+    }
+
+    /// <summary>Chỉ số dòng tiêu đề cấp 2 đầu tiên từ <paramref name="from"/> trở đi — hết mục; không còn thì <c>lines.Count</c>.</summary>
+    public static int NextLevel2Heading(IReadOnlyList<string> lines, int from)
+    {
+        for (var i = from; i < lines.Count; i++)
+        {
+            if (IsLevel2Heading(lines[i]))
+                return i;
+        }
+        return lines.Count;
+    }
+
+    [GeneratedRegex(@"^\s{0,3}##(?!#)\s*(\S.*)$")]
+    private static partial Regex Level2HeadingRegex();
+
     [GeneratedRegex(@"^\s*##\s+(\d+[a-zA-Z]?)\b\.?")]
     private static partial Regex SectionNumberRegex();
 }

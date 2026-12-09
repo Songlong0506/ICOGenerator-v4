@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -118,5 +119,5 @@ public static class PocUiLanguageCheck
         return false;
     }
 
-    private static string Shorten(string text) => text.Length <= 60 ? text : text[..57] + "…";
+    private static string Shorten(string text) => TextClip.Shorten(text, 60);
 }

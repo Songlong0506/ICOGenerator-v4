@@ -2,6 +2,7 @@ using ICOGenerator.Localization;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements.Templates;
@@ -566,7 +567,7 @@ public class RequirementDocsService
     private static string ResponseHead(string? content)
     {
         var text = (content ?? string.Empty).Trim();
-        return text.Length <= 300 ? text : text[..300] + "…";
+        return TextClip.Ellipsize(text, 300);
     }
 
     // Dữ liệu mẫu THẬT cho spec — cùng hàm mà AuditPocContent dùng làm chuẩn đối chiếu, xem

@@ -72,4 +72,37 @@ public class AiDesignSpecFormatTests
         Assert.DoesNotContain("N/A", result);
         Assert.Contains("- Mỗi nhân viên chỉ thuộc một phòng ban", result);
     }
+
+    // Một luật tiêu đề cấp 2 cho mọi parser: trước đây SpecScreenAssembler/PermissionSpecSection đòi "## " sát lề,
+    // còn PocSpec nhận cả thụt lề lẫn "##Tên" — cùng một dòng là ranh giới mục ở parser này, dòng thân ở parser kia.
+    [Theory]
+    [InlineData("## 7. UI/UX Direction", "7. UI/UX Direction")]
+    [InlineData("   ## 6b. Permission Matrix  ", "6b. Permission Matrix")]
+    [InlineData("##Màn hình", "Màn hình")]
+    public void Level2Heading_AcceptsEverySpellingTheParsersShare(string line, string text)
+    {
+        Assert.True(AiDesignSpecFormat.IsLevel2Heading(line));
+        Assert.Equal(text, AiDesignSpecFormat.Level2HeadingText(line));
+    }
+
+    [Theory]
+    [InlineData("### 6.1. Đăng nhập")]
+    [InlineData("#### Bộ lọc")]
+    [InlineData("##   ")]
+    [InlineData("    ## thụt 4 dấu cách là khối code")]
+    [InlineData("- ## không phải tiêu đề")]
+    public void Level2Heading_RejectsDeeperHeadingsAndBodyLines(string line)
+    {
+        Assert.False(AiDesignSpecFormat.IsLevel2Heading(line));
+        Assert.Null(AiDesignSpecFormat.Level2HeadingText(line));
+    }
+
+    [Fact]
+    public void NextLevel2Heading_StopsAtIndentedHeadingAndSkipsSubHeadings()
+    {
+        var lines = new List<string> { "## 6. Screens To Generate", "### 6.1. A", "- x", "  ## 7. UI/UX Direction", "- y" };
+
+        Assert.Equal(3, AiDesignSpecFormat.NextLevel2Heading(lines, 1));
+        Assert.Equal(lines.Count, AiDesignSpecFormat.NextLevel2Heading(lines, 4));
+    }
 }

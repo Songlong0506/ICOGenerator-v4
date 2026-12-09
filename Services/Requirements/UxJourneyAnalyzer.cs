@@ -157,10 +157,7 @@ public static class UxJourneyAnalyzer
         return flow.Count == 0 ? 0 : Words(task.Name).Count(flow.Contains);
     }
 
-    private static HashSet<string> Words(string? text) =>
-        TextSimilarity.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => w.Length > 2)
-            .ToHashSet(StringComparer.Ordinal);
+    private static HashSet<string> Words(string? text) => TextSimilarity.Tokens(TextSimilarity.Normalize(text));
 
     /// <summary>
     /// <paramref name="next"/> là thao tác KẾ TIẾP của <paramref name="previous"/> (không phải phương án thay thế):

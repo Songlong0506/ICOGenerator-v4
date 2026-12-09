@@ -2,6 +2,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
@@ -224,8 +225,8 @@ public class GetPocReviewQuery
                 // Góp ý gõ tay chỉ hiện khi vòng không có ghi chú ghim — có ghi chú thì RevisionFeedback
                 // chỉ là bản gom lại của chính chúng, in ra lần nữa là trùng.
                 if (notes.Count == 0)
-                    typedFeedback = Truncate(task.RevisionFeedback, MaxFeedbackChars);
-                report = Truncate(task.Output, MaxReportChars);
+                    typedFeedback = TextClip.Excerpt(task.RevisionFeedback, MaxFeedbackChars);
+                report = TextClip.Excerpt(task.Output, MaxReportChars);
             }
 
             rounds.Add(new PocBuildRound(snapshot, kind, i == 0 ? null : snapshots[i - 1].Version,
@@ -233,14 +234,6 @@ public class GetPocReviewQuery
         }
 
         return new PocVersionHistory(rounds);
-    }
-
-    private static string? Truncate(string? text, int max)
-    {
-        var trimmed = text?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-            return null;
-        return trimmed.Length > max ? trimmed[..max] + "…" : trimmed;
     }
 
     // Nạp AI Design Spec mới nhất (mọi phiên bản), parse bằng chính PocSpec của audit, rồi cross-link mỗi

@@ -41,11 +41,6 @@
     tip.hidden = true;
     document.body.appendChild(tip);
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
     // Bốn phần (chi phí hoặc token, tuỳ thước đo) — cùng thứ tự và màu với đoạn trong cột (từ đáy lên) và với thanh Total Tokens.
     var parts = [
         { key: 'cacheRead', cls: 'seg-cache-read', label: 'Cache read' },
@@ -61,13 +56,13 @@
         var rows = parts.map(function (p) {
             return '<div class="chart-tip-row' + (plain ? ' is-plain' : '') + '">' +
                 (plain ? '' : '<i class="' + p.cls + '"></i>') +
-                '<span>' + p.label + '</span><b>' + esc(d[p.key]) + '</b></div>';
+                '<span>' + p.label + '</span><b>' + escapeHtml(d[p.key]) + '</b></div>';
         }).join('');
         tip.innerHTML =
-            '<div class="chart-tip-title">' + esc(d.label) + '</div>' +
+            '<div class="chart-tip-title">' + escapeHtml(d.label) + '</div>' +
             rows +
-            '<div class="chart-tip-total"><span>' + esc(d.totalLabel) + '</span><b>' + esc(d.total) + '</b></div>' +
-            '<div class="chart-tip-note">' + esc(d.note) + '</div>';
+            '<div class="chart-tip-total"><span>' + escapeHtml(d.totalLabel) + '</span><b>' + escapeHtml(d.total) + '</b></div>' +
+            '<div class="chart-tip-note">' + escapeHtml(d.note) + '</div>';
     }
 
     function place(e) {

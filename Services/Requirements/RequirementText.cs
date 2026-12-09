@@ -1,3 +1,4 @@
+using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
@@ -20,8 +21,7 @@ public static class RequirementText
             .Trim(' ', '.', ',', ':', ';', '-', '–');
 
     /// <summary>Cắt cứng về tối đa <paramref name="max"/> ký tự (không thêm dấu ba chấm).</summary>
-    public static string Clip(string value, int max)
-        => value.Length > max ? value[..max] : value;
+    public static string Clip(string value, int max) => TextClip.Clip(value, max);
 
     /// <summary>
     /// Gộp về MỘT dòng. Các chuỗi này được nhúng vào bullet/blockquote Markdown: một ký tự xuống dòng là

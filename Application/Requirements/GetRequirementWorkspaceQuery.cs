@@ -24,11 +24,13 @@ public class GetRequirementWorkspaceQuery
 {
     private readonly AppDbContext _db;
     private readonly CoverageChecklist _coverageChecklist;
+    private readonly BAAgentResolver _baResolver;
 
-    public GetRequirementWorkspaceQuery(AppDbContext db, CoverageChecklist coverageChecklist)
+    public GetRequirementWorkspaceQuery(AppDbContext db, CoverageChecklist coverageChecklist, BAAgentResolver baResolver)
     {
         _db = db;
         _coverageChecklist = coverageChecklist;
+        _baResolver = baResolver;
     }
 
     public async Task<RequirementWorkspaceResult?> ExecuteAsync(Guid projectId, string? version = null)
@@ -84,11 +86,8 @@ public class GetRequirementWorkspaceQuery
 
         // Cờ vision của model BA đang cấu hình: dùng để cảnh báo trên UI rằng ảnh sẽ KHÔNG được model đọc
         // (chỉ phần text của PDF được dùng) khi model hiện tại không hỗ trợ vision.
-        var baSupportsVision = await _db.Agents
-            .AsNoTracking()
-            .Where(a => a.RoleKey == AgentRoleKey.BusinessAnalyst && a.AiModel != null)
-            .Select(a => a.AiModel!.SupportsVision)
-            .FirstOrDefaultAsync();
+        // Qua BAAgentResolver để cờ này nói về ĐÚNG agent BA mà luồng chat sẽ dùng.
+        var baSupportsVision = (await _baResolver.FindConfiguredAsync())?.AiModel?.SupportsVision ?? false;
 
         var selectedVersion = version;
         if (string.IsNullOrWhiteSpace(selectedVersion))

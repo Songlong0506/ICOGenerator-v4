@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Workflows;
 
@@ -66,7 +67,7 @@ public class WorkflowProgressReporter : IWorkflowProgressReporter
                     _events.Remove(_runOrder.Dequeue());
             }
 
-            var ev = new WorkflowProgressEvent(++_seq, DateTime.UtcNow, kind, message, Truncate(detail));
+            var ev = new WorkflowProgressEvent(++_seq, DateTime.UtcNow, kind, message, TextClip.Excerpt(detail, MaxDetailLength));
             list.Add(ev);
 
             if (list.Count > MaxEventsPerRun)
@@ -150,15 +151,6 @@ public class WorkflowProgressReporter : IWorkflowProgressReporter
 
         // Let a blocked reader (the SSE loop) wake up and finish cleanly.
         channel.Writer.TryComplete();
-    }
-
-    private static string? Truncate(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-
-        text = text.Trim();
-        return text.Length <= MaxDetailLength ? text : text[..MaxDetailLength] + "…";
     }
 
     private sealed class Subscription : IWorkflowProgressSubscription

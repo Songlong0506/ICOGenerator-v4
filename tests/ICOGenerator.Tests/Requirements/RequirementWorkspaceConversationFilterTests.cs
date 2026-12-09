@@ -45,7 +45,7 @@ public class RequirementWorkspaceConversationFilterTests : IDisposable
     {
         await using var db = NewDb();
 
-        var result = await new GetRequirementWorkspaceQuery(db, new CoverageChecklist(new StubPrompts()))
+        var result = await new GetRequirementWorkspaceQuery(db, new CoverageChecklist(new StubPrompts()), new BAAgentResolver(db))
             .ExecuteAsync(_projectId);
 
         Assert.NotNull(result);

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Settings;
 
 namespace ICOGenerator.Services.Tools;
@@ -350,7 +351,7 @@ public class WorkspaceTools
                     if (shell.Count > 0 && shell.Any(b => b.Contains(lineNo))) { shellMatches++; continue; }
 
                     var text = line.Trim();
-                    if (text.Length > MaxMatchLineChars) text = text[..MaxMatchLineChars] + "…";
+                    text = TextClip.Ellipsize(text, MaxMatchLineChars);
                     lines.Add($"{relative}:{lineNo}: {text}");
 
                     if (lines.Count >= maxResults) { truncated = true; break; }

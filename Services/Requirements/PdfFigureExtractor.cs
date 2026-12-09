@@ -23,13 +23,13 @@ public sealed record PdfFigure(int Number, int PageNumber);
 public static class PdfFigureExtractor
 {
     /// <summary>Tiền tố tên file hình trong thư mục của nguồn — <see cref="SourceContextBuilder"/> tìm theo nó.</summary>
-    public const string FigureImagePrefix = "figure-";
+    public const string FigureImagePrefix = DocumentFigures.FileNamePrefix;
 
     /// <summary>
     /// Trần số hình lấy ra mỗi tài liệu, bằng trần của Word. Vượt trần thì GIỮ các hình lớn nhất (sơ đồ và
     /// ảnh màn hình thật thường lớn hơn hẳn hình minh hoạ phụ), rồi trả về đúng thứ tự tài liệu.
     /// </summary>
-    public const int MaxImages = 12;
+    public const int MaxImages = DocumentFigures.MaxImages;
 
     /// <summary>
     /// Hình nhỏ hơn ngần này pixel coi là logo/icon/đường kẻ trang trí. Thấp hơn hẳn ngưỡng của
@@ -101,15 +101,7 @@ public static class PdfFigureExtractor
         if (candidates.Count == 0)
             return Array.Empty<PdfFigure>();
 
-        var selected = candidates.Count <= MaxImages
-            ? candidates
-            : candidates
-                .Select((c, index) => (Candidate: c, Index: index))
-                .OrderByDescending(x => x.Candidate.Pixels)
-                .Take(MaxImages)
-                .OrderBy(x => x.Index)
-                .Select(x => x.Candidate)
-                .ToList();
+        var selected = DocumentFigures.SelectLargest(candidates, c => c.Pixels);
 
         var written = new List<PdfFigure>();
         foreach (var candidate in selected)

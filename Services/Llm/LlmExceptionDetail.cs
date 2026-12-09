@@ -2,6 +2,7 @@ using System.ClientModel;
 using System.Net.Sockets;
 using System.Net;
 using System.Text.RegularExpressions;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Llm;
 
@@ -49,7 +50,7 @@ internal static class LlmExceptionDetail
         }
 
         var text = string.Join(" → ", parts);
-        return text.Length <= MaxLength ? text : text[..MaxLength] + "…";
+        return TextClip.Ellipsize(text, MaxLength);
     }
 
     /// <summary>

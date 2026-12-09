@@ -20,18 +20,25 @@ public class BAAgentResolver
     }
 
     /// <summary>
-    /// Các agent BA theo thứ tự ỔN ĐỊNH. "First" trên một truy vấn KHÔNG có ORDER BY là thứ tự do SQL
-    /// Server tùy ý chọn theo kế hoạch thực thi — hoàn toàn hợp lệ nếu DB có đúng một agent BA, nhưng có
-    /// hai (một seed sẵn, một tạo tay ở màn Manage Agent) thì mỗi lời gọi có thể rơi vào một agent khác,
-    /// tức là một MODEL khác, tức là một ENDPOINT khác. Triệu chứng của nó là thứ khó lần nhất: cùng một
-    /// màn hình, luồng này chạy còn luồng kia báo lỗi kết nối. Cố định thứ tự ở đây để mọi luồng
-    /// requirement luôn nhìn thấy cùng một agent BA.
+    /// Các agent BA theo thứ tự ỔN ĐỊNH. Hiện <c>Agent.RoleKey</c> có unique index nên DB có tối đa một agent BA;
+    /// thứ tự giữ lại làm chốt phòng thủ: nếu index đó bị gỡ, "First" trên truy vấn KHÔNG có ORDER BY là thứ tự
+    /// do SQL Server tùy ý chọn, mỗi lời gọi có thể rơi vào một agent khác — tức một MODEL, một ENDPOINT khác.
+    /// Mọi chỗ cần agent BA đều đi qua class này để luôn nhìn thấy cùng một agent.
     /// </summary>
     private IQueryable<Agent> OrderedBaAgents() =>
         _db.Agents
             .Where(x => x.RoleKey == AgentRoleKey.BusinessAnalyst)
             .OrderBy(x => x.CreatedAt)
             .ThenBy(x => x.Id);
+
+    /// <summary>
+    /// Id agent BA để GẮN vào task (không cần model — task chưa chạy, worker tự báo lỗi cấu hình lúc chạy);
+    /// null khi chưa có agent BA nào.
+    /// </summary>
+    public Task<Guid?> FindIdAsync(CancellationToken cancellationToken = default) =>
+        OrderedBaAgents()
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Bản "mềm" cho luồng chat: trả null khi chưa cấu hình BA agent HOẶC agent chưa gắn model. Thiếu

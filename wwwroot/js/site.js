@@ -22,6 +22,18 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
+// Token antiforgery của trang (mọi form trên một trang mang CÙNG một token) — cho fetch POST dựng FormData tay.
+function antiForgeryToken() {
+    const el = document.querySelector('input[name="__RequestVerificationToken"]');
+    return el ? el.value : "";
+}
+
+// Thời điểm UTC từ server → chuỗi giờ địa phương của trình duyệt; giá trị hỏng → chuỗi rỗng.
+function formatLocalTime(utc) {
+    const d = new Date(utc);
+    return isNaN(d.getTime()) ? "" : d.toLocaleString();
+}
+
 // ===== Trạng thái rỗng dùng chung của MỌI bảng =====
 // Bảng chưa có dữ liệu vẫn hiện đủ header, thân bảng là MỘT dòng trải hết các cột với đúng một câu
 // EMPTY_TABLE_TEXT (style td.table-empty ở site.css). Bản server-render là partial _EmptyTableRow —

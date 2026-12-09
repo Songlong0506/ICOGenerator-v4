@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -160,7 +161,7 @@ internal sealed class UatScenarioDrive
         {
             var upTo = Math.Min(_errorsAtTrustLoss ?? errors.Count, errors.Count);
             if (upTo > errorsBefore)
-                failure = $"lỗi JS khi thao tác: {PlaywrightPocRuntimeChecker.FirstLine(errors[errorsBefore])}" + PathSuffix();
+                failure = $"lỗi JS khi thao tác: {TextClip.FirstLine(errors[errorsBefore])}" + PathSuffix();
         }
 
         if (failure != null)
@@ -204,9 +205,5 @@ internal sealed class UatScenarioDrive
         _ => $"bấm «{outcome.Label}» nhưng màn hình không thay đổi gì (nút chưa nối logic)"
     };
 
-    internal static string Shorten(string text)
-    {
-        var clean = (text ?? string.Empty).Replace('\n', ' ').Trim();
-        return clean.Length <= 80 ? clean : clean[..77] + "…";
-    }
+    internal static string Shorten(string text) => TextClip.Shorten(text, 80);
 }

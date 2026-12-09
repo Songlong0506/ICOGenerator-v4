@@ -3,6 +3,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Notifications;
 
@@ -66,7 +67,7 @@ public class NotificationService : INotificationService
     public Task NotifyRunFailedAsync(WorkflowRun run, string? error, CancellationToken cancellationToken = default) =>
         Enabled
             ? CreateForEligibleAsync(run, NotificationType.WorkflowFailed,
-                string.IsNullOrWhiteSpace(error) ? Loc.T("NotificationService.NotifyRunFailedAsync") : Loc.T("NotificationService.NotifyRunFailedAsync.2", Truncate(error, 300)),
+                string.IsNullOrWhiteSpace(error) ? Loc.T("NotificationService.NotifyRunFailedAsync") : Loc.T("NotificationService.NotifyRunFailedAsync.2", TextClip.Ellipsize(error, 300)),
                 cancellationToken)
             : Task.CompletedTask;
 
@@ -200,7 +201,4 @@ public class NotificationService : INotificationService
         bool NotifyOnGate,
         bool NotifyOnCompleted,
         bool NotifyOnFailed);
-
-    private static string Truncate(string value, int max) =>
-        value.Length <= max ? value : value[..max] + "…";
 }
