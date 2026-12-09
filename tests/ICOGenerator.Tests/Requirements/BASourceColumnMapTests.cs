@@ -389,7 +389,7 @@ public class BASourceColumnMapTests : IDisposable
     {
         await using var db = NewDb();
         var turn = await db.AgentConversations.Where(c => c.Role == "assistant").OrderBy(c => c.CreatedAt).LastAsync();
-        return ConversationTurnRenderer.ParseColumnMap(turn.ColumnMap);
+        return SourceColumnMapBuilder.Parse(turn.ColumnMap);
     }
 
     private BAChatService NewSut(AppDbContext db, ILlmClient llm)

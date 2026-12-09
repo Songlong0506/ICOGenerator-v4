@@ -2,13 +2,14 @@ using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
-/// Ba phép biến đổi chuỗi mà luồng yêu cầu dùng đi dùng lại: chuẩn hóa để SO KHỚP, cắt độ dài, và ép về
-/// một dòng. Trước đây mỗi bảng chốt (<c>*MapBuilder</c>, <c>PermissionMatrixBuilder</c>) tự giữ một bản sao <c>private static</c>
+/// Hai phép biến đổi chuỗi mà luồng yêu cầu dùng đi dùng lại: chuẩn hóa để SO KHỚP và ép về một dòng.
+/// Trước đây mỗi bảng chốt (<c>*MapBuilder</c>, <c>PermissionMatrixBuilder</c>) tự giữ một bản sao <c>private static</c>
 /// giống hệt nhau — và chúng đã bắt đầu trôi lệch: ba bản có chốt null, ba bản không, nên cùng một dữ liệu
 /// vào hai bảng khác nhau lại cho kết quả khớp/không khớp khác nhau. Gộp về một chỗ, lấy bản an toàn null.
 ///
 /// Dùng qua <c>using static ICOGenerator.Services.Requirements.RequirementText;</c> để chỗ gọi giữ nguyên
-/// tên ngắn <c>Normalize(...)</c> / <c>Clip(...)</c>.
+/// tên ngắn <c>Normalize(...)</c> / <c>OneLine(...)</c>. Cắt độ dài thì gọi thẳng <see cref="TextClip.Clip"/>
+/// (các bảng chốt <c>using static ICOGenerator.Services.Common.TextClip;</c> để vẫn viết <c>Clip(...)</c>).
 /// </summary>
 public static class RequirementText
 {
@@ -19,9 +20,6 @@ public static class RequirementText
     public static string Normalize(string? value)
         => string.Join(' ', (value ?? string.Empty).ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             .Trim(' ', '.', ',', ':', ';', '-', '–');
-
-    /// <summary>Cắt cứng về tối đa <paramref name="max"/> ký tự (không thêm dấu ba chấm).</summary>
-    public static string Clip(string value, int max) => TextClip.Clip(value, max);
 
     /// <summary>
     /// Gộp về MỘT dòng. Các chuỗi này được nhúng vào bullet/blockquote Markdown: một ký tự xuống dòng là

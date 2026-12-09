@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
+using static ICOGenerator.Services.Common.TextClip;
 using static ICOGenerator.Services.Requirements.RequirementText;
 
 namespace ICOGenerator.Services.Requirements;

@@ -38,15 +38,12 @@ public record PocVariantMetrics(
             summary.UatTotal,
             summary.UatCovered,
             summary.UatDriveResults.Count,
-            summary.UatDriveResults.Count(IsPass),
+            summary.UatDriveResults.Count(PocCheckLine.IsPass),
             summary.SelfTestResults.Count,
-            summary.SelfTestResults.Count(IsPass),
+            summary.SelfTestResults.Count(PocCheckLine.IsPass),
             summary.GetScenariosOutsideUat()?.Count,
-            summary.GetScenariosOutsideUat()?.Count(IsPass),
+            summary.GetScenariosOutsideUat()?.Count(PocCheckLine.IsPass),
             summary.RuntimeRan);
-
-    // "PASS BR-3 — …" / "FAIL …" — định dạng do PocRuntimeChecker dựng (xem PocVerification).
-    private static bool IsPass(string line) => PocCheckLine.IsPass(line);
 }
 
 /// <summary>Một dòng của bảng so sánh: bản chính (<see cref="IsBaseline"/>) hoặc một biến thể.</summary>

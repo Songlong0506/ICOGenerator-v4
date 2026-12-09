@@ -108,7 +108,7 @@
         .Where(s => s.Kind == SourceFileKind.Spreadsheet && !string.IsNullOrWhiteSpace(s.ColumnMap))
         .GroupBy(s => (s.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
         .ToDictionary(g => g.Key,
-            g => ICOGenerator.Services.Requirements.ConversationTurnRenderer.ParseColumnMap(g.Last().ColumnMap),
+            g => ICOGenerator.Services.Requirements.SourceColumnMapBuilder.Parse(g.Last().ColumnMap),
             StringComparer.OrdinalIgnoreCase);
 
     // BẢNG CHỐT người dùng tự rà trong khung chat (nay chỉ còn bảng luồng): bảng treo theo DỰ ÁN (cột tương
@@ -116,8 +116,8 @@
     // rà cũng không mất bảng. Chốt xong thì cột khác null nên bảng tự đóng. Bản thiết kế màn hình và bảng
     // phân quyền KHÔNG có panel ở đây: BA soạn chúng ở bước "Write Requirement"; xem/sửa ở hai popup dưới panel tiến độ.
     var lastFlowMap = Model.FlowMap == null
-        ? ICOGenerator.Services.Requirements.ConversationTurnRenderer
-            .ParseFlowMap(conversations.LastOrDefault(c => c.Role == "assistant" && !string.IsNullOrWhiteSpace(c.FlowMap))?.FlowMap)
+        ? ICOGenerator.Services.Requirements.FlowMapBuilder
+            .Parse(conversations.LastOrDefault(c => c.Role == "assistant" && !string.IsNullOrWhiteSpace(c.FlowMap))?.FlowMap)
         : new List<ICOGenerator.Contracts.Requirements.FlowMapRow>();
     // GỘP CÂU DẪN VÀO THẺ HỎI: ở lượt gộp, Message chỉ là câu dẫn ngắn ("mình hỏi nhanh mấy điểm sau")
     // — render nó thành bong bóng riêng phía trên thẻ là hai khung liền nhau nói cùng một ý, vì bản thân
@@ -670,8 +670,8 @@
                             // đây không phải việc người dùng phải làm — chỉ là chỗ mở ra sửa khi họ muốn. Lưu
                             // xong KHÔNG gửi tin nhắn nào vào hội thoại: bảng đã lưu được đính vào mọi lượt sau
                             // (SourceContextBuilder), nên nói thêm một câu chỉ làm lạc nhịp phỏng vấn.
-                            var turnColumns = ICOGenerator.Services.Requirements.ConversationTurnRenderer
-                                .ParseColumnMap(group.Conversation.ColumnMap)
+                            var turnColumns = ICOGenerator.Services.Requirements.SourceColumnMapBuilder
+                                .Parse(group.Conversation.ColumnMap)
                                 .GroupBy(c => (c.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
                                 .Select(g => (File: g.Key, Rows: savedColumnMaps.TryGetValue(g.Key, out var saved) && saved.Count > 0 ? saved : g.ToList()))
                                 .ToList();

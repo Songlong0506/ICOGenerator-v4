@@ -68,10 +68,10 @@ public abstract class JudgeAuditSubject
     internal static IEnumerable<JudgeClaim> SignalClaims(TurnSignalVerdict v)
     {
         foreach (var group in v.EmptyChips.Where(g => g.Question > 0))
-            foreach (var chip in group.Chips.Select(OneLine).Where(c => c.Length > 0).Distinct())
+            foreach (var chip in group.Chips.Select(TextClip.CollapseWhitespace).Where(c => c.Length > 0).Distinct())
                 yield return new("emptyChips", $"Q{group.Question} · {chip}");
         foreach (var group in v.DissentChips.Where(g => g.Question > 0))
-            foreach (var chip in group.Chips.Select(OneLine).Where(c => c.Length > 0).Distinct())
+            foreach (var chip in group.Chips.Select(TextClip.CollapseWhitespace).Where(c => c.Length > 0).Distinct())
                 yield return new("dissentChips", $"Q{group.Question} · {chip}");
         foreach (var n in v.YesNoChips.Where(n => n > 0).Distinct())
             yield return new("yesNoChips", $"Q{n}");
@@ -86,8 +86,6 @@ public abstract class JudgeAuditSubject
     // RequirementCoverageService.IsAcceptedAnswered) là việc của code, không phải chất lượng của model.
     internal static IEnumerable<JudgeClaim> CoverageClaims(CoverageQuestionVerdict v) =>
         v.Drop.Where(d => d.Question > 0).Select(d => d.Question).Distinct().Select(n => new JudgeClaim("drop", $"Q{n}"));
-
-    private static string OneLine(string? text) => TextClip.CollapseWhitespace(text);
 
     private sealed class Typed<TVerdict> : JudgeAuditSubject where TVerdict : class
     {

@@ -40,14 +40,14 @@ public static partial class SpecSectionPatcher
                 continue;
             }
 
-            var number = SectionNumber(addition.Section);
+            var number = AiDesignSpecFormat.SectionNumber(addition.Section);
             if (markdown.Trim().Length == 0 || number == null)
             {
                 skipped++;
                 continue;
             }
 
-            var start = lines.FindIndex(l => SectionNumber(l) == number);
+            var start = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == number);
             if (start < 0)
             {
                 skipped++;
@@ -96,8 +96,6 @@ public static partial class SpecSectionPatcher
         lines.InsertRange(end, block);
         return true;
     }
-
-    private static string? SectionNumber(string? heading) => AiDesignSpecFormat.SectionNumber(heading);
 
     [GeneratedRegex(@"^##\s")]
     private static partial Regex Level2Heading();

@@ -96,7 +96,9 @@ public class RequirementDocsService
 
         // Dữ liệu mẫu THẬT từ file người dùng đính kèm (Excel/CSV/Word) — để POC dựng từ spec demo bằng
         // đúng danh mục của họ. Chỉ đọc, fail-open: không có file nào thì khối này rỗng và prompt như cũ.
-        var realSampleData = await BuildRealSampleDataAsync(projectId, cancellationToken);
+        // Cùng hàm mà AuditPocContent dùng làm chuẩn đối chiếu (hai đầu phải đọc cùng một nguồn, nếu không cổng
+        // kiểm sẽ chấm POC theo một tập dữ liệu khác với tập đã đưa vào prompt).
+        var realSampleData = await RealSampleDataReader.ReadAsync(_db, projectId, cancellationToken);
 
         // Chỗ bản thiết kế UX và bảng phân quyền nói ngược nhau (nút không ai được bấm, vai có menu mà không có
         // quyền) — đưa vào prompt cùng luật phân xử cố định, và báo ra tiến độ để người dùng thấy.
@@ -569,12 +571,6 @@ public class RequirementDocsService
         var text = (content ?? string.Empty).Trim();
         return TextClip.Ellipsize(text, 300);
     }
-
-    // Dữ liệu mẫu THẬT cho spec — cùng hàm mà AuditPocContent dùng làm chuẩn đối chiếu, xem
-    // RealSampleDataReader (hai đầu phải đọc cùng một nguồn, nếu không cổng kiểm sẽ chấm POC theo một
-    // tập dữ liệu khác với tập đã đưa vào prompt).
-    private Task<string?> BuildRealSampleDataAsync(Guid projectId, CancellationToken cancellationToken) =>
-        RealSampleDataReader.ReadAsync(_db, projectId, cancellationToken);
 
     /// <summary>
     /// Lượt team dev trigger ở Agent Dashboard: sinh bộ tài liệu kỹ thuật (BRD/SRS/FSD/UserStories) từ

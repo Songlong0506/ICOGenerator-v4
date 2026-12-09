@@ -178,7 +178,7 @@ public static class PocUatCoverage
         if (string.IsNullOrWhiteSpace(title) || scenarioResults.Count == 0)
             return -1;
 
-        var target = Normalize(title);
+        var target = TextSimilarity.Normalize(title);
         if (target.Length == 0)
             return -1;
 
@@ -187,7 +187,7 @@ public static class PocUatCoverage
 
         for (var i = 0; i < scenarioResults.Count; i++)
         {
-            var name = Normalize(ExtractName(scenarioResults[i]));
+            var name = TextSimilarity.Normalize(PocCheckLine.Name(scenarioResults[i]));
             if (name.Length == 0)
                 continue;
 
@@ -199,7 +199,8 @@ public static class PocUatCoverage
                 && (name.Contains(target, StringComparison.Ordinal) || target.Contains(name, StringComparison.Ordinal)))
                 return i;
 
-            var score = TokenOverlap(target, name);
+            // Cùng phép chấm mà các cổng đối chiếu văn bản khác dùng (parity Brief↔Spec) — xem TextSimilarity.
+            var score = TextSimilarity.TokenOverlap(target, name);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -209,13 +210,6 @@ public static class PocUatCoverage
 
         return bestScore >= MinTokenOverlap ? best : -1;
     }
-
-    private static string ExtractName(string resultLine) => PocCheckLine.Name(resultLine);
-
-    // Cùng phép chấm mà các cổng đối chiếu văn bản khác dùng (parity Brief↔Spec) — xem TextSimilarity.
-    private static double TokenOverlap(string a, string b) => TextSimilarity.TokenOverlap(a, b);
-
-    private static string Normalize(string text) => TextSimilarity.Normalize(text);
 
     private static string FormatTitles(IReadOnlyList<UatScenario> scenarios) =>
         string.Join("; ", scenarios.Select(s => $"'{s.Title}'"));

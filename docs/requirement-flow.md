@@ -1300,7 +1300,7 @@ lẻ" thay cho khối bảng, và lần bấm sau soạn lại. `DesignPreparati
 - Bytes ghi ra **đĩa** trong workspace project (`99_CallLogs/{logId}/image-{n}.{ext}`), mở lại bằng `GET /AgentDashboard/CallLogImage?id=…&index=…` (cùng cổng quyền với `CallLogDetail`; đường dẫn dựng hoàn toàn phía server từ log id — endpoint không bao giờ nhận path). Khối Model Invocation Detail (bung trong dòng ở popup AI Call Logs) hiện dải thumbnail ở tab Request. Không thể chỉ lưu đường dẫn tới file gốc: ảnh chụp POC do Playwright chụp trong RAM rồi thả, không hề có trên đĩa — mà đó lại là loại ảnh cần xem lại nhất.
 - Luôn bật, không có công tắc; trần dung lượng lưu cho một lời gọi dùng chung `Llm:SourceUpload:MaxTotalImageBytes` với lúc gửi, nên ảnh nào đã gửi thì lưu được. Ảnh chết cùng workspace khi xóa project, không cần cơ chế dọn riêng. Log cũ / ảnh đã xóa ⇒ ô "ảnh không còn" thay vì icon vỡ, vì "không xem lại được" khác hẳn "không gửi ảnh nào".
 
-Text bóc từ **Excel/Word** còn được nạp vào prompt sinh AI Design Spec làm **dữ liệu mẫu THẬT** (`RequirementDocsService.BuildRealSampleDataAsync`), để POC demo bằng đúng danh mục/tên của đơn vị yêu cầu thay vì "Sản phẩm A / Nguyễn Văn B".
+Text bóc từ **Excel/Word** còn được nạp vào prompt sinh AI Design Spec làm **dữ liệu mẫu THẬT** (`RealSampleDataReader.ReadAsync`, gọi từ `RequirementDocsService`), để POC demo bằng đúng danh mục/tên của đơn vị yêu cầu thay vì "Sản phẩm A / Nguyễn Văn B".
 
 ## Sidebar đã gỡ: mọi cổng chờ người dùng chuyển vào khung chat
 

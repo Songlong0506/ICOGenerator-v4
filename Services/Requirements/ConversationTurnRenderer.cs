@@ -93,7 +93,7 @@ public static class ConversationTurnRenderer
         // và các cột BA đánh dấu "có dùng" — vì bản đầy đủ (kèm nghĩa từng cột, và mọi chỗ người dùng sửa
         // sau đó) đã đi kèm tài liệu nguồn dưới khối "Bảng cột của … đã CHỐT"; in cả hai là chép đôi một
         // bảng 18 dòng vào mọi ngữ cảnh đọc hội thoại.
-        var columnMap = ParseColumnMap(turn.ColumnMap);
+        var columnMap = SourceColumnMapBuilder.Parse(turn.ColumnMap);
         if (columnMap.Count > 0)
         {
             var proposed = columnMap.Where(c => c.Used).Select(c => c.Column).ToList();
@@ -126,19 +126,6 @@ public static class ConversationTurnRenderer
             return new List<BAChatQuestion>();
         }
     }
-
-    /// <summary>
-    /// Giải mã cột <see cref="AgentConversation.ColumnMap"/> (JSON array <see cref="SourceColumnNote"/>)
-    /// an toàn như <see cref="ParseSuggestions"/>. Dùng chung cho đường render transcript và đường render
-    /// lại bảng cột sau khi tải lại trang (Views/Requirements/Index.cshtml).
-    /// </summary>
-    public static List<SourceColumnNote> ParseColumnMap(string? columnMapJson)
-        => SourceColumnMapBuilder.Parse(columnMapJson);
-
-    /// <summary>Giải mã cột <see cref="AgentConversation.FlowMap"/> an toàn như <see cref="ParseColumnMap"/>.</summary>
-    public static List<FlowMapRow> ParseFlowMap(string? flowMapJson)
-        => FlowMapBuilder.Parse(flowMapJson);
-
 
     /// <summary>
     /// Giải mã cột <see cref="AgentConversation.Suggestions"/> (JSON array chuỗi) an toàn: null/rỗng/hỏng

@@ -104,7 +104,7 @@ public static class PendingConfirmTableGate
         // BẢNG CỘT, phạm vi màn hình và bảng phân quyền không có ở đây: BA chốt/soạn và hệ thống lưu ngay,
         // bảng chỉ còn là chỗ mở ra sửa khi người dùng muốn — không bao giờ có trạng thái "chờ gửi" để chặn.
 
-        if (project.FlowMap == null && ConversationTurnRenderer.ParseFlowMap(LastJson(c => c.FlowMap)).Count > 0)
+        if (project.FlowMap == null && FlowMapBuilder.Parse(LastJson(c => c.FlowMap)).Count > 0)
             return FlowMap;
 
         // Bảng thông báo không có ở đây: nó không còn được bày ra (nhóm thông báo không chốt ở buổi phỏng

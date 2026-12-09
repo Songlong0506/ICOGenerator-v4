@@ -247,12 +247,14 @@ public static partial class PocAudit
     private static void CheckNavAgainstSections(
         List<string> navLeaves, List<string> sections, List<string> issues, List<string> warnings)
     {
-        var sectionKeys = new HashSet<string>(sections.Select(Key));
-        foreach (var leaf in navLeaves.Where(l => !sectionKeys.Contains(Key(l))))
+        // Same normalization the shell's view routing applies (viewKey): labels match case-insensitively. Shell dùng
+        // CÙNG một phép chuẩn hoá cho nhãn màn hình lẫn nhãn vai, nên mượn đúng PocRole.Key thay vì giữ bản sao thứ hai.
+        var sectionKeys = new HashSet<string>(sections.Select(PocRole.Key));
+        foreach (var leaf in navLeaves.Where(l => !sectionKeys.Contains(PocRole.Key(l))))
             issues.Add($"Menu item '{leaf}' has no <section class=\"page-view\" data-view=\"{leaf}\"> — clicking it will not change the page. Append the missing section or rename one to match.");
 
-        var leafKeys = new HashSet<string>(navLeaves.Select(Key));
-        foreach (var s in sections.Where(s => !leafKeys.Contains(Key(s))))
+        var leafKeys = new HashSet<string>(navLeaves.Select(PocRole.Key));
+        foreach (var s in sections.Where(s => !leafKeys.Contains(PocRole.Key(s))))
             warnings.Add($"Section data-view=\"{s}\" is not opened by any menu item — fine only if the POC script navigates to it (pocNavigate('{s}')); otherwise it is unreachable.");
     }
 
@@ -608,10 +610,6 @@ public static partial class PocAudit
         content = html[(start + PocTemplate.StartMarker.Length)..end];
         return true;
     }
-
-    // Same normalization the shell's view routing applies (viewKey): labels match case-insensitively. Shell dùng
-    // CÙNG một phép chuẩn hoá cho nhãn màn hình lẫn nhãn vai, nên mượn đúng PocRole.Key thay vì giữ bản sao thứ hai.
-    private static string Key(string label) => PocRole.Key(label);
 
     // Nhãn màn hình trông như một cửa đăng nhập ("Login", "Đăng nhập", "Sign in").
     // Từ tiếng Anh cố định + cụm theo từng ngôn ngữ ở resource `Cues.Login`, dựng một lần lúc chạy.
