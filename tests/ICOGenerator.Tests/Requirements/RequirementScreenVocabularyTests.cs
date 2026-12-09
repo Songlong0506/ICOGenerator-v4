@@ -57,7 +57,7 @@ public class RequirementScreenVocabularyTests
 
         Assert.True(copied.Count == 0,
             "requirements.js khai lại chữ server đã gửi: " + string.Join(" | ", copied)
-            + ". Đọc từ window.REQUIREMENTS_VOCAB (REQ_TEXT / COVERAGE_STATUS / FLOW_KIND_*) thay vì chép.");
+            + ". Đọc từ window.REQUIREMENTS_VOCAB (REQ_TEXT / COVERAGE_STATUS / PERM_SCOPES) thay vì chép.");
     }
 
     private static IReadOnlyDictionary<string, string> Labels()

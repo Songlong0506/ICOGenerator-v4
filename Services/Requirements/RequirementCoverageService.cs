@@ -362,12 +362,14 @@ public class RequirementCoverageService
         sb.Append(BuildSourceBriefNote(sources));
         sb.Append(BuildQuestionNote(project));
 
-        // BA BẢNG còn lại (luồng, màn hình, báo cáo), cùng vai trò bằng chứng nhưng KHÔNG cùng luật: dòng phân quyền ở trên có
-        // luật một chiều "chưa có bảng ⇒ không bao giờ [RÕ]", ba bảng này thì KHÔNG — chúng chỉ xác nhận
-        // hoặc ráp lại thứ hội thoại đã trả lời. Áp luật một chiều cho chúng là dựng một vòng khóa kín: cổng
-        // của bảng đòi nhóm [RÕ] mới mở, còn bản đồ đòi có bảng mới [RÕ]. Xem InterviewTableGate.
-        AppendTableEvidence(sb, FlowMapBuilder.RenderConfirmedBlock(project.FlowMap),
-            "## Bảng luồng nghiệp vụ (người dùng đã rà từng bước — bằng chứng cho «Chức năng & luồng nghiệp vụ chính» và «Luồng ngoại lệ»)");
+        // Hai bảng còn lại (màn hình, báo cáo), cùng vai trò bằng chứng nhưng KHÔNG cùng luật: dòng phân quyền ở
+        // trên có luật một chiều "chưa có bảng ⇒ không bao giờ [RÕ]", hai bảng này thì KHÔNG — chúng chỉ ráp
+        // lại thứ hội thoại đã trả lời.
+        //
+        // Bảng LUỒNG cố ý KHÔNG có ở đây: nó là bản BA tự ráp từ chính các nhóm luồng chính / vai trò / ngoại
+        // lệ của bản đồ này (FlowMapDraftService), người dùng không rà nó. Nạp nó làm bằng chứng là để suy diễn
+        // của BA tự nâng các nhóm đó lên [RÕ] — một vòng tự chứng minh. Bằng chứng của các nhóm luồng chỉ là
+        // lời người dùng trong hội thoại.
         AppendTableEvidence(sb, UxBlueprintRenderer.RenderChatBlock(project.UxBlueprint),
             "## Bản thiết kế màn hình (BA/UiUx thiết kế từ hội thoại — KHÔNG phải lời người dùng)");
         AppendTableEvidence(sb, ReportMapBuilder.RenderConfirmedBlock(project.ReportMap),

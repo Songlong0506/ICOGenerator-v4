@@ -119,11 +119,11 @@ public class PermissionMatrixDraftService
             }
         }
 
-        var flows = FlowMapBuilder.RenderConfirmedBlock(project.FlowMap);
+        var flows = FlowMapBuilder.RenderBlock(project.FlowMap);
         if (!string.IsNullOrWhiteSpace(flows))
         {
             sb.AppendLine();
-            sb.AppendLine("## Bảng luồng nghiệp vụ người dùng đã chốt (ai làm bước nào)");
+            sb.AppendLine("## Bảng luồng nghiệp vụ (BA ráp từ hội thoại — ai làm bước nào)");
             sb.AppendLine(flows.Trim());
         }
 

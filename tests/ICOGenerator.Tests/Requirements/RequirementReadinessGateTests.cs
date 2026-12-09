@@ -70,12 +70,10 @@ public class RequirementReadinessGateTests : IDisposable
 
     // ---------- Evaluate thuần (không DB, không LLM) ----------
 
-    // Bản của DỰ ÁN thêm đúng một vế: bảng luồng phải đã chốt. Bản đồ đủ mà bảng luồng chưa được bày/gửi
-    // (model quên bày bảng ở lượt cổng mở) ⇒ CHƯA sẵn sàng — bước "Write Requirement" dựng bản thiết kế UX từ
-    // chính các bước luồng đã chốt. Trước đây ca này được chặn gián tiếp bởi nhóm «Phân quyền» (chỉ [RÕ] khi
-    // đã có bảng phân quyền, bảng đó chờ bản thiết kế, bản thiết kế chờ bảng luồng); nhóm đó đã bỏ.
+    // Bản của DỰ ÁN chỉ xét bản đồ bao phủ: bảng luồng do BA tự ráp SAU khi bấm "Write Requirement", nên nó
+    // không thể là điều kiện để mời bấm — bản đồ đủ là sẵn sàng, dù chưa có bảng luồng nào.
     [Fact]
-    public void EvaluateProject_WaitsForTheFlowTable_EvenWhenTheMapIsClear()
+    public void EvaluateProject_DoesNotWaitForAFlowTable()
     {
         const string bullets = """
             - ★ Mục tiêu / bài toán: [RÕ] Quản lý đơn nghỉ phép.
@@ -85,14 +83,8 @@ public class RequirementReadinessGateTests : IDisposable
             """;
         var project = new Project { RequirementCoverageMap = CoverageMapFixture.Map(bullets) };
 
-        var pending = RequirementReadinessGate.Evaluate(project, Array.Empty<OpenQuestionEntry>());
-        Assert.False(pending.Ready);
-        Assert.True(pending.OpenEnded);
-        Assert.EndsWith("?", pending.Message, StringComparison.Ordinal);
-        Assert.False(RequirementReadinessGate.IsReady(project));
-        Assert.True(RequirementReadinessGate.Evaluate(project.RequirementCoverageMap, Array.Empty<OpenQuestionEntry>()).Ready); // bản thuần chỉ xét bản đồ
-
-        project.FlowMap = """[{"name":"Nghỉ phép","kind":"luồng chính","role":"Nhân viên","steps":[{"actor":"Nhân viên","action":"Nộp đơn","outcome":"Chờ duyệt","included":true}]}]""";
+        Assert.Null(project.FlowMap);
+        Assert.True(RequirementReadinessGate.Evaluate(project, Array.Empty<OpenQuestionEntry>()).Ready);
         Assert.True(RequirementReadinessGate.IsReady(project));
     }
 
@@ -210,27 +202,15 @@ public class RequirementReadinessGateTests : IDisposable
         CreatedAt = new DateTime(2026, 1, 1, 9, minute, 0, DateTimeKind.Utc)
     };
 
-    // Một ca phủ cả ba trạng thái "ready" / "running" / "done": hàm không phân biệt chúng (chỉ "table"
-    // là ngoại lệ). Ca thật: bấm "Write Requirement" xong ⇒ cổng đóng (running) ⇒ lời mời từng được cổng
+    // Một ca phủ cả ba trạng thái "ready" / "running" / "done": hàm không phân biệt chúng. Ca thật: bấm "Write Requirement" xong ⇒ cổng đóng (running) ⇒ lời mời từng được cổng
     // nói thay bỗng hiện thành bong bóng ngay trên panel tiến độ — một lời mời bấm cái nút vừa bấm xong.
     [Fact]
-    public void InviteTurnToHide_HidesTheInvite_WhenItIsTheLastTurnAndNoTableIsPending()
+    public void InviteTurnToHide_HidesTheInvite_WhenItIsTheLastTurn()
     {
         var invite = Turn("assistant", InviteMessage, 3, verified: true);
         var turns = new[] { Turn("user", "Đúng rồi", 1), Turn("assistant", "Mình ghi nhận.", 2), invite };
 
-        Assert.Same(invite, RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: false));
-    }
-
-    // CÒN BẢNG CHỜ CHỐT (trạng thái "table"): cái đứng dưới lúc này là #tableGate, và nó tồn tại để giải
-    // thích vì sao cái nút người dùng VỪA ĐƯỢC MỜI bấm lại không có. Giấu lời mời ở đó là lấy đi chính thứ
-    // nó đang trả lời.
-    [Fact]
-    public void InviteTurnToHide_KeepsTheInvite_WhenATableIsPending()
-    {
-        var turns = new[] { Turn("assistant", InviteMessage, 1, verified: true) };
-
-        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: true));
+        Assert.Same(invite, RequirementReadinessGate.InviteTurnToHide(turns));
     }
 
     // Lời mời CŨ nằm giữa hội thoại không còn cổng nào đứng dưới để nói thay — giấu nó là đục một lỗ trong
@@ -245,7 +225,7 @@ public class RequirementReadinessGateTests : IDisposable
             Turn("assistant", "Vâng, anh/chị nói giúp mình.", 3)
         };
 
-        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: false));
+        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns));
     }
 
     // Lượt cuối KHÔNG mang dấu mời thì là lượt thật (thường là một CÂU HỎI) — không có cổng nào đứng dưới
@@ -255,7 +235,7 @@ public class RequirementReadinessGateTests : IDisposable
     {
         var turns = new[] { Turn("assistant", "Ai là người duyệt đơn khi trưởng phòng vắng?", 1) };
 
-        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: false));
+        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns));
     }
 
     // NHẮC TÊN NÚT KHÔNG PHẢI LÀ MỜI — và đây đúng là ca mà phép dò chuỗi cũ đọc sai: lượt giải thích vì
@@ -269,7 +249,7 @@ public class RequirementReadinessGateTests : IDisposable
             Turn("assistant", "Mình chưa mở nút \"Write Requirement\" vì bảng báo cáo còn đang chờ anh/chị chốt.", 1)
         };
 
-        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: false));
+        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns));
     }
 
     // Lượt cuối là của NGƯỜI DÙNG (F5 giữa lúc BA đang trả lời): không có bong bóng BA nào để giấu.
@@ -278,7 +258,7 @@ public class RequirementReadinessGateTests : IDisposable
     {
         var turns = new[] { Turn("assistant", InviteMessage, 1, verified: true), Turn("user", "ok bạn", 2) };
 
-        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns, tableGatePending: false));
+        Assert.Null(RequirementReadinessGate.InviteTurnToHide(turns));
     }
 
     // ---------- Lượt chat: lời mời đối chiếu tất định với bản đồ ----------

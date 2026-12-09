@@ -36,6 +36,6 @@ Hai điểm thiết kế để lặp lại nhiều lần mà rẻ:
 - **Người dùng giả lập** là một model nhỏ chạy qua `claude -p` (tắt tool/setting/MCP, system prompt riêng ⇒ ~450
   token vào, ~0,002 USD/lượt), trả lời theo một file **persona** — chế độ `autopilot` chạy cả hành trình trong một
   lệnh. Agent điều khiển chỉ đọc báo cáo cuối thay vì nhìn từng lượt.
-- **Không chụp màn hình mặc định**: widget đang chờ (lựa chọn, câu hỏi gộp, bảng luồng, cổng Write) được đọc từ
+- **Không chụp màn hình mặc định**: widget đang chờ (lựa chọn, câu hỏi gộp, cổng Write) được đọc từ
   DOM thành vài dòng chữ; nội dung dài (Brief, chữ từng màn POC, transcript) ghi ra file trong thư mục run. Chờ
   Spec/POC bằng `GET /AgentDashboard/WorkflowStatus` thay vì nhìn trang.

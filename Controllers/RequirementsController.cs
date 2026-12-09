@@ -39,7 +39,6 @@ public class RequirementsController : Controller
     private readonly RetryWorkflowUseCase _retryWorkflowUseCase;
     private readonly ConfirmSourceColumnMapUseCase _confirmSourceColumnMapUseCase;
     private readonly ConfirmPermissionMatrixUseCase _confirmPermissionMatrixUseCase;
-    private readonly ConfirmFlowMapUseCase _confirmFlowMapUseCase;
     private readonly GetPermissionMatrixQuery _getPermissionMatrixQuery;
     private readonly BAChatTurnTracker _chatTurnTracker;
     private readonly PocAcceptanceGate _pocAcceptanceGate;
@@ -73,7 +72,6 @@ public class RequirementsController : Controller
        RetryWorkflowUseCase retryWorkflowUseCase,
        ConfirmSourceColumnMapUseCase confirmSourceColumnMapUseCase,
        ConfirmPermissionMatrixUseCase confirmPermissionMatrixUseCase,
-       ConfirmFlowMapUseCase confirmFlowMapUseCase,
        GetPermissionMatrixQuery getPermissionMatrixQuery,
        BAChatTurnTracker chatTurnTracker,
        PocAcceptanceGate pocAcceptanceGate,
@@ -98,7 +96,6 @@ public class RequirementsController : Controller
         _retryWorkflowUseCase = retryWorkflowUseCase;
         _confirmSourceColumnMapUseCase = confirmSourceColumnMapUseCase;
         _confirmPermissionMatrixUseCase = confirmPermissionMatrixUseCase;
-        _confirmFlowMapUseCase = confirmFlowMapUseCase;
         _getPermissionMatrixQuery = getPermissionMatrixQuery;
         _chatTurnTracker = chatTurnTracker;
         _pocAcceptanceGate = pocAcceptanceGate;
@@ -364,26 +361,7 @@ public class RequirementsController : Controller
                             coverage = result.Coverage,
                             // Bản đồ bao phủ không gộp được lượt này (đã thử lại) ⇒ panel đang hiện bản
                             // cũ và BA cũng vừa dẫn lượt bằng bản cũ đó. Client cảnh báo ngay trên panel.
-                            coverageStale = result.CoverageStale,
-                            // BẢNG CHỐT DUY NHẤT của lượt chat (luồng): chỉ có ở đúng lượt cổng của nó mở,
-                            // rỗng ở mọi lượt khác, và markup client dựng phải khớp bản server render lúc tải
-                            // trang (lệch nhau thì người dùng rà xong bảng rồi F5 và thấy một bảng khác).
-                            // Bảng màn hình và bảng phân quyền không đi frame nào: BA soạn ngầm chúng, và
-                            // popup phân quyền tự đọc bảng tươi (GET PermissionMatrix).
-                            flowMap = result.FlowMap.Select(r => new
-                            {
-                                name = r.Name,
-                                kind = r.Kind,
-                                role = r.Role,
-                                trigger = r.Trigger,
-                                steps = r.Steps.Select(s => new
-                                {
-                                    actor = s.Actor,
-                                    action = s.Action,
-                                    outcome = s.Outcome,
-                                    included = s.Included
-                                })
-                            })
+                            coverageStale = result.CoverageStale
                         }
                     };
                 }
@@ -561,24 +539,6 @@ public class RequirementsController : Controller
                     ? Loc.T("RequirementsController.ConfirmPermissionMatrix")
                     : result.Error
             });
-    }
-
-    // HAI BẢNG CHỐT người dùng tự rà trong khung chat (luồng, thông báo) — cùng khuôn HAI BƯỚC: endpoint CHỈ
-    // lưu, rồi trình duyệt gửi tiếp tin nhắn mà SERVER soạn vào khung chat, nên hội thoại vẫn chỉ có MỘT
-    // đường ghi. Thứ tự bày các bảng do InterviewTableGate quyết định (mỗi lượt đúng một bảng); endpoint
-    // không cần biết thứ tự đó.
-
-    // BẢNG LUỒNG NGHIỆP VỤ — người dùng rà từng bước của từng luồng (chính + ngoại lệ).
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequirePermission(AppPermission.RequirementsManage)]
-    [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
-    public async Task<IActionResult> ConfirmFlowMap(Guid projectId, [FromForm] string flowJson)
-    {
-        var result = await _confirmFlowMapUseCase.ExecuteAsync(projectId, flowJson, HttpContext.RequestAborted);
-        return result.Rows > 0
-            ? Json(new { ok = true, rows = result.Rows, message = result.Message })
-            : Json(new { ok = false, error = Loc.T("RequirementsController.ConfirmFlowMap") });
     }
 
     // Ghi chú người dùng ghim trực tiếp lên bản xem trước Product Brief → gom thành một lượt phản hồi

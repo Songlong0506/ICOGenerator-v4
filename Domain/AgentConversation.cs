@@ -50,17 +50,6 @@ public class AgentConversation
     // Là nội dung yêu cầu nên mã hóa at rest như Message/Suggestions.
     public string? ColumnMap { get; set; }
 
-    // JSON array (chuỗi) BẢNG LUỒNG (FlowMapRow[] — luồng nghiệp vụ theo vai trò) ở đúng lượt BA bày nó
-    // ra; null với mọi lượt khác. Đây là bảng chốt DUY NHẤT còn được bày trong chat: bảng phân quyền và
-    // bảng báo cáo do BA soạn ngầm vào Project.PermissionMatrix / Project.ReportMap, phạm vi màn hình là
-    // bản thiết kế UX ở Project.UxBlueprint, nhóm «Thông báo / nhắc nhở» không chốt ở buổi phỏng vấn (xem
-    // CoverageUnaskedGroupGuard).
-    // Lưu lại vì đúng hai lý do của cột ColumnMap: F5 giữa chừng mà bảng biến mất thì người dùng mất luôn
-    // các dòng chưa sửa, và Message của lượt đó chỉ là câu dẫn — không có cột này thì mọi reader
-    // transcript không biết BA đã đề xuất gì để người dùng gật/lắc.
-    // Là nội dung yêu cầu nên mã hóa at rest như Message/Suggestions.
-    public string? FlowMap { get; set; }
-
     // JSON array (chuỗi) các file người dùng đính kèm ở lượt user này (ChatAttachment[]: id + tên +
     // cờ ảnh, trỏ về ProjectSourceFile) — để bubble hiển thị ảnh ngay trong hội thoại như ChatGPT/Claude.
     // File gốc vẫn sống ở "Tài liệu nguồn"; xóa nguồn thì bubble chỉ mất ảnh xem trước (id hỏng → ẩn).

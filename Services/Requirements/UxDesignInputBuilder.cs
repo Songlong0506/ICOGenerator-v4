@@ -53,7 +53,7 @@ public static partial class UxDesignInputBuilder
 
         foreach (var flow in FlowMapBuilder.Parse(flowMapJson))
         {
-            var steps = flow.Steps.Where(s => s.Included && !string.IsNullOrWhiteSpace(s.Action)).ToList();
+            var steps = flow.Steps.Where(s => !string.IsNullOrWhiteSpace(s.Action)).ToList();
             if (steps.Count == 0)
                 continue;
             input.Flows.Add(new UxDesignInputFlow

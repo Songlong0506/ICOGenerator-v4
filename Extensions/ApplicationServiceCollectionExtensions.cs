@@ -437,7 +437,6 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<SaveLearnedChecklistUseCase>();
         services.AddScoped<ConfirmSourceColumnMapUseCase>();
         services.AddScoped<ConfirmPermissionMatrixUseCase>();
-        services.AddScoped<ConfirmFlowMapUseCase>();
         services.AddScoped<GetPermissionMatrixQuery>();
         return services;
     }
@@ -814,9 +813,11 @@ public static class ApplicationServiceCollectionExtensions
         // Khung 11 nhóm rỗng cho panel tiến độ lúc dự án chưa có bản đồ — scoped theo PromptTemplateService
         // (bản prompt có thể bị Prompt Studio ghi đè trong DB, nên khung phải đọc lại mỗi request).
         services.AddScoped<CoverageChecklist>();
-        // Bảng báo cáo được ráp ngầm ở đầu lượt chat (khi nhóm «Báo cáo / thống kê» vừa [RÕ]). Bản thiết kế UX
-        // (danh mục tác vụ + màn hình + điều hướng, kèm lint và vòng phản biện) và bảng phân quyền trên các tác vụ
-        // đó chạy ở bước "Write Requirement" qua DesignPreparationService — người dùng không rà chúng trong chat.
+        // Bảng báo cáo được ráp ngầm ở đầu lượt chat (khi nhóm «Báo cáo / thống kê» vừa [RÕ]). Bảng luồng, bản
+        // thiết kế UX (danh mục tác vụ + màn hình + điều hướng, kèm lint và vòng phản biện) và bảng phân quyền trên
+        // các tác vụ đó chạy ở bước "Write Requirement" qua DesignPreparationService — người dùng không rà chúng
+        // trong chat.
+        services.AddScoped<FlowMapDraftService>();
         services.AddScoped<ReportMapDraftService>();
         services.AddScoped<UxDesignService>();
         services.AddScoped<PermissionMatrixDraftService>();

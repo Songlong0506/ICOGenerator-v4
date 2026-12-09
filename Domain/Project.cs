@@ -92,6 +92,10 @@ public class Project
     // Requirement"). Bấm lại nút mà hội thoại không thêm lượt nào và bảng luồng/báo cáo không đổi ⇒ bản thiết
     // kế đang lưu vẫn đúng, không gọi model lần nào. 0 = chưa thiết kế lần nào.
     public int UxDesignedTurnCount { get; set; }
+    // Số lượt hội thoại mà lượt RÁP BẢNG LUỒNG gần nhất đã đọc (FlowMapDraftService, bước đầu của phần thiết kế
+    // ở "Write Requirement"). Cùng khuôn với UxDesignedTurnCount: hội thoại không thêm lượt nào ⇒ bảng luồng
+    // đang lưu vẫn đúng, không gọi model. 0 = chưa ráp lần nào.
+    public int FlowMapDraftedTurnCount { get; set; }
     // BẢNG PHÂN QUYỀN (JSON PermissionMatrixRow[]) — TÁC VỤ của bản thiết kế UX (khóa TaskId) × vai trò, mỗi ô
     // kèm PHẠM VI DỮ LIỆU ("của mình" / "của đơn vị" / "tất cả"). BA tự soạn ở cuối buổi phỏng vấn
     // (PermissionMatrixDraftService); người dùng xem/sửa ở popup mở từ panel tiến độ
@@ -109,35 +113,28 @@ public class Project
     // (POC dựng UI theo vai thay vì để phân quyền tan vào văn xuôi). Xem PermissionMatrixBuilder +
     // PermissionMatrixGate.
     public string? PermissionMatrix { get; set; }
-    // HAI BẢNG tiếp theo của buổi phỏng vấn (JSON): khối "đã chốt" đi vào ngữ cảnh chat, lượt distill bản đồ
-    // bao phủ và prompt sinh AI Design Spec.
+    // HAI BẢNG của phần thiết kế (JSON), BA dựng ở bước "Write Requirement" (DesignPreparationService) — người
+    // dùng không rà cả hai: họ đọc luồng ở mục «Luồng sử dụng điển hình» của Product Brief, và góp ý về màn
+    // hình ở bản demo (POC Review).
     //
-    // Hai bảng này chỉ XÁC NHẬN LẠI thứ đã [RÕ] từ hội thoại — nhóm tương ứng KHÔNG phụ thuộc vào bảng. Nếu
-    // bắt nhóm phụ thuộc vào bảng thì cổng mở bảng (đòi nhóm đó [RÕ]) và bản đồ (chỉ [RÕ] khi có bảng) khóa
-    // chặt lẫn nhau.
-    //
-    //  • FlowMap (FlowMapRow[]) — các LUỒNG nghiệp vụ theo vai trò: luồng chính + 1–2 ngoại lệ, mỗi luồng
-    //    là chuỗi bước (ai làm → làm gì → trạng thái sau đó) sửa được và bỏ được. Đây là đường DUY NHẤT để
-    //    chuỗi bước người dùng tự tay duyệt tới được POC (chuyển trạng thái ở "## 8. Business Rules") —
-    //    trước đó nó là bản LLM chắt từ transcript, không ai duyệt và cũng không sửa tay được nữa.
+    //  • FlowMap (FlowMapRow[]) — các LUỒNG nghiệp vụ theo vai trò: luồng chính + ngoại lệ, mỗi luồng là chuỗi
+    //    bước (ai làm → làm gì → trạng thái sau đó). BA ráp từ hội thoại (FlowMapDraftService), ráp lại khi hội
+    //    thoại có lượt mới (FlowMapDraftedTurnCount). Đi tới POC bằng chuyển trạng thái ở "## 8. Business Rules"
+    //    và nút/hành động ở "## 6", và là nguồn của mục «Luồng sử dụng điển hình» của Brief. null = chưa ráp.
     //  • UxBlueprint (UxBlueprint) — BẢN THIẾT KẾ UX: đối tượng + vòng đời, danh mục TÁC VỤ có ID ổn định,
     //    màn hình theo pattern library, điều hướng theo vai, hành trình và chỉ số. Đây là THIẾT KẾ (BA dựng
     //    danh mục, UiUx tổ chức màn hình — UxDesignService), người dùng không rà (họ góp ý ở POC Review).
-    //    NGOẠI LỆ của khuôn "null = chưa chốt" ở khối này: cột chở CẢ tác vụ chưa xếp chỗ (Placed = false) vì
-    //    nó là nguồn phạm vi DUY NHẤT của dự án — lượt chắt lọc chỉ được THÊM tác vụ chưa xếp chỗ vào đây. Vì
-    //    vậy "đã thiết kế" phải hỏi UxBlueprintBuilder.IsDesigned.
+    //    NGOẠI LỆ của khuôn "null = chưa có" ở khối này: cột chở CẢ tác vụ chưa xếp chỗ (Placed = false), nên
+    //    "đã thiết kế" phải hỏi UxBlueprintBuilder.IsDesigned.
     //
     // KHÔNG có bảng đối tượng nghiệp vụ: mô hình dữ liệu không được chốt với người dùng nghiệp vụ, và AI
-    // Design Spec cũng không có mục đó — bước đề xuất kiến trúc thiết kế nó sau khi POC được duyệt — xem
-    // InterviewTableGate.
-    //
-    // Thứ tự bày là TẤT ĐỊNH và mỗi lượt chỉ có ĐÚNG MỘT bảng — xem InterviewTableGate.
+    // Design Spec cũng không có mục đó — bước đề xuất kiến trúc thiết kế nó sau khi POC được duyệt.
     public string? FlowMap { get; set; }
     public string? UxBlueprint { get; set; }
     // BẢNG BÁO CÁO / THỐNG KÊ (JSON ReportMapRow[]) — mỗi báo cáo một dòng: tên, nó trả lời câu hỏi gì, lấy
     // số từ bản ghi nào, gộp/lọc theo gì, và nó đứng trên màn hình nào. null = chưa ráp.
     //
-    // KHÁC các bảng trên: người dùng KHÔNG rà bảng này. Nhóm «Báo cáo / thống kê» lên [RÕ] bằng chính lựa
+    // Người dùng cũng KHÔNG rà bảng này. Nhóm «Báo cáo / thống kê» lên [RÕ] bằng chính lựa
     // chọn của họ trong hội thoại, rồi ReportMapDraftService ráp ngầm các báo cáo đã chọn vào cột này và
     // gieo chúng vào bảng màn hình ở trạng thái chưa chốt — MỘT màn tổng quan gom các báo cáo (mỗi báo cáo
     // một chức năng), cộng màn riêng của báo cáo nào cần — → bảng phân quyền → "## 6. Screens To

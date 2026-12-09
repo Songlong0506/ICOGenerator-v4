@@ -180,9 +180,6 @@ namespace ICOGenerator.Migrations
                     b.Property<string>("DissentSuggestions")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("FlowMap")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("MentionsSource")
                         .HasColumnType("bit");
 
@@ -1516,6 +1513,9 @@ namespace ICOGenerator.Migrations
 
                     b.Property<string>("FlowMap")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FlowMapDraftedTurnCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("FrontendGitUrl")
                         .HasMaxLength(500)

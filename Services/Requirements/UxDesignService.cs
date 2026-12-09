@@ -305,7 +305,7 @@ public class UxDesignService
     {
         var sb = new StringBuilder();
 
-        sb.AppendLine("## Các bước của bảng luồng đã chốt (MỖI bước phải có ÍT NHẤT MỘT tác vụ nhận vào `flowSteps`, hoặc nằm ở `outsideSoftware`)");
+        sb.AppendLine("## Các bước của bảng luồng (MỖI bước phải có ÍT NHẤT MỘT tác vụ nhận vào `flowSteps`, hoặc nằm ở `outsideSoftware`)");
         var steps = UxInventoryBuilder.FlowSteps(project.FlowMap);
         if (steps.Count == 0)
             sb.AppendLine("(chưa có)");

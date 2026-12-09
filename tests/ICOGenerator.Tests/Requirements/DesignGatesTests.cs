@@ -5,14 +5,14 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 
-// Cổng chọn ĐÚNG MỘT bảng cho mỗi lượt chat (nay chỉ còn bảng luồng), cổng của bảng báo cáo BA ráp ngầm ở
-// đầu lượt, và cổng "bản thiết kế còn đúng không" của bước "Write Requirement". Ba điều phải giữ bằng test:
+// Các cổng TẤT ĐỊNH của phần thiết kế (DesignGates.cs): cổng ráp bảng luồng ở bước "Write Requirement", cổng
+// của bảng báo cáo BA ráp ngầm giữa buổi phỏng vấn, và cổng "bản thiết kế còn đúng không". Ba điều phải giữ:
 //
-//  1. THỨ TỰ là thứ tự phụ thuộc — luồng → báo cáo trong buổi phỏng vấn; thiết kế UX → phân quyền ở bước
-//     "Write Requirement". Bảng báo cáo mượn điều kiện của cổng luồng nên không bao giờ đi trước nó.
-//  2. KHÔNG BAO GIỜ hai bảng cùng lượt, và không bảng thiết kế nào được bày ra trong chat.
+//  1. Bảng luồng là việc của BA: ráp khi chưa có, ráp lại khi hội thoại có lượt mới — và KHÔNG ráp lại khi
+//     không có gì mới (bấm lại nút không gọi model lần nào cho phần luồng).
+//  2. Bảng báo cáo mượn điều kiện "luồng đã thành hình" nên không bao giờ được ráp khi luồng còn hở.
 //  3. Bấm lại "Write Requirement" mà phạm vi không đổi thì KHÔNG thiết kế lại (UxDesignGate.IsStale).
-public class InterviewTableGateTests
+public class DesignGatesTests
 {
     // Bản đồ ở trạng thái CUỐI BUỔI: mọi nhóm áp dụng đã [RÕ].
     private static readonly string EverythingClear = CoverageMapFixture.Map("""
@@ -47,10 +47,10 @@ public class InterviewTableGateTests
             PermissionMatrix = permissionMatrix
         };
 
-    private const string ConfirmedFlow = """
+    private const string DraftedFlow = """
         [{"name":"Lập kế hoạch","kind":"luồng chính","role":"HR Assistant","steps":[
-          {"actor":"HR Assistant","action":"Tạo kế hoạch quý","outcome":"Nháp","included":true},
-          {"actor":"HOD HR","action":"Duyệt kế hoạch","outcome":"Đã duyệt","included":true}]}]
+          {"actor":"HR Assistant","action":"Tạo kế hoạch quý","outcome":"Nháp"},
+          {"actor":"HOD HR","action":"Duyệt kế hoạch","outcome":"Đã duyệt"}]}]
         """;
 
     // Bản thiết kế ĐÃ XONG: mọi tác vụ đã có chỗ, mọi bước luồng có tác vụ phụ trách.
@@ -81,34 +81,30 @@ public class InterviewTableGateTests
     private const string ConfirmedPermissions =
         """[{"taskId":"T-01","screen":"Training Plans","function":"Xem","grants":[{"role":"HOD HR","scope":"tất cả"}]}]""";
 
-    // ==== THỨ TỰ ====
+    // ==== CỔNG RÁP BẢNG LUỒNG ====
 
+    // Chưa ráp lần nào ⇒ ráp. Đã ráp và hội thoại không có lượt mới ⇒ giữ nguyên bảng. Có lượt mới (trả lời
+    // thêm, ghi chú trên Brief, góp ý POC — cả ba thành lượt người dùng) ⇒ ráp lại.
     [Fact]
-    public void Select_AsksFlowMapFirst()
+    public void FlowMapGate_DraftsUntilDrafted_ThenOnlyWhenTheConversationGrows()
     {
-        Assert.Equal(InterviewTableKind.FlowMap, InterviewTableGate.Select(ProjectWith()));
+        Assert.True(FlowMapGate.ShouldDraft(ProjectWith(), turnCount: 10));
+
+        var drafted = ProjectWith(flowMap: DraftedFlow);
+        drafted.FlowMapDraftedTurnCount = 10;
+        Assert.False(FlowMapGate.ShouldDraft(drafted, turnCount: 10));
+        Assert.True(FlowMapGate.ShouldDraft(drafted, turnCount: 11));
     }
 
-    // Thiết kế không chạy trong buổi phỏng vấn: hết bảng luồng là lượt chat thường, kể cả khi chưa có bản
-    // thiết kế nào — bản thiết kế được dựng ở bước "Write Requirement".
+    // Một cột FlowMap không đọc ra luồng nào (hỏng, hay mọi bước đã bị người dùng bỏ ở bảng cũ) là chưa có bảng:
+    // con đếm lượt không được giữ nó lại.
     [Fact]
-    public void NoDesignTableIsEverShown_EvenBeforeTheBlueprintExists()
+    public void FlowMapGate_DraftsAgainWhenTheStoredTableIsUnreadable()
     {
-        Assert.Equal(InterviewTableKind.None, InterviewTableGate.Select(ProjectWith(flowMap: ConfirmedFlow)));
-        Assert.Equal(InterviewTableKind.None, InterviewTableGate.Select(ProjectWith(
-            coverage: ReportsClear, flowMap: ConfirmedFlow, reportMap: ConfirmedReports)));
-    }
+        var project = ProjectWith(flowMap: "not json");
+        project.FlowMapDraftedTurnCount = 10;
 
-    // Không còn bảng thông báo: hết bảng luồng là hết bảng bày ra, kể cả khi bảng phân quyền đã có và mọi
-    // nhóm đã [RÕ] — đúng chỗ mà trước đây bảng thông báo được bày. Nhóm «Thông báo / nhắc nhở» không chốt
-    // ở buổi phỏng vấn (CoverageUnaskedGroupGuard đặt nó về trạng thái không chặn).
-    [Fact]
-    public void Select_ReturnsNoneOnceTheFlowIsConfirmed_EvenWithoutANotificationTable()
-    {
-        Assert.Equal(InterviewTableKind.None,
-            InterviewTableGate.Select(ProjectWith(
-                flowMap: ConfirmedFlow, blueprint: Designed,
-                permissionMatrix: ConfirmedPermissions)));
+        Assert.True(FlowMapGate.ShouldDraft(project, turnCount: 10));
     }
 
     // ==== CỔNG BẢNG BÁO CÁO ====
@@ -135,9 +131,9 @@ public class InterviewTableGateTests
     }
 
     // Cổng báo cáo mượn điều kiện của cổng luồng: nhóm báo cáo lên [RÕ] sớm (người dùng kể nhu cầu báo cáo
-    // ngay lượt đầu) không được đẩy bảng báo cáo lên trước bảng luồng.
+    // ngay lượt đầu) không được làm bảng báo cáo được ráp khi luồng còn hở.
     [Fact]
-    public void ReportMapGate_StaysClosedUntilTheFlowGateCouldOpen()
+    public void ReportMapGate_StaysClosedUntilTheFlowTakesShape()
     {
         var coverage = CoverageMapFixture.With(
             ReportsClear,
@@ -147,28 +143,28 @@ public class InterviewTableGateTests
         Assert.True(ReportMapGate.ShouldDraft(ReportsClear, null));
     }
 
-    // ==== ĐIỀU KIỆN MỞ CỦA TỪNG CỔNG ====
+    // ==== "LUỒNG ĐÃ THÀNH HÌNH" (điều kiện mà cổng báo cáo mượn) ====
 
-    // Bảng luồng chở phần NGOẠI LỆ, và bày nó ra khi chưa ai hỏi tới đường hỏng nào là mời model bịa một
-    // ngoại lệ để lấp chỗ trống — rồi người dùng gật cho xong.
+    // Chưa ai hỏi tới đường hỏng nào thì luồng chưa thành hình: phần ngoại lệ là nửa đắt nhất của bảng luồng.
     [Fact]
-    public void FlowMapGate_StaysClosedWhileExceptionsAreUnasked()
+    public void FlowCoverage_IsNotReadyWhileExceptionsAreUnasked()
     {
         var coverage = CoverageMapFixture.With(
             EverythingClear,
             "- Luồng ngoại lệ & trường hợp đặc biệt: [CHƯA HỎI]");
 
-        Assert.False(FlowMapGate.ShouldAsk(coverage, null));
+        Assert.False(FlowMapGate.CoverageReady(CoverageMapParser.Parse(coverage)));
+        Assert.True(FlowMapGate.CoverageReady(CoverageMapParser.Parse(EverythingClear)));
     }
 
     [Fact]
-    public void FlowMapGate_StaysClosedWhileTheMainFlowIsStillOpen()
+    public void FlowCoverage_IsNotReadyWhileTheMainFlowIsStillOpen()
     {
         var coverage = CoverageMapFixture.With(
             EverythingClear,
             "- ★ Chức năng & luồng nghiệp vụ chính: [MỘT PHẦN] còn thiếu: ai duyệt.");
 
-        Assert.False(FlowMapGate.ShouldAsk(coverage, null));
+        Assert.False(FlowMapGate.CoverageReady(CoverageMapParser.Parse(coverage)));
     }
 
     // ==== CỔNG "BẢN THIẾT KẾ CÒN ĐÚNG KHÔNG" (bước Write Requirement) ====
@@ -178,9 +174,9 @@ public class InterviewTableGateTests
     [Fact]
     public void UxDesignGate_IsStale_UntilDesigned_ThenOnlyWhenTheConversationGrows()
     {
-        Assert.True(UxDesignGate.IsStale(ProjectWith(flowMap: ConfirmedFlow), turnCount: 10));
+        Assert.True(UxDesignGate.IsStale(ProjectWith(flowMap: DraftedFlow), turnCount: 10));
 
-        var designed = ProjectWith(coverage: ReportsClear, flowMap: ConfirmedFlow, reportMap: ConfirmedReports, blueprint: Designed);
+        var designed = ProjectWith(coverage: ReportsClear, flowMap: DraftedFlow, reportMap: ConfirmedReports, blueprint: Designed);
         designed.UxDesignedTurnCount = 10;
         Assert.False(UxDesignGate.IsStale(designed, turnCount: 10));
         Assert.True(UxDesignGate.IsStale(designed, turnCount: 12));
@@ -191,16 +187,16 @@ public class InterviewTableGateTests
     [Fact]
     public void UxDesignGate_NeedsRedesign_WhenTheTablesDrift()
     {
-        Assert.False(UxDesignGate.NeedsRedesign(Designed, ConfirmedFlow, ConfirmedReports));
+        Assert.False(UxDesignGate.NeedsRedesign(Designed, DraftedFlow, ConfirmedReports));
 
         var drifted = UxBlueprintBuilder.Parse(Designed);
         drifted.Tasks.Add(new UxTask { Id = "T-04", Name = "Huỷ kế hoạch", Placed = false });
-        Assert.True(UxDesignGate.NeedsRedesign(UxBlueprintBuilder.Serialize(drifted), ConfirmedFlow, ConfirmedReports));
+        Assert.True(UxDesignGate.NeedsRedesign(UxBlueprintBuilder.Serialize(drifted), DraftedFlow, ConfirmedReports));
 
-        var newStep = ConfirmedFlow.Replace("]}]", ",{\"actor\":\"HR Assistant\",\"action\":\"Gửi kế hoạch cho nhân viên\",\"outcome\":\"\",\"included\":true}]}]");
+        var newStep = DraftedFlow.Replace("]}]", ",{\"actor\":\"HR Assistant\",\"action\":\"Gửi kế hoạch cho nhân viên\",\"outcome\":\"\"}]}]");
         Assert.True(UxDesignGate.NeedsRedesign(Designed, newStep, ConfirmedReports));
 
-        Assert.True(UxDesignGate.NeedsRedesign(Designed, ConfirmedFlow, null));
+        Assert.True(UxDesignGate.NeedsRedesign(Designed, DraftedFlow, null));
     }
 
     // Sau khi Brief đã duyệt thì chỉ PATCH — người dùng đã duyệt một tài liệu liệt kê các màn này.
@@ -214,11 +210,11 @@ public class InterviewTableGateTests
         Assert.Equal(UxDesignMode.Patch, UxDesignGate.Mode(project));
     }
 
-    // Bản đồ trống (dự án vừa tạo, hoặc vừa "New Chat") ⇒ mọi cổng đóng. Fail-closed: bày một bảng dựng
-    // trên hư không là cách nhanh nhất để thu về một chữ ký cho phán đoán của BA.
+    // Bản đồ trống (dự án vừa tạo, hoặc vừa "New Chat") ⇒ luồng chưa thành hình. Fail-closed: bản đồ thiếu
+    // dòng là bản đồ hỏng, không phải một nhóm đã xong.
     [Fact]
-    public void Select_ReturnsNoneWithoutACoverageMap()
+    public void FlowCoverage_IsNotReadyWithoutACoverageMap()
     {
-        Assert.Equal(InterviewTableKind.None, InterviewTableGate.Select(ProjectWith(coverage: "")));
+        Assert.False(FlowMapGate.CoverageReady(CoverageMapParser.Parse("")));
     }
 }

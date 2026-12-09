@@ -41,8 +41,8 @@ python $J down
 | Lệnh | Việc |
 |---|---|
 | `new --name --org --desc` / `use <projectId>` | tạo / chọn project |
-| `say "<text>" [--attach "a.xlsx;b.xlsx"]` | gửi tin, chờ BA, in tin BA + widget đang chờ (lựa chọn đánh số, câu hỏi gộp, bảng luồng, cổng Write) |
-| `pick 1,3 [--other "…"]` / `batch '[1,"chữ",[2,"thêm"],null]'` / `flow --send` / `state` | trả lời widget / xem lại |
+| `say "<text>" [--attach "a.xlsx;b.xlsx"]` | gửi tin, chờ BA, in tin BA + widget đang chờ (lựa chọn đánh số, câu hỏi gộp, cổng Write) |
+| `pick 1,3 [--other "…"]` / `batch '[1,"chữ",[2,"thêm"],null]'` / `state` | trả lời widget / xem lại |
 | `write` · `brief` · `brief-note [--anchor "<cụm trong MỘT câu>"] --text` · `brief-send` · `approve-brief` | Write Requirement → Brief (lưu `brief_v*.txt`) |
 | `perm` | tóm tắt bảng phân quyền + dòng không vai nào có quyền |
 | `wait-poc [--revision]` · `retry [--scratch]` | chờ Spec + POC tới cổng (HTTP, không chụp) / thử lại bước hỏng |

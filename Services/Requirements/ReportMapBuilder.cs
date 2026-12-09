@@ -190,7 +190,7 @@ public static class ReportMapBuilder
     /// chọn, và spec phải đoán lại "lấy số từ đâu / gộp theo gì". Trả null khi chưa có bảng.
     ///
     /// <para>
-    /// <b>Mọi báo cáo đều đã bị bỏ vẫn ra khối</b>, khác <see cref="FlowMapBuilder.RenderConfirmedBlock"/>:
+    /// <b>Mọi báo cáo đều đã bị bỏ vẫn ra khối</b>:
     /// báo cáo bị loại hết (dữ liệu của dự án cũ, thời người dùng còn bỏ tích báo cáo ở bảng màn hình) là
     /// một QUYẾT ĐỊNH, và là quyết định dễ
     /// bị hỏi lại nhất nếu không nói ra — trả null ở ca đó là để BA đề xuất lại đúng danh sách vừa bị tắt.

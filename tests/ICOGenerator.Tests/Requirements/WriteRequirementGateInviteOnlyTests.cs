@@ -52,7 +52,7 @@ public class WriteRequirementGateInviteOnlyTests
             }
         };
 
-        var gate = WriteRequirementGate.Resolve(conversations, runs, briefExists: true, tablePending: false);
+        var gate = WriteRequirementGate.Resolve(conversations, runs, briefExists: true);
 
         Assert.False(gate.IsOpen);
         Assert.Equal(WriteRequirementGate.Waiting, gate.Value);
@@ -63,7 +63,7 @@ public class WriteRequirementGateInviteOnlyTests
     {
         var js = File.ReadAllText(FindRepoFile(Path.Combine("wwwroot", "js", "requirements.js")));
 
-        Assert.Contains("writeReqWouldOpen = invited === true;", js);
+        Assert.Contains("gateState = invited === true ? \"ready\" : \"waiting\";", js);
         Assert.DoesNotContain("coverageReady", js);
     }
 
@@ -74,8 +74,7 @@ public class WriteRequirementGateInviteOnlyTests
         Assert.Null(typeof(BAChatTurnResult).GetProperty("CoverageReady"));
     }
 
-    // wwwroot/ không được copy sang bin của test, nên đi ngược từ thư mục chạy lên tới repo root — cùng cách
-    // PendingConfirmTableGateTests dò file.
+    // wwwroot/ không được copy sang bin của test, nên đi ngược từ thư mục chạy lên tới repo root.
     private static string FindRepoFile(string relativePath)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)

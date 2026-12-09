@@ -5,7 +5,7 @@ using static ICOGenerator.Services.Requirements.RequirementText;
 namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
-/// Danh sách VAI của ứng dụng cho bản thiết kế UX: người làm các bước luồng đã chốt, người làm các tác vụ,
+/// Danh sách VAI của ứng dụng cho bản thiết kế UX: người làm các bước của bảng luồng, người làm các tác vụ,
 /// và các cột vai của bảng phân quyền (người dùng sửa được ở popup — vai họ thêm tay cũng là vai thật).
 ///
 /// <para>
@@ -46,7 +46,7 @@ public static class UxRoles
             Add(flow.Role);
             // Người làm bước NGOÀI PHẦN MỀM không phải người dùng của ứng dụng (HR gửi file qua email): dựng menu
             // cho họ là dựng một bộ menu rỗng không ai mở.
-            foreach (var step in flow.Steps.Where(s => s.Included && !s.OutsideSoftware))
+            foreach (var step in flow.Steps.Where(s => !s.OutsideSoftware))
                 Add(step.Actor);
         }
         foreach (var actor in (tasks ?? Enumerable.Empty<UxTask>()).SelectMany(t => t.Actors))

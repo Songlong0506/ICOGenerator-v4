@@ -121,12 +121,12 @@ public class RequirementDocsService
             // dạng văn xuôi trong Product Brief, và POC dựng ra một bộ màn hình không phân biệt vai — thứ
             // mà người xem demo không có cách nào nghiệm thu. Fail-open: chưa chốt ⇒ khối rỗng, prompt như cũ.
             PermissionMatrixBuilder.RenderConfirmedBlock(project.PermissionMatrix),
-            // Các bảng chốt còn lại của buổi phỏng vấn. Mỗi bảng vá đúng một mục mà spec vốn phải TỰ NGHĨ
-            // RA: luồng → chuyển trạng thái ở "## 8. Business Rules", màn hình → "## 6. Screens To
-            // Generate" (phạm vi có ranh giới thay vì đếm lại từ văn xuôi). Mô hình dữ liệu thì spec KHÔNG
-            // có — đó là việc của bước đề xuất kiến trúc sau khi POC được duyệt, xem ai-design-spec.v1.md.
-            // Fail-open như trên: chưa chốt ⇒ khối rỗng, prompt như cũ.
-            FlowMapBuilder.RenderConfirmedBlock(project.FlowMap),
+            // Bảng luồng BA ráp ở bước "Write Requirement" — cùng bảng mà mục "Luồng sử dụng điển hình" của
+            // Product Brief kể lại, nên nó là thứ người dùng đã duyệt cùng bản Brief. Nó vá đúng một mục mà
+            // spec vốn phải TỰ NGHĨ RA: luồng → chuyển trạng thái ở "## 8. Business Rules". Mô hình dữ liệu thì
+            // spec KHÔNG có — đó là việc của bước đề xuất kiến trúc sau khi POC được duyệt, xem
+            // ai-design-spec.v1.md. Chưa có bảng ⇒ khối rỗng, prompt như cũ.
+            FlowMapBuilder.RenderBlock(project.FlowMap),
             // Bản thiết kế UX: màn hình theo pattern, hành động + vị trí, hành trình (điều hướng theo vai thì
             // không — §5 do UxSpecSections chèn tất định sau lượt này).
             UxBlueprintRenderer.RenderSpecBlock(blueprint),

@@ -22,7 +22,9 @@ namespace ICOGenerator.Tests.Requirements;
 // gốc (dự án Locker): người dùng thêm trạng thái Need Clean sau khi bảng màn hình đã chốt, và BA hỏi ngược
 // *"Nút «Thu hồi tủ» và nút «Đã clean» nên đặt ở màn hình nào?"*.
 //
-// Bộ test giữ sáu thứ:
+// Bộ test giữ bảy thứ:
+//  0. Bảng luồng do BA tự ráp ĐẦU TIÊN (người dùng không rà bảng nào): ráp lại khi hội thoại có lượt mới, đưa
+//     kèm bảng đang có; ráp hỏng ⇒ dừng, không thiết kế trên bản thiếu.
 //  1. Lượt thiết kế ghi một bản ĐỦ (mọi tác vụ có chỗ); lỗi thì không ghi gì và báo Failed.
 //  2. Mối nối luồng ⇄ tác vụ kín: bước mồ côi được hỏi lại rồi có lưới an toàn; bước ngoài phần mềm được ghi
 //     lên bảng luồng.
@@ -86,6 +88,9 @@ public class DesignPreparationServiceTests : IDisposable
         db.Projects.Add(new Project
         {
             Id = _projectId,
+            // Bảng luồng seed sẵn đóng vai bảng BA đã ráp cho đúng lượt hội thoại seed bên dưới — lượt ráp luồng
+            // không chạy lại cho tới khi hội thoại có lượt mới.
+            FlowMapDraftedTurnCount = flowMap == null ? 0 : 1,
             Name = "Locker",
             Description = "quản lý tủ locker",
             RequirementCoverageMap = coverage ?? EverythingElseClear,
@@ -104,7 +109,7 @@ public class DesignPreparationServiceTests : IDisposable
 
     private static string Flow(params (string Actor, string Action, string Outcome)[] steps)
         => "[{\"name\":\"Xin và cấp tủ\",\"kind\":\"main\",\"role\":\"Nhân viên\",\"steps\":["
-           + string.Join(",", steps.Select(s => $"{{\"actor\":\"{s.Actor}\",\"action\":\"{s.Action}\",\"outcome\":\"{s.Outcome}\",\"included\":true}}"))
+           + string.Join(",", steps.Select(s => $"{{\"actor\":\"{s.Actor}\",\"action\":\"{s.Action}\",\"outcome\":\"{s.Outcome}\"}}"))
            + "]}]";
 
     private static string RequestAndAssign() => Flow(("Nhân viên", StepRequest, "Pending"), ("FCM", StepAssign, "Done"));
@@ -153,6 +158,108 @@ public class DesignPreparationServiceTests : IDisposable
         }
     };
 
+    // ── 0. Bảng luồng do BA ráp ─────────────────────────────────────────────────────────────────────
+
+    private static FlowMapDraft DraftedFlows(params (string Actor, string Action, string Outcome)[] steps) => new()
+    {
+        Flows =
+        {
+            new FlowDraftRow
+            {
+                Name = "Xin và cấp tủ", Kind = FlowKind.Happy, Role = "Nhân viên",
+                Steps = steps.Select(s => new FlowDraftStep { Actor = s.Actor, Action = s.Action, Outcome = s.Outcome }).ToList()
+            }
+        }
+    };
+
+    // Chưa có bảng ⇒ lượt ráp luồng chạy TRƯỚC, và danh mục tác vụ đọc đúng các bước vừa ráp — không người dùng
+    // nào phải rà hay gửi bảng.
+    [Fact]
+    public async Task Prepare_DraftsTheFlowsFirst_AndDesignsOnThoseSteps()
+    {
+        SeedProject(flowMap: null);
+        var llm = new FakeLlm
+        {
+            Flows = DraftedFlows(("Nhân viên", StepRequest, "Pending"), ("FCM", StepAssign, "Done")),
+            Inventory = LockerInventory(),
+            Design = GoodDesign()
+        };
+
+        var (ok, project) = await PrepareAllAsync(llm);
+
+        Assert.True(ok);
+        Assert.Equal(1, llm.FlowCalls);
+        Assert.Contains("## Hội thoại", llm.FlowInput);
+        Assert.DoesNotContain("Bảng luồng đang có", llm.FlowInput);
+        Assert.Equal(new[] { StepRequest, StepAssign }, FlowMapBuilder.AppActions(project.FlowMap));
+        Assert.Equal(1, project.FlowMapDraftedTurnCount);
+        Assert.Contains($"bước: {StepRequest}", llm.InventoryInput);
+        Assert.NotNull(project.UxBlueprint);
+
+        // Bấm lại khi hội thoại không đổi: không ráp lại.
+        var again = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign() };
+        Assert.True((await PrepareAllAsync(again)).Ok);
+        Assert.Equal(0, again.FlowCalls);
+    }
+
+    // Hội thoại có lượt mới ⇒ ráp LẠI, với bảng đang có làm điểm xuất phát (giữ nguyên văn bước không đổi — bản
+    // thiết kế nối tác vụ với bước bằng chữ).
+    [Fact]
+    public async Task ANewTurn_RedraftsTheFlows_FromTheCurrentTable()
+    {
+        SeedProject(RequestAndAssign());
+        AddUserTurn("Tủ hư thì FCM chuyển sang damaged và cấp tủ khác.");
+        var llm = new FakeLlm
+        {
+            Flows = DraftedFlows(("Nhân viên", StepRequest, "Pending"), ("FCM", StepAssign, "Done")),
+            Inventory = LockerInventory(),
+            Design = GoodDesign()
+        };
+
+        var (ok, project) = await PrepareAllAsync(llm);
+
+        Assert.True(ok);
+        Assert.Equal(1, llm.FlowCalls);
+        Assert.Contains("Bảng luồng đang có", llm.FlowInput);
+        Assert.Contains(StepAssign, llm.FlowInput);
+        Assert.Equal(2, project.FlowMapDraftedTurnCount);
+    }
+
+    // Ráp luồng hỏng ⇒ fail-closed: không thiết kế, không soạn quyền. Có bảng từ lần trước cũng dừng — thiết kế
+    // trên bản cũ là thiếu đúng phần vừa kể thêm — và bảng cũ giữ nguyên.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Prepare_Stops_WhenTheFlowsCannotBeDrafted(bool hasEarlierTable)
+    {
+        SeedProject(hasEarlierTable ? RequestAndAssign() : null);
+        if (hasEarlierTable)
+            AddUserTurn("Tủ hư thì FCM chuyển sang damaged.");
+        var llm = new FakeLlm { FlowFails = true, Inventory = LockerInventory(), Design = GoodDesign() };
+
+        var (ok, project) = await PrepareAllAsync(llm);
+
+        Assert.False(ok);
+        Assert.Equal(0, llm.InventoryCalls);
+        Assert.Null(project.UxBlueprint);
+        Assert.Null(project.PermissionMatrix);
+        Assert.Equal(hasEarlierTable ? RequestAndAssign() : null, project.FlowMap);
+    }
+
+    // Model trả lời mà không ra luồng nào dùng được (mọi luồng một bước) cũng là hỏng — không ghi bảng rỗng.
+    [Fact]
+    public async Task AnUnusableFlowDraft_CountsAsAFailure()
+    {
+        SeedProject(flowMap: null);
+        var llm = new FakeLlm { Flows = DraftedFlows(("Nhân viên", StepRequest, "Pending")), Inventory = LockerInventory(), Design = GoodDesign() };
+
+        var (ok, project) = await PrepareAllAsync(llm);
+
+        Assert.False(ok);
+        Assert.Null(project.FlowMap);
+        Assert.Equal(0, project.FlowMapDraftedTurnCount);
+    }
+
     // ── 1. Lượt thiết kế ────────────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -196,7 +303,7 @@ public class DesignPreparationServiceTests : IDisposable
     // ── 2. Mối nối luồng ⇄ tác vụ ───────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Inventory_GetsTheConfirmedFlowSteps_AsAChecklistToCover()
+    public async Task Inventory_GetsTheFlowSteps_AsAChecklistToCover()
     {
         SeedProject(RequestAndAssign());
         var llm = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign() };
@@ -263,7 +370,7 @@ public class DesignPreparationServiceTests : IDisposable
 
         var (_, project) = await PrepareDesignAsync(llm);
 
-        Assert.Contains($"[NGOÀI PHẦN MỀM — {reason}]", FlowMapBuilder.RenderConfirmedBlock(project.FlowMap));
+        Assert.Contains($"[NGOÀI PHẦN MỀM — {reason}]", FlowMapBuilder.RenderBlock(project.FlowMap));
         Assert.Equal(0, llm.OrphanCalls);
         Assert.Empty(UxInventoryBuilder.UncoveredSteps(UxBlueprintBuilder.Parse(project.UxBlueprint).Tasks, project.FlowMap));
     }
@@ -546,12 +653,13 @@ public class DesignPreparationServiceTests : IDisposable
 
     private async Task<(bool Ok, Project Project)> PrepareAllAsync(FakeLlm llm)
     {
-        bool ok;
+        string? error;
         await using (var db = NewDb())
         {
             var prompts = new StubPrompts();
             var project = await db.Projects.Include(p => p.Conversations).SingleAsync(p => p.Id == _projectId);
-            ok = await new DesignPreparationService(
+            error = await new DesignPreparationService(
+                    new FlowMapDraftService(db, llm, prompts),
                     new ReportMapDraftService(db, llm, prompts),
                     new UxDesignService(db, llm, prompts),
                     new PermissionMatrixDraftService(db, llm, prompts))
@@ -559,7 +667,7 @@ public class DesignPreparationServiceTests : IDisposable
         }
 
         await using var fresh = NewDb();
-        return (ok, await fresh.Projects.SingleAsync(p => p.Id == _projectId));
+        return (error == null, await fresh.Projects.SingleAsync(p => p.Id == _projectId));
     }
 
     private void AddUserTurn(string message)
@@ -600,10 +708,14 @@ public class DesignPreparationServiceTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
-    // Các lời gọi có ý nghĩa: danh mục (+ hỏi lại bước mồ côi), thiết kế (+ phản biện), soạn quyền, lượt chat.
+    // Các lời gọi có ý nghĩa: ráp luồng, danh mục (+ hỏi lại bước mồ côi), thiết kế (+ phản biện), soạn quyền, lượt chat.
     // Mọi lời gọi phụ khác (bản đồ bao phủ, bộ nhớ…) đều fail-open nên để hỏng hết.
     private sealed class FakeLlm : ILlmClient
     {
+        public FlowMapDraft? Flows;
+        public bool FlowFails;
+        public int FlowCalls;
+        public string FlowInput = "";
         public UxInventoryDraft Inventory = new();
         public UxInventoryDraft? OrphanAnswer;
         public UxBlueprintDraft Design = new();
@@ -634,6 +746,11 @@ public class DesignPreparationServiceTests : IDisposable
 
             switch (logContext.Purpose)
             {
+                case "BAFlowMapDraft":
+                    FlowCalls++;
+                    FlowInput = last;
+                    return FlowFails ? Fail() : Done(ok, Flows ?? new FlowMapDraft());
+
                 case "BAUxInventory":
                     InventoryCalls++;
                     InventoryInput = last;

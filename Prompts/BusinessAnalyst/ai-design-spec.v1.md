@@ -7,9 +7,9 @@ Nhiệm vụ: từ **Product Brief đã được user duyệt**, viết bản **
 
 ## Đầu vào
 
-Ngoài Product Brief, prompt có thể có các khối dưới đây; khối nào vắng thì bỏ qua luật gắn với nó. Các khối "ĐÃ CHỐT" là YÊU CẦU người dùng đã tự rà, không phải gợi ý: chép đúng, KHÔNG thêm màn hình, bước, vai trò, quyền hay báo cáo nào ngoài chúng.
+Ngoài Product Brief, prompt có thể có các khối dưới đây; khối nào vắng thì bỏ qua luật gắn với nó. Các khối "ĐÃ CHỐT" và bảng luồng là YÊU CẦU đã được duyệt (bảng luồng do BA ráp từ hội thoại, người dùng duyệt qua mục «Luồng sử dụng điển hình» của Product Brief), không phải gợi ý: chép đúng, KHÔNG thêm màn hình, bước, vai trò, quyền hay báo cáo nào ngoài chúng.
 - **Nền tảng đã chốt của nhà máy** + **Bối cảnh tổ chức Bosch** — sự thật của môi trường (kênh thông báo, đăng nhập, nguồn dữ liệu tổ chức, vai Admin) và tên đơn vị/người phụ trách thật.
-- **Bảng luồng nghiệp vụ ĐÃ CHỐT** → chuyển trạng thái ở mục 8, nút/hành động ở mục 6.
+- **Bảng luồng nghiệp vụ** → chuyển trạng thái ở mục 8, nút/hành động ở mục 6. Chỗ nào nói khác Product Brief thì theo Product Brief.
 - **Bản thiết kế UX ĐÃ CHỐT** (kèm **Cách đặc tả các dạng màn**) → mục 6.
 - **Bảng báo cáo / thống kê ĐÃ CHỐT** → mục 6.
 - **Bảng phân quyền ĐÃ CHỐT** → hành vi lọc/ẩn nút ở mục 6 (mục 6b do hệ thống dựng nguyên văn từ chính bảng này).

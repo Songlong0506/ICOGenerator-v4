@@ -1,6 +1,5 @@
 // ==== THẺ "BẢNG ĐÃ CHỐT" TRONG BONG BÓNG NGƯỜI DÙNG ====
-// Khi người dùng bấm "Gửi bảng …", trình duyệt gửi vào khung chat một tin nhắn CHỮ do server soạn
-// (*Builder.RenderUserMessage). Chữ đó là bản chép ĐÚNG của bảng đã lưu và là thứ đi vào transcript cho
+// Khi người dùng còn bấm "Gửi bảng …", trình duyệt gửi vào khung chat một tin nhắn CHỮ do server soạn. Chữ đó là bản chép ĐÚNG của bảng đã lưu và là thứ đi vào transcript cho
 // BA/bản đồ bao phủ/bộ nhớ đọc — nên nó phải giữ nguyên là chữ. Nhưng để người dùng ĐỌC LẠI thì một khối
 // 50 dòng "- chức năng: vai (phạm vi)" là thứ khó soát nhất: không nhìn ra được vai nào bị thiếu, dòng
 // nào không ai được làm, dòng nào có điều kiện. Bảng phân quyền vì thế dựng thành ma trận chức năng × vai.
@@ -8,8 +7,8 @@
 // File này chỉ đổi CÁCH HIỂN THỊ: đọc <p> của bong bóng (nguồn duy nhất, ô "✎ sửa" cũng đọc nó), dựng
 // một thẻ có cấu trúc ngay sau, rồi ẩn <p>. Không nhận ra khuôn ⇒ không làm gì, bong bóng vẫn là chữ như
 // trước — phía an toàn. Ba khuôn ở đây (bảng phân quyền, bảng báo cáo, bảng màn hình) chỉ còn ở hội thoại
-// CŨ — ba bảng đó nay do BA tự soạn và không còn đường gửi nào sinh ra tin nhắn mới — nên chúng ở lại đây
-// chỉ để lịch sử cũ vẫn đọc được.
+// CŨ — mọi bảng (kể cả bảng luồng) nay do BA tự soạn và không còn đường gửi nào sinh ra tin nhắn mới — nên
+// chúng ở lại đây chỉ để lịch sử cũ vẫn đọc được. Lượt gửi bảng luồng cũ không có thẻ: nó hiện là chữ thường.
 // Đổi câu chữ ở server mà không đổi ở đây thì thẻ không dựng (rơi về chữ thường), không vỡ gì.
 //
 // Cùng một lý do, cùng một cách làm cho lượt trả lời câu hỏi CHỌN NHIỀU ("Gửi các lựa chọn"): tin nhắn là

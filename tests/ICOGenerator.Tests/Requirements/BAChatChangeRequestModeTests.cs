@@ -174,14 +174,13 @@ public class BAChatChangeRequestModeTests : IDisposable
     }
 
     [Fact]
-    public void ModeNeedsAnApprovedBrief_TheMark_AndNoTableTurn()
+    public void ModeNeedsAnApprovedBrief_AndTheMark()
     {
         var brief = new ProjectDocumentLookup.ApprovedDocument("V1", "x");
 
-        Assert.True(RequirementChangeMode.IsActive(brief, 6, InterviewTableKind.None));
-        Assert.False(RequirementChangeMode.IsActive(null, 6, InterviewTableKind.None));
-        Assert.False(RequirementChangeMode.IsActive(brief, 0, InterviewTableKind.None));
-        Assert.False(RequirementChangeMode.IsActive(brief, 6, InterviewTableKind.FlowMap));
+        Assert.True(RequirementChangeMode.IsActive(brief, 6));
+        Assert.False(RequirementChangeMode.IsActive(null, 6));
+        Assert.False(RequirementChangeMode.IsActive(brief, 0));
     }
 
     private async Task ApproveAsync()

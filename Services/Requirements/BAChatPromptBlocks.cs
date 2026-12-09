@@ -5,26 +5,14 @@ namespace ICOGenerator.Services.Requirements;
 /// <summary>
 /// Toàn bộ khối lệnh (system message) mà <see cref="BAChatService"/> lắp vào ngữ cảnh một lượt chat BA.
 /// Đây chỉ là VĂN BẢN dựng từ dữ liệu đã chốt sẵn — không truy vấn, không gọi LLM, không quyết định gì:
-/// việc chọn khối nào cho lượt nào là của <see cref="InterviewTableGate"/> và của chính
-/// <see cref="BAChatService"/>.
+/// việc chọn khối nào cho lượt nào là của chính <see cref="BAChatService"/>.
 ///
 /// <para>
-/// <b>Ranh giới với file prompt.</b> Mỗi khối ở đây có hai nửa và chúng ở hai chỗ khác nhau vì hai lý do
-/// khác nhau. Nửa LUẬT — đặc tả từng trường của một bảng, cách viết, những gì tuyệt đối không làm — nằm ở
-/// file prompt riêng của bảng đó (<c>Prompts/BusinessAnalyst/table-*.v1.md</c>): sửa được ở Prompt Studio,
-/// đo được ở Prompt Evals, có <c>PromptKey</c> để lần vết phiên bản. Nửa DỮ LIỆU — danh sách người nhận —
-/// dựng từ chính dữ liệu dự án
-/// và phải khớp đúng với các builder đọc lại kết quả, nên nó ở lại code. Method trong file này chỉ NỐI hai
-/// nửa ấy.
-/// </para>
-///
-/// <para>
-/// Trước đây nửa LUẬT nằm ở CẢ HAI chỗ — chuỗi C# trong file này và một bản thứ hai trong
-/// <c>requirement-chat.v4.md</c> — và hai bản đã trôi lệch: bản C# bắt model điền <c>evidence</c> cho từng
-/// bước của bảng luồng và từng dòng của bảng màn hình (nay đã thay bằng bản thiết kế UX), hai trường KHÔNG
-/// hề tồn tại trên các contract tương ứng nên bị bỏ lúc parse, trong khi bản prompt nói đúng rằng hai bảng đó
-/// không có trường ấy. Một việc, hai đặc
-/// tả, và chỉ một trong hai đúng: đó là lý do nửa LUẬT nay chỉ còn MỘT bản.
+/// <b>Ranh giới với file prompt.</b> Luật CHUNG của lượt chat nằm ở prompt nền (<c>requirement-chat.v4.md</c>):
+/// sửa được ở Prompt Studio, đo được ở Prompt Evals. File này chỉ giữ các khối dựng từ DỮ LIỆU dự án (bảng đã
+/// có, bản đồ bao phủ, hồ sơ người dùng…) cùng dòng tiêu đề/câu lệnh đi kèm chúng — thứ phải khớp đúng với
+/// dữ liệu đang đính nên ở lại code. Lượt chat không còn bày bảng nào, nên không còn khối luật "## LƯỢT NÀY:"
+/// nạp từ prompt riêng của bảng.
 /// </para>
 ///
 /// <para>
@@ -115,16 +103,21 @@ public static class BAChatPromptBlocks
             + InterviewOutlookParser.ToText(openQuestions);
 
     // ------------------------------------------------------------------------------------------------
-    // CÁC BẢNG ĐÃ CHỐT — khối ngữ cảnh đính vào MỌI lượt sau, không phụ thuộc cổng nào đang mở. Thiếu
-    // chúng thì mỗi bảng chỉ là một màn bấm đẹp: BA vẫn hỏi lại đúng thứ người dùng vừa duyệt.
+    // CÁC BẢNG ĐÃ CÓ — khối ngữ cảnh đính vào MỌI lượt sau khi bảng tồn tại. Thiếu chúng thì BA hỏi lại
+    // đúng thứ đã được soạn/chọn, và mọi tầng phía sau phải tự đoán.
     // Mỗi hằng dưới đây là dòng tiêu đề + câu lệnh; bảng thật được nối vào sau (xem
-    // BAChatService.AppendConfirmedTable).
+    // BAChatService.AppendKnownTable).
     // ------------------------------------------------------------------------------------------------
 
-    public const string ConfirmedFlowMap =
-        "## Bảng luồng nghiệp vụ người dùng ĐÃ CHỐT (tự tay rà từng bước — coi như điều đã biết)\n"
-        + "KHÔNG hỏi lại thứ tự bước, ai làm bước nào, hay kết quả của bước; KHÔNG dựng yêu cầu trái với "
-        + "các luồng này. Còn được phép hỏi các luồng CHƯA có trong bảng.";
+    // Bảng luồng là bản TỔNG HỢP của BA (FlowMapDraftService, soạn ngầm ở bước "Write Requirement"), không
+    // phải lời người dùng — người dùng không rà bảng này. Nhãn phải nói đúng điều đó: một nhãn kiểu "người dùng
+    // đã chốt" biến suy diễn của BA thành điều người dùng đã nói, rồi BA dựa vào nó để bác chính người dùng.
+    // Người dùng kể khác bảng ⇒ lời họ thắng; bảng được soạn lại từ hội thoại ở lần "Write Requirement" kế.
+    public const string DraftedFlowMap =
+        "## Bảng luồng của ứng dụng (BẠN tổng hợp từ hội thoại — KHÔNG phải lời người dùng)\n"
+        + "Dùng để biết luồng chính và luồng ngoại lệ đã được dựng tới đâu. KHÔNG bày bảng này ra bắt người dùng "
+        + "duyệt, KHÔNG hỏi lại điều bảng đã có từ lời người dùng. Người dùng kể khác bảng ⇒ lời người dùng "
+        + "thắng: hỏi cho rõ nghiệp vụ rồi ghi nhận — hệ thống tự soạn lại bảng ở lần soạn tài liệu kế tiếp.";
 
     // Bản thiết kế màn hình là THIẾT KẾ (BA dựng danh mục tác vụ, UiUx tổ chức thành màn hình — UxDesignService),
     // không phải lời người dùng. Khối cũ của bảng màn hình ("KHÔNG thêm chức năng ngoài các chức năng dưới đây")
@@ -156,15 +149,6 @@ public static class BAChatPromptBlocks
             + "panel Tiến độ khai thác để sửa bảng.\n"
             + confirmedMatrix;
 
-    // ------------------------------------------------------------------------------------------------
-    // KHỐI "## LƯỢT NÀY:" — mỗi lượt đúng MỘT khối. Chúng loại trừ nhau vì cùng đến từ một lời gọi
-    // InterviewTableGate.Select; hai khối cùng lúc là hai mệnh lệnh chọi nhau, model sẽ trả một bảng lai
-    // hoặc bỏ cả hai.
-    // ------------------------------------------------------------------------------------------------
-
-    /// <summary>Khóa prompt của khối "## LƯỢT NÀY: BÀY BẢNG LUỒNG …".</summary>
-    public const string FlowMapPromptKey = "BusinessAnalyst/table-flow-map.v1.md";
-
     /// <summary>
     /// Bảng phân quyền chưa được soạn: cấm hỏi lẻ, nhưng nói rõ phần nào VẪN phải hỏi.
     ///
@@ -189,8 +173,6 @@ public static class BAChatPromptBlocks
             + "ai QUẢN LÝ từng danh mục dữ liệu — trừ orgUnit và nhân sự (đã chốt: đồng bộ từ COMPAS); và ai "
             + "ĐỦ ĐIỀU KIỆN làm một thao tác của người dùng cuối khi nghiệp vụ có giới hạn. Đó là nhóm «Chức "
             + "năng & luồng nghiệp vụ chính», «Dữ liệu / danh mục chính» và «Quy tắc nghiệp vụ & ràng buộc».";
-
-    public static string FlowMapTable(string rules) => rules;
 
     // THÔNG BÁO / NHẮC NHỞ — KHÔNG chốt ở buổi phỏng vấn. Sản phẩm người dùng nhận ở cuối buổi là một POC
     // không gửi email nào, nên hỏi ai nhận email ở sự kiện nào là đòi một quyết định họ chưa thấy tác dụng;

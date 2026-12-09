@@ -8,7 +8,8 @@ namespace ICOGenerator.Tests.Requirements;
 
 /// <summary>
 /// Lời đáp tối thiểu cho các lời gọi THIẾT KẾ mà bước "Write Requirement" chạy trước khi soạn Brief
-/// (<see cref="DesignPreparationService"/>): một tác vụ, một màn hình đặt nó, không bảng phân quyền nào. Dùng cho
+/// (<see cref="DesignPreparationService"/>): một luồng hai bước, một tác vụ, một màn hình đặt nó, không bảng phân
+/// quyền nào. Dùng cho
 /// các test của vòng soạn Brief — chúng kiểm phần Brief, không kiểm thiết kế (xem
 /// <c>DesignPreparationServiceTests</c>), nhưng vòng soạn dừng hẳn khi không dựng được bản thiết kế.
 /// </summary>
@@ -21,11 +22,31 @@ internal static class DesignCallFixture
     {
         switch (purpose)
         {
+            case "BAFlowMapDraft":
+                value = new FlowMapDraft
+                {
+                    Flows =
+                    {
+                        new FlowDraftRow
+                        {
+                            Name = "Gửi yêu cầu", Kind = FlowKind.Happy, Role = "Nhân viên",
+                            Steps =
+                            {
+                                new FlowDraftStep { Actor = "Nhân viên", Action = "Gửi yêu cầu", Outcome = "Chờ duyệt" },
+                                new FlowDraftStep { Actor = "Nhân viên", Action = "Xem trạng thái yêu cầu", Outcome = "" }
+                            }
+                        }
+                    }
+                };
+                return true;
             case "BAUxInventory":
                 value = new UxInventoryDraft
                 {
                     Objects = { new UxObject { Name = "Request" } },
-                    Tasks = { new UxTaskDraft { Name = "Gửi yêu cầu", Object = "Request", Kind = "create", Actors = { "Nhân viên" } } }
+                    Tasks =
+                    {
+                        new UxTaskDraft { Name = "Gửi yêu cầu", Object = "Request", Kind = "create", Actors = { "Nhân viên" }, FlowSteps = { "Gửi yêu cầu", "Xem trạng thái yêu cầu" } }
+                    }
                 };
                 return true;
             case "BAUxInventoryOrphans":
@@ -60,5 +81,5 @@ internal static class DesignCallFixture
     }
 
     public static DesignPreparationService NewService(AppDbContext db, ILlmClient llm, PromptTemplateService prompts)
-        => new(new ReportMapDraftService(db, llm, prompts), new UxDesignService(db, llm, prompts), new PermissionMatrixDraftService(db, llm, prompts));
+        => new(new FlowMapDraftService(db, llm, prompts), new ReportMapDraftService(db, llm, prompts), new UxDesignService(db, llm, prompts), new PermissionMatrixDraftService(db, llm, prompts));
 }

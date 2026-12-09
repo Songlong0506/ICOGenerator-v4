@@ -38,14 +38,14 @@ public static partial class UxInventoryBuilder
     private const int MaxObjectNameChars = 60;
     private const int MaxDescriptionChars = 240;
 
-    /// <summary>Một bước luồng đã chốt, cùng luồng chứa nó — đơn vị đối chiếu tác vụ ↔ luồng.</summary>
+    /// <summary>Một bước của bảng luồng, cùng luồng chứa nó — đơn vị đối chiếu tác vụ ↔ luồng.</summary>
     public sealed record FlowStepRef(string Flow, string Kind, string Actor, string Action, string Outcome);
 
-    /// <summary>Các bước luồng còn trong ứng dụng (đã tích, không làm ngoài phần mềm), theo đúng thứ tự luồng.</summary>
+    /// <summary>Các bước luồng làm TRONG ứng dụng (không làm ngoài phần mềm), theo đúng thứ tự luồng.</summary>
     public static List<FlowStepRef> FlowSteps(string? flowMapJson)
         => FlowMapBuilder.Parse(flowMapJson)
             .SelectMany(r => r.Steps
-                .Where(s => s.Included && !s.OutsideSoftware && !string.IsNullOrWhiteSpace(s.Action))
+                .Where(s => !s.OutsideSoftware && !string.IsNullOrWhiteSpace(s.Action))
                 .Select(s => new FlowStepRef(r.Name.Trim(), FlowKind.Normalize(r.Kind), s.Actor.Trim(), s.Action.Trim(), s.Outcome.Trim())))
             .ToList();
 
@@ -149,8 +149,8 @@ public static partial class UxInventoryBuilder
     }
 
     /// <summary>
-    /// Các bước luồng đã chốt CHƯA tác vụ nào phụ trách. So khớp CHỨA-NHAU sau chuẩn hoá — người dùng sửa
-    /// chữ của bước, model chép gần đúng; so nguyên văn thì báo động giả ở gần như mọi dòng.
+    /// Các bước của bảng luồng CHƯA tác vụ nào phụ trách. So khớp CHỨA-NHAU sau chuẩn hoá — bảng được ráp lại
+    /// (chữ của bước có thể xê dịch), model chép gần đúng; so nguyên văn thì báo động giả ở gần như mọi dòng.
     /// </summary>
     public static List<string> UncoveredSteps(IReadOnlyList<UxTask> tasks, string? flowMapJson)
     {

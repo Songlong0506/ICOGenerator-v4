@@ -16,8 +16,7 @@ Nhiệm vụ: từ hội thoại khai thác yêu cầu (BA hỏi – Người d�
   ## Các màn hình chính
   (liệt kê tên màn hình + mỗi màn hình hiển thị/cho làm gì, viết dễ hiểu. Đầu vào có khối "Các màn hình của ứng dụng (bản thiết kế UX)" thì mục này là ĐÚNG các màn của khối đó, đúng thứ tự, mỗi màn một bullet `**<Tên màn hình>**: …` — giữ nguyên tên, không thêm/bớt/gộp màn: cách tổ chức màn hình là thiết kế đã được kiểm, việc của mục này chỉ là kể nó bằng lời dễ hiểu)
   ## Luồng sử dụng điển hình
-  (mô tả từng bước người dùng thao tác, như kể chuyện; nếu hội thoại có nói tới trường hợp bị từ chối/hủy/
-  ngoại lệ thì kể luôn nhánh đó)
+  (mô tả từng bước người dùng thao tác, như kể chuyện. Đầu vào có khối "Các luồng nghiệp vụ của ứng dụng" thì mục này kể ĐÚNG các luồng của khối đó, đúng thứ tự — mỗi luồng một tiểu mục `### <Tên luồng>` rồi các bước của nó theo đúng thứ tự, ai làm và kết quả ra sao; luồng ngoại lệ ghi rõ nó xảy ra khi nào. Không thêm/bớt/gộp luồng, không thêm/bớt bước: bộ luồng là việc BA đã định ra từ hội thoại, việc của mục này là kể nó bằng lời dễ hiểu để người dùng đọc và đính chính. Bước gắn nhãn [NGOÀI PHẦN MỀM] kể là việc làm bên ngoài ứng dụng. Một bước nói NGƯỢC lời người dùng trong hội thoại ⇒ theo lời người dùng)
   ## Quy tắc cần nhớ
   (các quy tắc nghiệp vụ & ràng buộc người dùng đã nêu: ai duyệt, giới hạn, hạn mức, thời hạn… — bỏ mục này nếu không có)
 

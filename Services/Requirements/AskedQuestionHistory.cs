@@ -72,13 +72,14 @@ public static class AskedQuestionHistory
     /// (cột <see cref="AgentConversation.Questions"/>) lẫn lượt hỏi MỘT câu (khi đó <c>Message</c> chính
     /// là câu hỏi — nhận diện qua việc lượt đó có gợi ý, HOẶC có dấu hỏi: câu MỞ được phép bỏ chip nên
     /// vế thứ hai là thứ duy nhất nhìn thấy nó). Lượt ⚠️ báo lỗi gọi AI, lượt tóm tắt/thông báo (không
-    /// hỏi gì) và lượt bày BẢNG CHỐT (chỗ trả lời là cái bảng, `Message` chỉ là câu dẫn) đều bị bỏ.
+    /// hỏi gì) đều bị bỏ.
     ///
     /// <para>
     /// <b>Lượt người dùng thuộc về lượt hỏi GẦN NHẤT đứng trước nó</b>, kể cả khi giữa hai bên có một lượt
     /// tóm tắt/thông báo của BA: một câu đính chính sau bản tóm tắt vẫn có thể là câu trả lời muộn. Hai ngoại
-    /// lệ: lượt trả lời một BẢNG CHỐT thuộc về cái bảng (không đem gán cho câu hỏi nào), và lượt của cặp
-    /// hỏi–đáp NGOÀI PHẠM VI không trả lời gì cả.
+    /// lệ: lượt GỬI BẢNG của hội thoại cũ (<see cref="UserTurnOrigin.IsTableSubmission"/>) thuộc về cái bảng
+    /// chứ không đem gán cho câu hỏi nào — và nó cắt mạch, như lượt bày bảng từng cắt; lượt của cặp hỏi–đáp
+    /// NGOÀI PHẠM VI không trả lời gì cả.
     /// </para>
     /// </summary>
     public static List<AskedTurn> CollectTurns(IEnumerable<AgentConversation> turns)
@@ -89,7 +90,9 @@ public static class AskedQuestionHistory
         {
             if (!ConversationTurnRenderer.IsAssistant(turn))
             {
-                if (replies != null && !turn.OffTopic)
+                if (UserTurnOrigin.IsTableSubmission(turn))
+                    replies = null;
+                else if (replies != null && !turn.OffTopic)
                 {
                     var reply = RenderReply(turn);
                     if (reply.Length > 0)
@@ -109,10 +112,6 @@ public static class AskedQuestionHistory
             {
                 replies = new List<string>();
                 asked.Add(new AskedTurn(questions, replies));
-            }
-            else if (CarriesTable(turn))
-            {
-                replies = null;
             }
         }
 
@@ -135,7 +134,6 @@ public static class AskedQuestionHistory
         var message = (turn.Message ?? string.Empty).Trim();
         return message.Length > 0
                && IsAskingTurn(message, ConversationTurnRenderer.ParseSuggestions(turn.Suggestions).Count > 0)
-               && !CarriesTable(turn)
             ? new List<string> { message }
             : new List<string>();
     }
@@ -202,21 +200,6 @@ public static class AskedQuestionHistory
     /// <summary>Lượt này có dấu hỏi không — ranh giới duy nhất đọc được từ một lượt đã lưu.</summary>
     private static bool AsksSomething(string message)
         => message.Contains('?', StringComparison.Ordinal) || message.Contains('\uff1f', StringComparison.Ordinal);
-
-    /// <summary>
-    /// Lượt bày một BẢNG CHỐT (nay chỉ còn bảng luồng). Đứng ngoài sổ:
-    /// chỗ trả lời của lượt đó là chính cái bảng, còn `Message` chỉ là câu dẫn — mà câu dẫn của hai lần bày
-    /// bảng thì na ná nhau, nên để nó vào sổ là dựng sẵn một vụ chặn oan cho lượt bày bảng kế tiếp.
-    ///
-    /// <para>
-    /// Lượt đọc file mang BẢNG CỘT thì KHÔNG đứng ngoài sổ: bảng đó đã được lưu và chỉ thu gọn trong bong
-    /// bóng, còn lượt kết bằng một câu hỏi khai thác thật — bỏ nó khỏi sổ là để phanh chống-hỏi-lại không
-    /// nhìn thấy đúng câu BA vừa hỏi.
-    /// </para>
-    /// </summary>
-    private static bool CarriesTable(AgentConversation turn)
-        => turn.FlowMap != null;
-
 
     /// <summary>Khoá so khớp: bỏ dấu câu/ký tự trang trí, gộp khoảng trắng, hạ chữ thường.</summary>
     public static string Key(string? text)
