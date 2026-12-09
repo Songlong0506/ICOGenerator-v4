@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -79,7 +80,8 @@ public sealed class EmailNotificationChannel : INotificationChannel
             if (!string.IsNullOrWhiteSpace(email.Username))
                 await client.AuthenticateAsync(email.Username, email.Password ?? string.Empty, cts.Token);
 
-            await client.SendAsync(mail, cts.Token);
+            // MailKit 5 gửi qua ISendRequest thay cho overload nhận thẳng MimeMessage.
+            await client.SendAsync(new SendRequest(mail), cts.Token);
             await client.DisconnectAsync(quit: true, cts.Token);
         }
         catch (Exception ex)

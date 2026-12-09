@@ -7,11 +7,13 @@
 		<RootNamespace>TeamExport</RootNamespace>
 	</PropertyGroup>
 	<ItemGroup>
-		<!-- Roslyn: tìm comment C# đúng ngữ pháp và kiểm lại chuỗi token sau khi xoá. -->
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
+		<!-- Roslyn: tìm comment C# đúng ngữ pháp và kiểm lại chuỗi token sau khi xoá. Giữ 5.0.x: từ 5.x sau
+		     đó kéo Microsoft.CodeAnalysis.Analyzers 5.x, đòi compiler mới hơn SDK .NET 8 (cảnh báo CS9057). -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
 		<!-- Parser JavaScript: phân biệt regex với phép chia, nên không xoá nhầm "//" nằm trong regex/chuỗi. -->
-		<PackageReference Include="Acornima" Version="1.1.0" />
-		<PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="8.0.0" />
+		<PackageReference Include="Acornima" Version="1.9.3" />
+		<!-- 10.0.x là dòng cuối còn hỗ trợ net8.0 (11.x chỉ net10+). -->
+		<PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.16" />
 	</ItemGroup>
 	<ItemGroup>
 		<None Include="overlay/**" />

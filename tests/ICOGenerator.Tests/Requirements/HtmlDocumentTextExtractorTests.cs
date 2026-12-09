@@ -248,13 +248,14 @@ public class HtmlDocumentTextExtractorTests : IDisposable
     [Fact]
     public void Extract_PathologicalNesting_GivesUpWithinTheParseBudget()
     {
-        // Thẻ khối lồng sâu làm bộ dựng cây HTML5 chạy bậc hai (100k "<div>" là cả phút CPU). Hết ngân sách
-        // thì bỏ phần bóc chữ — không được giữ luồng request tới khi parse xong.
+        // Hết ngân sách thì bỏ phần bóc chữ — không được giữ luồng request tới khi parse xong. Từ AngleSharp
+        // 1.11, 100k "<div>" lồng nhau parse trong vài trăm ms (bản cũ mất cả phút), nên ngân sách ở đây phải
+        // nhỏ hơn hẳn thời gian parse thì mới kiểm được rằng nó có hiệu lực.
         var html = "<p>Trước</p>" + string.Concat(Enumerable.Repeat("<div>", 100_000)) + "sâu";
         var watch = System.Diagnostics.Stopwatch.StartNew();
 
         var result = HtmlDocumentTextExtractor.Extract(
-            Encoding.UTF8.GetBytes(html), imageTargetDir: null, TimeSpan.FromMilliseconds(500), CancellationToken.None);
+            Encoding.UTF8.GetBytes(html), imageTargetDir: null, TimeSpan.FromMilliseconds(1), CancellationToken.None);
 
         Assert.Null(result.Text);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Parse chạy {watch.Elapsed} — ngân sách không có hiệu lực.");
