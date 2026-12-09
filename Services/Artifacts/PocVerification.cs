@@ -219,11 +219,11 @@ public static class PocVerification
         void Collect(IReadOnlyList<string> before, IReadOnlyList<string> after, string label)
         {
             var afterByName = after
-                .Select(Split)
+                .Select(SplitResultLine)
                 .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First().Pass, StringComparer.OrdinalIgnoreCase);
 
-            foreach (var (name, passedBefore) in before.Select(Split))
+            foreach (var (name, passedBefore) in before.Select(SplitResultLine))
             {
                 if (!passedBefore)
                     continue;
@@ -233,9 +233,6 @@ public static class PocVerification
                     regressions.Add($"{label} '{name}' đã PASS ở vòng kiểm trước nhưng vòng này FAIL — bản sửa vừa rồi làm gãy thứ đang chạy, sửa lại cho cả hai cùng pass.");
             }
         }
-
-        // "PASS BR-3 — chi tiết…" → (Name: "BR-3", Pass: true). Định dạng do PocRuntimeChecker dựng.
-        static (string Name, bool Pass) Split(string line) => SplitResultLine(line);
     }
 
     /// <summary>
