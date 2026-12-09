@@ -135,7 +135,8 @@ internal sealed class LlmRequestCompatibilityHandler : DelegatingHandler
                 return false;
 
             var host = uri?.Host;
-            var changed = OpenAiCompatibility.IsOpenAiHost(host) ? PatchOpenAi(obj)
+            // Official OpenAI API: never inject "thinking"; add the prompt-cache fields.
+            var changed = OpenAiCompatibility.IsOpenAiHost(host) ? PatchPromptCache(obj)
                 : OpenAiCompatibility.AcceptsThinkingField(host) && PatchThinking(obj);
             if (OpenAiCompatibility.UsesLegacyMaxTokens(uri))
                 changed |= PatchMaxTokens(obj);
@@ -151,9 +152,6 @@ internal sealed class LlmRequestCompatibilityHandler : DelegatingHandler
             return false; // not JSON we recognise — send it through unchanged
         }
     }
-
-    // Official OpenAI API: never inject "thinking"; add the prompt-cache fields.
-    private static bool PatchOpenAi(JsonObject obj) => PatchPromptCache(obj);
 
     /// <summary>
     /// Hai trường điều khiển prompt cache của OpenAI. Cache tự bật cho mọi prompt từ 1024 token trở lên

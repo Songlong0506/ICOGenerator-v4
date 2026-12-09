@@ -326,11 +326,11 @@ public class InterviewJudge
             sb.AppendLine();
             sb.Append("### Lượt hỏi ").AppendLine((++turnNumber).ToString());
             foreach (var question in turn.Questions)
-                sb.Append(++number).Append(". ").AppendLine(OneLine(question));
+                sb.Append(++number).Append(". ").AppendLine(TextClip.CollapseWhitespace(question));
             if (turn.Replies.Count == 0)
                 sb.AppendLine("→ Người dùng: (chưa đáp)");
             foreach (var reply in turn.Replies)
-                sb.Append("→ Người dùng: ").AppendLine(Clip(OneLine(reply)));
+                sb.Append("→ Người dùng: ").AppendLine(Clip(TextClip.CollapseWhitespace(reply)));
         }
 
         sb.AppendLine();
@@ -338,7 +338,7 @@ public class InterviewJudge
         if (summaryCheck)
             sb.AppendLine("summaryCheck: true");
         for (var i = 0; i < questions.Count; i++)
-            sb.Append('Q').Append(i + 1).Append(": ").AppendLine(OneLine(questions[i].Text));
+            sb.Append('Q').Append(i + 1).Append(": ").AppendLine(TextClip.CollapseWhitespace(questions[i].Text));
 
         return sb.ToString();
     }
@@ -356,9 +356,9 @@ public class InterviewJudge
             sb.AppendLine("(lượt này không hỏi câu nào)");
         for (var i = 0; i < questions.Count; i++)
         {
-            sb.Append('Q').Append(i + 1).Append(": ").AppendLine(OneLine(questions[i].Text));
+            sb.Append('Q').Append(i + 1).Append(": ").AppendLine(TextClip.CollapseWhitespace(questions[i].Text));
             foreach (var chip in questions[i].Chips)
-                sb.Append("  - chip: ").AppendLine(OneLine(chip));
+                sb.Append("  - chip: ").AppendLine(TextClip.CollapseWhitespace(chip));
         }
 
         return sb.ToString();
@@ -382,7 +382,7 @@ public class InterviewJudge
         {
             sb.Append("- ").Append(item.Label).Append(": ").AppendLine(item.Status);
             foreach (var known in item.Known.Where(k => !string.IsNullOrWhiteSpace(k)))
-                sb.Append("  · ").AppendLine(OneLine(known));
+                sb.Append("  · ").AppendLine(TextClip.CollapseWhitespace(known));
         }
 
         sb.AppendLine();
@@ -391,7 +391,7 @@ public class InterviewJudge
         {
             sb.Append('Q').Append(i + 1)
                 .Append(" [nhóm: ").Append(string.IsNullOrWhiteSpace(questions[i].Group) ? "(không rõ)" : questions[i].Group).Append("]: ")
-                .AppendLine(OneLine(questions[i].Text));
+                .AppendLine(TextClip.CollapseWhitespace(questions[i].Text));
         }
 
         return sb.ToString();
@@ -417,6 +417,4 @@ public class InterviewJudge
     }
 
     private static string Clip(string text) => TextClip.Ellipsize(text, MaxReplyChars, " …(lược bớt)");
-
-    private static string OneLine(string? text) => TextClip.CollapseWhitespace(text);
 }

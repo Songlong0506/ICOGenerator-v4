@@ -13,7 +13,7 @@ public sealed record PocSampleDataContext(string? RealSampleText);
 /// <see cref="PocUiLanguageCheck"/>.)
 /// <para>
 /// Prompt sinh spec đã nạp text bóc từ Excel/Word của người dùng làm "dữ liệu mẫu THẬT"
-/// (<c>RequirementDocsService.BuildRealSampleDataAsync</c>) — nhưng KHÔNG có gì kiểm chứng. Hệ quả là
+/// (<c>RealSampleDataReader.ReadAsync</c>) — nhưng KHÔNG có gì kiểm chứng. Hệ quả là
 /// lớp lỗi đắt nhất về mặt niềm tin: người dùng nghiệp vụ mở demo và thấy "Sản phẩm A / Nguyễn Văn B"
 /// thay vì đúng danh mục họ vừa gửi. Audit tĩnh bảo "OK" (wiring đủ), self-test PASS
 /// (công thức đúng), Visual QA thì chỉ chạy khi có agent vision — nên bản demo vẫn đi qua mọi cổng.

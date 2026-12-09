@@ -118,7 +118,7 @@ public static class UxSpecSections
     private static void ReplaceNavigation(List<string> lines, UxBlueprint bp)
     {
         var tree = UxBlueprintRenderer.RenderNavigationTree(bp).TrimEnd().Split('\n');
-        var start = IndexOfSection(lines, IsNavigationHeading);
+        var start = IndexOfSection(lines, AiDesignSpecFormat.IsNavigationHeading);
         if (start < 0)
         {
             var screens = IndexOfSection(lines, IsScreensHeading);
@@ -143,8 +143,6 @@ public static class UxSpecSections
 
     private static int IndexOfSection(List<string> lines, Func<string, bool> isHeading)
         => lines.FindIndex(l => AiDesignSpecFormat.IsLevel2Heading(l) && isHeading(l.Trim().ToLowerInvariant()));
-
-    private static bool IsNavigationHeading(string heading) => AiDesignSpecFormat.IsNavigationHeading(heading);
 
     private static bool IsScreensHeading(string heading) => AiDesignSpecFormat.IsHeading(heading, AiDesignSpecFormat.ScreensHeading);
 

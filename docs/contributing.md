@@ -81,7 +81,7 @@ Nếu một class không rơi gọn vào bước nào ở trên thì nhiều kh�
 | `ChecklistLessonDistiller` | `Services/Requirements/` | lời gọi LLM + đường lùi parse chung của ba vòng học (`ChecklistGap`/`PocFeedback`/`StageRevision`MemoryService) |
 | `DocumentFigures` | `Services/Requirements/` | trần số hình, luật chọn hình lớn nhất, tên file `figure-{n}` và mốc `[Hình n]` chung cho Word/HTML/PDF |
 | `site.js`: `escapeHtml`, `antiForgeryToken`, `formatLocalTime` | `wwwroot/js/` | nạp ở mọi trang qua layout — đừng định nghĩa lại `esc`/`escapeHtml` cục bộ |
-| `RequirementText.Normalize/Clip/OneLine` | `Services/Requirements/` | `Normalize` là phép SO KHỚP của mọi bảng chốt — hai bản khác nhau ⇒ cùng dữ liệu vào hai bảng lại khớp/không khớp khác nhau (đã từng: ba bản có chốt null, ba bản không) |
+| `RequirementText.Normalize/OneLine` | `Services/Requirements/` | `Normalize` là phép SO KHỚP của mọi bảng chốt — hai bản khác nhau ⇒ cùng dữ liệu vào hai bảng lại khớp/không khớp khác nhau (đã từng: ba bản có chốt null, ba bản không) |
 | `PocCommentDigest` | `Services/Requirements/` | định dạng dòng ghi chú POC là hợp đồng với bốn prompt |
 | `EmailNotificationText` | `Services/Notifications/Channels/` | hai kênh mail phải gửi cùng một lá thư |
 | `PocDemoResponse` | `Controllers/` | header CSP `sandbox` là rào chắn bảo mật, không phải tiện ích |

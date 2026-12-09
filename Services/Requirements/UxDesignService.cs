@@ -390,7 +390,7 @@ public class UxDesignService
         var sb = new StringBuilder();
         sb.AppendLine($"Dự án: {projectName}");
         if (!string.IsNullOrWhiteSpace(description))
-            sb.AppendLine($"Mô tả: {OneLine(description)}");
+            sb.AppendLine($"Mô tả: {RequirementText.OneLine(description)}");
         sb.AppendLine();
         sb.AppendLine(input.Mode switch
         {
@@ -422,8 +422,6 @@ public class UxDesignService
             .FirstOrDefaultAsync(cancellationToken);
         return designer?.AiModel != null ? (designer, designer.AiModel) : (ba, fallback);
     }
-
-    private static string OneLine(string? value) => RequirementText.OneLine(value);
 }
 
 /// <summary>Kết quả của <see cref="UxDesignService.PrepareAsync"/>.</summary>

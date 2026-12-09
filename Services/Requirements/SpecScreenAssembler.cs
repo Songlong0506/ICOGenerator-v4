@@ -157,14 +157,14 @@ public static partial class SpecScreenAssembler
         var end = start >= 0 ? AiDesignSpecFormat.NextLevel2Heading(lines, start + 1) : lines.Count;
         var known = start >= 0
             // "- Không có" không phải một giả định: để nó trong tập so trùng thì mọi câu có chữ "không" đều khớp.
-            ? lines.Skip(start + 1).Take(end - start - 1).Where(IsTopBullet).Select(BulletText).Where(t => !IsNone(t)).ToList()
+            ? lines.Skip(start + 1).Take(end - start - 1).Where(IsTopBullet).Select(BulletText).Where(t => !AiDesignSpecFormat.IsEmptyBullet(t)).ToList()
             : new List<string>();
 
         var added = new List<string>();
         foreach (var raw in assumptions ?? Enumerable.Empty<string>())
         {
             var text = BulletText(raw ?? string.Empty);
-            if (text.Length == 0 || IsNone(text) || known.Concat(added).Any(k => TextSimilarity.Matches(k, text)))
+            if (text.Length == 0 || AiDesignSpecFormat.IsEmptyBullet(text) || known.Concat(added).Any(k => TextSimilarity.Matches(k, text)))
                 continue;
             added.Add(text);
         }
@@ -183,7 +183,7 @@ public static partial class SpecScreenAssembler
         // Dòng "- Không có" của bản khung không còn đúng khi đã có giả định.
         for (var i = end - 1; i > start; i--)
         {
-            if (IsTopBullet(lines[i]) && IsNone(BulletText(lines[i])))
+            if (IsTopBullet(lines[i]) && AiDesignSpecFormat.IsEmptyBullet(BulletText(lines[i])))
             {
                 lines.RemoveAt(i);
                 end--;
@@ -200,8 +200,6 @@ public static partial class SpecScreenAssembler
     private static bool IsTopBullet(string line) => line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal);
 
     private static string BulletText(string line) => line.Trim().TrimStart('-', '*', '+').Trim();
-
-    private static bool IsNone(string text) => AiDesignSpecFormat.IsEmptyBullet(text);
 
     // "6.3. Permit List" → "Permit List"; bỏ nhấn mạnh Markdown.
     private static string CleanName(string raw)

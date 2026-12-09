@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -215,5 +216,5 @@ public static class SourceColumnMapBuilder
         return sb.ToString().TrimEnd();
     }
 
-    private static string Clip(string value) => RequirementText.Clip(value, MaxMeaningChars);
+    private static string Clip(string value) => TextClip.Clip(value, MaxMeaningChars);
 }
