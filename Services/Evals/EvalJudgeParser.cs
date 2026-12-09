@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 
 namespace ICOGenerator.Services.Evals;
@@ -73,8 +74,7 @@ public static class EvalJudgeParser
             if (string.IsNullOrEmpty(criterion))
                 continue;
 
-            if (criterion.Length > MaxCriterionLength)
-                criterion = criterion[..MaxCriterionLength] + "…";
+            criterion = TextClip.Ellipsize(criterion, MaxCriterionLength);
 
             var note = item!.Note?.Trim();
             items.Add(new EvalCriterionVerdict(criterion, item.Passed ?? false, string.IsNullOrEmpty(note) ? null : note));

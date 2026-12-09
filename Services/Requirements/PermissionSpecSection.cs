@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 
@@ -27,7 +26,7 @@ namespace ICOGenerator.Services.Requirements;
 /// Chưa chốt bảng ⇒ đúng một bullet <c>- Không có</c> (như luật cũ của prompt khi thiếu khối bảng phân quyền).
 /// </para>
 /// </summary>
-public static partial class PermissionSpecSection
+public static class PermissionSpecSection
 {
     public const string Heading = AiDesignSpecFormat.PermissionsHeading;
 
@@ -84,7 +83,7 @@ public static partial class PermissionSpecSection
 
         int existing;
         while ((existing = lines.FindIndex(IsPermissionHeading)) >= 0)
-            lines.RemoveRange(existing, NextLevel2(lines, existing + 1) - existing);
+            lines.RemoveRange(existing, AiDesignSpecFormat.NextLevel2Heading(lines, existing + 1) - existing);
 
         var block = Render(permissionMatrixJson).TrimEnd().Split('\n');
         lines.InsertRange(InsertionIndex(lines), block.Append(string.Empty));
@@ -97,14 +96,14 @@ public static partial class PermissionSpecSection
     {
         var screens = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.ScreensNumber);
         if (screens >= 0)
-            return NextLevel2(lines, screens + 1);
+            return AiDesignSpecFormat.NextLevel2Heading(lines, screens + 1);
 
         var after = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) is { } number && AiDesignSpecFormat.IsAfterScreens(number));
         return after >= 0 ? after : lines.Count;
     }
 
     private static bool IsPermissionHeading(string line)
-        => Level2Regex().IsMatch(line) && AiDesignSpecFormat.IsHeading(line, Heading);
+        => AiDesignSpecFormat.IsLevel2Heading(line) && AiDesignSpecFormat.IsHeading(line, Heading);
 
     // Phạm vi → điều kiện lọc cụ thể mà màn hình POC áp cho vai đó; null với «tất cả» (không lọc gì).
     private static string? FilterCondition(string scope) => scope.Trim() switch
@@ -114,17 +113,4 @@ public static partial class PermissionSpecSection
         PermissionScope.All => null,
         var other => other
     };
-
-    private static int NextLevel2(List<string> lines, int from)
-    {
-        for (var i = from; i < lines.Count; i++)
-        {
-            if (Level2Regex().IsMatch(lines[i]))
-                return i;
-        }
-        return lines.Count;
-    }
-
-    [GeneratedRegex(@"^##\s+\S")]
-    private static partial Regex Level2Regex();
 }

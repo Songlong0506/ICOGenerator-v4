@@ -2,6 +2,7 @@ using ICOGenerator.Localization;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Services.Workflows;
@@ -13,10 +14,12 @@ public class WorkflowOrchestrator : IWorkflowOrchestrator
     public const string RequirementDraftRunName = "Write Requirement";
 
     private readonly AppDbContext _db;
+    private readonly BAAgentResolver _baResolver;
 
-    public WorkflowOrchestrator(AppDbContext db)
+    public WorkflowOrchestrator(AppDbContext db, BAAgentResolver baResolver)
     {
         _db = db;
+        _baResolver = baResolver;
     }
 
     public async Task<Guid> StartDeliveryWorkflowAsync(Guid projectId, string requirementVersionName, string aiDesignSpecContent)
@@ -59,9 +62,7 @@ public class WorkflowOrchestrator : IWorkflowOrchestrator
 
     public async Task<Guid> StartAiDesignSpecWorkflowAsync(Guid projectId, string requirementVersionName)
     {
-        var ba = await _db.Agents
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.RoleKey == AgentRoleKey.BusinessAnalyst);
+        var baId = await _baResolver.FindIdAsync();
 
         // Name là thứ người dùng ĐỌC THẤY ở dòng đầu panel tiến độ trong chat (.wf-sub), nên phải đặt theo
         // lời người: "Requirement Design Spec V1", không phải mã bước. versionName được nhét vào Input để
@@ -80,7 +81,7 @@ public class WorkflowOrchestrator : IWorkflowOrchestrator
         {
             WorkflowRunId = workflowRun.Id,
             ProjectId = projectId,
-            AgentId = ba?.Id,
+            AgentId = baId,
             Type = AgentTaskType.AiDesignSpec,
             Status = AgentTaskStatus.Queued,
             Title = Loc.T("WorkflowOrchestrator.StartAiDesignSpecWorkflowAsync"),
@@ -118,9 +119,7 @@ public class WorkflowOrchestrator : IWorkflowOrchestrator
                 return activeRun.Id;
         }
 
-        var ba = await _db.Agents
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.RoleKey == AgentRoleKey.BusinessAnalyst);
+        var baId = await _baResolver.FindIdAsync();
 
         var workflowRun = new WorkflowRun
         {
@@ -136,7 +135,7 @@ public class WorkflowOrchestrator : IWorkflowOrchestrator
         {
             WorkflowRunId = workflowRun.Id,
             ProjectId = projectId,
-            AgentId = ba?.Id,
+            AgentId = baId,
             Type = AgentTaskType.RequirementAnalysis,
             Status = AgentTaskStatus.Queued,
             Title = "Generate/update requirement documents from conversation"

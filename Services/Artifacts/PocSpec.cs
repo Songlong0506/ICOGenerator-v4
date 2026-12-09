@@ -122,10 +122,9 @@ public sealed partial class PocSpec
         {
             var line = raw.TrimEnd();
 
-            var level2 = Level2HeadingRegex().Match(line);
-            if (level2.Success)
+            if (AiDesignSpecFormat.Level2HeadingText(line) is { } level2)
             {
-                section = ClassifySection(level2.Groups[1].Value);
+                section = ClassifySection(level2);
                 continue;
             }
 
@@ -389,10 +388,6 @@ public sealed partial class PocSpec
         if (!list.Any(x => Key(x) == Key(value)))
             list.Add(value);
     }
-
-    // Heading "## …" (không phải "###") — dòng phân mục cấp 2 của spec markdown.
-    [GeneratedRegex("^\\s{0,3}##(?!#)\\s*(.+)$")]
-    private static partial Regex Level2HeadingRegex();
 
     // Heading "### …" — mỗi màn hình một dòng trong mục "Screens To Generate".
     [GeneratedRegex("^\\s{0,3}###\\s*(.+)$")]

@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Workflows;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         var existingRunId = await SeedDraftRunAsync(projectId, status);
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
 
         Assert.Equal(existingRunId, runId);
         Assert.Equal(1, await db.WorkflowRuns.CountAsync(x => x.ProjectId == projectId));
@@ -57,7 +58,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         var oldRunId = await SeedDraftRunAsync(projectId, status);
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
 
         Assert.NotEqual(oldRunId, runId);
         Assert.Equal(2, await db.WorkflowRuns.CountAsync(x => x.ProjectId == projectId));
@@ -74,7 +75,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         var existingRunId = await SeedDraftRunAsync(projectId, WorkflowRunStatus.Running);
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId);
 
         Assert.NotEqual(existingRunId, runId);
         Assert.Equal(2, await db.WorkflowRuns.CountAsync(x => x.ProjectId == projectId));
@@ -88,7 +89,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         await SeedDraftRunAsync(otherProjectId, WorkflowRunStatus.Running);
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
 
         var run = await db.WorkflowRuns.FirstAsync(x => x.Id == runId);
         Assert.Equal(projectId, run.ProjectId);
@@ -114,7 +115,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         }
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
 
         var run = await db.WorkflowRuns.FirstAsync(x => x.Id == runId);
         Assert.Equal(WorkflowRunKind.RequirementDraft, run.Kind);
@@ -132,7 +133,7 @@ public class RequirementDraftRunCoalescingTests : IDisposable
         var newestRunId = await SeedDraftRunAsync(projectId, WorkflowRunStatus.Queued, DateTime.UtcNow);
 
         await using var db = NewDb();
-        var runId = await new WorkflowOrchestrator(db).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
+        var runId = await new WorkflowOrchestrator(db, new BAAgentResolver(db)).StartRequirementDraftWorkflowAsync(projectId, coalesceWithActiveRun: true);
 
         Assert.Equal(newestRunId, runId);
     }

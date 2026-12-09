@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -337,7 +338,7 @@ internal static class ScriptTextReader
             sb.Append(ch);
         }
         text = sb.ToString().Trim(' ', '·', '…');
-        return text.Length > MaxStringChars ? text[..MaxStringChars] + "…" : text;
+        return TextClip.Ellipsize(text, MaxStringChars);
     }
 
     private static bool IsNoise(string text)

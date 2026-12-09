@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Data;
 using ICOGenerator.Localization;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 
@@ -91,7 +92,7 @@ public sealed partial class ToolchainCheck : IEnvironmentCheck
     {
         var result = await ProcessProbe.RunShimAsync(command, args, ct);
         return result.Started && result.ExitCode == 0
-            ? new(Group, command, EnvironmentCheckStatus.Pass, ProcessProbe.FirstLine(result.Output))
+            ? new(Group, command, EnvironmentCheckStatus.Pass, TextClip.FirstLine(result.Output))
             : new(Group, command, EnvironmentCheckStatus.Warning, Loc.T("EnvCheck.Tools.NotFound", command),
                 Loc.T("EnvCheck.Tools.Node.Fix"), result.Output);
     }
@@ -110,7 +111,7 @@ public sealed partial class ToolchainCheck : IEnvironmentCheck
 
         var version = await ProcessProbe.RunAsync(binary, ["--version"], ct);
         return version.Started && version.ExitCode == 0
-            ? new(Group, name, EnvironmentCheckStatus.Pass, $"{ProcessProbe.FirstLine(version.Output)} · {binary}")
+            ? new(Group, name, EnvironmentCheckStatus.Pass, $"{TextClip.FirstLine(version.Output)} · {binary}")
             : new(Group, name, EnvironmentCheckStatus.Fail, Loc.T("EnvCheck.Tools.Claude.Broken", binary),
                 Loc.T("EnvCheck.Tools.Claude.Fix"), version.Output);
     }

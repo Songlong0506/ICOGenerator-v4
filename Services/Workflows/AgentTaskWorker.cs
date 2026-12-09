@@ -7,6 +7,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Agents;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Builds;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Notifications;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Tools;
@@ -1018,8 +1019,7 @@ public class AgentTaskWorker : BackgroundService
                 return;
 
             var note = (task.Output ?? string.Empty).Trim();
-            if (note.Length > maxNoteChars)
-                note = note[..maxNoteChars] + "…";
+            note = TextClip.Ellipsize(note, maxNoteChars);
 
             foreach (var comment in comments)
             {

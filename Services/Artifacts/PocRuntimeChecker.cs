@@ -1,5 +1,6 @@
 using ICOGenerator.Contracts.Requirements;
 using Microsoft.Playwright;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -221,7 +222,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         var currentScreen = PocJsErrors.PageLoadScreen;
         page.PageError += (_, message) =>
         {
-            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.UncaughtTag, FirstLine(message)));
+            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.UncaughtTag, TextClip.FirstLine(message)));
         };
         page.Console += (_, msg) =>
         {
@@ -231,7 +232,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             if (text.Contains("Failed to load resource", StringComparison.OrdinalIgnoreCase)
                 || text.Contains("net::ERR", StringComparison.OrdinalIgnoreCase))
                 return;
-            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.ConsoleErrorTag, FirstLine(text)));
+            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.ConsoleErrorTag, TextClip.FirstLine(text)));
         };
 
         var url = new Uri(Path.GetFullPath(pocHtmlPath)).AbsoluteUri;
@@ -660,7 +661,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             }
             catch (Exception ex)
             {
-                crash = $"không lái được kịch bản ({FirstLine(ex.Message)})";
+                crash = $"không lái được kịch bản ({TextClip.FirstLine(ex.Message)})";
             }
 
             // Lỗi JS phát sinh TRONG lúc lái (khi trạng thái còn tin được) là bằng chứng mạnh nhất: người dùng
@@ -686,7 +687,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Trang đang điều hướng giữa chừng, evaluate hỏng… — không làm được, KHÔNG phải lỗi POC.
-            return UatDriveOutcome.Unknown($"không lái được ({FirstLine(ex.Message)})");
+            return UatDriveOutcome.Unknown($"không lái được ({TextClip.FirstLine(ex.Message)})");
         }
     }
 
@@ -701,7 +702,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return UatDriveOutcome.Unknown($"không lái được ({FirstLine(ex.Message)})");
+            return UatDriveOutcome.Unknown($"không lái được ({TextClip.FirstLine(ex.Message)})");
         }
     }
 
@@ -869,7 +870,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         }
         catch (Exception ex)
         {
-            _launchFailure = FirstLine(ex.Message);
+            _launchFailure = TextClip.FirstLine(ex.Message);
             if (IsMissingBrowserError(ex.Message))
                 _launchFailure += $" — cài bằng: {InstallHint}";
             _logger.LogWarning(ex, "Chromium headless is not available — POC runtime checks will be skipped.");
@@ -978,12 +979,6 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         public string? Message { get; set; }
         public int Line { get; set; }
         public int Column { get; set; }
-    }
-
-    internal static string FirstLine(string text)
-    {
-        var idx = text.IndexOf('\n');
-        return (idx < 0 ? text : text[..idx]).Trim();
     }
 
     public async ValueTask DisposeAsync()

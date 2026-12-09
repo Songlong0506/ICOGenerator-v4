@@ -2,6 +2,7 @@ using System.Text;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.Extensions.AI;
@@ -415,9 +416,7 @@ public class InterviewJudge
         return asked.Skip(start);
     }
 
-    private static string Clip(string text)
-        => text.Length <= MaxReplyChars ? text : text[..MaxReplyChars] + " …(lược bớt)";
+    private static string Clip(string text) => TextClip.Ellipsize(text, MaxReplyChars, " …(lược bớt)");
 
-    private static string OneLine(string? text)
-        => string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    private static string OneLine(string? text) => TextClip.CollapseWhitespace(text);
 }

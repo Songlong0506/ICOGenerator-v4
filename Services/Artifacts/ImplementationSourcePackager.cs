@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -52,23 +53,10 @@ public class ImplementationSourcePackager
         }
         catch
         {
-            TryDelete(zipPath);
+            SafeFile.TryDeleteFile(zipPath);
             throw;
         }
 
         return zipPath;
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch
-        {
-            // Best effort: a leftover temp file in the OS temp dir is harmless.
-        }
     }
 }

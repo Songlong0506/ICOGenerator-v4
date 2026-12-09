@@ -21,10 +21,6 @@
     let pollTimer = null;
     let lastPage = null;
 
-    function esc(value) {
-        return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
     function showMessage(text, isError) {
         msg.textContent = text || "";
         msg.classList.toggle("error", !!isError);
@@ -99,10 +95,10 @@
             ? (page.baselineRevisionRounds > 0
                 ? `<div class="muted small">The build has since gone through ${page.baselineRevisionRounds} revision round(s) — metrics are for the current version.</div>`
                 : "")
-            : `<div class="muted small">${esc(row.requestedBy || "")} · ${new Date(row.createdAt).toLocaleString("vi-VN")}</div>`;
+            : `<div class="muted small">${escapeHtml(row.requestedBy || "")} · ${new Date(row.createdAt).toLocaleString("vi-VN")}</div>`;
         return `<th scope="col">
             ${title}
-            <div class="poc-variant-model" title="${esc(row.modelLabel)}">${esc(row.modelLabel)}</div>
+            <div class="poc-variant-model" title="${escapeHtml(row.modelLabel)}">${escapeHtml(row.modelLabel)}</div>
             <span class="poc-variant-status ${status.cls}">${status.label}</span>
             ${meta}
         </th>`;
@@ -114,10 +110,10 @@
             const url = row.isBaseline
                 ? dialog.dataset.baselineUrl
                 : `${dialog.dataset.demoUrl}&variantId=${encodeURIComponent(row.id)}`;
-            parts.push(`<a class="btn outline small" href="${esc(url)}" target="_blank" rel="noopener">Open demo ↗</a>`);
+            parts.push(`<a class="btn outline small" href="${escapeHtml(url)}" target="_blank" rel="noopener">Open demo ↗</a>`);
         }
         if (!row.isBaseline && row.status !== "Running") {
-            parts.push(`<button type="button" class="btn outline small poc-variant-delete" data-id="${esc(row.id)}">${row.status === "Queued" ? "Cancel" : "Delete"}</button>`);
+            parts.push(`<button type="button" class="btn outline small poc-variant-delete" data-id="${escapeHtml(row.id)}">${row.status === "Queued" ? "Cancel" : "Delete"}</button>`);
         }
         return `<td>${parts.join(" ") || "—"}</td>`;
     }
@@ -128,7 +124,7 @@
         // Dropdown model: giữ lựa chọn đang có qua mỗi lần poll (dropdown.js tự dựng lại combo khi options đổi).
         const chosen = select.value;
         select.innerHTML = page.models.map(m =>
-            `<option value="${esc(m.id)}">${esc(m.label)}${m.isCurrent ? " (assigned to Developer)" : ""}</option>`).join("");
+            `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}${m.isCurrent ? " (assigned to Developer)" : ""}</option>`).join("");
         if (chosen && page.models.some(m => m.id === chosen)) select.value = chosen;
 
         const variantCount = page.rows.filter(r => !r.isBaseline).length;
@@ -152,17 +148,17 @@
         const body = CRITERIA.map(c => {
             const cells = page.rows.map(r => c.cell(r));
             const best = bestValue(cells.map(x => x ? x.value : null), c.better);
-            return `<tr><th scope="row" class="poc-variant-crit">${esc(c.label)}</th>${cells.map(x => {
+            return `<tr><th scope="row" class="poc-variant-crit">${escapeHtml(c.label)}</th>${cells.map(x => {
                 if (!x) return `<td class="muted">—</td>`;
                 const win = best != null && x.value === best;
-                return `<td class="${win ? "poc-variant-best" : ""}">${esc(x.text)}</td>`;
+                return `<td class="${win ? "poc-variant-best" : ""}">${escapeHtml(x.text)}</td>`;
             }).join("")}</tr>`;
         }).join("");
 
         // Hàng trạng thái chữ: tiến độ của lượt đang chạy, lỗi của lượt hỏng.
         const notes = page.rows.some(r => r.progress || r.error)
             ? `<tr><th scope="row" class="poc-variant-crit">Notes</th>${page.rows.map(r =>
-                `<td class="poc-variant-note${r.error ? " bad" : ""}">${esc(r.error || r.progress || "")}</td>`).join("")}</tr>`
+                `<td class="poc-variant-note${r.error ? " bad" : ""}">${escapeHtml(r.error || r.progress || "")}</td>`).join("")}</tr>`
             : "";
 
         const actions = `<tr><th scope="row" class="poc-variant-crit"></th>${page.rows.map(actionCell).join("")}</tr>`;

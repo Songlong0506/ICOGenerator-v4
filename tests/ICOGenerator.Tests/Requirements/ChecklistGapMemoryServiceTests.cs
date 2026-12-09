@@ -286,7 +286,7 @@ public class ChecklistGapMemoryServiceTests : IDisposable
     }
 
     private ChecklistGapMemoryService NewSut(AppDbContext db, ILlmClient llm) =>
-        new(db, llm, new StubPrompts(), new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), NullLogger<ChecklistGapMemoryService>.Instance);
+        new(db, new BAAgentResolver(db), llm, new StubPrompts(), new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), NullLogger<ChecklistGapMemoryService>.Instance);
 
     private async Task AddItemAsync(Guid agentId, string text, ChecklistItemStatus status)
     {

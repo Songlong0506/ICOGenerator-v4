@@ -4,6 +4,7 @@ using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements.Templates;
 
@@ -50,24 +51,11 @@ public class DocxTemplateWriter
         }
         catch
         {
-            TryDelete(tempPath);
+            SafeFile.TryDeleteFile(tempPath);
             throw;
         }
 
         return outputPath;
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch
-        {
-            // Best-effort cleanup; the original failure is the one worth surfacing.
-        }
     }
 
     /// <summary>

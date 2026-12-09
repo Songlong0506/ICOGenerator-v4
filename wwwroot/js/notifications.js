@@ -21,16 +21,7 @@
         WorkflowFailed: { icon: "bi-x-circle", cls: "danger" }
     };
 
-    function antiForgeryToken() {
-        var el = document.querySelector('input[name="__RequestVerificationToken"]');
-        return el ? el.value : "";
-    }
-
-    function escapeHtml(s) {
-        return String(s == null ? "" : s)
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    }
+    // antiForgeryToken / escapeHtml dùng chung ở site.js (nạp ngay trước file này trong _Layout).
 
     function timeAgo(iso) {
         var then = new Date(iso).getTime();

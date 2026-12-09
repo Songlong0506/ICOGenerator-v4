@@ -1,3 +1,4 @@
+using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Artifacts;
 
 /// <summary>
@@ -88,7 +89,9 @@ public class BoschTemplateSeeder
         }
         finally
         {
-            TryDelete(tempDir);
+            // Git đặt cờ read-only trên các file trong .git (packfile) ⇒ Delete có thể ném trên Windows. Dọn thư
+            // mục tạm là việc phụ, không được làm hỏng một lượt seed đã thành công.
+            SafeFile.TryDeleteDirectory(tempDir);
         }
     }
 
@@ -114,21 +117,6 @@ public class BoschTemplateSeeder
                 continue;
 
             CopyDirectoryExceptGit(directory, Path.Combine(targetDir, name));
-        }
-    }
-
-    private static void TryDelete(string dir)
-    {
-        try
-        {
-            if (Directory.Exists(dir))
-                // Git đặt cờ read-only trên các file trong .git (packfile) ⇒ Delete có thể ném trên
-                // Windows. Dọn thư mục tạm là việc phụ, không được làm hỏng một lượt seed đã thành công.
-                Directory.Delete(dir, recursive: true);
-        }
-        catch
-        {
-            // best effort cleanup
         }
     }
 }

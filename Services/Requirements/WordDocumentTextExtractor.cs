@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using ICOGenerator.Services.Common;
 using A = DocumentFormat.OpenXml.Drawing;
 using V = DocumentFormat.OpenXml.Vml;
 
@@ -31,14 +32,14 @@ public static class WordDocumentTextExtractor
     private const int MaxTotalChars = 40000;
 
     /// <summary>Tiền tố tên file hình nhúng trong thư mục của nguồn — <see cref="SourceContextBuilder"/> tìm theo nó.</summary>
-    public const string FigureImagePrefix = "figure-";
+    public const string FigureImagePrefix = DocumentFigures.FileNamePrefix;
 
     /// <summary>
     /// Trần số hình lấy ra mỗi tài liệu — cũng là trần số ảnh gửi mỗi lượt gọi
     /// (<see cref="SourceContextBuilder.MaxImagesPerCall"/>), để một tài liệu đi kèm trọn hình; vượt trần thì GIỮ các hình lớn nhất (screenshot
     /// thật thường lớn hơn hẳn hình minh hoạ phụ), vẫn theo thứ tự tài liệu.
     /// </summary>
-    public const int MaxImages = 12;
+    public const int MaxImages = DocumentFigures.MaxImages;
 
     // Hình nhỏ hơn ngần này pixel coi là icon/trang trí (bullet, logo con, đường kẻ), không phải screenshot
     // hay sơ đồ. Không đọc được kích thước (định dạng lạ) thì rơi về ngưỡng dung lượng byte.
@@ -76,7 +77,7 @@ public static class WordDocumentTextExtractor
             // lines: từng dòng text theo thứ tự tài liệu; candidates: hình gặp trên đường đi, nhớ VỊ TRÍ dòng
             // để sau khi chọn lọc còn chèn mốc "[Hình n]" đúng chỗ.
             var lines = new List<string>();
-            var candidates = new List<FigureCandidate>();
+            var candidates = new List<DocumentFigure>();
             var seenRelIds = new HashSet<string>(StringComparer.Ordinal);
             var blocks = 0;
             var totalChars = 0;
@@ -131,7 +132,7 @@ public static class WordDocumentTextExtractor
 
             var written = imageTargetDir == null
                 ? 0
-                : WriteFiguresAndInsertMarkers(candidates, lines, imageTargetDir);
+                : DocumentFigures.WriteAndInsertMarkers(candidates, lines, imageTargetDir, "trích từ tài liệu");
 
             var hasText = lines.Any(l => l.Length > 0 && !l.StartsWith("[Hình ", StringComparison.Ordinal));
             if (!hasText)
@@ -148,21 +149,12 @@ public static class WordDocumentTextExtractor
         }
     }
 
-    private sealed class FigureCandidate
-    {
-        public required string RelId { get; init; }
-        public required int LineIndex { get; init; } // chèn mốc [Hình n] NGAY SAU dòng này
-        public required byte[] Bytes { get; init; }
-        public required string Extension { get; init; }
-        public long Pixels { get; init; } // 0 = không đọc được kích thước
-    }
-
     // Gom các hình nhúng trong một block (đoạn văn/bảng): DrawingML (a:blip r:embed — Word hiện đại) và
     // VML (v:imagedata r:id — file cũ/paste từ Word đời trước). Lọc ngay tại đây: đúng định dạng ảnh mà
     // model vision nhận (PNG/JPEG/GIF/WebP — EMF/WMF vector thì chịu) và đủ lớn để không phải icon.
     private static void CollectFigures(
         DocumentFormat.OpenXml.OpenXmlElement block, MainDocumentPart mainPart, int lineIndex,
-        HashSet<string> seenRelIds, List<FigureCandidate> candidates)
+        HashSet<string> seenRelIds, List<DocumentFigure> candidates)
     {
         foreach (var relId in FindImageRelIds(block))
         {
@@ -189,63 +181,13 @@ public static class WordDocumentTextExtractor
                 if (!keep)
                     continue;
 
-                candidates.Add(new FigureCandidate
-                {
-                    RelId = relId,
-                    LineIndex = lineIndex,
-                    Bytes = bytes,
-                    Extension = ext,
-                    Pixels = pixels,
-                });
+                candidates.Add(new DocumentFigure(bytes, ext, pixels, lineIndex));
             }
             catch
             {
                 // Part hỏng/thiếu: bỏ qua hình đó, không hỏng cả tài liệu.
             }
         }
-    }
-
-    // Chọn tối đa MaxImages hình (ưu tiên hình LỚN nhất khi vượt trần — screenshot thật thường lớn hơn hẳn
-    // hình phụ), đánh số theo thứ tự tài liệu, ghi file figure-{n}.{ext} và chèn mốc "[Hình n]" vào text.
-    // Chèn từ dưới lên để chỉ số dòng của các mốc phía trên không bị lệch.
-    private static int WriteFiguresAndInsertMarkers(
-        List<FigureCandidate> candidates, List<string> lines, string imageTargetDir)
-    {
-        if (candidates.Count == 0)
-            return 0;
-
-        var selected = candidates.Count <= MaxImages
-            ? candidates
-            : candidates
-                .OrderByDescending(c => c.Pixels > 0 ? c.Pixels : c.Bytes.Length)
-                .Take(MaxImages)
-                .OrderBy(c => candidates.IndexOf(c))
-                .ToList();
-
-        var written = 0;
-        var markers = new List<(int LineIndex, string Marker)>();
-        foreach (var figure in selected)
-        {
-            try
-            {
-                var n = written + 1;
-                File.WriteAllBytes(
-                    Path.Combine(imageTargetDir, $"{FigureImagePrefix}{n}.{figure.Extension}"), figure.Bytes);
-                markers.Add((figure.LineIndex, $"[Hình {n} — trích từ tài liệu, gửi kèm dưới dạng ảnh]"));
-                written++;
-            }
-            catch
-            {
-                // Ghi file lỗi (đĩa đầy…): bỏ qua hình đó.
-            }
-        }
-
-        // markers đã theo thứ tự tài liệu (LineIndex không giảm). Chèn từ CUỐI lên để chỉ số các mốc phía
-        // trên không lệch, và hai hình cùng một vị trí giữ đúng thứ tự [Hình 4] rồi [Hình 5].
-        for (var i = markers.Count - 1; i >= 0; i--)
-            lines.Insert(Math.Min(markers[i].LineIndex, lines.Count), markers[i].Marker);
-
-        return written;
     }
 
     // Tìm rel-id ảnh ở mọi độ sâu trong block. So theo LOCAL NAME chứ không chỉ theo lớp typed: phần tử
@@ -348,6 +290,6 @@ public static class WordDocumentTextExtractor
         var text = (raw ?? string.Empty).Replace("\r", " ").Replace("\n", " ").Replace("\t", " ").Trim();
         while (text.Contains("  ", StringComparison.Ordinal))
             text = text.Replace("  ", " ");
-        return text.Length > MaxCharsPerBlock ? text[..MaxCharsPerBlock] + "…" : text;
+        return TextClip.Ellipsize(text, MaxCharsPerBlock);
     }
 }

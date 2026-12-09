@@ -76,7 +76,7 @@ public class RequirementWorkspaceRunFilterTests : IDisposable
     private async Task<string[]> LoadRunNamesAsync()
     {
         await using var db = NewDb();
-        var result = await new GetRequirementWorkspaceQuery(db, new CoverageChecklist(new StubPrompts()))
+        var result = await new GetRequirementWorkspaceQuery(db, new CoverageChecklist(new StubPrompts()), new BAAgentResolver(db))
             .ExecuteAsync(_projectId);
         Assert.NotNull(result);
         return result!.Project.WorkflowRuns.OrderBy(r => r.CreatedAt).Select(r => r.Name).ToArray();

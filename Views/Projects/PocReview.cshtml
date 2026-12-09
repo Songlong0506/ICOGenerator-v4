@@ -201,7 +201,7 @@
                demo là mời bấm nhầm; mép phải chỉ có chữ BOSCH tĩnh.
                Ghim đứng ĐẦU hàng (bên trái "mở tab riêng"): nó là công tắc dùng nhiều nhất trong buổi
                review, còn hai nút kia là lối ra khỏi khung. Nó là công tắc nên mang aria-pressed; JS
-               (poc-review.js) đảo aria-pressed, icon rỗng/đặc và title/aria-label khi bật/tắt.
+               (poc-frame.js) đảo aria-pressed, icon rỗng/đặc và title/aria-label khi bật/tắt.
                "Mở tab riêng" là <a target="_blank"> chứ không phải nút JS: giữ nguyên chuột giữa /
                Ctrl+click, và không phụ thuộc poc-review.js. "Toàn màn hình" thì buộc phải là nút JS
                (Fullscreen API), và nó phóng CẢ THẺ .poc-frame-panel chứ không phóng riêng iframe — phóng
@@ -940,6 +940,7 @@
         window.POC_REVIEW_CAN_MANAGE = @(canManage ? "true" : "false");
     </script>
     <script src="~/js/poc-notes.js" asp-append-version="true"></script>
+    <script src="~/js/poc-frame.js" asp-append-version="true"></script>
     <script src="~/js/poc-review.js" asp-append-version="true"></script>
     @if (canExperimentModels)
     {

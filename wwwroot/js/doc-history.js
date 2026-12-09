@@ -8,16 +8,7 @@
     let modalEl = null;
     let currentDocId = null;
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text ?? '';
-        return div.innerHTML;
-    }
-
-    function formatTime(utc) {
-        const d = new Date(utc);
-        return isNaN(d.getTime()) ? '' : d.toLocaleString();
-    }
+    // escapeHtml / formatLocalTime dùng chung ở site.js.
 
     function ensureModal() {
         if (modalEl) return modalEl;
@@ -68,7 +59,7 @@
             return '<button type="button" class="dh-rev" data-rev-id="' + r.id + '">' +
                 '<span class="dh-rev-top"><b>#' + r.revisionNumber + '</b>' +
                 '<span class="dh-rev-version">' + escapeHtml(r.versionName) + '</span></span>' +
-                '<span class="dh-rev-time">' + formatTime(r.createdAt) + '</span>' +
+                '<span class="dh-rev-time">' + formatLocalTime(r.createdAt) + '</span>' +
                 (r.changeNote ? '<span class="dh-rev-note" title="' + escapeHtml(r.changeNote) + '">' + escapeHtml(r.changeNote) + '</span>' : '') +
                 '</button>';
         }).join('');
@@ -98,7 +89,7 @@
             '<div class="dh-input-head">Notes users pinned on this version (' + notes.length + ')</div>' +
             notes.map(function (n) {
                 return '<div class="dh-input-turn">' +
-                    '<span class="dh-input-time">' + formatTime(n.createdAt) +
+                    '<span class="dh-input-time">' + formatLocalTime(n.createdAt) +
                     (n.createdByUsername ? '<br>' + escapeHtml(n.createdByUsername) : '') + '</span>' +
                     '<span class="dh-input-msg">' +
                     (n.quote ? '<span class="dh-input-quote">“' + escapeHtml(n.quote) + '”</span>' : '') +

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -127,9 +128,5 @@ public static class PocUatAnchors
         return issues;
     }
 
-    private static string Shorten(string text)
-    {
-        var one = (text ?? string.Empty).Replace('\n', ' ').Trim();
-        return one.Length <= 60 ? one : one[..59] + "…";
-    }
+    private static string Shorten(string text) => TextClip.Shorten(text, 60);
 }

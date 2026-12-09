@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -152,7 +153,7 @@ public static class HtmlDocumentTextExtractor
             walker.Flush();
 
             var lines = walker.Lines;
-            var written = imageTargetDir == null ? 0 : WriteFiguresAndInsertMarkers(walker.Figures, lines, imageTargetDir);
+            var written = imageTargetDir == null ? 0 : DocumentFigures.WriteAndInsertMarkers(walker.Figures, lines, imageTargetDir, "ảnh nhúng trong trang");
 
             var ui = string.Join("\n", lines).Trim();
             if (ui.Length > MaxTotalChars)
@@ -224,7 +225,7 @@ public static class HtmlDocumentTextExtractor
         }
 
         public List<string> Lines { get; } = new();
-        public List<FigureCandidate> Figures { get; } = new();
+        public List<DocumentFigure> Figures { get; } = new();
 
         /// <summary>Mọi tài liệu đã đi qua (trang chính + trang lồng) — khối script đọc lại từ đây.</summary>
         public List<IDocument> Documents { get; } = new();
@@ -408,7 +409,7 @@ public static class HtmlDocumentTextExtractor
                 Inline($"[Ảnh: {alt}]");
         }
 
-        private FigureCandidate? TryFigure(string? src)
+        private DocumentFigure? TryFigure(string? src)
         {
             var (bytes, mime) = _assets.ReadImage(src);
             if (bytes == null || bytes.Length == 0)
@@ -422,7 +423,7 @@ public static class HtmlDocumentTextExtractor
                 : bytes.Length >= WordDocumentTextExtractor.MinBytesWhenSizeUnknown;
             if (!keep || !_seenFigureHashes.Add(Convert.ToHexString(SHA256.HashData(bytes))))
                 return null; // icon/trang trí, hoặc cùng một ảnh (logo) lặp lại.
-            return new FigureCandidate(bytes, ext, pixels, 0);
+            return new DocumentFigure(bytes, ext, pixels, 0);
         }
 
         // Trang lồng: iframe srcdoc, hoặc trang con của bundle (src = "about:blank#{uuid}"). Nội dung của nó
@@ -687,51 +688,6 @@ public static class HtmlDocumentTextExtractor
         .Select(l => l.Trim())
         .Where(l => l.Length > 0));
 
-    // ==== Hình nhúng ====
-
-    private sealed record FigureCandidate(byte[] Bytes, string Extension, long Pixels, int LineIndex);
-
-    // Như Word: vượt trần thì GIỮ các hình lớn nhất, đánh số theo thứ tự trang, ghi figure-{n}.{ext} và
-    // chèn mốc "[Hình n]" từ dưới lên để chỉ số dòng phía trên không lệch.
-    private static int WriteFiguresAndInsertMarkers(List<FigureCandidate> candidates, List<string> lines, string imageTargetDir)
-    {
-        if (candidates.Count == 0)
-            return 0;
-
-        var selected = candidates.Count <= WordDocumentTextExtractor.MaxImages
-            ? candidates
-            : candidates
-                .Select((c, i) => (c, i))
-                .OrderByDescending(x => x.c.Pixels > 0 ? x.c.Pixels : x.c.Bytes.Length)
-                .Take(WordDocumentTextExtractor.MaxImages)
-                .OrderBy(x => x.i)
-                .Select(x => x.c)
-                .ToList();
-
-        var written = 0;
-        var markers = new List<(int LineIndex, string Marker)>();
-        foreach (var figure in selected)
-        {
-            try
-            {
-                var n = written + 1;
-                File.WriteAllBytes(
-                    Path.Combine(imageTargetDir, $"{WordDocumentTextExtractor.FigureImagePrefix}{n}.{figure.Extension}"),
-                    figure.Bytes);
-                markers.Add((figure.LineIndex, $"[Hình {n} — ảnh nhúng trong trang, gửi kèm dưới dạng ảnh]"));
-                written++;
-            }
-            catch
-            {
-                // Ghi file lỗi (đĩa đầy…): bỏ qua hình đó.
-            }
-        }
-
-        for (var i = markers.Count - 1; i >= 0; i--)
-            lines.Insert(Math.Min(markers[i].LineIndex, lines.Count), markers[i].Marker);
-        return written;
-    }
-
     // ==== Asset của trang tự chứa ====
 
     /// <summary>
@@ -862,6 +818,6 @@ public static class HtmlDocumentTextExtractor
             sb.Append(ch);
         }
         var text = sb.ToString();
-        return text.Length > MaxCharsPerLine ? text[..MaxCharsPerLine] + "…" : text;
+        return TextClip.Ellipsize(text, MaxCharsPerLine);
     }
 }

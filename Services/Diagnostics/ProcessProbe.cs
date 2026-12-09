@@ -72,12 +72,4 @@ public static class ProcessProbe
         => OperatingSystem.IsWindows()
             ? RunAsync("cmd.exe", ["/c", command, .. args], cancellationToken)
             : RunAsync(command, args, cancellationToken);
-
-    /// <summary>Dòng đầu, gọn — đủ để hiện trong một ô bảng.</summary>
-    public static string FirstLine(string? text)
-    {
-        var value = (text ?? string.Empty).Trim();
-        var newline = value.IndexOfAny(['\r', '\n']);
-        return newline < 0 ? value : value[..newline].Trim();
-    }
 }

@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 
@@ -102,9 +103,5 @@ public class AddPocCommentUseCase
             : PocCommentItem.From(entity, canManage: false, currentUsername: createdByUsername));
     }
 
-    private static string Clip(string? value, int maxLength)
-    {
-        value = (value ?? string.Empty).Trim();
-        return value.Length <= maxLength ? value : value[..maxLength];
-    }
+    private static string Clip(string? value, int maxLength) => TextClip.Clip(value?.Trim(), maxLength);
 }

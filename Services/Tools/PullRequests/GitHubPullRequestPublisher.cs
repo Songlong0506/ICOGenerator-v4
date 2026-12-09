@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Tools.PullRequests;
 
@@ -56,7 +57,7 @@ public class GitHubPullRequestPublisher : IPullRequestPublisher
                 return new(true, ExtractHtmlUrl(json), "đã tạo PR trên GitHub");
 
             // 422 thường là PR cho head→base đã tồn tại, hoặc head/base không hợp lệ.
-            return new(false, null, $"GitHub API trả {(int)response.StatusCode}: {Truncate(json, 300)}");
+            return new(false, null, $"GitHub API trả {(int)response.StatusCode}: {TextClip.Ellipsize(json, 300)}");
         }
         catch (Exception ex)
         {
@@ -99,7 +100,4 @@ public class GitHubPullRequestPublisher : IPullRequestPublisher
             return null;
         }
     }
-
-    private static string Truncate(string value, int max) =>
-        string.IsNullOrEmpty(value) || value.Length <= max ? value : value[..max] + "…";
 }

@@ -185,7 +185,7 @@ public class PocFeedbackMemoryServiceTests : IDisposable
     }
 
     private PocFeedbackMemoryService NewSut(AppDbContext db, ILlmClient llm) =>
-        new(db, llm, new StubPrompts(), new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), NullLogger<PocFeedbackMemoryService>.Instance);
+        new(db, new BAAgentResolver(db), llm, new StubPrompts(), new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), NullLogger<PocFeedbackMemoryService>.Instance);
 
     private async Task<Project> SeedAsync(
         int sentComments,

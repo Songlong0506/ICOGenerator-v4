@@ -66,7 +66,8 @@ public static class TextSimilarity
         return WhitespaceRegex.Replace(cleaned, " ").Trim();
     }
 
-    private static HashSet<string> Tokens(string normalized) =>
+    /// <summary>Tập từ (dài hơn 2 ký tự) của một chuỗi ĐÃ <see cref="Normalize"/> — cùng tập mà <see cref="TokenOverlap"/> so.</summary>
+    public static HashSet<string> Tokens(string normalized) =>
         normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Where(t => t.Length > 2)
             .ToHashSet(StringComparer.Ordinal);

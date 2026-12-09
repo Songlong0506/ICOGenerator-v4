@@ -3,6 +3,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,7 @@ namespace ICOGenerator.Services.Requirements;
 public class ChecklistGapMemoryService
 {
     private readonly AppDbContext _db;
+    private readonly BAAgentResolver _baResolver;
     private readonly ILlmClient _llm;
     private readonly PromptTemplateService _prompts;
     private readonly ChecklistNoteStore _noteStore;
@@ -58,12 +60,14 @@ public class ChecklistGapMemoryService
 
     public ChecklistGapMemoryService(
         AppDbContext db,
+        BAAgentResolver baResolver,
         ILlmClient llm,
         PromptTemplateService prompts,
         ChecklistNoteStore noteStore,
         ILogger<ChecklistGapMemoryService> logger)
     {
         _db = db;
+        _baResolver = baResolver;
         _llm = llm;
         _prompts = prompts;
         _noteStore = noteStore;
@@ -84,9 +88,7 @@ public class ChecklistGapMemoryService
             if (project == null || string.IsNullOrWhiteSpace(project.PendingChecklistHarvestVersion))
                 return;
 
-            var ba = await _db.Agents
-                .Include(a => a.AiModel)
-                .FirstOrDefaultAsync(a => a.RoleKey == AgentRoleKey.BusinessAnalyst && a.AiModel != null, cancellationToken);
+            var ba = await _baResolver.FindConfiguredAsync(cancellationToken);
             if (ba == null)
                 return;
 
@@ -166,11 +168,7 @@ public class ChecklistGapMemoryService
         CancellationToken cancellationToken)
     {
         var sb = new StringBuilder();
-        if (context.Text.Length > 0)
-        {
-            sb.AppendLine(context.Text);
-            sb.AppendLine();
-        }
+        ChecklistLessonDistiller.AppendContext(sb, context);
 
         if (notes.Count > 0)
         {
@@ -192,33 +190,15 @@ public class ChecklistGapMemoryService
             sb.AppendLine($"- {who}: {(t.Message ?? string.Empty).Trim()}");
         }
 
-        var messages = new List<ChatMessage>
-        {
-            new(ChatRole.System, _prompts.Get("BusinessAnalyst/checklist-gap.v3.md")),
-            new(ChatRole.User, sb.ToString())
-        };
-
-        var (result, structured) = await _llm.ChatStructuredAsync<ChecklistLessonSet>(
-            model, messages, new ModelCallLogContext(projectId, ba, "BAChecklistGap"),
-            cancellationToken: cancellationToken);
-
-        if (!result.IsSuccess)
-            return null;
-
-        var lessons = structured ?? LlmJson.TryDeserialize<ChecklistLessonSet>(result.Content, requireKnownProperty: true);
-        if (lessons != null)
-            return lessons;
-
-        // Gọi được nhưng phản hồi không đọc nổi: coi như "không có gì mới" và VẪN dọn hàng đợi — bản này
-        // đã tiêu một lời gọi, thử lại ở task sau chỉ tốn thêm mà không khá hơn.
-        _logger.LogWarning("Checklist gap harvest for project {ProjectId} returned unparseable output.", projectId);
-        return new ChecklistLessonSet();
+        return await ChecklistLessonDistiller.DistillAsync(
+            _llm, _logger, model, _prompts.Get("BusinessAnalyst/checklist-gap.v3.md"), sb.ToString(),
+            new ModelCallLogContext(projectId, ba, "BAChecklistGap"), cancellationToken);
     }
 
     // Đoạn văn bị bôi đen có thể dài cả trang; prompt chỉ cần đủ để biết ghi chú nói VỀ chỗ nào.
     private static string Excerpt(string quote)
     {
         var clean = quote.Replace('\n', ' ').Replace('\r', ' ').Trim();
-        return clean.Length <= 200 ? clean : clean[..200] + "…";
+        return TextClip.Ellipsize(clean, 200);
     }
 }

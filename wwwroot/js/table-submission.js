@@ -32,12 +32,6 @@
     const SCOPES = (VOCAB.permScopes || []).map(s => (VOCAB.permScopeLabels || {})[s] || s);
     const NO_ROLE = "không vai nào được làm";
 
-    function esc(s) {
-        return String(s ?? "")
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    }
-
     function stripDot(s) { return s.replace(/\.\s*$/, ""); }
 
     function splitList(s, sep) {
@@ -126,22 +120,22 @@
         if (nobody) meta.push(`<span class="tsub-warn">${nobody} không ai được làm</span>`);
 
         const legend = SCOPES.map(s =>
-            `<span class="tsub-legend-item"><span class="tsub-dot ${scopeClass(s)}"></span>${esc(s)}</span>`).join("")
+            `<span class="tsub-legend-item"><span class="tsub-dot ${scopeClass(s)}"></span>${escapeHtml(s)}</span>`).join("")
             + `<span class="tsub-legend-item"><span class="tsub-empty">—</span>không được làm</span>`;
 
         const cell = (r, role) => {
             const g = r.grants.find(x => x.role === role);
             return g
-                ? `<td class="tsub-mx-cell" title="${esc(role)}: ${esc(g.scope)}"><span class="tsub-chip tsub-role ${scopeClass(g.scope)}">${esc(g.scope)}</span></td>`
-                : `<td class="tsub-mx-cell" title="${esc(role)}: không được làm"><span class="tsub-empty">—</span></td>`;
+                ? `<td class="tsub-mx-cell" title="${escapeHtml(role)}: ${escapeHtml(g.scope)}"><span class="tsub-chip tsub-role ${scopeClass(g.scope)}">${escapeHtml(g.scope)}</span></td>`
+                : `<td class="tsub-mx-cell" title="${escapeHtml(role)}: không được làm"><span class="tsub-empty">—</span></td>`;
         };
 
         const sections = groups.map(g => {
             const rows = g.rows.map(r => `
                 <tr class="${r.grants.length ? "" : "is-nobody"}">
-                    <td class="tsub-fn">${esc(r.fn)}${r.grants.length
+                    <td class="tsub-fn">${escapeHtml(r.fn)}${r.grants.length
                         ? "" : ` <span class="tsub-chip tsub-nobody">Không vai nào</span>`}${r.condition
-                        ? `<div class="tsub-cond" title="Điều kiện"><span aria-hidden="true">⚑</span> ${esc(r.condition)}</div>` : ""}</td>
+                        ? `<div class="tsub-cond" title="Điều kiện"><span aria-hidden="true">⚑</span> ${escapeHtml(r.condition)}</div>` : ""}</td>
                     ${roles.map(role => cell(r, role)).join("")}
                 </tr>`).join("");
             return `
@@ -149,7 +143,7 @@
                     <tr class="tsub-mx-head">
                         <th colspan="${roles.length + 1}" scope="rowgroup">
                             <button type="button" class="tsub-mx-fold" aria-expanded="true">
-                                <span class="tsub-group-name">${esc(g.screen)}</span>
+                                <span class="tsub-group-name">${escapeHtml(g.screen)}</span>
                                 <span class="tsub-group-meta">${g.rows.length} chức năng</span>
                             </button>
                         </th>
@@ -162,7 +156,7 @@
             <div class="tsub-mx-wrap">
                 <table class="tsub-table tsub-mx" data-no-empty-row>
                     <thead><tr><th scope="col">Chức năng</th>${roles.map(r =>
-                        `<th scope="col" class="tsub-mx-role">${esc(r)}</th>`).join("")}</tr></thead>
+                        `<th scope="col" class="tsub-mx-role">${escapeHtml(r)}</th>`).join("")}</tr></thead>
                     ${sections}
                 </table>
             </div>`, groups.length > 1 ? { expanded: true } : null);
@@ -200,9 +194,9 @@
         const rows = data.kept.map((r, i) => `
             <tr>
                 <td class="tsub-idx">${i + 1}</td>
-                <td><b>${esc(r.name)}</b>${r.question ? `<div class="tsub-sub">${esc(r.question)}</div>` : ""}</td>
-                <td>${r.source ? esc(r.source) : `<span class="tsub-empty">—</span>`}</td>
-                <td>${r.breakdown ? esc(r.breakdown) : `<span class="tsub-empty">—</span>`}</td>
+                <td><b>${escapeHtml(r.name)}</b>${r.question ? `<div class="tsub-sub">${escapeHtml(r.question)}</div>` : ""}</td>
+                <td>${r.source ? escapeHtml(r.source) : `<span class="tsub-empty">—</span>`}</td>
+                <td>${r.breakdown ? escapeHtml(r.breakdown) : `<span class="tsub-empty">—</span>`}</td>
             </tr>`).join("");
 
         const body = (data.kept.length ? `
@@ -258,10 +252,10 @@
         const rows = data.screens.map((s, i) => `
             <tr>
                 <td class="tsub-idx">${i + 1}</td>
-                <td class="tsub-fn"><b>${esc(s.name)}</b>${s.added ? ` <span class="tsub-badge">Tự thêm</span>` : ""}${s.covers.length
+                <td class="tsub-fn"><b>${escapeHtml(s.name)}</b>${s.added ? ` <span class="tsub-badge">Tự thêm</span>` : ""}${s.covers.length
                     ? `<div class="tsub-sub">Gộp: ${s.covers.map(esc).join(", ")}</div>` : ""}</td>
                 <td class="tsub-who">${s.fns.length
-                    ? s.fns.map(f => `<span class="tsub-chip">${esc(f)}</span>`).join("")
+                    ? s.fns.map(f => `<span class="tsub-chip">${escapeHtml(f)}</span>`).join("")
                     : `<span class="tsub-empty">—</span>`}</td>
             </tr>`).join("");
 
@@ -309,8 +303,8 @@
     // "<tên> — để <mục đích>": vế đầu là thứ được chọn, vế sau là lý do — tách ra để mắt dò được theo tên.
     function pickCell(s) {
         const i = s.indexOf(" — ");
-        if (i <= 0) return `<b>${esc(s)}</b>`;
-        return `<b>${esc(s.slice(0, i))}</b><div class="tsub-sub">${esc(s.slice(i + 3))}</div>`;
+        if (i <= 0) return `<b>${escapeHtml(s)}</b>`;
+        return `<b>${escapeHtml(s.slice(0, i))}</b><div class="tsub-sub">${escapeHtml(s.slice(i + 3))}</div>`;
     }
 
     function renderPicks(data) {
@@ -318,7 +312,7 @@
         if (data.typed) meta.push("1 ý tự nhập");
 
         const rows = data.picked.map(pickCell);
-        if (data.typed) rows.push(`<span class="tsub-badge">Ý khác</span> ${esc(data.typed)}`);
+        if (data.typed) rows.push(`<span class="tsub-badge">Ý khác</span> ${escapeHtml(data.typed)}`);
 
         const body = `
             <table class="tsub-table" data-no-empty-row>
@@ -342,8 +336,8 @@
 
     function droppedBlock(label, items) {
         if (!items.length) return "";
-        return `<div class="tsub-dropped"><span class="tsub-dropped-label">${esc(label)}:</span>${items
-            .map(x => `<span class="tsub-chip tsub-struck">${esc(x)}</span>`).join("")}</div>`;
+        return `<div class="tsub-dropped"><span class="tsub-dropped-label">${escapeHtml(label)}:</span>${items
+            .map(x => `<span class="tsub-chip tsub-struck">${escapeHtml(x)}</span>`).join("")}</div>`;
     }
 
     // `toggle`: null = không có nút; { expanded } = trạng thái mở ban đầu của các nhóm.
@@ -353,7 +347,7 @@
                 <div class="tsub-head">
                     <span class="tsub-icon" aria-hidden="true">${icon}</span>
                     <div class="tsub-title">
-                        <b>${esc(title)}</b>
+                        <b>${escapeHtml(title)}</b>
                         <span class="tsub-meta">${meta.join(" · ")}</span>
                     </div>
                     ${toggle ? `<button type="button" class="tsub-toggle" data-expanded="${toggle.expanded}">${toggle.expanded ? "Thu gọn" : "Mở tất cả"}</button>` : ""}

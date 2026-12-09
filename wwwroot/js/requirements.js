@@ -676,8 +676,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         try {
             const fd = new FormData();
             fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
-            const tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-            fd.append("__RequestVerificationToken", tokenEl ? tokenEl.value : "");
+            fd.append("__RequestVerificationToken", antiForgeryToken());
             fd.append("mapJson", JSON.stringify(rows));
 
             const resp = await fetch(panel.dataset.confirmUrl, { method: "POST", body: fd });
@@ -1054,8 +1053,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             try {
                 const fd = new FormData();
                 fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
-                const tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-                fd.append("__RequestVerificationToken", tokenEl ? tokenEl.value : "");
+                fd.append("__RequestVerificationToken", antiForgeryToken());
                 fd.append("matrixJson", JSON.stringify(rows));
                 // Bộ CỘT đi CÙNG CHUYẾN với bảng: để riêng thì server lại chắt cột từ grants, và một vai
                 // người dùng vừa thêm nhưng chưa cấp quyền ở dòng nào biến mất khỏi bảng đã lưu.
@@ -1148,8 +1146,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             try {
                 const fd = new FormData();
                 fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
-                const tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-                fd.append("__RequestVerificationToken", tokenEl ? tokenEl.value : "");
+                fd.append("__RequestVerificationToken", antiForgeryToken());
                 fd.append(field, JSON.stringify(rows));
 
                 const resp = await fetch(panel.dataset.confirmUrl, { method: "POST", body: fd });

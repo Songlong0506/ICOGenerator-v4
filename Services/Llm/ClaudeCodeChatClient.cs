@@ -82,7 +82,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
     {
         var all = messages.ToList();
         var invocation = BuildInvocation(_model, all, options);
-        var functions = AdvertisedFunctions(options);
+        var functions = AnthropicContentBlocks.AdvertisedFunctions(options);
         var usesTools = functions.Count > 0;
         var state = new AnthropicVertexChatClient.StreamState(
             expectsResponseTool: ResponseSchema(options) is not null, StructuredOutputToolName);
@@ -230,7 +230,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
     /// </summary>
     private static string SessionIdentity(AiModel model, IReadOnlyList<ChatMessage> messages, ChatOptions? options, ClaudeCodeInvocation invocation) =>
         model.ModelId + "\u0001" + string.Join("\u0001", invocation.Arguments) + "\u0001"
-        + string.Join("\n\n", BaseSystem(messages, options, AdvertisedFunctions(options)));
+        + string.Join("\n\n", BaseSystem(messages, options, AnthropicContentBlocks.AdvertisedFunctions(options)));
 
     /// <summary>Khoá kho phiên: băm của phần cố định + bản ghi hội thoại (kể cả ảnh, id lời gọi tool).</summary>
     internal static string SessionKey(string identity, IEnumerable<ChatMessage> conversation)
@@ -250,7 +250,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
                 content.Add(block);
             }
         if (content.Count == 0)
-            content.Add(TextBlock("Tiếp tục."));
+            content.Add(AnthropicContentBlocks.Text("Tiếp tục."));
         return UserLine(content);
     }
 
@@ -287,7 +287,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
     /// <summary>Lời gọi CLI tương đương lời gọi M.E.AI. Internal để test đọc được trực tiếp.</summary>
     internal static ClaudeCodeInvocation BuildInvocation(AiModel model, IReadOnlyList<ChatMessage> messages, ChatOptions? options)
     {
-        var functions = AdvertisedFunctions(options);
+        var functions = AnthropicContentBlocks.AdvertisedFunctions(options);
         var conversation = messages.Where(m => m.Role != ChatRole.System).ToList();
         // Một lượt user trần thì đưa nguyên văn; có lịch sử (hoặc có tool) thì kể lại thành bản ghi.
         var transcript = conversation.Count != 1 || conversation[0].Role != ChatRole.User;
@@ -331,9 +331,9 @@ public sealed class ClaudeCodeChatClient : IChatClient
 
         var content = transcript ? TranscriptBlocks(conversation) : ContentBlocks(conversation[0]);
         if (content.Count == 0)
-            content.Add(TextBlock("Bắt đầu."));
+            content.Add(AnthropicContentBlocks.Text("Bắt đầu."));
         if (turnSystem.Count > 0)
-            content.Insert(0, TextBlock(TurnContextOpen + "\n" + string.Join("\n\n", turnSystem.Select(m => m.Text)) + "\n" + TurnContextClose));
+            content.Insert(0, AnthropicContentBlocks.Text(TurnContextOpen + "\n" + string.Join("\n\n", turnSystem.Select(m => m.Text)) + "\n" + TurnContextClose));
 
         return new ClaudeCodeInvocation(arguments, string.Join("\n\n", system), UserLine(content));
     }
@@ -426,7 +426,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
     /// </summary>
     internal static string? ResponseSchema(ChatOptions? options)
     {
-        if (options?.ResponseFormat is not ChatResponseFormatJson format || AdvertisedFunctions(options).Count > 0)
+        if (options?.ResponseFormat is not ChatResponseFormatJson format || AnthropicContentBlocks.AdvertisedFunctions(options).Count > 0)
             return null;
         if (format.Schema is not { } schema)
             return "{\"type\":\"object\"}";
@@ -435,11 +435,6 @@ public sealed class ClaudeCodeChatClient : IChatClient
         node.Remove("$schema");
         return node.ToJsonString();
     }
-
-    private static List<AIFunctionDeclaration> AdvertisedFunctions(ChatOptions? options) =>
-        options is null || (options.ToolMode is NoneChatToolMode)
-            ? []
-            : options.Tools?.OfType<AIFunctionDeclaration>().ToList() ?? [];
 
     private static JsonArray TranscriptBlocks(IReadOnlyList<ChatMessage> conversation)
     {
@@ -467,7 +462,7 @@ public sealed class ClaudeCodeChatClient : IChatClient
         if (blocks.Count > 0 && blocks[^1] is JsonObject last && last["type"]?.GetValue<string>() == "text")
             last["text"] = last["text"]!.GetValue<string>() + text;
         else
-            blocks.Add(TextBlock(text));
+            blocks.Add(AnthropicContentBlocks.Text(text));
     }
 
     private static JsonArray ContentBlocks(ChatMessage message)
@@ -478,29 +473,16 @@ public sealed class ClaudeCodeChatClient : IChatClient
             switch (content)
             {
                 case TextContent { Text: { Length: > 0 } text } when !string.IsNullOrWhiteSpace(text):
-                    blocks.Add(TextBlock(text));
+                    blocks.Add(AnthropicContentBlocks.Text(text));
                     break;
-                case DataContent data when data.HasTopLevelMediaType("image") || data.MediaType == "application/pdf":
-                    blocks.Add(new JsonObject
-                    {
-                        ["type"] = data.MediaType == "application/pdf" ? "document" : "image",
-                        ["source"] = new JsonObject
-                        {
-                            ["type"] = "base64",
-                            ["media_type"] = data.MediaType,
-                            ["data"] = Convert.ToBase64String(data.Data.Span),
-                        },
-                    });
+                case DataContent data when AnthropicContentBlocks.Media(data) is { } media:
+                    blocks.Add(media);
                     break;
-                case UriContent uri when uri.HasTopLevelMediaType("image"):
-                    blocks.Add(new JsonObject
-                    {
-                        ["type"] = "image",
-                        ["source"] = new JsonObject { ["type"] = "url", ["url"] = uri.Uri.ToString() },
-                    });
+                case UriContent uri when AnthropicContentBlocks.ImageUrl(uri) is { } image:
+                    blocks.Add(image);
                     break;
                 case FunctionCallContent call:
-                    blocks.Add(TextBlock(ToolCallOpen + new JsonObject
+                    blocks.Add(AnthropicContentBlocks.Text(ToolCallOpen + new JsonObject
                     {
                         ["id"] = call.CallId,
                         ["name"] = call.Name,
@@ -509,24 +491,14 @@ public sealed class ClaudeCodeChatClient : IChatClient
                     }.ToJsonString() + ToolCallClose));
                     break;
                 case FunctionResultContent result:
-                    blocks.Add(TextBlock(
+                    blocks.Add(AnthropicContentBlocks.Text(
                         $"<tool_result id=\"{result.CallId}\"{(result.Exception is null ? string.Empty : " is_error=\"true\"")}>\n"
-                        + ToolResultText(result) + "\n</tool_result>"));
+                        + AnthropicContentBlocks.ToolResultText(result) + "\n</tool_result>"));
                     break;
             }
         }
         return blocks;
     }
-
-    private static string ToolResultText(FunctionResultContent result) => result.Result switch
-    {
-        null => result.Exception?.Message ?? string.Empty,
-        string text => text,
-        JsonElement element => element.ValueKind == JsonValueKind.String ? element.GetString() ?? string.Empty : element.GetRawText(),
-        var other => JsonSerializer.Serialize(other, ArgumentJson),
-    };
-
-    private static JsonObject TextBlock(string text) => new() { ["type"] = "text", ["text"] = text };
 
     // ── Response ────────────────────────────────────────────────────────────────────────────────────────
 

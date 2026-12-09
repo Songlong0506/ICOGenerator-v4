@@ -609,8 +609,9 @@ public static partial class PocAudit
         return true;
     }
 
-    // Same normalization the shell's view routing applies (viewKey): labels match case-insensitively.
-    private static string Key(string label) => label.Trim().ToLowerInvariant();
+    // Same normalization the shell's view routing applies (viewKey): labels match case-insensitively. Shell dùng
+    // CÙNG một phép chuẩn hoá cho nhãn màn hình lẫn nhãn vai, nên mượn đúng PocRole.Key thay vì giữ bản sao thứ hai.
+    private static string Key(string label) => PocRole.Key(label);
 
     // Nhãn màn hình trông như một cửa đăng nhập ("Login", "Đăng nhập", "Sign in").
     // Từ tiếng Anh cố định + cụm theo từng ngôn ngữ ở resource `Cues.Login`, dựng một lần lúc chạy.

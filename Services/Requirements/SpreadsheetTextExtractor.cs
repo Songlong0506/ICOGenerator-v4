@@ -1,6 +1,7 @@
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 
@@ -212,7 +213,7 @@ public static class SpreadsheetTextExtractor
             value = sharedStrings.ChildElements[idx].InnerText;
         }
         value = value.Replace("\r", " ").Replace("\n", " ").Trim();
-        return value.Length > MaxCellChars ? value[..MaxCellChars] + "…" : value;
+        return TextClip.Ellipsize(value, MaxCellChars);
     }
 
     private static string ExtractCsv(byte[] bytes)
@@ -227,7 +228,7 @@ public static class SpreadsheetTextExtractor
             foreach (var field in SplitCsvLine(l))
             {
                 if (i >= MaxCols) break;
-                cells[i++] = field.Length > MaxCellChars ? field[..MaxCellChars] + "…" : field;
+                cells[i++] = TextClip.Ellipsize(field, MaxCellChars);
             }
             return cells;
         }));
@@ -286,7 +287,7 @@ public static class SpreadsheetTextExtractor
             .Take(headerIndex)
             .Select(r => string.Join(" | ", r.Take(Math.Max(LastNonEmpty(r) + 1, 0)).Select(c => c ?? string.Empty)))
             .Where(l => l.Any(ch => ch != ' ' && ch != '|'))
-            .Select(l => l.Length > MaxPreambleLineChars ? l[..MaxPreambleLineChars] + "…" : l)
+            .Select(l => TextClip.Ellipsize(l, MaxPreambleLineChars))
             .Take(MaxPreambleLines)
             .ToList();
 
@@ -656,7 +657,7 @@ public static class SpreadsheetTextExtractor
     };
 
     private static string Clip(string value)
-        => value.Length > MaxValueChars ? value[..MaxValueChars] + "…" : value;
+        => TextClip.Ellipsize(value, MaxValueChars);
 
     // Tách một dòng CSV có tôn trọng dấu nháy kép (RFC 4180 tối giản: "" là một dấu nháy escape).
     private static IEnumerable<string> SplitCsvLine(string line)

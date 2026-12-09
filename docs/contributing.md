@@ -75,6 +75,12 @@ Nếu một class không rơi gọn vào bước nào ở trên thì nhiều kh�
 | Helper dùng chung | Ở đâu | Đừng chép vì |
 |---|---|---|
 | `ModelPriceBook` | `Services/Llm/` | tra đơn giá lệch ⇒ số ở trang Usage và trần `BudgetGuard` khác nhau |
+| `TextClip` (`Clip`, `Ellipsize`, `Excerpt`, `Shorten`, `CollapseWhitespace`, `FirstLine`), `SafeFile` | `Services/Common/` | cắt chuỗi/dọn file tạm ở khắp app — trước đây ~15 bản `private` `Truncate/Clip/Shorten/TryDelete` lệch nhau chỗ có/không "…", có/không trim |
+| `AiDesignSpecFormat.IsLevel2Heading/Level2HeadingText/NextLevel2Heading` | `Services/Artifacts/` | luật DUY NHẤT nhận tiêu đề mục `## …` của spec/Brief — từng có bốn regex khác nhau, cùng một dòng thụt lề là ranh giới mục ở parser này mà là dòng thân ở parser kia |
+| `BAAgentResolver` | `Services/Requirements/` | mọi chỗ cần agent BA (kể cả `WorkflowOrchestrator`, các vòng học) — cùng thứ tự, cùng định nghĩa "đã cấu hình model" |
+| `ChecklistLessonDistiller` | `Services/Requirements/` | lời gọi LLM + đường lùi parse chung của ba vòng học (`ChecklistGap`/`PocFeedback`/`StageRevision`MemoryService) |
+| `DocumentFigures` | `Services/Requirements/` | trần số hình, luật chọn hình lớn nhất, tên file `figure-{n}` và mốc `[Hình n]` chung cho Word/HTML/PDF |
+| `site.js`: `escapeHtml`, `antiForgeryToken`, `formatLocalTime` | `wwwroot/js/` | nạp ở mọi trang qua layout — đừng định nghĩa lại `esc`/`escapeHtml` cục bộ |
 | `RequirementText.Normalize/Clip/OneLine` | `Services/Requirements/` | `Normalize` là phép SO KHỚP của mọi bảng chốt — hai bản khác nhau ⇒ cùng dữ liệu vào hai bảng lại khớp/không khớp khác nhau (đã từng: ba bản có chốt null, ba bản không) |
 | `PocCommentDigest` | `Services/Requirements/` | định dạng dòng ghi chú POC là hợp đồng với bốn prompt |
 | `EmailNotificationText` | `Services/Notifications/Channels/` | hai kênh mail phải gửi cùng một lá thư |
@@ -106,7 +112,7 @@ chiều — JS đọc khoá server không gửi, và các bản chép mọc lạ
 Nhãn chỉ MỘT bên vẽ thì để nguyên tại chỗ của nó; kéo vào khối từ vựng là dựng một tầng gián tiếp không mua
 được gì.
 Riêng ca "server render sẵn một nhãn, JS chỉ đảo qua lại giữa nó và một nhãn khác" thì rẻ hơn nữa: đọc lại
-nhãn từ chính DOM (`poc-review.js` với nút ghim, `agent-dashboard.js` với biển "đang chạy").
+nhãn từ chính DOM (`poc-frame.js` với nút ghim, `agent-dashboard.js` với biển "đang chạy").
 
 ### Icon: font bootstrap-icons, trừ nút chỉ-có-icon
 

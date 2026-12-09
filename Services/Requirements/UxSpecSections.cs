@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 
@@ -18,7 +17,7 @@ namespace ICOGenerator.Services.Requirements;
 /// <c>PocSpec</c> đọc được nó để kiểm hành động có thật trên đúng màn (<c>PocAudit.CheckBlueprintActions</c>).
 /// </para>
 /// </summary>
-public static partial class UxSpecSections
+public static class UxSpecSections
 {
     public const string BlueprintHeading = AiDesignSpecFormat.BlueprintHeading;
     public const string JourneysHeading = AiDesignSpecFormat.JourneysHeading;
@@ -128,7 +127,7 @@ public static partial class UxSpecSections
             return;
         }
 
-        var end = NextLevel2(lines, start + 1);
+        var end = AiDesignSpecFormat.NextLevel2Heading(lines, start + 1);
         lines.RemoveRange(start + 1, end - start - 1);
         lines.InsertRange(start + 1, tree.Append(string.Empty));
     }
@@ -138,22 +137,12 @@ public static partial class UxSpecSections
         var start = lines.FindIndex(l => isHeading(l.Trim()));
         if (start < 0)
             return;
-        var end = NextLevel2(lines, start + 1);
+        var end = AiDesignSpecFormat.NextLevel2Heading(lines, start + 1);
         lines.RemoveRange(start, end - start);
     }
 
     private static int IndexOfSection(List<string> lines, Func<string, bool> isHeading)
-        => lines.FindIndex(l => Level2Regex().IsMatch(l) && isHeading(l.Trim().ToLowerInvariant()));
-
-    private static int NextLevel2(List<string> lines, int from)
-    {
-        for (var i = from; i < lines.Count; i++)
-        {
-            if (Level2Regex().IsMatch(lines[i]))
-                return i;
-        }
-        return lines.Count;
-    }
+        => lines.FindIndex(l => AiDesignSpecFormat.IsLevel2Heading(l) && isHeading(l.Trim().ToLowerInvariant()));
 
     private static bool IsNavigationHeading(string heading) => AiDesignSpecFormat.IsNavigationHeading(heading);
 
@@ -162,7 +151,4 @@ public static partial class UxSpecSections
     private static bool IsUiDirectionHeading(string heading) => AiDesignSpecFormat.IsHeading(heading, AiDesignSpecFormat.UiDirectionHeading);
 
     private static string Or(string value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
-
-    [GeneratedRegex(@"^##\s+\S")]
-    private static partial Regex Level2Regex();
 }

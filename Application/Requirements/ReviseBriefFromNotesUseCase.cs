@@ -4,6 +4,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Requirements;
 
 namespace ICOGenerator.Application.Requirements;
@@ -62,8 +63,7 @@ public class ReviseBriefFromNotesUseCase
         foreach (var n in clean)
         {
             var quote = n.Quote.Trim();
-            if (quote.Length > 200)
-                quote = quote[..200] + "…";
+            quote = TextClip.Ellipsize(quote, 200);
             if (quote.Length > 0)
                 sb.AppendLine(Loc.T("ReviseBriefFromNotesUseCase.ExecuteAsync.2", quote, n.Note.Trim()));
             else
@@ -137,9 +137,5 @@ public class ReviseBriefFromNotesUseCase
         @"màn hình|\bmàn\b|\btrang\b|\btab\b|\bmenu\b|\bnút\b|bộ lọc|giao diện|\bscreen\b|\bpage\b|\bbutton\b|dashboard",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    private static string Clip(string? value, int maxLength)
-    {
-        value = (value ?? string.Empty).Trim();
-        return value.Length <= maxLength ? value : value[..maxLength];
-    }
+    private static string Clip(string? value, int maxLength) => TextClip.Clip(value?.Trim(), maxLength);
 }

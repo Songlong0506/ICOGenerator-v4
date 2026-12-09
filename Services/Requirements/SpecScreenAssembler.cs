@@ -87,10 +87,10 @@ public static partial class SpecScreenAssembler
                 continue;
             }
 
-            if (current == null || Level2Regex().IsMatch(line))
+            if (current == null || AiDesignSpecFormat.IsLevel2Heading(line))
             {
                 // Một heading mức 2 (model lỡ viết lại mục khác) kết thúc khối đang đọc.
-                if (Level2Regex().IsMatch(line))
+                if (AiDesignSpecFormat.IsLevel2Heading(line))
                     Flush();
                 continue;
             }
@@ -127,7 +127,7 @@ public static partial class SpecScreenAssembler
         var start = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.ScreensNumber);
         if (start >= 0)
         {
-            var end = NextLevel2(lines, start + 1);
+            var end = AiDesignSpecFormat.NextLevel2Heading(lines, start + 1);
             lines.RemoveRange(start + 1, end - start - 1);
             lines.InsertRange(start + 1, section);
         }
@@ -154,7 +154,7 @@ public static partial class SpecScreenAssembler
         var lines = content.Replace("\r\n", "\n").TrimEnd().Split('\n').ToList();
 
         var start = lines.FindIndex(l => AiDesignSpecFormat.SectionNumber(l) == AiDesignSpecFormat.SectionNumber(AssumptionsHeading));
-        var end = start >= 0 ? NextLevel2(lines, start + 1) : lines.Count;
+        var end = start >= 0 ? AiDesignSpecFormat.NextLevel2Heading(lines, start + 1) : lines.Count;
         var known = start >= 0
             // "- Không có" không phải một giả định: để nó trong tập so trùng thì mọi câu có chữ "không" đều khớp.
             ? lines.Skip(start + 1).Take(end - start - 1).Where(IsTopBullet).Select(BulletText).Where(t => !IsNone(t)).ToList()
@@ -203,16 +203,6 @@ public static partial class SpecScreenAssembler
 
     private static bool IsNone(string text) => AiDesignSpecFormat.IsEmptyBullet(text);
 
-    private static int NextLevel2(List<string> lines, int from)
-    {
-        for (var i = from; i < lines.Count; i++)
-        {
-            if (Level2Regex().IsMatch(lines[i]))
-                return i;
-        }
-        return lines.Count;
-    }
-
     // "6.3. Permit List" → "Permit List"; bỏ nhấn mạnh Markdown.
     private static string CleanName(string raw)
         => NumberingRegex().Replace(raw.Replace("*", string.Empty).Replace("`", string.Empty).Trim(), string.Empty).Trim();
@@ -222,9 +212,6 @@ public static partial class SpecScreenAssembler
 
     [GeneratedRegex(@"^\s{0,3}#{4,}\s*(.+)$")]
     private static partial Regex DeeperHeadingRegex();
-
-    [GeneratedRegex(@"^##\s+\S")]
-    private static partial Regex Level2Regex();
 
     [GeneratedRegex(@"^\d+(?:\.\d+)*\.?\s*")]
     private static partial Regex NumberingRegex();

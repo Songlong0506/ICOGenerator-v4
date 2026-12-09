@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;
 
@@ -67,6 +68,6 @@ public static class PocTextEdits
     private static string Preview(string text)
     {
         var oneLine = Regex.Replace(text.Trim(), @"\s+", " ");
-        return oneLine.Length <= 160 ? oneLine : oneLine[..160] + "…";
+        return TextClip.Ellipsize(oneLine, 160);
     }
 }

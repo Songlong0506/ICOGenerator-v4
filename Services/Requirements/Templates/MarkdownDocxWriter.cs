@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using ICOGenerator.Services.Common;
 // Markdig.Extensions.Tables KHÔNG được import cả namespace: Table/TableRow/TableCell của nó trùng tên
 // với ba lớp OpenXML mà file này dựng ra. Bí danh giữ cho mỗi tên chỉ có một nghĩa trong file.
 using MdTable = Markdig.Extensions.Tables.Table;
@@ -117,25 +118,13 @@ public static class MarkdownDocxWriter
         }
         catch
         {
-            TryDelete(tempPath);
+            SafeFile.TryDeleteFile(tempPath);
             throw;
         }
 
         return outputPath;
     }
 
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch
-        {
-            // Dọn dẹp best-effort; lỗi gốc mới là lỗi đáng nổi lên.
-        }
-    }
 
     /// <summary>
     /// Lấy heading <c>#</c> mở đầu ra làm phụ đề trang bìa và GỠ nó khỏi cây. Không gỡ thì tên sản phẩm
