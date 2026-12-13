@@ -15,9 +15,6 @@ public static class FlowKind
     /// <summary>Một tình huống hỏng cụ thể và cách xử lý nó (từ chối, quá hạn, trùng, thiếu điều kiện…).</summary>
     public const string Exception = "exception";
 
-    /// <summary>Hai loại hợp lệ, theo thứ tự bày trên bảng.</summary>
-    public static readonly string[] All = { Happy, Exception };
-
     /// <summary>Nhãn của loại luồng theo ngôn ngữ đang dùng.</summary>
     public static string Label(string? kind) => Loc.T("FlowKind.Label." + Normalize(kind));
 

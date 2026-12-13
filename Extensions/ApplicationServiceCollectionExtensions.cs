@@ -17,7 +17,6 @@ using ICOGenerator.Application.Settings;
 using ICOGenerator.Application.SystemLogs;
 using ICOGenerator.Data;
 using ICOGenerator.Mcp;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Agents;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Diagnostics;

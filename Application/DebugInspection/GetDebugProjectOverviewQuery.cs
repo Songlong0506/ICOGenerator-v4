@@ -1,5 +1,4 @@
 using ICOGenerator.Data;
-using ICOGenerator.Domain;
 using ICOGenerator.Services.Artifacts;
 using Microsoft.EntityFrameworkCore;
 

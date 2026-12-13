@@ -8,18 +8,6 @@
     flex-wrap: wrap;
 }
 
-.pager-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-    .pager-controls .btn {
-        padding: 8px 12px;
-        min-width: 40px;
-    }
-
 .project-name-cell {
     display: flex;
     flex-direction: column;
@@ -43,9 +31,6 @@
    dropdown.js nâng cấp thành combo chuẩn (.ms-combo--single, style chung ở site.css). */
 
 /* Filter bar layout (.filter-bar / .filter-field / .filter-actions) is shared in site.css. */
-.filter-card {
-    margin-bottom: 16px;
-}
 
 /* Multi-select combo (.ms-combo*) is shared in site.css. */
 

@@ -1,10 +1,6 @@
 /* Trang Prompt Evals: golden set + run + chi tiết/so sánh. Tái dùng .data-table/.badge/.modal của
    design system; dưới đây chỉ là phần riêng của màn hình eval. */
 
-.eval-sub { margin: 4px 0 0; max-width: 760px; font-size: 13px; }
-
-.eval-head-actions { display: flex; gap: 10px; }
-
 .eval-card { margin-bottom: 18px; }
 
 .eval-card-head {
@@ -58,7 +54,6 @@
    `label:has(+ textarea)` và làm caption của textarea bung ra thành nhãn đậm rời rạc. Chi tiết ở chú
    thích "Bosch integrated label" trong site.css. Kích thước ô nhập cũng đã là 100% từ site.css. */
 .eval-modal { width: 560px; }
-.eval-modal-hint { margin: 6px 0 0; font-size: 12.5px; }
 .eval-form-hint { margin-top: 5px; font-size: 11.5px; }
 
 /* Ước lượng chi phí trong modal chạy — nổi vừa đủ để không ai bấm "Chạy" mà không đọc. */

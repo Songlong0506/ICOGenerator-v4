@@ -418,18 +418,6 @@
     flex-wrap: wrap;
 }
 
-.pager-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-    .pager-controls .btn {
-        padding: 8px 12px;
-        min-width: 40px;
-    }
-
 /* Tab By Model / By Project: cột Total Tokens chứa thanh xếp chồng (token-usage.css) nên cần đủ rộng để bốn
    đoạn còn phân biệt được; cột Endpoint là URL rút gọn, cho phép xuống dòng ở bất kỳ ký tự nào. */
 .usage-tok-col {

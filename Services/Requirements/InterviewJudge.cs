@@ -6,7 +6,6 @@ using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace ICOGenerator.Services.Requirements;
 

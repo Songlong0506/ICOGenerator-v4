@@ -105,7 +105,7 @@ public static class UxBlueprintRenderer
             if (screen.Tabs.Count > 0)
                 sb.AppendLine($"  - tab: {string.Join(", ", screen.Tabs)}");
             foreach (var action in screen.Actions)
-                sb.AppendLine($"  - {ActionLine(bp, action)}");
+                sb.AppendLine($"  - {ActionLine(action)}");
         }
 
         var journeys = bp.Journeys.Where(j => j.Steps.Count > 0).ToList();
@@ -154,7 +154,7 @@ public static class UxBlueprintRenderer
         return sb.ToString().TrimEnd();
     }
 
-    public static string ActionLine(UxBlueprint bp, UxAction action)
+    private static string ActionLine(UxAction action)
     {
         var parts = new List<string> { $"«{action.Label}» ({action.Task})", PlacementLabel(action.Placement) };
         if (action.Prominence == UxProminence.Primary)

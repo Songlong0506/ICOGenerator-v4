@@ -1,4 +1,3 @@
-using AngleSharp.Dom;
 using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Artifacts;

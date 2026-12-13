@@ -47,7 +47,7 @@ public class UpdateAppSettingsUseCase
             SetNested(root, "ConnectionStrings", "DefaultConnection", input.ConnectionString.Trim());
             SetNested(root, "AgentWorkspace", "RootPath", input.WorkspaceRootPath.Trim());
 
-            // Ghi vào key mới (Commands:Allowed, AgentWorkspace:AllowedFileExtensions) và gỡ key cũ ở gốc.
+            // Ghi vào Commands:Allowed và AgentWorkspace:AllowedFileExtensions (vị trí chốt ở ToolAllowlists).
             ToolAllowlists.WriteCommands(root, ToJsonArray(SplitLines(input.AllowedCommands)));
             ToolAllowlists.WriteFileExtensions(root, ToJsonArray(SplitLines(input.AllowedFileExtensions)
                 .Select(x => x.StartsWith('.') ? x : "." + x)

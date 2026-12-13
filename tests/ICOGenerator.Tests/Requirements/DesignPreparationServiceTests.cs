@@ -191,7 +191,7 @@ public class DesignPreparationServiceTests : IDisposable
         Assert.Equal(1, llm.FlowCalls);
         Assert.Contains("## Hội thoại", llm.FlowInput);
         Assert.DoesNotContain("Bảng luồng đang có", llm.FlowInput);
-        Assert.Equal(new[] { StepRequest, StepAssign }, FlowMapBuilder.AppActions(project.FlowMap));
+        Assert.Equal(new[] { StepRequest, StepAssign }, UxInventoryBuilder.FlowSteps(project.FlowMap).Select(s => s.Action));
         Assert.Equal(1, project.FlowMapDraftedTurnCount);
         Assert.Contains($"bước: {StepRequest}", llm.InventoryInput);
         Assert.NotNull(project.UxBlueprint);

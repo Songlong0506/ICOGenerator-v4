@@ -378,9 +378,6 @@ details.uat-scenario[open] > summary::before { content: "▾"; }
 
 .poc-verif-bad { color: #b91c1c; }
 
-.poc-verif-panel > summary .poc-verif-ok,
-.poc-verif-panel > summary .poc-verif-bad { font-size: 12px; font-weight: 600; margin-left: 6px; }
-
 .poc-verif-lines { margin: 6px 0 0; padding-left: 18px; }
 
     .poc-verif-lines li { font-size: 12.5px; line-height: 1.6; }
@@ -618,8 +615,6 @@ details.uat-scenario[open] > summary::before { content: "▾"; }
     border-color: #fdba74;
     color: #9a3412;
 }
-
-.poc-accept { margin: 10px 0; }
 
 .poc-accepted {
     margin: 10px 0;
@@ -902,7 +897,5 @@ details.uat-scenario[open] > summary::before { content: "▾"; }
     .poc-variant-note.bad { color: var(--danger-ink); }
 
 .poc-variants-panel .small { font-size: 12px; }
-
-.poc-variants-foot { margin: 8px 0 0; }
 /* Mỗi ghi chú có HAI nút chuyển nhóm (ba nhóm: chỉnh demo / thiết kế màn hình / yêu cầu) — tách chúng ra. */
 .poc-dispatch-move + .poc-dispatch-move { margin-left: 6px; }
