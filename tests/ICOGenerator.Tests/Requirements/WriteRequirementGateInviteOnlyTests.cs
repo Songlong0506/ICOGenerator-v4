@@ -19,13 +19,16 @@ namespace ICOGenerator.Tests.Requirements;
 // cổng (Index.cshtml lúc tải trang, requirements.js ở frame done), nên test giữ cả hai.
 public class WriteRequirementGateInviteOnlyTests
 {
-    // Luật của bản server render sống ở WriteRequirementGate.Resolve (hàm thuần); view chỉ gọi nó.
+    // Luật của bản server render sống ở WriteRequirementGate.Resolve (hàm thuần); query của màn gọi nó và
+    // view chỉ đọc kết quả (RequirementWorkspaceVm.WriteGate).
     [Fact]
     public void ServerRender_OpensTheGateOnlyOnTheInvite()
     {
+        var query = File.ReadAllText(FindRepoFile(Path.Combine("Application", "Requirements", "GetRequirementWorkspaceQuery.cs")));
         var view = File.ReadAllText(FindRepoFile(Path.Combine("Views", "Requirements", "Index.cshtml")));
 
-        Assert.Contains("WriteRequirementGate.Resolve(", view);
+        Assert.Contains("WriteRequirementGate.Resolve(", query);
+        Assert.Contains("Model.WriteGate", view);
         Assert.DoesNotContain("coverageReady", view);
         Assert.DoesNotContain("data-draft-exists", view);
     }

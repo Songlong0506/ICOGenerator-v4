@@ -3,27 +3,14 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Requirements.Interview;
+using ICOGenerator.Services.Requirements.Maps;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Requirements;
-
-public record RequirementWorkspaceResult(
-    Project Project,
-    string SelectedVersion,
-    bool BaModelSupportsVision,
-    // ĐỪNG TÌM "Điều đã chốt": nhật ký quyết định (Project.DecisionLog) và cổng soát mâu thuẫn dựng trên
-    // nó đã gỡ hẳn.
-    // Không có danh sách chắt lọc nào ở đây: OpenQuestions ra đời cùng bản đồ bao phủ ở mỗi lượt chat
-    // nhưng không có panel nào trên trang render nó — nó làm ngữ cảnh chat của BA (BAChatService). Phạm
-    // vi màn hình là bản thiết kế UX (Project.UxBlueprint), xem ở tab «Thiết kế màn hình» của hộp thoại "Chi tiết kỹ thuật" trang POC Review (GetPocReviewQuery).
-    // Cũng KHÔNG có danh sách giả định của AI Design Spec: cổng rà giả định giữa spec và POC đã gỡ —
-    // duyệt Product Brief là chạy thẳng một mạch tới bản demo.
-    IReadOnlyList<CoverageMapItem> Coverage,
-    // Id các bản Product Brief có ảnh chụp bảng luồng/bản thiết kế ⇒ popup dựng tab "Trực quan" cho chúng. Chỉ
-    // là một cờ: hai cột JSON nặng không được kéo về trang, partial của tab nạp riêng (GetBriefVisualQuery).
-    IReadOnlySet<Guid> BriefsWithVisual);
 
 public class GetRequirementWorkspaceQuery
 {
@@ -38,7 +25,7 @@ public class GetRequirementWorkspaceQuery
         _baResolver = baResolver;
     }
 
-    public async Task<RequirementWorkspaceResult?> ExecuteAsync(Guid projectId, string? version = null)
+    public async Task<RequirementWorkspaceVm?> ExecuteAsync(Guid projectId, string? version = null)
     {
         // Chỉ đọc để render màn hình workspace (controller trả thẳng vào View, không SaveChanges trên đồ
         // thị này) ⇒ AsNoTracking để khỏi tốn change-tracker cho cả Project + Documents + Conversations +
@@ -122,12 +109,34 @@ public class GetRequirementWorkspaceQuery
         if (coverage.Count == 0)
             coverage = _coverageChecklist.Skeleton();
 
-        return new RequirementWorkspaceResult(
-            project,
-            selectedVersion ?? "draft",
-            baSupportsVision,
-            coverage,
-            briefsWithVisual);
+        // Các luật view cần (trước đây view gọi thẳng Services) tính ở đây trên đúng các danh sách view dùng:
+        // hội thoại và run theo CreatedAt, "đã có Brief" = có bản ProductBrief.docx bất kỳ (draft hoặc V{n}).
+        var conversations = project.Conversations.OrderBy(x => x.CreatedAt).ToList();
+        var workflowRuns = project.WorkflowRuns.OrderBy(x => x.CreatedAt).ToList();
+        var briefExists = project.Documents.Any(x => x.FileName == "ProductBrief.docx");
+
+        // BẢNG CỘT đã lưu của từng file bảng tính (bản người dùng có thể đã sửa) — xem chú thích ở view.
+        var savedColumnMaps = project.SourceFiles
+            .Where(s => s.Kind == SourceFileKind.Spreadsheet && !string.IsNullOrWhiteSpace(s.ColumnMap))
+            .GroupBy(s => (s.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key,
+                g => SourceColumnMapBuilder.Parse(g.Last().ColumnMap),
+                StringComparer.OrdinalIgnoreCase);
+
+        return new RequirementWorkspaceVm
+        {
+            Project = project,
+            SelectedVersion = selectedVersion ?? "draft",
+            BaModelSupportsVision = baSupportsVision,
+            Coverage = coverage,
+            CoverageProgress = CoverageMapParser.Progress(coverage),
+            BriefsWithVisual = briefsWithVisual,
+            WriteGate = WriteRequirementGate.Resolve(conversations, workflowRuns, briefExists),
+            HiddenInviteTurnId = RequirementReadinessGate.InviteTurnToHide(conversations)?.Id,
+            SavedColumnMaps = savedColumnMaps,
+            QuestionsByTurn = conversations.ToDictionary(c => c.Id, c => ConversationTurnRenderer.ParseQuestions(c.Questions)),
+            ColumnMapByTurn = conversations.ToDictionary(c => c.Id, c => SourceColumnMapBuilder.Parse(c.ColumnMap))
+        };
     }
 
     // Sau "＋ New Chat", timeline chỉ còn hội thoại mới: run tạo TRƯỚC mốc New Chat thuộc hội thoại đã lưu

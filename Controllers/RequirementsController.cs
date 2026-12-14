@@ -148,13 +148,8 @@ public class RequirementsController : Controller
         if (result == null)
             return RedirectToAction("Index", "Projects");
 
-        ViewBag.SelectedVersion = result.SelectedVersion;
-        ViewBag.BaSupportsVision = result.BaModelSupportsVision;
-        ViewBag.Coverage = result.Coverage;
-        ViewBag.BriefsWithVisual = result.BriefsWithVisual;
         // Người xem chéo (ProjectsViewAll) vào được trang nhưng chỉ ĐỌC hội thoại — xem IsChatOwnerAsync.
-        ViewBag.CanChat = await IsChatOwnerAsync(projectId);
-        return View(result.Project);
+        return View(result with { CanChat = await IsChatOwnerAsync(projectId) });
     }
 
     // Chat BA dạng STREAMING — đường ghi DUY NHẤT của khung chat: một request POST xử lý trọn lượt chat
