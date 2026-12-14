@@ -401,6 +401,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetMockupFileQuery>();
         services.AddScoped<GetImplementationSourceQuery>();
         services.AddScoped<GetPocReviewQuery>();
+        services.AddScoped<GetPocHandoffQuery>();
         services.AddScoped<ListPocCommentsQuery>();
         services.AddScoped<AddPocCommentUseCase>();
         services.AddScoped<WithdrawPocCommentUseCase>();
@@ -945,6 +946,8 @@ public static class ApplicationServiceCollectionExtensions
         // Định dạng dựng POC (html | spec) và nguồn bản thiết kế UX của bước POC — xem PocSettings, PocBlueprintSource.
         services.Configure<PocSettings>(configuration.GetSection(PocSettings.SectionName));
         services.AddScoped<ICOGenerator.Services.Poc.Spec.PocBlueprintSource>();
+        // Gói bàn giao POC cho dev/BA (đặc tả UI, token, bản đồ component) — chốt khi duyệt cổng POC.
+        services.AddScoped<ICOGenerator.Services.Poc.Handoff.PocHandoffService>();
         services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
         services.AddScoped<WorkflowTaskPromptBuilder>();
         services.AddSingleton<IWorkflowProgressReporter, WorkflowProgressReporter>();

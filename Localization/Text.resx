@@ -108,6 +108,9 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.21" xml:space="preserve">
     <value>Chưa có bản thiết kế UX có màn hình cho spec này — lượt này dựng bản demo theo cách viết HTML như trước.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.22" xml:space="preserve">
+    <value>Giữ lại đặc tả của bản demo trước: {0} màn có khối riêng và dữ liệu mẫu của {1} đối tượng vẫn khớp bản thiết kế mới — agent chỉ vá phần đã đổi.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (lần thử {0})</value>
   </data>
@@ -1159,6 +1162,9 @@
   </data>
   <data name="ProjectsController.DispatchPocFeedback.3" xml:space="preserve">
     <value>Project không tồn tại.</value>
+  </data>
+  <data name="ProjectsController.DownloadPocHandoff" xml:space="preserve">
+    <value>Chưa có gói bàn giao: bản demo này chưa được dựng từ đặc tả màn hình (hoặc chưa có bản thiết kế UX).</value>
   </data>
   <data name="ProjectsController.DownloadSource" xml:space="preserve">
     <value>Chưa có source code để tải. Hãy chạy tới bước Implementation để agent sinh code trong 04_Implementation/src.</value>

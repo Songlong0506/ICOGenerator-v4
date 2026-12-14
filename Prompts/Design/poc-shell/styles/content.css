@@ -284,3 +284,21 @@
             font-size: var(--font-size-sm);
         }
 
+
+        /* ---- Runtime của POC dựng từ đặc tả: dòng / thẻ / số liệu vừa đổi loé sáng một nhịp ---- */
+        @keyframes poc-changed {
+            from { background-color: var(--color-primary-bg-strong); }
+            to { background-color: transparent; }
+        }
+
+        .is-changed,
+        tr.is-changed > td {
+            animation: poc-changed var(--duration-slow) ease-out 2;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .is-changed,
+            tr.is-changed > td { animation: none; }
+        }
+
+        .poc-form-error { margin-bottom: var(--space-3); }

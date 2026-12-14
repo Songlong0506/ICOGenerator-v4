@@ -9,7 +9,7 @@ Mỗi project một thư mục dưới `AgentWorkspace:RootPath`, tên = `{tên-
   01_Requirement/     # Product Brief (draft/ + V1, V2...), BRD/SRS/FSD/UserStories
   02_Design/          # AI Design Spec theo V{n}
   03_Architecture/    # Đề xuất kiến trúc của Tech Lead
-  04_Implementation/  # poc-demo.html (POC) + poc-ui-conventions.json + src/ (code đa file, LÀ GIT REPO — xem "Repo đích của dự án") + code-review.md + build-report.md (kết quả cổng biên dịch)
+  04_Implementation/  # poc-demo.html (POC) + poc-screens.json (định dạng spec) + handoff/ (gói bàn giao) + poc-ui-conventions.json + src/ (code đa file, LÀ GIT REPO — xem "Repo đích của dự án") + code-review.md + build-report.md (kết quả cổng biên dịch)
   05_Test/            # Test cases + báo cáo test
 ```
 
@@ -45,6 +45,7 @@ File đính kèm của tab Feedback cũng nằm dưới thư mục gốc, ở `{
 - **Lượt ĐỔI VAI** (`PocRuntimeChecker.CheckRoleSwitchingAsync`, chạy sau lượt CLICK MENU): bấm thật từng vai và báo ISSUE khi vai không đổi được, khi **sidebar trống trơn với vai đó**, hoặc khi đổi vai xong vẫn đứng ở màn hình của vai khác. Phần tĩnh (`PocAudit.CheckRoles`) soát trước những thứ rẻ hơn: spec có ≥2 vai mà demo không khai báo vai nào; **mục VIEW AS không phải vai của spec** (ISSUE — gần như luôn là tên người; tập vai hợp lệ là `PocSpec.Roles` cộng `PocSpec.Actors` đọc từ `## 2. Target Users / Actors`, so khớp mờ như tên màn hình để "Nhân viên" khớp "Nhân viên (người cần tủ)"); `data-roles` gõ sai tên vai (mục/màn hình biến mất với MỌI vai), vai không mở được mục menu nào (`PocRole.Allows` — hiểu luật vai nền như shell; mảng `BASE_ROLES` của shell và của lượt đổi vai được `BaseRoleTests` giữ trùng với `BaseRole.Keys`), và một màn Login **spec không hề yêu cầu** (WARNING).
 - **Kiểm ở hai bề rộng**: `PocRuntimeChecker` đi qua từng màn hình ở 1440px rồi mở lại toàn bộ ở **390px** (điện thoại) — tràn ngang ở bề rộng nào cũng thành ISSUE, và ảnh mobile cũng được đưa cho tầng Visual QA. Trước đây mọi thứ chỉ kiểm ở desktop nên lớp lỗi "vỡ trên màn hẹp" không cổng nào thấy.
 - **Tầng Visual QA chỉ chạy khi kết quả của nó còn dùng được** (`PocTools.PlanVisualReview`). Đây là lời gọi model đắt nhất của một vòng audit (ảnh mọi màn hình + spec, purpose `UiUxPocVisualReview`); ca JD Library 2026-11-26 chạy nó 4 lần cho một bản demo, hai lần liền nhau cách chưa tới một phút. Ba nhánh: **dùng lại** khi vòng kiểm trước đã chấm đúng bản demo này (`PocVerificationSummary.VisualContentHash` trùng dấu vân tay file — ca thường gặp: audit cuối của agent rồi cổng UAT của worker audit lại bản không đổi; issue/cảnh báo cũ được nối lại vào báo cáo); **hoãn** (`VISUAL CHECK: DEFERRED`) khi demo còn lỗi runtime, kịch bản gãy hoặc thiếu màn của spec — vòng sửa sau đổi chính các màn đó; **chấm** khi còn lại. Issue tĩnh (wiring, ngôn ngữ nhãn…) cố ý không hoãn: chúng có thể còn tới vòng cuối, hoãn theo chúng là bỏ hẳn tầng visual ở đúng những bản demo cần nó nhất.
+- **Visual QA chấm điểm thiết kế theo thang của senior designer** (`poc-visual-review.v1.md`, mục "Chấm điểm thiết kế từng màn"): ngoài issue/cảnh báo, agent UI/UX chấm MỖI ảnh bốn tiêu chí 1–5 — thứ bậc thị giác, căn lề/lưới, mật độ, nhất quán — kèm một câu về điều kéo điểm xuống nhiều nhất. `PocDesignScore` kẹp điểm về 1–5, tự tính điểm tổng (trung bình bốn tiêu chí — không lấy số model tự cộng), giữ dòng thấp hơn khi một màn có hai ảnh; màn dưới `PocDesignScore.PassMark` (3.5) thành một VISUAL WARNING để vòng sửa kế nâng nó lên. Báo cáo audit có khối `DESIGN SCORE` (màn kém nhất trước), `PocVerificationSummary.DesignScores` lưu lại cho panel "Máy đã tự kiểm" của trang POC Review (điểm trung bình + từng màn); nhánh **dùng lại** nối lại cả điểm cũ.
 - **Lượt BẤM THỬ THEO KỊCH BẢN NGHIỆM THU** (`PocRuntimeChecker.DriveUatScenariosAsync`, chạy trước lượt CLICK MENU; kết quả ra `UatDriveResults` và dòng "Máy bấm thử theo kịch bản" trên POC Review): lấy chính bộ kịch bản UAT sinh TRƯỚC khi POC được dựng — **hết cả bộ** (trước đây chỉ 5 kịch bản đầu, kịch bản 6–8 là chỗ cổng mù) — mỗi kịch bản một lần tải trang sạch. Lượt này chỉ ghi kết quả; issue do `PocUatCoverage` sinh, gộp với mục `pocScenarios()` của cùng kịch bản — xem [delivery-pipeline.md](delivery-pipeline.md#kịch-bản-nghiệm-thu-uat-là-đích-của-bước-poc-không-phải-phụ-lục).
   - **Bộ lái là một chương trình JS riêng** (`Services/Poc/PocUatDriver.js`, nhúng vào assembly, nạp bằng `AddInitScript`) — `window.__pocUat.act(thao tác, neo)` làm MỘT thao tác của kế hoạch (`UatScenario.StepActions`, xem [delivery-pipeline.md](delivery-pipeline.md#kịch-bản-nghiệm-thu-uat-là-đích-của-bước-poc-không-phải-phụ-lục)) và chỉ trả **sự kiện**: `ok`, `missing` (thứ cần thao tác không có ở đâu trên trang), `dead` (bấm đúng điều khiển mà không có gì đổi), `teleport` (màn không có trên menu, máy mở thẳng), `unresolved` (máy không làm được), `seen`/`notseen` (bước nhìn). Tìm theo **nhãn nguyên văn** (chuẩn hoá NFC, bỏ `*`/`:` cuối nhãn), ưu tiên vùng người dùng đang nhìn: modal đang mở → màn đang mở → cả trang. Ô nhập tìm theo `<label for>`, `<label>` bọc ngoài, `aria-label`/`aria-labelledby`, `placeholder`, và nhãn của khối nhóm chỉ chứa đúng ô đó; giá trị gán qua setter gốc rồi phát `input`+`change`; ô không nhận giá trị (ô ngày nhận chữ) là `unresolved`, không phải lỗi POC. Dòng bảng bắt click bằng `addEventListener` không lộ qua selector nào ⇒ bấm phần tử nhỏ nhất chứa chữ định danh rồi leo lên dòng/thẻ; vì là phỏng đoán nên bấm mà không đổi gì là `unresolved`, không phải nút chết.
   - **"Có phản ứng" = có thứ NHÌN THẤY được đổi**: HTML (cả thuộc tính) của màn đang mở + modal, vị trí cuộn của trang và mọi khung chứa màn, class của `<html>`/`<body>`, `location.hash`. Chỉ so chữ (như bản đầu) thì mọi nút "cuộn tới / tô sáng khung" bị báo oan là chết — ca thật: nút «Xem chi tiết JD» tô viền + cuộn tới bảng lịch sử. Chờ tối đa ~1,2s, dừng sớm ngay khi trang phản ứng. Toast của shell (`#toastHost`) nằm ngoài chữ ký vì shell tự toast cho mọi `.btn`, kể cả nút chưa nối logic.
@@ -138,9 +139,9 @@ còn lại của app (`PocTemplate`, audit, runtime check, tool của agent) kh�
 
 ### Định dạng spec: đặc tả màn hình (IR)
 
-Ở định dạng `html` (mặc định), agent viết HTML của từng màn; shell và prompt nâng trình bày lên, nhưng bố cục,
+Ở định dạng `html` (cách cũ, nay chỉ là đường lùi khi chưa có bản thiết kế UX hoặc khi đặt `Poc:Format` = `html`), agent viết HTML của từng màn; shell và prompt nâng trình bày lên, nhưng bố cục,
 tên cột, vị trí nút và trạng thái vẫn do model tự quyết ở mỗi lần dựng, nên hai lần dựng cùng một spec ra hai
-giao diện khác nhau và dev/BA không có gì ổn định để làm theo. Định dạng `spec` (`Poc:Format` = `spec`, xem
+giao diện khác nhau và dev/BA không có gì ổn định để làm theo. Định dạng `spec` (mặc định, `Poc:Format` = `spec`, xem
 [configuration.md](configuration.md)) tách hai việc đó:
 
 - **Agent chỉ viết đặc tả màn hình** — `04_Implementation/poc-screens.json` (`Contracts/Poc/PocScreenSpec.cs`):
@@ -157,17 +158,71 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
 - **Kiểm trước khi ghi** (`PocSpecValidator`): màn/đối tượng/trường/tác vụ phải có trong bản thiết kế, khối
   phải đủ trường bắt buộc; lỗi thì tool không ghi gì và trả danh sách lỗi. Cảnh báo (trạng thái `when` không
   có bản ghi nào, đối tượng không có dữ liệu nên nút theo dòng không hiện…) đi kèm kết quả.
-- **Script dùng chung một nguồn dữ liệu với bảng**: renderer chèn dữ liệu mẫu vào
-  `<template id="pocData">` (template trơ, không chạy), shell expose `window.pocData(entity)` (bản sao các
-  bản ghi) và `window.pocAction(task, fn)` (bắt cú bấm `[data-poc-action]`, trao `{button, id, from, to}`;
-  nút đã có handler thì không bật toast chung). Form luồng nghiệp vụ là `form[data-poc-form="<entity>"]`
-  (tên camelCase). Script nghiệp vụ, `pocSelfTest`, `pocScenarios` vẫn viết bằng `SetPocScript` như trước.
+- **Dữ liệu cho runtime**: renderer chèn vào `<template id="pocData">` (template trơ, không chạy) mỗi
+  đối tượng một mục theo khoá camelCase: `name`, `plural`, khoá `key`/`title`/`status` của trường mã, tiêu đề,
+  trạng thái, `states` (thứ tự vòng đời), `tones` (màu badge của từng trạng thái theo `PocStatusTone`),
+  `fields` (`key`, `name`, `type`, `system`, `required`, `unit` tiền tệ, `reference`) và `records`. Mỗi khối
+  hiển thị bản ghi mang `data-poc-entity` cùng chỗ để runtime đổ lại: bảng (`data-field` trên `<th>`,
+  `data-merge-title` khi cột mã gộp tiêu đề, `<template data-poc-row-actions>` cho nút của dòng mới), thẻ
+  kanban/thư viện (`data-state`, `data-facet`), khung chi tiết (`data-poc-key`, `data-poc-title`,
+  `data-poc-status`, `data-poc-steps`, `dd[data-field]`), lịch (`data-poc-date`), nút submit (`data-poc-kind`,
+  `data-to`).
+- **Runtime sống của shell** (`Prompts/Design/poc-shell/scripts/runtime.js`, chỉ chạy khi trang có
+  `pocData`, tức POC định dạng spec): một kho `window.pocStore` giữ bản ghi trong bộ nhớ, và mọi nơi hiển thị
+  bản ghi tự theo kho — dòng bảng (ô hiển thị như renderer, badge, `data-state`, nút `data-when`), thẻ kanban
+  chuyển cột, màn chi tiết và khung chi tiết của list + detail (badge, stepper, trường, lịch sử), lịch, thẻ
+  thư viện, KPI `data-poc-metric` và biểu đồ có `source` tính lại từ kho. Hành vi mặc định không cần script:
+  nút chuyển trạng thái (cả thanh chọn nhiều dòng; trạng thái đích màu `danger` và Xoá hỏi lại bằng
+  `pocConfirm`, nút OK mang đúng nhãn hành động, có ô lý do ghi vào lịch sử), xem (mở màn chi tiết đúng bản
+  ghi qua `data-poc-open`, không có màn chi tiết thì hộp thoại bản ghi `pocShowRecord`), xuất CSV; form
+  `form[data-poc-form]` kiểm theo luật trên ô rồi thêm (mã theo mẫu mã đang có, trạng thái đầu, trường hệ
+  thống ngày = hôm nay, người = vai đang xem) hoặc sửa (nút sửa mở form điền sẵn), nút submit là hành động
+  chuyển trạng thái thì chuyển luôn; wizard không có `onFinish` tạo bản ghi và bước "Review & Submit" tự liệt
+  kê giá trị; ô tìm kiếm, cây facet và chip lọc của thư viện. Thay đổi phát `poc:storechange`. Danh mục vẫn do
+  engine CRUD lo; runtime nghe `poc:crudchange` để KPI/biểu đồ theo kịp. `feedback.js` không bật toast chung
+  cho nút runtime lo (`rtOwns`), `kit-wizard.js` gọi `rtWizardFinish` khi không có `onFinish`.
+- **Bảng dữ liệu chuẩn production** (`scripts/table.js`, `window.pocTable`): mỗi bảng danh sách renderer
+  ghi `data-page-size` (khối `table`/`list-detail` khai `pageSize` 5–100; mặc định 10, danh sách cạnh chi tiết
+  8; trên 15 thì bảng cuộn trong khung với tiêu đề cột dính trên) và mọi cột của một trường là nút sắp xếp
+  (`th[aria-sort] > button.th-sort[data-sort]`, bấm lần nữa đảo chiều; số, tiền, ngày so theo giá trị bản ghi
+  trong `pocStore`, không theo chữ đã định dạng). Kit lo tìm kiếm, bộ lọc, sắp xếp, phân trang (chân bảng
+  `.table-foot[data-pager-for]`: "Showing 1–10 of 24 leave requests" + thanh trang), chip của bộ lọc đang bật
+  (`.filter-chips[data-chips-for]`) và nút "Clear filters"; đổi bộ lọc về trang 1; dòng ẩn mang
+  `data-filtered-out` hoặc `data-paged-out`. Kit không cần `pocData`: bảng CRUD cũng được (engine CRUD gọi
+  `ptRefresh` sau mỗi lần vẽ lại). Runtime gọi `pocTable.refresh` sau mỗi thay đổi và lật tới trang có bản ghi
+  vừa thêm; "chọn tất cả" của thanh chọn nhiều dòng chỉ chọn dòng đang hiện. Lượt lái UAT
+  (`PocUatDriver.js`) gọi `window.pocReveal` khi bản ghi kịch bản nhắc tới nằm ở trang khác / bị lọc, và xếp
+  nút sắp xếp ở tiêu đề cột sau cùng khi tìm điều khiển theo nhãn.
+- **Trạng thái của màn** (`scripts/view-states.js`, chỉ khi có `pocData`): ô "Screen state" trên thanh đầu
+  trang cho xem màn đang mở ở Loading (skeleton), Empty (trạng thái dùng lần đầu, kèm nút tạo của màn),
+  Error (thông báo + Try again) và No access — những trạng thái app thật phải thiết kế mà dữ liệu mẫu không
+  bao giờ cho thấy. Chỉ đổi phần hiển thị dưới `.page-head`, bản ghi giữ nguyên; mở màn khác thì về Normal.
+  `window.pocViewState(state?)`.
+- **Form chuẩn** (`scripts/forms.js`, mọi form): ô sai luật mang `aria-invalid` (câu lỗi `.invalid-feedback`
+  gắn bằng `aria-describedby` hiện ngay dưới ô); sau lần lưu lỗi đầu tiên mỗi ô được kiểm lại khi gõ. Nút
+  Lưu cố ý KHÔNG bị khoá khi form chưa hợp lệ — bấm vào mới nói được thiếu gì. Thay đổi chưa lưu: hộp thoại
+  có form đã sửa không đóng khi bấm ra ngoài / Escape (rung như backdrop tĩnh của Bootstrap, toast giải
+  thích), Cancel/× vẫn bỏ; form trên trang hỏi `pocConfirm` trước khi rời màn qua menu (chỉ với thao tác của
+  người — `pocNavigate` và click của test không bị chặn). `pocFormDirty(form)` / `pocFormClean(form)`.
+- **Bàn phím và tương phản**: mục menu (vốn là `div`) có `tabindex`, `role`, mở bằng Enter/Space,
+  `aria-current` trên màn đang mở, `aria-expanded` trên nhóm (`roles.js`, áp lại khi menu đổi); viền focus
+  rõ cho menu, nút sắp xếp, chip, VIEW AS (`styles/states.css`). Test `PocShellTests.Tokens_TextPairsMeetWcagAa`
+  giải token màu của `tokens.css` và đòi các cặp chữ/nền chính đạt WCAG AA (4.5:1).
+- **Script nghiệp vụ chỉ thêm luật riêng** (`SetPocScript`, prompt `Developer/poc-preview-spec.v1.md`):
+  `pocForm(entity, { validate, beforeSave, afterSave })` cho rule chéo trường và trường tính toán,
+  `pocStore.on(fn)` cho luật chạy khi dữ liệu đổi, `pocAction(task, fn)` để thay hẳn hành vi mặc định của
+  một tác vụ (đăng ký là runtime đứng ngoài, kể cả toast), listener `submit` gọi `preventDefault()` để tự
+  lo một form. `window.pocData(entity)` vẫn trả bản sao dữ liệu mẫu. `pocSelfTest`, `pocScenarios` như trước.
 
 **Ai quyết định định dạng.** POC ở định dạng spec khi và chỉ khi workspace có `poc-screens.json`.
 `AgentRunTaskHandler.PreparePocFormatAsync` chạy trước khi dựng prompt: lượt **dựng mới** theo `Poc:Format`
 — `spec` thì nạp bản thiết kế (`PocBlueprintSource`: ảnh chụp trên AI Design Spec, không có thì bản hiện
 hành), gieo đặc tả mặc định theo dạng màn (`PocSpecDefaults`, `SeedPocScreensAsync`) và dựng ngay bộ khung,
-báo tiến độ số màn; bản thiết kế không có màn nào thì lượt đó lùi về `html`. `html` thì xoá
+báo tiến độ số màn; bản thiết kế không có màn nào thì lượt đó lùi về `html`. Lượt dựng mới khi đã có
+`poc-screens.json` (spec đổi sau một bản demo) **giữ lại** phần đặc tả cũ còn khớp bản thiết kế mới
+(`SeedPocScreensAsync(carryOver: true)`): từng đối tượng dữ liệu mẫu, rồi từng màn (kiểm cùng dữ liệu đã giữ),
+mỗi phần qua `PocSpecValidator` — phần lỗi bỏ riêng, phần còn lại giữ nguyên cả `id` khối; prompt bảo agent đọc
+`GetPocScreens` trước và chỉ vá phần đã đổi. Biến thể POC không giữ (mỗi model dựng từ khung trống). `html` thì xoá
 `poc-screens.json` cũ. Vòng **chỉnh sửa / chạy tiếp / tự sửa UAT** theo file đang có, không theo key — đổi
 key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế không dựng được nữa thì bỏ spec và coi POC là
 `html`. Ở định dạng spec, prompt là `Developer/poc-preview-spec.v1.md`, lượt dựng mới chỉ mở
@@ -176,9 +231,40 @@ key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế 
 check và cổng UAT chạy y như định dạng `html` vì đầu ra vẫn là `poc-demo.html`.
 [Thử model khác](#thử-model-khác-cho-developer-biến-thể-poc) theo `Poc:Format` của lúc bấm.
 
-Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool) và test Chromium
-`RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật, script đọc
-`pocData` và bắt `pocAction`).
+### Gói bàn giao cho dev và BA (`04_Implementation/handoff/`)
+
+Bản demo dựng từ đặc tả màn hình là thứ dev và BA làm theo, nên ngoài chính bản demo còn cần những gì không
+nhìn được trên màn: luật nhập, câu lỗi, ai thấy nút nào khi nào, trạng thái rỗng/lỗi, token thiết kế.
+`Services/Poc/Handoff/PocHandoffService` dựng một thư mục từ **bản thiết kế UX + `poc-screens.json` + kết quả
+dựng** (tất định, không gọi LLM):
+
+| File | Nội dung |
+|---|---|
+| `README.md` | Gói là gì, bản đã duyệt hay nháp, cách đọc |
+| `ui-spec.md` / `.html` / `.docx` | Đặc tả UI (`PocUiSpecWriter`, tiếng Anh): vai và menu; mỗi đối tượng một bảng trường (kiểu, bắt buộc, luật, câu lỗi đúng như form của bản demo) và trạng thái (màu badge); mỗi màn: route, dạng màn, mục đích, các trạng thái Loading/Empty/Error/No access, các khối từ trên xuống kèm khoá khối, bảng hành động (ai, ở đâu, độ nổi, hiện khi nào, làm gì) |
+| `poc-screens.json` | Đặc tả màn hình (bản đã duyệt) |
+| `design-tokens.css` / `_design-tokens.scss` / `.json` | Token của `poc-shell/styles/tokens.css` (`PocDesignTokens`), `var()` đã giải, bỏ `--bs-*` |
+| `component-map.json` | Mỗi khối/thành phần của shell ứng với gì ở Angular Material / PrimeNG / ng-bootstrap (`Prompts/Design/poc-shell/handoff/component-map.json`) — agent chọn theo `package.json` của repo |
+| `poc-demo.html` | Bản demo |
+
+**Khoá khối.** Mỗi khối renderer dựng được bọc `<div class="poc-block" data-poc-block="{màn}-{id}"
+data-poc-block-type="…">` (`display: contents` — không đổi bố cục); id tự đặt giữ nguyên cách đánh số cũ.
+Annotator ghi selector neo vào khối (`[data-poc-block="k"] > …`), nên ghi chú review và đặc tả UI nói cùng một
+khoá: digest ghi chú và khối nhận xét gửi Developer thêm ``[Khối `k`]``. Validator cảnh báo khối không có `id`.
+
+**Khi nào dựng.** Duyệt cổng POC (`ApproveStageUseCase`, sau khi lưu thành công, lỗi chỉ log) chép
+`poc-screens.json` thành `poc-screens.approved.json` và dựng gói từ bản đó; lượt dựng **mới** bản demo xoá cả
+hai (`ClearApproval`). Bước Architecture và Implementation dựng lại gói (từ bản đã duyệt nếu có) và nhận khối
+prompt `PocHandoffService.BuildPromptBlock`: danh sách file, luật làm theo (route, khối, trường, câu lỗi, token,
+component), danh sách màn. Màn POC Review có nút **UI spec** (Word) và **Hand-off package** (zip) khi bản demo
+có đặc tả (`GetPocHandoffQuery`, `ProjectsController.DownloadPocHandoff`, dựng lại khi đặc tả mới hơn gói).
+Bản demo viết HTML không có gói.
+
+Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool, dữ liệu cho runtime) và các test
+Chromium `RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật,
+script đọc `pocData` và bắt `pocAction`), `RealShell_ScreenSpecRuntime_*` (runtime: thêm qua form, chuyển
+trạng thái, KPI, tìm kiếm — không cần script), `RealShell_ScreenSpecTable_*` (sắp xếp, phân trang, chip lọc,
+trạng thái màn).
 
 ### Dựng POC bằng agent nhiều bước: gom việc vào ít lượt
 

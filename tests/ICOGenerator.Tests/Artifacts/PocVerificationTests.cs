@@ -29,7 +29,8 @@ public class PocVerificationTests : IDisposable
             ScenarioResults = new List<string> { "PASS Gửi và duyệt đơn" },
             RuntimeRan = true,
             VisualRan = true,
-            VisualWarnings = new List<string> { "Thẻ thống kê lệch chiều cao." }
+            VisualWarnings = new List<string> { "Thẻ thống kê lệch chiều cao." },
+            DesignScores = new List<PocDesignScore> { new() { Screen = "Tổng quan", Hierarchy = 4, Alignment = 3, Density = 4, Consistency = 5, Note = "Ổn." } }
         };
 
         await PocVerification.SaveAsync(_workspace, summary);
@@ -45,6 +46,9 @@ public class PocVerificationTests : IDisposable
         Assert.True(loaded.RuntimeRan);
         Assert.True(loaded.VisualRan);
         Assert.Single(loaded.VisualWarnings);
+        var score = Assert.Single(loaded.DesignScores);
+        Assert.Equal("Tổng quan", score.Screen);
+        Assert.Equal(4.0, score.Overall);
     }
 
     [Fact]

@@ -15,7 +15,27 @@ public sealed record PocSpecRendering(
     IReadOnlyList<PocNavItem> NavItems,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> CustomBlocks,
-    IReadOnlyList<string> Hooks);
+    IReadOnlyList<string> Hooks,
+    IReadOnlyList<PocRenderedBlock> Blocks);
+
+/// <summary>
+/// Một khối ĐÃ DỰNG: khoá neo (<c>data-poc-block</c>, cũng là id của phần tử chính khi khối có id) + thứ bộ dựng đã
+/// giải ra cho nó (cột/trường/bộ lọc/cỡ trang sau khi áp mặc định). Ghi chú review và đặc tả bàn giao dùng chung
+/// danh sách này, nên "khối X" ở hai nơi là cùng một khối.
+/// </summary>
+public sealed record PocRenderedBlock(
+    string Screen,
+    string Key,
+    string Type,
+    string Object,
+    IReadOnlyList<string> Fields,
+    IReadOnlyList<string> Filters,
+    int PageSize,
+    IReadOnlyList<PocRenderedGroup> Groups,
+    PocBlock Source);
+
+/// <summary>Một nhóm trường có tiêu đề của khối đã dựng (nhóm của chi tiết, bước của wizard).</summary>
+public sealed record PocRenderedGroup(string Title, IReadOnlyList<string> Fields);
 
 /// <summary>
 /// Dựng TẤT ĐỊNH vùng POC_CONTENT của bản demo từ đặc tả màn hình (<see cref="PocScreenSpec"/>) + bản thiết kế UX.
@@ -38,6 +58,7 @@ public sealed class PocSpecRenderer
     private readonly HashSet<string> _modalObjects = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _custom = new();
     private readonly List<string> _hooks = new();
+    private readonly List<PocRenderedBlock> _blocks = new();
     private readonly List<string> _roles;
 
     private PocSpecRenderer(PocSpecModel model, PocScreenSpec spec)
@@ -75,7 +96,8 @@ public sealed class PocSpecRenderer
             nav,
             _roles.Count >= 2 ? _roles : Array.Empty<string>(),
             _custom,
-            _hooks);
+            _hooks,
+            _blocks);
     }
 
     // ---------------------------------------------------------------- màn hình
@@ -87,6 +109,7 @@ public sealed class PocSpecRenderer
         public UxObject? Object { get; init; }
         public required List<UxAction> Pending { get; init; }
         public int Counter;
+        public int AlertCounter;
 
         public string NextId(string type) => $"{Slug}-{type}-{++Counter}";
 
@@ -147,24 +170,38 @@ public sealed class PocSpecRenderer
     private string RenderBlock(PocBlock block, ScreenCtx ctx)
     {
         var obj = _model.Object(block.Object) ?? (PocBlockType.ObjectBound.Contains(block.Type) ? ctx.Object : null);
-        return block.Type switch
+        if (!PocBlockType.All.Contains(block.Type) || (PocBlockType.ObjectBound.Contains(block.Type) && obj == null))
+            return string.Empty;
+
+        var id = block.Type == PocBlockType.Alert ? AlertKey(block, ctx) : BlockId(block, ctx, IdKind(block.Type));
+        var html = block.Type switch
         {
-            PocBlockType.Table => obj == null ? string.Empty : Table(block, obj, ctx),
-            PocBlockType.ListDetail => obj == null ? string.Empty : ListDetail(block, obj, ctx),
-            PocBlockType.Form => obj == null ? string.Empty : PageForm(block, obj, ctx),
-            PocBlockType.Detail => obj == null ? string.Empty : Detail(block, obj, ctx),
-            PocBlockType.Board => obj == null ? string.Empty : Board(block, obj, ctx),
-            PocBlockType.Calendar => obj == null ? string.Empty : Calendar(block, obj, ctx),
-            PocBlockType.Library => obj == null ? string.Empty : Library(block, obj, ctx),
-            PocBlockType.Wizard => obj == null ? string.Empty : Wizard(block, obj, ctx),
-            PocBlockType.Kpis => Kpis(block, ctx),
-            PocBlockType.Chart => Chart(block, ctx),
-            PocBlockType.Tabs => Tabs(block, ctx),
+            PocBlockType.Table => Table(block, obj!, ctx, id),
+            PocBlockType.ListDetail => ListDetail(block, obj!, ctx, id),
+            PocBlockType.Form => PageForm(block, obj!, ctx, id),
+            PocBlockType.Detail => Detail(block, obj!, ctx, id),
+            PocBlockType.Board => Board(block, obj!, ctx, id),
+            PocBlockType.Calendar => Calendar(block, obj!, ctx, id),
+            PocBlockType.Library => Library(block, obj!, ctx, id),
+            PocBlockType.Wizard => Wizard(block, obj!, ctx, id),
+            PocBlockType.Kpis => Kpis(block, ctx, id),
+            PocBlockType.Chart => Chart(block, ctx, id),
+            PocBlockType.Tabs => Tabs(block, ctx, id),
             PocBlockType.Alert => Alert(block),
-            PocBlockType.Custom => Custom(block, ctx),
+            PocBlockType.Custom => Custom(block, ctx, id),
             _ => string.Empty
         };
+        if (html.Length == 0)
+            return html;
+
+        _blocks.Add(Describe(block, obj, ctx, id));
+        // NEO của khối: ghi chú review (poc-annotator) và bản bàn giao gọi khối bằng đúng khoá này. Lớp
+        // poc-block là display: contents — không tạo hộp bố cục, nên bọc thêm không đổi giao diện.
+        return "<div class=\"poc-block\" data-poc-block=\"" + E(id) + "\" data-poc-block-type=\"" + E(block.Type) + "\">\n" + html + "</div>\n";
     }
+
+    // Hậu tố của id tự đặt — giữ đúng các id đã có trước khi khối được neo (list-detail là "list").
+    private static string IdKind(string type) => type == PocBlockType.ListDetail ? "list" : type;
 
     private string BlockId(PocBlock block, ScreenCtx ctx, string type)
     {
@@ -173,11 +210,48 @@ public sealed class PocSpecRenderer
         return full;
     }
 
+    // Khối alert không có id trong HTML; khoá neo của nó đếm riêng để không xê dịch id tự đặt của các khối khác.
+    private static string AlertKey(PocBlock block, ScreenCtx ctx) =>
+        block.Id.Trim().Length > 0 ? $"{ctx.Slug}-{PocSpecModel.Slug(block.Id)}" : $"{ctx.Slug}-alert-{++ctx.AlertCounter}";
+
+    // Mô tả khối ĐÚNG như bộ dựng đã dựng (cột/trường/bộ lọc/cỡ trang đã giải mặc định) — nguồn của đặc tả bàn giao.
+    private PocRenderedBlock Describe(PocBlock block, UxObject? obj, ScreenCtx ctx, string id)
+    {
+        IReadOnlyList<string> fields = Array.Empty<string>();
+        IReadOnlyList<string> filters = Array.Empty<string>();
+        var pageSize = 0;
+        IReadOnlyList<PocRenderedGroup> groups = Array.Empty<PocRenderedGroup>();
+        switch (block.Type)
+        {
+            case PocBlockType.Table when obj != null:
+            case PocBlockType.ListDetail when obj != null:
+                var compact = block.Type == PocBlockType.ListDetail;
+                fields = Columns(block, obj, compact);
+                filters = FilterFields(block, obj).ToList();
+                pageSize = PageSize(block, compact);
+                break;
+            case PocBlockType.Form when obj != null:
+                fields = FormFieldNames(block, obj);
+                break;
+            case PocBlockType.Detail when obj != null:
+                groups = block.Groups.Count > 0
+                    ? block.Groups.Select(g => new PocRenderedGroup(g.Title, g.Fields.Where(f => PocSpecModel.Field(obj, f) != null).ToList())).ToList()
+                    : new[] { new PocRenderedGroup("Details", DetailFields(block, obj)) };
+                break;
+            case PocBlockType.Wizard when obj != null:
+                groups = block.Steps.Select(g => new PocRenderedGroup(g.Title, g.Fields.Where(f => PocSpecModel.Field(obj, f) != null).ToList())).ToList();
+                break;
+            case PocBlockType.Board or PocBlockType.Library or PocBlockType.Calendar when obj != null:
+                fields = block.Columns.Where(c => PocSpecModel.Field(obj, c) != null).ToList();
+                break;
+        }
+        return new PocRenderedBlock(ctx.Screen.Name, id, block.Type, obj?.Name ?? string.Empty, fields, filters, pageSize, groups, block);
+    }
+
     // ---------------------------------------------------------------- bảng
 
-    private string Table(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Table(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "table");
         var sb = new StringBuilder();
         sb.Append(Toolbar(block, obj, ctx, id));
         sb.Append(BulkBar(ctx, id));
@@ -201,13 +275,17 @@ public sealed class PocSpecRenderer
         {
             var field = PocSpecModel.Field(obj, name)!;
             sb.Append("<select class=\"form-select\" data-poc-filter=\"#").Append(tableId).Append("\" data-field=\"")
-              .Append(E(field.Name)).Append("\" aria-label=\"").Append(E(field.Name)).Append("\"><option value=\"\">All ")
+              .Append(E(FieldKey(field))).Append("\" aria-label=\"").Append(E(field.Name)).Append("\"><option value=\"\">All ")
               .Append(E(Plural(field.Name).ToLowerInvariant())).Append("</option>");
             foreach (var option in OptionsOf(field))
                 sb.Append("<option>").Append(E(option)).Append("</option>");
             sb.Append("</select>");
         }
+        // Bảng dữ liệu của shell (table.js) hiện nút này và các chip khi có bộ lọc / từ khoá đang bật.
+        sb.Append("<button type=\"button\" class=\"btn btn-link btn-sm\" data-poc-clear=\"#").Append(tableId)
+          .Append("\" data-no-toast hidden>Clear filters</button>");
         sb.Append("</div>\n");
+        sb.Append("<div class=\"filter-chips\" data-chips-for=\"#").Append(tableId).Append("\" aria-label=\"Active filters\" hidden></div>\n");
         return sb.ToString();
     }
 
@@ -247,9 +325,12 @@ public sealed class PocSpecRenderer
         // Ô hai dòng (mã + tên) chỉ cho bảng tĩnh: engine CRUD giữ mỗi cột một giá trị để đổ lại vào form sửa.
         var mergeTitle = !crud && key != null && title != null && !columns.Contains(title.Name, StringComparer.OrdinalIgnoreCase);
         var records = Records(obj);
+        var pageSize = PageSize(block, compact);
 
-        var sb = new StringBuilder("<div class=\"table-responsive\">");
-        sb.Append("<table class=\"table table-hover align-middle\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append('"');
+        // Trang dài (trên 15 dòng) cuộn trong khung của bảng, tiêu đề cột luôn hiện.
+        var sb = new StringBuilder(pageSize > 15 ? "<div class=\"table-responsive table-scroll\">" : "<div class=\"table-responsive\">");
+        sb.Append("<table class=\"table table-hover align-middle\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\" data-page-size=\"").Append(pageSize).Append('"');
         if (crud)
         {
             sb.Append(" data-crud-table=\"").Append(E(Entity(obj))).Append('"');
@@ -267,8 +348,14 @@ public sealed class PocSpecRenderer
         {
             var field = PocSpecModel.Field(obj, column);
             sb.Append("<th data-field=\"").Append(E(field != null ? FieldKey(field) : PocSpecModel.Camel(column))).Append('"')
-              .Append(IsNumeric(field) ? " class=\"text-end\"" : string.Empty).Append('>')
-              .Append(E(field?.Name ?? column)).Append("</th>");
+              .Append(field != null && field == key && mergeTitle ? $" data-merge-title=\"{E(FieldKey(title!))}\"" : string.Empty)
+              .Append(IsNumeric(field) ? " class=\"text-end\"" : string.Empty);
+            // Mọi cột của một trường đều sắp xếp được (bấm lần nữa để đảo chiều) — chuẩn của bảng dữ liệu.
+            if (field != null)
+                sb.Append(" aria-sort=\"none\"><button type=\"button\" class=\"th-sort\" data-sort>").Append(E(field.Name))
+                  .Append("<i class=\"bi bi-arrow-down-up\" aria-hidden=\"true\"></i></button></th>");
+            else
+                sb.Append('>').Append(E(column)).Append("</th>");
         }
         var hasActions = rowActions.Count > 0 || crud;
         if (hasActions)
@@ -279,6 +366,9 @@ public sealed class PocSpecRenderer
             sb.Append(">Actions");
             if (crud && ExtraRowActions(rowActions).Any())
                 sb.Append("<template data-crud-row-extra>").Append(ActionBar(ExtraRowActions(rowActions).ToList(), ctx, small: true)).Append("</template>");
+            // Bản mẫu nút của dòng cho runtime: dòng thêm lúc chạy (form tạo mới) mang đủ nút như dòng dựng sẵn.
+            if (!crud && rowActions.Count > 0)
+                sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowActions, ctx, small: true)).Append("</template>");
             sb.Append("</th>");
         }
         sb.Append("</tr></thead><tbody>");
@@ -325,7 +415,25 @@ public sealed class PocSpecRenderer
             sb.Append("</tr>");
         }
         sb.Append("</tbody></table></div>\n");
+        sb.Append(TableFoot(obj, id, records.Count, pageSize));
         return sb.ToString();
+    }
+
+    private const int MinPageSize = 5, MaxPageSize = 100;
+
+    private static int PageSize(PocBlock block, bool compact) =>
+        block.PageSize > 0 ? Math.Clamp(block.PageSize, MinPageSize, MaxPageSize) : compact ? 8 : 10;
+
+    // Chân bảng: số kết quả (đúng ngay cả trước khi script chạy) + chỗ của thanh phân trang mà table.js vẽ.
+    private static string TableFoot(UxObject obj, string tableId, int count, int pageSize)
+    {
+        var noun = (count == 1 ? obj.Name : Plural(obj.Name)).ToLowerInvariant();
+        var text = count == 0 ? "No " + Plural(obj.Name).ToLowerInvariant() + " to show"
+            : count > pageSize ? $"Showing 1–{pageSize} of {count} {noun}"
+            : $"{count} {noun}";
+        return new StringBuilder("<div class=\"table-foot\" data-pager-for=\"#").Append(tableId).Append("\"><span class=\"table-count\" aria-live=\"polite\">")
+            .Append(E(text)).Append("</span><nav aria-label=\"").Append(E(Plural(obj.Name))).Append(" pages\"")
+            .Append(count > pageSize ? string.Empty : " hidden").Append("><ul class=\"pagination pagination-sm mb-0\"></ul></nav></div>\n").ToString();
     }
 
     private List<string> Columns(PocBlock block, UxObject obj, bool compact)
@@ -380,17 +488,18 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- danh sách + chi tiết
 
-    private string ListDetail(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string ListDetail(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "list");
         var detailId = id + "-detail";
         var sb = new StringBuilder("<div class=\"split\"><div class=\"split-list\">");
         sb.Append(Toolbar(block, obj, ctx, id));
         sb.Append(BulkBar(ctx, id));
         sb.Append(TableMarkup(block, obj, ctx, id, compact: true));
-        sb.Append("</div><aside class=\"split-detail\" id=\"").Append(detailId).Append("\" data-poc-detail-for=\"#").Append(id)
-          .Append("\" aria-label=\"").Append(E(obj.Name)).Append(" detail\">");
         var first = Records(obj).FirstOrDefault();
+        sb.Append("</div><aside class=\"split-detail\" id=\"").Append(detailId).Append("\" data-poc-detail-for=\"#").Append(id)
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"')
+          .Append(first != null ? $" data-id=\"{E(RowId(obj, first))}\"" : string.Empty)
+          .Append(" aria-label=\"").Append(E(obj.Name)).Append(" detail\" aria-live=\"polite\">");
         var status = PocSpecModel.StatusField(obj);
         var headActions = ctx.Take(UxPlacement.DetailHeader);
         if (first == null)
@@ -405,12 +514,12 @@ public sealed class PocSpecRenderer
             var key = PocSpecModel.KeyField(obj);
             var title = PocSpecModel.TitleField(obj);
             var state = status != null ? PocSpecModel.Raw(first, status.Name) : string.Empty;
-            sb.Append("<div class=\"split-detail-head\"><div><h3>").Append(E(key != null ? PocSpecModel.Raw(first, key.Name) : obj.Name));
-            if (state.Length > 0)
-                sb.Append(' ').Append(Badge(state));
+            sb.Append("<div class=\"split-detail-head\"><div><h3><span data-poc-key>").Append(E(key != null ? PocSpecModel.Raw(first, key.Name) : obj.Name)).Append("</span>");
+            if (status != null)
+                sb.Append(" <span data-poc-status>").Append(state.Length > 0 ? Badge(state) : string.Empty).Append("</span>");
             sb.Append("</h3>");
             if (title != null)
-                sb.Append("<div class=\"page-sub\">").Append(E(PocSpecModel.Raw(first, title.Name))).Append("</div>");
+                sb.Append("<div class=\"page-sub\" data-poc-title>").Append(E(PocSpecModel.Raw(first, title.Name))).Append("</div>");
             sb.Append("</div><div class=\"d-flex gap-2\">").Append(ActionBar(headActions, ctx, small: true, state: state)).Append("</div></div>");
             sb.Append("<div class=\"split-detail-body\"><h4>Details</h4>").Append(KeyValues(obj, DetailFields(block, obj), first)).Append("</div>");
         }
@@ -421,14 +530,14 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- chi tiết
 
-    private string Detail(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Detail(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "detail");
         var record = Records(obj).FirstOrDefault();
         var status = PocSpecModel.StatusField(obj);
         var state = record != null && status != null ? PocSpecModel.Raw(record, status.Name) : string.Empty;
         var sb = new StringBuilder();
-        sb.Append("<div class=\"poc-detail\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append('"');
+        sb.Append("<div class=\"poc-detail\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
         if (record != null)
             sb.Append(" data-id=\"").Append(E(RowId(obj, record))).Append('"');
         sb.Append(">\n");
@@ -436,7 +545,7 @@ public sealed class PocSpecRenderer
         var headActions = ctx.Take(UxPlacement.DetailHeader);
         if (headActions.Count > 0 || state.Length > 0)
         {
-            sb.Append("<div class=\"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3\"><div>");
+            sb.Append("<div class=\"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3\"><div data-poc-status>");
             if (state.Length > 0)
                 sb.Append(Badge(state));
             sb.Append("</div><div class=\"d-flex gap-2\">").Append(ActionBar(headActions, ctx, small: false, state: state)).Append("</div></div>\n");
@@ -472,7 +581,7 @@ public sealed class PocSpecRenderer
     {
         var index = states.ToList().FindIndex(s => PocSpecModel.SameName(s, current));
         var rejected = PocStatusTone.Of(current) == PocStatusTone.Danger;
-        var sb = new StringBuilder("<ol class=\"steps\">");
+        var sb = new StringBuilder("<ol class=\"steps\" data-poc-steps>");
         for (var i = 0; i < states.Count; i++)
         {
             var cls = index < 0 ? string.Empty
@@ -507,9 +616,8 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- form
 
-    private string PageForm(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string PageForm(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "form");
         var submit = ctx.Take(UxPlacement.DetailHeader, UxPlacement.Section)
             .Concat(ctx.Pending.Where(a => IsKind(a, UxTaskKind.Create) || IsKind(a, UxTaskKind.Edit)).ToList())
             .ToList();
@@ -575,9 +683,8 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- kanban, lịch, thư viện, wizard
 
-    private string Board(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Board(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "board");
         var status = PocSpecModel.StatusField(obj);
         var columns = status != null ? OptionsOf(status) : obj.States;
         var records = Records(obj);
@@ -585,7 +692,8 @@ public sealed class PocSpecRenderer
         var key = PocSpecModel.KeyField(obj);
         var title = PocSpecModel.TitleField(obj);
         var rowActions = ctx.Take(UxPlacement.Row);
-        var sb = new StringBuilder("<div class=\"board\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"board\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\">");
         foreach (var column in columns)
         {
             var inColumn = records.Where(r => status != null && PocSpecModel.SameName(PocSpecModel.Raw(r, status.Name), column)).ToList();
@@ -593,7 +701,7 @@ public sealed class PocSpecRenderer
               .Append(" <span class=\"badge\">").Append(inColumn.Count).Append("</span></div>");
             foreach (var record in inColumn)
             {
-                sb.Append("<div class=\"board-card\" data-id=\"").Append(E(RowId(obj, record))).Append("\">");
+                sb.Append("<div class=\"board-card\" data-id=\"").Append(E(RowId(obj, record))).Append("\" data-state=\"").Append(E(column)).Append("\">");
                 if (title != null) sb.Append("<div class=\"cell-main\">").Append(E(PocSpecModel.Raw(record, title.Name))).Append("</div>");
                 if (key != null) sb.Append("<div class=\"cell-sub\">").Append(E(PocSpecModel.Raw(record, key.Name))).Append("</div>");
                 foreach (var name in cardFields)
@@ -607,6 +715,8 @@ public sealed class PocSpecRenderer
             }
             sb.Append("</div>");
         }
+        if (rowActions.Count > 0)
+            sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowActions, ctx, small: true)).Append("</template>");
         sb.Append("</div>\n");
         if (rowActions.Count > 0 && records.Count == 0)
             sb.Append("<div hidden>").Append(ActionBar(rowActions, ctx, small: true)).Append("</div>");
@@ -614,9 +724,8 @@ public sealed class PocSpecRenderer
         return sb.ToString();
     }
 
-    private string Calendar(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Calendar(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "calendar");
         var dateField = obj.Fields.FirstOrDefault(f => f.Type is UxFieldType.Date or UxFieldType.DateTime);
         var status = PocSpecModel.StatusField(obj);
         var title = PocSpecModel.TitleField(obj) ?? PocSpecModel.KeyField(obj);
@@ -632,12 +741,12 @@ public sealed class PocSpecRenderer
             .ToList();
         var json = JsonSerializer.Serialize(new { events });
         _hooks.Add($"'{ctx.Screen.Name}': calendar #{id} (redraw with pocCalendar('#{id}', {{ events, onEventClick }}))");
-        return "<div class=\"calendar\" id=\"" + id + "\" data-poc-object=\"" + E(obj.Name) + "\" data-calendar=\"" + E(json) + "\"></div>\n";
+        return "<div class=\"calendar\" id=\"" + id + "\" data-poc-object=\"" + E(obj.Name) + "\" data-poc-entity=\"" + E(Entity(obj))
+               + "\" data-poc-date=\"" + E(dateField == null ? string.Empty : FieldKey(dateField)) + "\" data-calendar=\"" + E(json) + "\"></div>\n";
     }
 
-    private string Library(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Library(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "library");
         var filters = ctx.Take(UxPlacement.Filter);
         var open = ctx.Take(UxPlacement.Row).FirstOrDefault();
         var search = filters.FirstOrDefault()?.Label ?? "Search " + Plural(obj.Name).ToLowerInvariant();
@@ -649,7 +758,9 @@ public sealed class PocSpecRenderer
         var facet = FilterFields(block, obj).FirstOrDefault() is { } facetName ? PocSpecModel.Field(obj, facetName) : null;
         var records = Records(obj);
 
-        var sb = new StringBuilder("<div class=\"library\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"library\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"')
+            .Append(facet != null ? $" data-poc-facet=\"{E(FieldKey(facet))}\"" : string.Empty).Append('>');
         if (facet != null)
         {
             var nodes = OptionsOf(facet).Select(o => new
@@ -670,6 +781,8 @@ public sealed class PocSpecRenderer
         foreach (var record in records)
         {
             sb.Append("<button type=\"button\" class=\"lib-card\" data-id=\"").Append(E(RowId(obj, record))).Append('"');
+            if (facet != null)
+                sb.Append(" data-facet=\"").Append(E(PocSpecModel.Raw(record, facet.Name))).Append('"');
             if (open != null)
                 sb.Append(" data-poc-action=\"").Append(E(open.Task)).Append('"');
             sb.Append("><span class=\"lib-card-title\">").Append(E(title != null ? PocSpecModel.Raw(record, title.Name) : RowId(obj, record))).Append("</span>");
@@ -687,9 +800,8 @@ public sealed class PocSpecRenderer
         return sb.ToString();
     }
 
-    private string Wizard(PocBlock block, UxObject obj, ScreenCtx ctx)
+    private string Wizard(PocBlock block, UxObject obj, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "wizard");
         var finish = ctx.Pending.FirstOrDefault(a => IsKind(a, UxTaskKind.Create) || IsKind(a, UxTaskKind.Edit))
                      ?? ctx.Pending.FirstOrDefault(a => a.Placement is UxPlacement.DetailHeader or UxPlacement.Section);
         if (finish != null)
@@ -706,7 +818,8 @@ public sealed class PocSpecRenderer
             if (all.Count > half)
                 steps.Add(("Details", "The remaining information.", all.Skip(half).ToList()));
         }
-        var sb = new StringBuilder("<div class=\"card\"><div class=\"card-body\"><div class=\"wizard\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"card\"><div class=\"card-body\"><div class=\"wizard\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\">");
         sb.Append("<ol class=\"steps wizard-steps\">");
         foreach (var step in steps)
             sb.Append("<li>").Append(E(step.Title)).Append("</li>");
@@ -733,9 +846,8 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- dashboard
 
-    private string Kpis(PocBlock block, ScreenCtx ctx)
+    private string Kpis(PocBlock block, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "kpis");
         var sb = new StringBuilder("<div class=\"kpi-grid\" id=\"").Append(id).Append("\">");
         var n = 0;
         foreach (var kpi in block.Items)
@@ -752,9 +864,8 @@ public sealed class PocSpecRenderer
         return sb.ToString();
     }
 
-    private string Chart(PocBlock block, ScreenCtx ctx)
+    private string Chart(PocBlock block, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "chart");
         var section = TakeSection(block, ctx);
         var title = section?.Label ?? (block.Title.Length > 0 ? block.Title : "Chart");
         var obj = _model.Object(block.Object) ?? ctx.Object;
@@ -816,9 +927,8 @@ public sealed class PocSpecRenderer
 
     // ---------------------------------------------------------------- danh mục (tab)
 
-    private string Tabs(PocBlock block, ScreenCtx ctx)
+    private string Tabs(PocBlock block, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "tabs");
         var objects = block.Objects.Select(_model.Object).OfType<UxObject>().ToList();
         if (objects.Count == 0 && ctx.Object != null)
             objects.Add(ctx.Object);
@@ -868,9 +978,8 @@ public sealed class PocSpecRenderer
         return "<div class=\"alert alert-" + tone + " d-flex gap-2\" role=\"alert\"><i class=\"bi bi-" + icon + "\" aria-hidden=\"true\"></i><div>" + E(block.Text) + "</div></div>\n";
     }
 
-    private string Custom(PocBlock block, ScreenCtx ctx)
+    private string Custom(PocBlock block, ScreenCtx ctx, string id)
     {
-        var id = BlockId(block, ctx, "custom");
         _custom.Add($"'{ctx.Screen.Name}' #{id}: {block.Reason}");
         return "<div id=\"" + id + "\" data-poc-custom=\"" + E(block.Reason) + "\">" + PocSpecHtml.Sanitize(block.Html) + "</div>\n";
     }
@@ -912,6 +1021,8 @@ public sealed class PocSpecRenderer
         var sb = new StringBuilder("<button type=\"button\" class=\"").Append(cls).Append("\" data-poc-action=\"").Append(E(action.Task)).Append('"');
         if (kind.Length > 0)
             sb.Append(" data-poc-kind=\"").Append(kind).Append('"');
+        if (obj != null)
+            sb.Append(" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
         if (!string.IsNullOrWhiteSpace(action.WhenState))
         {
             sb.Append(" data-when=\"").Append(E(action.WhenState)).Append('"');
@@ -944,9 +1055,16 @@ public sealed class PocSpecRenderer
         return sb.ToString();
     }
 
-    private string SubmitButton(UxAction action) =>
-        "<button type=\"submit\" class=\"btn " + (action.Prominence == UxProminence.Primary || IsKind(action, UxTaskKind.Create) ? "btn-primary" : "btn-outline-primary")
-        + "\" data-poc-action=\"" + E(action.Task) + "\">" + E(action.Label) + "</button>";
+    private string SubmitButton(UxAction action)
+    {
+        var task = _model.Task(action.Task);
+        var kind = task?.Kind ?? string.Empty;
+        return "<button type=\"submit\" class=\"btn " + (action.Prominence == UxProminence.Primary || IsKind(action, UxTaskKind.Create) ? "btn-primary" : "btn-outline-primary")
+               + "\" data-poc-action=\"" + E(action.Task) + "\""
+               + (kind.Length > 0 ? " data-poc-kind=\"" + kind + "\"" : string.Empty)
+               + (task is { Kind: UxTaskKind.Transition } ? " data-to=\"" + E(task.ToState) + "\"" : string.Empty)
+               + ">" + E(action.Label) + "</button>";
+    }
 
     private static string ActionIcon(string kind) => kind switch
     {
@@ -1025,9 +1143,12 @@ public sealed class PocSpecRenderer
         return hash.ToString("x8", CultureInfo.InvariantCulture);
     }
 
-    // Đảo dữ liệu mẫu cho script nghiệp vụ: <template id="pocData"> (trơ — không chạy, không hiện) chứa JSON
-    // { "<entity>": { name, key, status, records: [ { id, <fieldKey>: value } ] } }. Script đọc bằng pocData() của
-    // shell, nên nguồn dữ liệu của script và của bảng/KPI/biểu đồ là MỘT — không gõ lại số liệu trong JS.
+    // Đảo dữ liệu mẫu cho runtime của shell và script nghiệp vụ: <template id="pocData"> (trơ — không chạy, không hiện)
+    // chứa JSON { "<entity>": { name, key, title, status, states, tones, fields, records } }. Shell đọc bằng pocData()
+    // và giữ trong pocStore, nên bảng, KPI, biểu đồ, chi tiết và script là MỘT nguồn dữ liệu — không gõ lại số liệu
+    // trong JS. "fields" mang đủ siêu dữ liệu để runtime định dạng một ô hệt như bộ dựng (kiểu, đơn vị tiền, trường
+    // trạng thái) và tạo bản ghi mới (trường hệ thống, khoá); "tones" là màu badge của từng trạng thái theo
+    // PocStatusTone, để runtime không phải chép lại bảng từ khoá của nó.
     private string DataIsland()
     {
         var objects = new Dictionary<string, object>();
@@ -1035,12 +1156,32 @@ public sealed class PocSpecRenderer
         {
             var records = Records(obj);
             var key = PocSpecModel.KeyField(obj);
+            var title = PocSpecModel.TitleField(obj);
             var status = PocSpecModel.StatusField(obj);
+            var states = obj.States.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+            if (status != null)
+                foreach (var option in OptionsOf(status))
+                    if (!states.Any(x => PocSpecModel.SameName(x, option)))
+                        states.Add(option);
             objects[Entity(obj)] = new
             {
                 name = obj.Name,
+                plural = Plural(obj.Name),
                 key = key == null ? null : FieldKey(key),
+                title = title == null ? null : FieldKey(title),
                 status = status == null ? null : FieldKey(status),
+                states,
+                tones = states.ToDictionary(x => x, PocStatusTone.Of, StringComparer.OrdinalIgnoreCase),
+                fields = obj.Fields.Select(f => new
+                {
+                    key = FieldKey(f),
+                    name = f.Name,
+                    type = f.Type,
+                    system = f.System,
+                    required = f.Required,
+                    unit = f.Type == UxFieldType.Money && f.Format.Trim().Length is > 0 and <= 4 ? f.Format.Trim() : null,
+                    reference = f.Type == UxFieldType.Reference && _model.Object(f.Reference) is { } target ? Entity(target) : null
+                }).ToList(),
                 records = records.Select(r =>
                 {
                     var row = new Dictionary<string, JsonElement>
@@ -1060,7 +1201,7 @@ public sealed class PocSpecRenderer
         return "<template id=\"pocData\" data-poc-data>" + E(json) + "</template>";
     }
 
-    private static List<string> OptionsOf(UxField field) =>
+    internal static List<string> OptionsOf(UxField field) =>
         field.Options.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     // ---------------------------------------------------------------- tên, id, encode
@@ -1089,7 +1230,7 @@ public sealed class PocSpecRenderer
 
     private static bool IsNumeric(UxField? field) => field?.Type is UxFieldType.Number or UxFieldType.Money;
 
-    private static string Plural(string noun)
+    internal static string Plural(string noun)
     {
         var n = noun.Trim();
         if (n.Length == 0) return n;

@@ -515,6 +515,7 @@ public partial class PocTools
         var visualRan = false;
         IReadOnlyList<string> visualIssues = Array.Empty<string>();
         IReadOnlyList<string> visualWarnings = Array.Empty<string>();
+        IReadOnlyList<PocDesignScore> designScores = Array.Empty<PocDesignScore>();
         var contentHash = PocVerification.ContentHash(current);
         var previousVerification = PocVerification.TryLoad(CurrentWorkspacePath);
         var visualPlan = wantVisual && runtime.Screenshots.Count > 0
@@ -525,6 +526,7 @@ public partial class PocTools
             visualRan = true;
             visualIssues = previousVerification!.VisualIssues;
             visualWarnings = previousVerification.VisualWarnings;
+            designScores = previousVerification.DesignScores;
             sb.AppendLine();
             if (visualIssues.Count == 0 && visualWarnings.Count == 0)
             {
@@ -549,6 +551,7 @@ public partial class PocTools
             visualRan = visual.Ran;
             visualIssues = visual.Issues;
             visualWarnings = visual.Warnings;
+            designScores = visual.Scores;
             sb.AppendLine();
             if (!visual.Ran)
             {
@@ -563,6 +566,8 @@ public partial class PocTools
                 AppendVisualFindings(sb, visual.Issues, visual.Warnings);
             }
         }
+
+        AppendDesignScores(sb, designScores);
 
         // HỒI QUY giữa các vòng audit: so với bản chụp vòng TRƯỚC (đọc ở trên, trước khi ghi đè) và tìm rule/kịch
         // bản từng PASS mà vòng này FAIL hoặc biến mất. Không có tầng này thì một bản sửa làm gãy thứ đang
@@ -610,6 +615,7 @@ public partial class PocTools
             VisualWarnings = visualWarnings.ToList(),
             VisualIssues = visualIssues.ToList(),
             VisualContentHash = visualRan ? contentHash : null,
+            DesignScores = designScores.ToList(),
             Regressions = regressions
         };
 
@@ -651,6 +657,18 @@ public partial class PocTools
         if (runtimeIssues > 0 || scenarioIssues > 0 || coveredScreens < specScreens)
             return VisualPlan.Defer;
         return VisualPlan.Run;
+    }
+
+    // Thang chấm của senior designer, mỗi màn một dòng: agent thấy màn nào kém nhất và vì sao, kể cả khi màn đó
+    // không có lỗi bố cục nào. Màn dưới chuẩn đã thành VISUAL WARNING ở trên.
+    private static void AppendDesignScores(System.Text.StringBuilder sb, IReadOnlyList<PocDesignScore> scores)
+    {
+        if (scores.Count == 0)
+            return;
+        sb.AppendLine();
+        sb.AppendLine($"DESIGN SCORE (senior designer rubric, 1–5 per criterion; production bar {PocDesignScore.PassMark:0.0}):");
+        foreach (var score in scores.OrderBy(x => x.Overall))
+            sb.AppendLine("- " + score.Describe());
     }
 
     private static void AppendVisualFindings(System.Text.StringBuilder sb, IReadOnlyList<string> issues, IReadOnlyList<string> warnings)

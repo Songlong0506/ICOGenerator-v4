@@ -63,10 +63,14 @@ public class WorkflowTaskPromptBuilder
     /// Bước POC dựng theo ĐẶC TẢ MÀN HÌNH (định dạng <c>spec</c>, xem <see cref="Configuration.PocSettings"/>):
     /// dùng <c>Developer/poc-preview-spec.v1.md</c> thay cho prompt viết HTML. Các bước khác bỏ qua cờ này.
     /// </param>
+    /// <param name="handoffBlock">
+    /// Khối gói bàn giao của bản demo đã duyệt — chỉ bước Architecture/Implementation dùng, xem
+    /// <see cref="Poc.Handoff.PocHandoffService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
+    /// </param>
     public string Build(AgentTaskType taskType, string input, bool useBoschTemplate,
         string? revisionFeedback = null, string? previousOutput = null, string? acceptanceBlock = null,
         string? conventionsBlock = null, string? repositoriesBlock = null, string? deferredFeedbackBlock = null,
-        bool pocScreenSpec = false)
+        bool pocScreenSpec = false, string? handoffBlock = null)
     {
         var prompt = _promptTemplateService.Get(TemplatePath(taskType, useBoschTemplate, pocScreenSpec))
             .Replace("{{input}}", input ?? string.Empty);
@@ -82,6 +86,9 @@ public class WorkflowTaskPromptBuilder
 
         if (!string.IsNullOrWhiteSpace(repositoriesBlock))
             prompt += Environment.NewLine + repositoriesBlock;
+
+        if (!string.IsNullOrWhiteSpace(handoffBlock))
+            prompt += Environment.NewLine + handoffBlock;
 
         if (string.IsNullOrWhiteSpace(revisionFeedback))
             return prompt;

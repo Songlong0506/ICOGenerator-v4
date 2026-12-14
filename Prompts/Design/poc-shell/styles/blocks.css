@@ -3,6 +3,12 @@
            table)  ·  .cell-main / .cell-sub (two-line table cell)  ·  .avatar (initials)  ·  .kv (label /
            value list for detail screens)  ·  .steps (where a record is in its approval flow)  ·  .timeline
            (activity / approval history)  ·  .empty-state  ·  .board > .board-col > .board-card (kanban). */
+        /* A POC built from its screen spec wraps every block in .poc-block[data-poc-block="<key>"]: the anchor
+           that review notes and the hand-off spec use. It draws no box, so the wrapper changes no layout. */
+        .poc-block {
+            display: contents;
+        }
+
         .page-head {
             display: flex;
             flex-wrap: wrap;

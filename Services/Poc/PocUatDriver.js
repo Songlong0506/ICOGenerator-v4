@@ -129,8 +129,12 @@
     if (nq.length < 1) return null;
     const pools = [];
     if (screenNames().indexOf(nq) >= 0) pools.push(navLeaves());
-    for (const sc of scopes()) pools.push(Array.from(sc.querySelectorAll(CLICKABLE)).filter(visible));
+    // Nút sắp xếp ở tiêu đề cột mang đúng tên trường ("Status") — chỉ là lựa chọn cuối, để bước "chọn Status"
+    // trúng ô lọc / nút thật của màn chứ không phải đầu cột.
+    const sortHead = el => !!(el.closest && el.closest('th [data-sort]'));
+    for (const sc of scopes()) pools.push(Array.from(sc.querySelectorAll(CLICKABLE)).filter(visible).filter(el => !sortHead(el)));
     pools.push(navLeaves());
+    for (const sc of scopes()) pools.push(Array.from(sc.querySelectorAll('th [data-sort]')).filter(visible));
     for (const pool of pools) {
       const exact = pool.find(el => labelOf(el) === nq);
       if (exact) return exact;
@@ -162,6 +166,15 @@
       }
     }
     return null;
+  }
+
+  // Bảng có phân trang / bộ lọc (pocTable của shell): bản ghi kịch bản nhắc tới có thể nằm ở trang khác hay bị
+  // bộ lọc đang bật che. Người dùng thật sẽ lật trang / bỏ lọc — máy cũng vậy, qua window.pocReveal.
+  function revealRow(target) {
+    const nq = normLabel(target);
+    if (nq.length < 2 || typeof window.pocReveal !== 'function') return false;
+    const hit = Array.from(document.querySelectorAll('tr[data-paged-out], tr[data-filtered-out]')).find(tr => norm(tr.textContent).includes(nq));
+    try { return hit ? !!window.pocReveal(hit) : false; } catch (e) { return false; }
   }
 
   // Neo do agent khai báo (data-uat="{kịch bản}.{bước}"). Chỉ nhận phần tử BẤM ĐƯỢC — tự nó, hoặc điều
@@ -341,6 +354,7 @@
 
   async function click(target, anchor) {
     let el = anchoredControl(anchor, target) || findControl(target);
+    if (!el && revealRow(target)) el = findControl(target);
     let guessed = false;
     if (!el) { el = rowFallback(target); guessed = !!el; }
     if (!el) {
@@ -363,6 +377,7 @@
   }
 
   function check(target) {
+    if (!focusText().includes(normLabel(target))) revealRow(target);
     return out(focusText().includes(normLabel(target)) ? 'seen' : 'notseen', target);
   }
 
