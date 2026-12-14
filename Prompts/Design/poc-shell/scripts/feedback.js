@@ -40,6 +40,8 @@
           if (isLink) e.preventDefault();
           // A design action the logic script took over with pocAction() gives its own feedback.
           if (pocActionHandlers[b.getAttribute('data-poc-action')]) return;
+          // A design action the POC runtime carries out (transition, delete, view, export) reports its own result.
+          if (rtOwns(b)) return;
           toast(actionLabel(b));
         });
       });

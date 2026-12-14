@@ -67,7 +67,8 @@
           if (act === 'back') wizShow(host, st.index - 1);
           else if (act === 'next') { if (wizValid(host)) wizShow(host, st.index + 1); }
           else if (act === 'finish' && wizValid(host)) {
-            if (typeof st.opts.onFinish === 'function') st.opts.onFinish(); else toast('Submitted');
+            if (typeof st.opts.onFinish === 'function') st.opts.onFinish();
+            else if (!rtWizardFinish(host)) toast('Submitted');   // a spec POC's runtime creates the record
           }
           return;
         }
