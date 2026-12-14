@@ -3,8 +3,9 @@ using System.Diagnostics;
 using System.Text;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.Providers;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Probes;
 
 /// <summary>
 /// Nút "Test Prompt Caching" ở trang Models: bắn <see cref="ProbeCount"/> lời gọi GIỐNG HỆT nhau, mang chung một

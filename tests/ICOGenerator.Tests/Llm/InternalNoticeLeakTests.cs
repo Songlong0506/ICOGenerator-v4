@@ -1,6 +1,7 @@
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Tests.Llm;
 

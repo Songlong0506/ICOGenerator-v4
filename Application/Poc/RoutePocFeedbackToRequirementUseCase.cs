@@ -10,6 +10,7 @@ using Microsoft.Extensions.AI;
 using ICOGenerator.Application.Requirements;
 using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Application.Poc;
 

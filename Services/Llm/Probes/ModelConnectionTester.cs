@@ -5,8 +5,9 @@ using System.Net.Sockets;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Common;
+using ICOGenerator.Services.Llm.Providers;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Probes;
 
 /// <summary>
 /// <see cref="IModelConnectionTester"/> qua đúng đường dây thật của app: cùng <see cref="IChatClientFactory"/>

@@ -8,6 +8,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Requirements;
 

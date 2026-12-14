@@ -1,6 +1,7 @@
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
 using Xunit;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Tests.Llm;
 

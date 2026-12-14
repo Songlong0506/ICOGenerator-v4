@@ -7,6 +7,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Application.Poc;
 

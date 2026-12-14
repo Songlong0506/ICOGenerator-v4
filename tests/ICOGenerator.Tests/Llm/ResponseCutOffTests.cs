@@ -13,6 +13,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenAI;
 using Xunit;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Tests.Llm;
 

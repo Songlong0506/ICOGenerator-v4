@@ -23,6 +23,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ICOGenerator.Services.Learning;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Agents;
 

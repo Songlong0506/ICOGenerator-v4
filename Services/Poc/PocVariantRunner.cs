@@ -11,6 +11,7 @@ using ICOGenerator.Services.Tools;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Workflows;
 using ICOGenerator.Services.Requirements.Sources;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Services.Poc;
 

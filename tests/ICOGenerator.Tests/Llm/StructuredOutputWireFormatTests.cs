@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Tests.Llm;
 

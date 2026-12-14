@@ -1,6 +1,6 @@
 using ICOGenerator.Domain;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Cost;
 
 /// <summary>
 /// Quy tắc TẤT ĐỊNH trả lời đúng một câu: MỘT lời gọi model được phép mang bao nhiêu token prompt, đo

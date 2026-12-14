@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>Một dòng call log ở dạng đã đọc ra khỏi DB, đủ để dựng bản Markdown xuất ra.</summary>
 public sealed record ModelCallLogExportItem(

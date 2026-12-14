@@ -7,6 +7,7 @@ using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Tests.Llm;
 

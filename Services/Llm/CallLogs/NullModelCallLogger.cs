@@ -1,7 +1,7 @@
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// IModelCallLogger no-op cho các lời gọi eval. Lời gọi eval KHÔNG ghi vào AgentModelCallLogs vì bảng đó

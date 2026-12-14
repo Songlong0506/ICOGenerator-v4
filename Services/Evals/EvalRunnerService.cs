@@ -10,6 +10,8 @@ using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Services.Evals;
 

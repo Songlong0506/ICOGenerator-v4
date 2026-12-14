@@ -10,6 +10,7 @@ using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Interview;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Ux;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Requirements.Coverage;
 

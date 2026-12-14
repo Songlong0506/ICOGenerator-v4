@@ -24,6 +24,7 @@ using Xunit;
 using ICOGenerator.Application.Poc;
 using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Learning;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Projects;
 

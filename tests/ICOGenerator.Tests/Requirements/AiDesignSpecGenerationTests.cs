@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ICOGenerator.Services.Requirements.Documents;
 using ICOGenerator.Services.Requirements.Ux;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

@@ -19,6 +19,7 @@ using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Coverage;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Sources;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

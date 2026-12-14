@@ -1,6 +1,8 @@
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Budget;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Services.Llm;
 

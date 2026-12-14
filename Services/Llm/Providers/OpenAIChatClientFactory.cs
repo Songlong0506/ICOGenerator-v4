@@ -4,7 +4,7 @@ using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 using OpenAI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// Creates an OpenAI-compatible <see cref="IChatClient"/> per <see cref="AiModel"/>. Endpoint, model id

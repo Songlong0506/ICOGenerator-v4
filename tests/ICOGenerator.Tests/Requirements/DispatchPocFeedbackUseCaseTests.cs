@@ -15,6 +15,7 @@ using ICOGenerator.Application.Poc;
 using ICOGenerator.Application.Workflows;
 using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Ux;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

@@ -4,6 +4,7 @@ using ICOGenerator.Localization;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Services.Diagnostics.Checks;
 

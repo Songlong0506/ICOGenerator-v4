@@ -16,6 +16,7 @@ using Xunit;
 using ICOGenerator.Tests;
 using ICOGenerator.Services.Learning;
 using ICOGenerator.Application.Workflows;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Agents;
 

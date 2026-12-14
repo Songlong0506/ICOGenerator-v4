@@ -4,6 +4,7 @@ using ICOGenerator.Services.Llm;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Tests.Llm;
 

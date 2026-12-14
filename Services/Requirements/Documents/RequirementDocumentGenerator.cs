@@ -5,6 +5,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements.Templates;
 using ICOGenerator.Services.Artifacts;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Services.Requirements.Documents;
 

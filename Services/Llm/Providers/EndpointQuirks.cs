@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// Nhận biết những thứ một endpoint OpenAI-<i>compatible</i> TỪ CHỐI, và sửa lời gọi để thử lại. Đây là

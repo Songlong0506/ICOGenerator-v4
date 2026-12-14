@@ -1,5 +1,6 @@
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Llm;
 

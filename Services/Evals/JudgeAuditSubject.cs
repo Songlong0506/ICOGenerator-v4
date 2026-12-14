@@ -6,6 +6,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Interview;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Evals;
 

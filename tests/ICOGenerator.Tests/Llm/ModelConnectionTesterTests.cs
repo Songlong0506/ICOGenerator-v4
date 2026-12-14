@@ -4,6 +4,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Llm.Probes;
 
 namespace ICOGenerator.Tests.Llm;
 

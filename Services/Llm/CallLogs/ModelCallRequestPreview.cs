@@ -3,8 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.Providers;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// Dựng chuỗi JSON "request đã gửi" hiển thị trong màn Call Log. Đây KHÔNG phải body thật đi trên dây

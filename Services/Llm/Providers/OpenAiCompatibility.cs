@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// Small quirk table for the official OpenAI API, shared by the request-patching HTTP handler

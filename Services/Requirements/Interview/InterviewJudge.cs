@@ -7,6 +7,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Requirements.Interview;
 

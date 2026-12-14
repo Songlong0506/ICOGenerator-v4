@@ -5,8 +5,10 @@ using System.Runtime.CompilerServices;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.Cost;
+using ICOGenerator.Services.Llm.Providers;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// The single piece of per-model-call middleware shared by ALL execution paths — the agent's native

@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>Một lần chạy <c>claude -p</c>: đối số, system prompt (ghi ra file) và dòng JSON đưa vào stdin.</summary>
 /// <param name="Arguments">Đối số của CLI, KHÔNG gồm <c>--system-prompt-file</c> (runner tự thêm kèm đường dẫn file tạm).</param>

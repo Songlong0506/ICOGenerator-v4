@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// <see cref="IChatClient"/> cho model Claude chạy qua <b>Claude Code CLI</b> (<c>claude -p</c>) đã đăng nhập

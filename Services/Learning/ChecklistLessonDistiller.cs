@@ -3,6 +3,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Services.Learning;
 

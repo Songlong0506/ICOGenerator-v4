@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// Dựng phần "Response" của call log cho một lượt có gọi tool hoặc có suy luận ẩn: chữ của model (nếu có),

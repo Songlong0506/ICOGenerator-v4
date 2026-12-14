@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Cost;
 
 /// <summary>
 /// Đọc KÍCH THƯỚC (px) của một ảnh từ phần HEADER của file — không giải mã pixel, không kéo thêm thư viện

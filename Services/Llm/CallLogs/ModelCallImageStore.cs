@@ -1,6 +1,6 @@
 using ICOGenerator.Services.Artifacts;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// Lưu và tìm lại các ẢNH đã gửi kèm một lời gọi model, để màn Model Invocation Detail mở được đúng những

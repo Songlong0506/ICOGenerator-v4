@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// Phần chung của hai client nói định dạng nội dung của Anthropic (<see cref="AnthropicVertexChatClient"/> gửi qua

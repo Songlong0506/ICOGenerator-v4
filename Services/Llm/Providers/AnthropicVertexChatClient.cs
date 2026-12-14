@@ -10,7 +10,7 @@ using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>
 /// <see cref="IChatClient"/> cho model Claude chạy trên Vertex AI, gọi bằng API GỐC

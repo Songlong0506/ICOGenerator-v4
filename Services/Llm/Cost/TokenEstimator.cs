@@ -1,6 +1,6 @@
 using Microsoft.ML.Tokenizers;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Cost;
 
 /// <summary>
 /// Đếm token của phần CHỮ bằng tokenizer THẬT (<c>o200k_base</c> — bảng mã của dòng GPT-4o/5 và là

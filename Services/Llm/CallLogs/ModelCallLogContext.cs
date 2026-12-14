@@ -1,6 +1,6 @@
 using ICOGenerator.Domain;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>
 /// Identifies one model-call site for the call log: which project/agent it belongs to, the <see cref="Purpose"/>

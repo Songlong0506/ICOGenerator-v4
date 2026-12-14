@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Cost;
 
 /// <summary>
 /// Đơn giá của một model, gói lại thành MỘT tham số. Ba số cùng kiểu <c>decimal</c> đứng rời nhau trong

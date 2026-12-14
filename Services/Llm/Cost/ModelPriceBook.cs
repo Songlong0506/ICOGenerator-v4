@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.Cost;
 
 /// <summary>
 /// Bảng đơn giá model đã nạp sẵn, tra theo <c>ModelId</c> (+ <c>Endpoint</c> khi log có). Đi kèm <see cref="LlmCost"/>: <c>LlmCost</c> là

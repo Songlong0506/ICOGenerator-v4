@@ -3,6 +3,7 @@ using ICOGenerator.Localization;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Json;
+using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Services.Diagnostics.Checks;
 

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 /// <summary>Một ảnh đi kèm lượt gọi model: vị trí trong request, tên hiển thị, media type, và bytes.</summary>
 /// <param name="Index">Thứ tự ảnh trong lượt gọi (1-based) — khóa để UI xin lại đúng tấm đó.</param>

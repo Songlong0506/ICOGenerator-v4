@@ -2,6 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Services.Budget;
 

@@ -3,7 +3,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Services.Llm.CallLogs;
 
 public class ModelCallLogger : IModelCallLogger
 {
