@@ -1,0 +1,17 @@
+        /* ---------- Small screens (< 760px): sidebar overlays the content, imprint stacks ---------- */
+        @media (max-width:760px) {
+            .sidebar {
+                position: absolute;
+                z-index: var(--z-overlay);
+                height: calc(100vh - var(--supergraphic-h));
+            }
+
+            .imprint-grid {
+                grid-template-columns: 1fr;
+                gap: var(--space-1) 0;
+            }
+
+                .imprint-grid dd {
+                    margin-bottom: var(--space-2-5);
+                }
+        }

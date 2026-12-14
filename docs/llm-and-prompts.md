@@ -668,7 +668,7 @@ và mục REGRESSIONS) — agent đọc được hai đặc tả khác nhau cho 
 | `Eval/judge.v1.md` | LLM-judge chấm điểm eval 1–5 + đối chiếu ĐẠT/TRƯỢT từng dòng tiêu chí |
 | `Eval/judge-audit-arbiter.v1.md` | **Trọng tài phân xử** của [kiểm toán trọng tài](supporting-features.md#kiểm-toán-trọng-tài): nhận nguyên văn system prompt + đầu vào của một lượt trọng tài đã log cùng các phán quyết dán nhãn A/B, trả `{verdict, notes}` — `verdict` theo đúng schema của trọng tài đang kiểm toán |
 | `Eval/persona.v1.md` | Model đóng vai NGƯỜI DÙNG NGHIỆP VỤ trong scenario eval kiểu `Interview` (đo cả cuộc phỏng vấn, không chỉ một lượt) |
-| `Design/poc-template.html` | Shell HTML của POC (sidebar/topbar/Bootstrap + engine `data-crud-*` + bộ đổi vai **VIEW AS** cuối sidebar, hai vùng marker `POC_CONTENT`/`POC_SCRIPT`) — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo) |
+| `Design/poc-shell/` | Nguồn vỏ POC (không phải prompt): `manifest.json`, `shell.html`, `styles/` (token + CSS), `scripts/`, `vendor/` (Bootstrap nhúng tại chỗ), `gallery.html` — `PocShell` ghép thành shell HTML của POC (sidebar/topbar + engine `data-crud-*` + bộ đổi vai **VIEW AS**, hai vùng marker `POC_CONTENT`/`POC_SCRIPT`) — xem [workspace-and-poc.md](workspace-and-poc.md#vỏ-poc-và-design-system) |
 
 ### Prompt Studio — sửa runtime, rollback, gắn với eval
 
@@ -689,6 +689,8 @@ deploy, và eval run không biết mình đã đo phiên bản nào. Nay có m�
   File / DB v{n}), trang chi tiết (editor + "Lưu & kích hoạt", lịch sử, "Kích hoạt" rollback,
   "Quay về file"), trang **Diff** giữa hai mốc (mốc `0` = file; tái dùng `DocumentDiffService` +
   style diff của doc-history). Mọi thao tác ghi vào **Audit Log** (category `Prompt`).
+  Cùng controller có `PocGallery` (chỉ đọc): trang gallery của design system POC ghép từ
+  `Design/poc-shell/` — xem [workspace-and-poc.md](workspace-and-poc.md#vỏ-poc-và-design-system).
 - **Gắn với eval**: `EvalRunnerService` hỏi provider trước khi chạy từng scenario và snapshot
   `EvalResult.PromptVersionId/PromptVersionNumber` (Guid + số, **không FK** — như mọi tham chiếu
   eval khác; null = nội dung file). Chi tiết run hiển thị "prompt v{n}/file" từng kết quả; màn so

@@ -18,6 +18,7 @@ public class PromptsController : Controller
     private readonly ActivatePromptVersionUseCase _activateVersion;
     private readonly RevertPromptToFileUseCase _revertToFile;
     private readonly GetPromptVersionDownloadQuery _getDownload;
+    private readonly GetPocGalleryQuery _getPocGallery;
 
     public PromptsController(
         GetPromptDetailQuery getDetail,
@@ -25,7 +26,8 @@ public class PromptsController : Controller
         SavePromptVersionUseCase saveVersion,
         ActivatePromptVersionUseCase activateVersion,
         RevertPromptToFileUseCase revertToFile,
-        GetPromptVersionDownloadQuery getDownload)
+        GetPromptVersionDownloadQuery getDownload,
+        GetPocGalleryQuery getPocGallery)
     {
         _getDetail = getDetail;
         _getDiff = getDiff;
@@ -33,6 +35,16 @@ public class PromptsController : Controller
         _activateVersion = activateVersion;
         _revertToFile = revertToFile;
         _getDownload = getDownload;
+        _getPocGallery = getPocGallery;
+    }
+
+    // Gallery của design system POC: mọi thành phần/trạng thái mà POC sinh ra được dùng — để BA/dev đối chiếu
+    // và để người sửa token thấy ngay tác động. Phục vụ như mọi trang POC (CSP sandbox).
+    [HttpGet]
+    public IActionResult PocGallery()
+    {
+        var html = _getPocGallery.Execute();
+        return html == null ? NotFound("POC design system source not found.") : PocDemoResponse.FromHtml(this, html);
     }
 
     [HttpGet]

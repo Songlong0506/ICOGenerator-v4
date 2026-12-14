@@ -24,7 +24,7 @@ public sealed record PocAuditOutcome(
 /// </summary>
 public static partial class PocAudit
 {
-    // Ids owned by the shell (poc-template.html); feature content reusing one makes Bootstrap open the
+    // Ids owned by the shell (Prompts/Design/poc-shell/shell.html); feature content reusing one makes Bootstrap open the
     // wrong dialog or the shell script wire the wrong element. Must match the prompt's reserved list.
     private static readonly string[] ReservedIds =
         ["appShell", "userModal", "imprintModal", "toastHost", "sbToggle", "navUser", "navUserRole", "navImprint", "viewAs", "viewAsList"];

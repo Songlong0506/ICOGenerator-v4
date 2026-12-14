@@ -2,7 +2,7 @@ namespace ICOGenerator.Services.Poc;
 
 /// <summary>
 /// Chuẩn bị <c>04_Implementation/</c> cho một lượt DỰNG MỚI bản demo: seed <c>poc-demo.html</c> từ
-/// <c>poc-template.html</c> với vùng <c>POC_CONTENT</c> thu về một placeholder — agent chỉ sửa
+/// vỏ POC (ghép từ <c>Prompts/Design/poc-shell/</c> — xem <see cref="PocShell"/>) với vùng <c>POC_CONTENT</c> thu về một placeholder — agent chỉ sửa
 /// vùng nội dung, không phải chép lại cả vỏ (đỡ token mỗi lượt; một ReplaceInFile tất định thay vì tái tạo
 /// nguyên khối ~160 dòng vốn luôn trượt "Old text not found").
 ///
@@ -20,22 +20,21 @@ namespace ICOGenerator.Services.Poc;
 /// </summary>
 public static class PocDemoSeeder
 {
-    /// <summary>Đường dẫn template gốc, tính từ ContentRootPath (cùng gốc "Prompts" với PromptTemplateService).</summary>
-    public static string TemplatePath(string contentRootPath) =>
-        Path.Combine(contentRootPath, "Prompts", "Design", "poc-template.html");
+    /// <summary>Thư mục nguồn vỏ POC, tính từ ContentRootPath (cùng gốc "Prompts" với PromptTemplateService).</summary>
+    public static string ShellDirectory(string contentRootPath) => PocShell.DirectoryPath(contentRootPath);
 
     /// <summary>
     /// Seed bản demo vào <paramref name="implementationDir"/>. Trả false khi không có
-    /// template (cài đặt thiếu file) — bên gọi tự quyết định đó là lỗi hay bỏ qua.
+    /// nguồn vỏ POC (cài đặt thiếu thư mục) — bên gọi tự quyết định đó là lỗi hay bỏ qua.
     /// </summary>
-    public static async Task<bool> SeedAsync(string templatePath, string implementationDir, CancellationToken cancellationToken = default)
+    public static async Task<bool> SeedAsync(string shellDirectory, string implementationDir, CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(templatePath))
+        if (!PocShell.Exists(shellDirectory))
             return false;
 
         Directory.CreateDirectory(implementationDir);
 
-        var template = await File.ReadAllTextAsync(templatePath, cancellationToken);
+        var template = PocShell.Compose(shellDirectory);
         var seeded = PocTemplate.SeedFromTemplate(template);
         var demoPath = Path.Combine(implementationDir, "poc-demo.html");
 

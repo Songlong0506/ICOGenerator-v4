@@ -32,7 +32,7 @@ public class BaseRoleTests
     }
 
     [Theory]
-    [InlineData("Prompts/Design/poc-template.html")]
+    [InlineData("Prompts/Design/poc-shell/scripts/roles.js")]
     [InlineData("Services/Poc/PlaywrightPocRuntimeChecker.cs")]
     public void ShellAndRuntimeCheckerCarryTheSameBaseRoleList(string relativePath)
     {

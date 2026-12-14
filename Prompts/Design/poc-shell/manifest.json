@@ -1,0 +1,52 @@
+{
+  "designSystemVersion": "1.0.0",
+  "shell": "shell.html",
+  "gallery": "gallery.html",
+  "styles": [
+    "styles/tokens.css",
+    "styles/base.css",
+    "styles/bootstrap-theme.css",
+    "styles/layout-shell.css",
+    "styles/layout-main.css",
+    "styles/content.css",
+    "styles/blocks.css",
+    "styles/kit-dashboard.css",
+    "styles/kit-library.css",
+    "styles/kit-list-detail.css",
+    "styles/kit-wizard.css",
+    "styles/kit-calendar.css",
+    "styles/kit-master-queue.css",
+    "styles/dialogs.css",
+    "styles/toast.css",
+    "styles/responsive.css"
+  ],
+  "scripts": [
+    "scripts/navigation.js",
+    "scripts/roles.js",
+    "scripts/feedback.js",
+    "scripts/crud.js",
+    "scripts/atomic-cells.js",
+    "scripts/kit-dashboard.js",
+    "scripts/kit-library.js",
+    "scripts/kit-list-detail.js",
+    "scripts/kit-wizard.js",
+    "scripts/kit-calendar.js",
+    "scripts/kit-queue.js",
+    "scripts/hooks.js"
+  ],
+  "vendor": {
+    "styles": [
+      "vendor/bootstrap-5.3.3.min.css",
+      "vendor/bootstrap-icons-1.13.2.min.css"
+    ],
+    "scripts": [
+      "vendor/bootstrap-5.3.3.bundle.min.js"
+    ],
+    "inlineAssets": {
+      "fonts/bootstrap-icons.woff2": "vendor/bootstrap-icons-1.13.2.woff2"
+    },
+    "dropAssets": [
+      "fonts/bootstrap-icons.woff"
+    ]
+  }
+}

@@ -14,7 +14,7 @@ namespace ICOGenerator.Contracts.Requirements;
 /// <list type="bullet">
 ///   <item>bảng phân quyền — <c>PermissionMatrixBuilder</c> nâng phạm vi của mọi vai lên ít nhất bằng vai nền
 ///   trên từng dòng, nên spec § 6b đã đúng từ nguồn;</item>
-///   <item>shell POC — <c>roleAllows</c> trong <c>Prompts/Design/poc-template.html</c>: mục menu / màn hình
+///   <item>shell POC — <c>roleAllows</c> trong <c>Prompts/Design/poc-shell/scripts/roles.js</c>: mục menu / màn hình
 ///   khai báo vai nền trong <c>data-roles</c> thì mọi vai đều mở được;</item>
 ///   <item>tầng tự kiểm POC — <c>PocAudit</c> và lượt đổi vai của <c>PocRuntimeChecker</c> hiểu cùng luật đó.</item>
 /// </list>

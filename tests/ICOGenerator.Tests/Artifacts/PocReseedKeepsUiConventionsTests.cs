@@ -35,7 +35,7 @@ public class PocReseedKeepsUiConventionsTests : IDisposable
         PocSnapshots.TryCapture(_workspace, demoPath);
 
         // Đúng ba việc EnsureDesignAssetsAsync làm khi dựng lại POC từ đầu.
-        var template = File.ReadAllText(TemplatePath());
+        var template = PocShellSource.Compose();
         File.WriteAllText(demoPath, PocTemplate.SeedFromTemplate(template)!);
         PocVerification.Reset(_workspace);
         PocSnapshots.Reset(_workspace);
@@ -50,19 +50,6 @@ public class PocReseedKeepsUiConventionsTests : IDisposable
         Assert.Contains("Gửi duyệt", File.ReadAllText(conventionsPath));
     }
 
-    // Cùng cách tìm Prompts/ như PromptConventionTests: ưu tiên bản copy trong bin, không có thì đi ngược
-    // lên repo root.
-    private static string TemplatePath()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "Prompts", "Design", "poc-template.html");
-            if (File.Exists(candidate))
-                return candidate;
-        }
-
-        throw new FileNotFoundException("Không tìm thấy Prompts/Design/poc-template.html từ " + AppContext.BaseDirectory);
-    }
 
     public void Dispose()
     {

@@ -1,0 +1,80 @@
+        /* ---------- List + detail kit (screen pattern `list-detail`) ----------
+           .split > .split-list (the table; rows carry data-id and become selectable) + .split-detail (white
+           panel: .split-detail-head with the record title / status / actions, .split-detail-body with .kv,
+           .timeline…; an .empty-state until a row is picked). The shell marks the clicked row .is-selected and
+           fires 'poc:select' — see window.pocSelect. Below 992px the panel stacks under the list. */
+        .split {
+            display: grid;
+            grid-template-columns: minmax(0, 5fr) minmax(300px, 4fr);
+            gap: var(--space-4);
+            align-items: start;
+        }
+
+        .split-list {
+            min-width: 0;
+        }
+
+        .split-list tr[data-id] {
+            cursor: pointer;
+        }
+
+        .table > tbody > tr.is-selected > * {
+            --bs-table-bg-state: var(--color-primary-bg-strong);
+        }
+
+        .table > tbody > tr.is-selected > :first-child {
+            box-shadow: inset 3px 0 0 var(--color-primary), inset 0 0 0 9999px var(--color-primary-bg-strong);
+        }
+
+        .split-detail {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            position: sticky;
+            top: 0;
+            max-height: calc(100vh - var(--topbar-h) - var(--supergraphic-h) - 48px);
+            overflow: auto;
+            min-width: 0;
+        }
+
+        .split-detail-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-2) var(--space-3);
+            padding: var(--space-3-5) var(--space-4-5);
+            border-bottom: 1px solid var(--color-border-subtle);
+        }
+
+            .split-detail-head h3 {
+                font-size: var(--font-size-xl);
+                margin: 0;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: var(--space-2);
+            }
+
+            .split-detail-head .page-sub {
+                margin-top: var(--space-0-5);
+            }
+
+        .split-detail-body {
+            padding: var(--space-3-5) var(--space-4-5) var(--space-4-5);
+        }
+
+            .split-detail-body > h4 {
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-bold);
+                color: var(--color-text-muted);
+                text-transform: uppercase;
+                letter-spacing: .02em;
+                margin: var(--space-4-5) 0 var(--space-2);
+            }
+
+                .split-detail-body > h4:first-child {
+                    margin-top: 0;
+                }
+

@@ -1,0 +1,70 @@
+        /* ---------- Bosch theme over Bootstrap components ---------- */
+        .btn {
+            font-weight: var(--font-weight-semibold);
+        }
+
+        .btn-primary {
+            --bs-btn-bg: var(--color-primary);
+            --bs-btn-border-color: var(--color-primary);
+            --bs-btn-hover-bg: var(--color-primary-hover);
+            --bs-btn-hover-border-color: var(--color-primary-hover);
+            --bs-btn-active-bg: var(--color-primary-active);
+            --bs-btn-active-border-color: var(--color-primary-active);
+            --bs-btn-disabled-bg: var(--color-disabled-bg);
+            --bs-btn-disabled-border-color: var(--color-disabled-bg);
+        }
+
+        .btn-outline-primary {
+            --bs-btn-color: var(--color-primary);
+            --bs-btn-border-color: var(--color-primary);
+            --bs-btn-hover-bg: var(--color-primary);
+            --bs-btn-hover-border-color: var(--color-primary);
+            --bs-btn-active-bg: var(--color-primary-active);
+            --bs-btn-active-border-color: var(--color-primary-active);
+        }
+
+        .btn-link {
+            --bs-btn-color: var(--color-primary);
+            --bs-btn-hover-color: var(--color-primary-hover);
+            text-decoration: none;
+        }
+
+        .form-control:focus, .form-select:focus, .form-check-input:focus {
+            border-color: var(--color-primary);
+            box-shadow: var(--focus-ring);
+        }
+
+        .form-check-input:checked {
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
+        }
+
+        .page-link {
+            color: var(--color-primary);
+        }
+
+        .page-item.active .page-link {
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
+        }
+
+        /* Sidebar nav icons (Bootstrap Icons font, loaded via the <link> in <head>). */
+        .ico {
+            width: 20px;
+            height: 20px;
+            flex: 0 0 auto;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .nav-item > .bi {
+            font-size: var(--font-size-xl);
+            width: 20px;
+            flex: 0 0 auto;
+            text-align: center;
+            line-height: var(--line-height-none);
+        }
+

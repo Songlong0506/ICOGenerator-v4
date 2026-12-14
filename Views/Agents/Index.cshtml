@@ -49,6 +49,8 @@
                 <div>
                     <h2>Shared / General</h2>
                 </div>
+                @* Gallery của design system POC (Prompts/Design/poc-shell): xem mọi thành phần mà POC sinh ra dùng. *@
+                <a class="btn outline" asp-controller="Prompts" asp-action="PocGallery" target="_blank" rel="noopener">POC design system</a>
             </div>
             @await Html.PartialAsync("_PromptList", prompts)
         }

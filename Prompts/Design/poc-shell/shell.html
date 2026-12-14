@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>POC</title>
+    <!-- @poc-shell version -->
+    <!-- Bootstrap 5.3 + Bootstrap Icons, embedded so the POC works offline. Themed to Bosch by the
+         design-system <style> below; the matching JS bundle sits near the end of <body>. -->
+    <!-- @poc-shell vendor-styles -->
+    <style>
+    /* @poc-shell styles */
+    </style>
+</head>
+<body>
+    <div class="app-shell" id="appShell">
+
+        <div class="supergraphic"></div>
+
+        <div class="app-body">
+
+            <!-- ===== Sidebar ===== -->
+            <aside class="sidebar">
+                <div class="sidebar-head">
+                    <span class="app-name">App Name</span>
+                    <button class="sb-toggle" id="sbToggle" title="Toggle menu" aria-label="Toggle menu">
+                        <svg class="ico ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                        <svg class="ico ico-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+                    </button>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <!-- Leaf item -->
+                    <div class="nav-item active" title="Overview">
+                        <i class="bi bi-grid" aria-hidden="true"></i>
+                        <span class="nav-label">Overview</span>
+                    </div>
+
+                    <!-- Expandable group (accordion). Each sub-item's label matches a data-view below. -->
+                    <div class="nav-group open">
+                        <div class="nav-item" title="Records">
+                            <i class="bi bi-folder2" aria-hidden="true"></i>
+                            <span class="nav-label">Records</span>
+                            <svg class="ico nav-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                        </div>
+                        <div class="nav-sub">
+                            <div class="nav-item">
+                                <i class="bi bi-list-ul" aria-hidden="true"></i>
+                                <span class="nav-label">All Records</span>
+                            </div>
+                            <div class="nav-item">
+                                <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                                <span class="nav-label">Add Record</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Another expandable group -->
+                    <div class="nav-group">
+                        <div class="nav-item" title="Reports">
+                            <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                            <span class="nav-label">Reports</span>
+                            <svg class="ico nav-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                        </div>
+                        <div class="nav-sub">
+                            <div class="nav-item"><i class="bi bi-calendar3" aria-hidden="true"></i><span class="nav-label">Monthly Summary</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Samples of the master-data and queue patterns -->
+                    <div class="nav-item" title="Master Data">
+                        <i class="bi bi-database" aria-hidden="true"></i>
+                        <span class="nav-label">Master Data</span>
+                    </div>
+                    <div class="nav-item" title="Approval Queue">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <span class="nav-label">Approval Queue</span>
+                        <span class="nav-badge">3</span>
+                    </div>
+
+                    <!-- Samples of the list + detail, wizard and calendar patterns -->
+                    <div class="nav-item" title="Request Desk">
+                        <i class="bi bi-layout-split" aria-hidden="true"></i>
+                        <span class="nav-label">Request Desk</span>
+                    </div>
+                    <div class="nav-item" title="New Request">
+                        <i class="bi bi-ui-checks" aria-hidden="true"></i>
+                        <span class="nav-label">New Request</span>
+                    </div>
+                    <div class="nav-item" title="Team Calendar">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <span class="nav-label">Team Calendar</span>
+                    </div>
+
+                    <!-- Library sample (pattern `library`) -->
+                    <div class="nav-item" title="Document Library">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                        <span class="nav-label">Document Library</span>
+                    </div>
+
+                    <!-- Settings group -->
+                    <div class="nav-group">
+                        <div class="nav-item" title="Settings">
+                            <i class="bi bi-gear" aria-hidden="true"></i>
+                            <span class="nav-label">Settings</span>
+                            <svg class="ico nav-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                        </div>
+                        <div class="nav-sub">
+                            <div class="nav-item"><i class="bi bi-sliders" aria-hidden="true"></i><span class="nav-label">Preferences</span></div>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- ===== Bottom: VIEW AS (role switcher) + User + Imprint (fixed defaults) ===== -->
+                <div class="sidebar-foot">
+                    <!-- VIEW AS — the demo's persona switch. The list is built by SetPocContent's
+                         'roles' parameter, one button per role of the spec's Permission Matrix:
+                           <button type="button" class="view-as-item active" data-role="Manager">Manager</button>
+                         With fewer than two roles the shell hides the whole block. -->
+                    <div class="view-as" id="viewAs">
+                        <div class="view-as-head">View as (demo)</div>
+                        <div class="view-as-list" id="viewAsList"></div>
+                    </div>
+                    <div class="nav-item" id="navUser" title="User" data-bs-toggle="modal" data-bs-target="#userModal">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span class="nav-label">EXTERNAL User Name<small class="nav-role" id="navUserRole" hidden></small></span>
+                    </div>
+                    <div class="nav-item" id="navImprint" title="Imprint" data-bs-toggle="modal" data-bs-target="#imprintModal">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span class="nav-label">Imprint</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- ===== Main column ===== -->
+            <div class="main-col">
+
+                <!-- Fixed top bar: breadcrumb (left) + Bosch logo (right) -->
+                <header class="topbar">
+                    <div class="breadcrumb">Home <span class="sep">&rsaquo;</span> Overview</div>
+                    <div class="topbar-spacer"></div>
+                    <div class="bosch-logo" role="img" aria-label="BOSCH"></div>
+                </header>
+
+                <main class="page">
+
+                    <!-- POC_CONTENT_START : replace everything below with the feature UI -->
+                    <!-- Each screen is a .page-view; only the .active one shows. Clicking its nav item
+                         (data-view === the nav label) reveals it and hides the others. Authored with
+                         Bootstrap classes (themed to Bosch by the <style> in <head>). -->
+                    <section class="page-view active" data-view="Overview">
+                        <div class="page-head">
+                            <div>
+                                <h2>Records</h2>
+                                <div class="page-sub">Everything stored in this demo, saved in your browser (localStorage)</div>
+                            </div>
+                            <div class="page-actions">
+                                <button class="btn btn-outline-secondary" data-crud-reset="record"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore sample data</button>
+                                <button class="btn btn-primary" data-crud-add="record" data-bs-toggle="modal" data-bs-target="#recordModal"><i class="bi bi-plus-lg me-1"></i>Add Record</button>
+                            </div>
+                        </div>
+
+                        <div class="toolbar">
+                            <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search records" aria-label="Search records" /></div>
+                            <select class="form-select" aria-label="Category"><option>All categories</option><option>General</option><option>Priority</option></select>
+                            <div class="toolbar-end text-muted small"><span><span data-crud-count="record">0</span> records</span></div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" data-crud-table="record" data-crud-modal="#recordModal">
+                                <thead>
+                                    <tr>
+                                        <th data-field="name">Name</th>
+                                        <th data-field="category">Category</th>
+                                        <th data-field="status">Status</th>
+                                        <th data-actions>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Alpha entry</td><td>General</td><td>Active</td></tr>
+                                    <tr><td>Beta entry</td><td>Priority</td><td>Archived</td></tr>
+                                    <tr><td>Gamma entry</td><td>General</td><td>Active</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="page-view" data-view="All Records">
+                        <div class="page-head">
+                            <div>
+                                <h2>All Records</h2>
+                                <div class="page-sub">Same records as the Overview — add / edit / delete stays in sync across screens and reloads</div>
+                            </div>
+                            <div class="page-actions">
+                                <button class="btn btn-outline-secondary" data-no-toast onclick="pocNavigate('Record Detail')"><i class="bi bi-file-earmark-text me-1"></i>View sample detail</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" data-crud-table="record" data-crud-modal="#recordModal">
+                                <thead>
+                                    <tr>
+                                        <th data-field="name">Name</th>
+                                        <th data-field="category">Category</th>
+                                        <th data-field="status">Status</th>
+                                        <th data-actions>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Detail screen sample (drilldown: no menu item, opened with pocNavigate): header with status
+                         chip + actions, approval steps, a label/value card beside an activity timeline. -->
+                    <section class="page-view" data-view="Record Detail">
+                        <div class="page-head">
+                            <div>
+                                <h2>Alpha entry <span class="badge text-bg-warning">Pending review</span></h2>
+                                <div class="page-sub">REC-0001 · created 2026-03-02</div>
+                            </div>
+                            <div class="page-actions">
+                                <button class="btn btn-outline-danger">Reject</button>
+                                <button class="btn btn-primary">Approve</button>
+                            </div>
+                        </div>
+                        <ol class="steps">
+                            <li class="done">Draft</li>
+                            <li class="current">Review</li>
+                            <li>Approved</li>
+                        </ol>
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <div class="card h-100">
+                                    <div class="card-header">Details</div>
+                                    <div class="card-body">
+                                        <dl class="kv">
+                                            <dt>Name</dt><dd>Alpha entry</dd>
+                                            <dt>Category</dt><dd>General</dd>
+                                            <dt>Owner</dt><dd><span class="d-inline-flex align-items-center gap-2"><span class="avatar">AN</span>An Nguyen</span></dd>
+                                            <dt>Description</dt><dd>A sample record used to show the detail layout.</dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100">
+                                    <div class="card-header">Activity</div>
+                                    <div class="card-body">
+                                        <ul class="timeline">
+                                            <li><div class="tl-title">Submitted for review</div><div class="tl-meta">2026-03-03 · An Nguyen</div></li>
+                                            <li class="is-muted"><div class="tl-title">Created</div><div class="tl-meta">2026-03-02 · An Nguyen</div></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="page-view" data-view="Add Record">
+                        <div class="page-head">
+                            <div>
+                                <h2>Add Record</h2>
+                                <div class="page-sub">Saving adds a record to localStorage. Fields marked (*) are mandatory.</div>
+                            </div>
+                        </div>
+                        <div class="card" style="max-width:560px">
+                            <div class="card-body">
+                                <form data-crud-form="record">
+                                    <div class="mb-3"><label class="form-label">Name (*)</label><input class="form-control" type="text" name="name" required placeholder="Record name" /></div>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-sm-6"><label class="form-label">Category</label><select class="form-select" name="category"><option>General</option><option>Priority</option></select></div>
+                                        <div class="col-sm-6"><label class="form-label">Status</label><select class="form-select" name="status"><option>Active</option><option>Archived</option></select></div>
+                                    </div>
+                                    <div class="d-flex gap-2 justify-content-end"><button type="reset" class="btn btn-outline-secondary">Clear</button><button type="submit" class="btn btn-primary">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Dashboard kit sample: header, KPI tiles, then charts drawn by the shell's
+                         window.pocChart. Static data-chart JSON here only because the template has no page
+                         script — a generated POC calls pocChart() from its script with computed values. -->
+                    <section class="page-view dash" data-view="Monthly Summary">
+                        <div class="page-head">
+                            <div>
+                                <h2>Monthly Summary</h2>
+                                <div class="page-sub">Records opened and closed this year</div>
+                            </div>
+                            <div class="page-actions">
+                                <select class="form-select form-select-sm" aria-label="Period"><option>This year</option><option>Last 6 months</option></select>
+                            </div>
+                        </div>
+                        <div class="kpi-grid">
+                            <div class="kpi">
+                                <div class="kpi-top"><span class="kpi-label">Records stored</span><span class="kpi-icon"><i class="bi bi-folder2-open"></i></span></div>
+                                <div class="kpi-value" data-crud-count="record">0</div>
+                                <div class="kpi-foot">Saved in your browser</div>
+                            </div>
+                            <div class="kpi">
+                                <div class="kpi-top"><span class="kpi-label">Closed</span><span class="kpi-icon is-good"><i class="bi bi-check2-circle"></i></span></div>
+                                <div class="kpi-value">94</div>
+                                <div class="kpi-foot"><span class="kpi-delta is-good"><i class="bi bi-arrow-up-short"></i>12%</span>vs last month</div>
+                            </div>
+                            <div class="kpi">
+                                <div class="kpi-top"><span class="kpi-label">Still open</span><span class="kpi-icon is-warn"><i class="bi bi-hourglass-split"></i></span></div>
+                                <div class="kpi-value">34</div>
+                                <div class="kpi-foot"><span class="kpi-delta is-bad"><i class="bi bi-arrow-up-short"></i>5%</span>vs last month</div>
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <div class="card chart-card h-100"><div class="card-body">
+                                    <div class="chart-head"><div><h3 class="chart-title">Opened vs closed</h3><p class="chart-sub">Records per month</p></div></div>
+                                    <div data-chart='{"type":"bar","title":"Opened vs closed","labels":["Jan","Feb","Mar","Apr","May","Jun"],"series":[{"name":"Opened","data":[18,22,19,25,21,23]},{"name":"Closed","data":[12,17,15,18,16,16]}]}'></div>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card chart-card h-100"><div class="card-body">
+                                    <div class="chart-head"><div><h3 class="chart-title">Open by status</h3><p class="chart-sub">Where the 34 open records are</p></div></div>
+                                    <div data-chart='{"type":"donut","title":"Open by status","labels":["Draft","In review","Waiting"],"data":[14,12,8],"centerLabel":"Open"}'></div>
+                                </div></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Master data sample (pattern `master-data`): one Bootstrap tab per catalog, each run by the CRUD
+                         engine — search box, Add, Active / Inactive status with Deactivate instead of Delete, unique
+                         names. Any <select data-crud-options="skill:name"> elsewhere lists the active skills. -->
+                    <section class="page-view" data-view="Master Data">
+                        <div class="page-head">
+                            <div>
+                                <h2>Master Data</h2>
+                                <div class="page-sub">Values used across the app — retired values are kept, not deleted</div>
+                            </div>
+                        </div>
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mdSkill" type="button" role="tab">Skill <span class="badge" data-crud-count="skill"></span></button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mdDegree" type="button" role="tab">Degree <span class="badge" data-crud-count="degree"></span></button></li>
+                        </ul>
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="mdSkill" role="tabpanel">
+                                <div class="toolbar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" data-crud-search="skill" placeholder="Search skills" aria-label="Search skills" /></div>
+                                    <div class="toolbar-end"><button class="btn btn-primary" data-crud-add="skill" data-bs-toggle="modal" data-bs-target="#skillModal"><i class="bi bi-plus-lg me-1"></i>Add Skill</button></div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle" data-crud-table="skill" data-crud-modal="#skillModal" data-crud-status="status">
+                                        <thead><tr><th data-field="name">Skill</th><th data-field="group">Group</th><th data-field="status">Status</th><th data-actions class="text-end">Actions</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>Problem Solving</td><td>Core</td><td>Active</td></tr>
+                                            <tr><td>People Development</td><td>Leadership</td><td>Active</td></tr>
+                                            <tr><td>Legacy Reporting</td><td>Technical</td><td>Inactive</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="mdDegree" role="tabpanel">
+                                <div class="toolbar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" data-crud-search="degree" placeholder="Search degrees" aria-label="Search degrees" /></div>
+                                    <div class="toolbar-end"><button class="btn btn-primary" data-crud-add="degree" data-bs-toggle="modal" data-bs-target="#degreeModal"><i class="bi bi-plus-lg me-1"></i>Add Degree</button></div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle" data-crud-table="degree" data-crud-modal="#degreeModal" data-crud-status="status">
+                                        <thead><tr><th data-field="name">Degree</th><th data-field="status">Status</th><th data-actions class="text-end">Actions</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>Bachelor</td><td>Active</td></tr>
+                                            <tr><td>Master</td><td>Active</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Queue sample (pattern `queue`): oldest first with the waiting age (window.pocAge renders these
+                         chips in a generated POC), row checkboxes + the bulk bar (data-bulk), and the count on the menu
+                         item (window.pocNavBadge). -->
+                    <section class="page-view" data-view="Approval Queue">
+                        <div class="page-head">
+                            <div>
+                                <h2>Approval Queue</h2>
+                                <div class="page-sub">Requests waiting for your approval — oldest first</div>
+                            </div>
+                        </div>
+                        <div class="bulk-bar" data-bulk-for="#queueTable" hidden><span class="bulk-count"></span><button class="btn btn-primary btn-sm" data-no-toast>Approve Selected</button><button class="btn btn-link btn-sm" data-bulk-clear data-no-toast>Clear</button></div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="queueTable" data-bulk>
+                                <thead><tr><th class="check-col"><input type="checkbox" class="form-check-input" data-bulk-all aria-label="Select all" /></th><th>Request</th><th>Waiting</th><th class="text-end">Actions</th></tr></thead>
+                                <tbody>
+                                    <tr data-id="REQ-0003"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0003" /></td><td><div class="cell-main">REQ-0003</div><div class="cell-sub">Safety shoes replacement</div></td><td><span class="age-chip is-bad"><i class="bi bi-clock"></i>7 days</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                    <tr data-id="REQ-0006"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0006" /></td><td><div class="cell-main">REQ-0006</div><div class="cell-sub">Extra monitor</div></td><td><span class="age-chip is-warn"><i class="bi bi-clock"></i>3 days</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                    <tr data-id="REQ-0007"><td class="check-col"><input type="checkbox" class="form-check-input" data-bulk-row aria-label="Select REQ-0007" /></td><td><div class="cell-main">REQ-0007</div><div class="cell-sub">New laptop for onboarding</div></td><td><span class="age-chip"><i class="bi bi-clock"></i>Today</span></td><td class="text-end"><button class="btn btn-sm btn-outline-danger me-1">Reject</button><button class="btn btn-sm btn-primary">Approve</button></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- List + detail sample (pattern `list-detail`): the table rows carry data-id, so the shell marks
+                         the clicked one .is-selected and fires 'poc:select'; a generated POC renders .split-detail
+                         from its state object in that event. -->
+                    <section class="page-view" data-view="Request Desk">
+                        <div class="page-head">
+                            <div>
+                                <h2>Request Desk</h2>
+                                <div class="page-sub">Requests waiting for your decision — pick one to read it in full</div>
+                            </div>
+                        </div>
+                        <div class="split">
+                            <div class="split-list">
+                                <div class="toolbar"><div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search requests" aria-label="Search requests" /></div></div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead><tr><th>Request</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <tr data-id="REQ-0007" class="is-selected"><td><div class="cell-main">REQ-0007</div><div class="cell-sub">New laptop for onboarding</div></td><td><span class="badge text-bg-warning">Pending</span></td></tr>
+                                            <tr data-id="REQ-0006"><td><div class="cell-main">REQ-0006</div><div class="cell-sub">Extra monitor</div></td><td><span class="badge text-bg-warning">Pending</span></td></tr>
+                                            <tr data-id="REQ-0004"><td><div class="cell-main">REQ-0004</div><div class="cell-sub">Software license renewal</div></td><td><span class="badge text-bg-success">Approved</span></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <aside class="split-detail" aria-label="Request detail">
+                                <div class="split-detail-head">
+                                    <div>
+                                        <h3>REQ-0007 <span class="badge text-bg-warning">Pending</span></h3>
+                                        <div class="page-sub">New laptop for onboarding</div>
+                                    </div>
+                                    <div class="d-flex gap-2"><button class="btn btn-outline-danger btn-sm">Reject</button><button class="btn btn-primary btn-sm">Approve</button></div>
+                                </div>
+                                <div class="split-detail-body">
+                                    <h4>Details</h4>
+                                    <dl class="kv"><dt>Requested by</dt><dd>Operations</dd><dt>Amount</dt><dd>1,450 EUR</dd><dt>Needed by</dt><dd>2026-06-15</dd></dl>
+                                    <h4>History</h4>
+                                    <ul class="timeline"><li><div class="tl-title">Submitted</div><div class="tl-meta">2026-06-02</div></li></ul>
+                                </div>
+                            </aside>
+                        </div>
+                    </section>
+
+                    <!-- Wizard sample (pattern `wizard`): one .wizard-panel per step; the shell shows one at a time and
+                         validates the current step's fields before Next. A generated POC attaches validate / onFinish
+                         with window.pocWizard. -->
+                    <section class="page-view" data-view="New Request">
+                        <div class="page-head">
+                            <div>
+                                <h2>New Request</h2>
+                                <div class="page-sub">Three short steps — nothing is sent until you submit on the last one</div>
+                            </div>
+                        </div>
+                        <div class="wizard" id="requestWizard">
+                            <ol class="steps wizard-steps"><li>General</li><li>Items</li><li>Review &amp; submit</li></ol>
+                            <div class="wizard-panel">
+                                <h3>General</h3>
+                                <p class="wizard-hint">Who needs it and by when.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label" for="wzTitle">Title (*)</label><input class="form-control" id="wzTitle" required /></div>
+                                    <div class="col-md-6"><label class="form-label" for="wzDate">Needed by (*)</label><input class="form-control" id="wzDate" type="date" required /></div>
+                                </div>
+                            </div>
+                            <div class="wizard-panel">
+                                <h3>Items</h3>
+                                <p class="wizard-hint">What to order.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-8"><label class="form-label" for="wzItem">Item</label><input class="form-control" id="wzItem" /></div>
+                                    <div class="col-md-4"><label class="form-label" for="wzQty">Quantity</label><input class="form-control" id="wzQty" type="number" min="1" value="1" /></div>
+                                </div>
+                            </div>
+                            <div class="wizard-panel">
+                                <h3>Review &amp; submit</h3>
+                                <p class="wizard-hint">Check everything once more.</p>
+                                <dl class="kv"><dt>Title</dt><dd>—</dd><dt>Needed by</dt><dd>—</dd></dl>
+                            </div>
+                            <div class="wizard-foot">
+                                <button type="button" class="btn btn-outline-secondary" data-wizard="back"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                                <button type="button" class="btn btn-primary" data-wizard="next">Next<i class="bi bi-arrow-right ms-1"></i></button>
+                                <button type="button" class="btn btn-primary" data-wizard="finish">Submit Request</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Calendar sample (pattern `calendar`): drawn by window.pocCalendar from data-calendar here (no page
+                         script in the template); a generated POC calls pocCalendar from its state object. -->
+                    <section class="page-view" data-view="Team Calendar">
+                        <div class="page-head">
+                            <div>
+                                <h2>Team Calendar</h2>
+                                <div class="page-sub">Room bookings of the plant — click a booking to see it</div>
+                            </div>
+                            <div class="page-actions"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Book Room</button></div>
+                        </div>
+                        <div class="calendar" id="teamCalendar" data-calendar='{"month":"2026-06","events":[{"id":"B-1","date":"2026-06-03","time":"09:00","title":"Room A · Kick-off","tone":"success"},{"id":"B-2","date":"2026-06-03","time":"14:00","title":"Room B · Training","tone":"warning"},{"id":"B-3","date":"2026-06-10","end":"2026-06-12","title":"Hall · Audit week","tone":"info"},{"id":"B-4","date":"2026-06-18","time":"10:00","title":"Room A · Review","tone":"danger"},{"id":"B-5","date":"2026-06-24","time":"08:30","title":"Room C · Draft slot","tone":"secondary"}]}'></div>
+                    </section>
+
+                    <!-- Library kit sample (pattern `library`): readers find a document by its groups and read it.
+                         Filter column with a facet tree (window.pocTree — drawn here from data-tree because the
+                         template has no page script), a search/filter bar, a grid of cards; a card opens the
+                         reading view (#docViewModal). A generated POC renders the cards from its state object
+                         and filters them on search / select / tree change. -->
+                    <section class="page-view" data-view="Document Library">
+                        <div class="page-head">
+                            <div>
+                                <h2>Document Library</h2>
+                                <div class="page-sub">Every document currently in effect — find one by unit or type and open it to read</div>
+                            </div>
+                        </div>
+                        <div class="library">
+                            <aside class="lib-facets" aria-label="Filter by unit">
+                                <div class="lib-facets-head"><span>Org Unit</span><button type="button" class="btn btn-link" data-no-toast>Clear</button></div>
+                                <div class="facet-tree" data-tree='[{"label":"Plant","children":[{"label":"Production","count":3,"children":[{"label":"Assembly","count":2},{"label":"Testing","count":1}]},{"label":"Quality","count":1}]},{"label":"Office","count":2}]'></div>
+                            </aside>
+                            <div class="lib-main">
+                                <div class="lib-bar">
+                                    <div class="search-box"><i class="bi bi-search"></i><input class="form-control" type="search" placeholder="Search by code or title" aria-label="Search by code or title" /></div>
+                                    <select class="form-select" aria-label="Type"><option value="">All types</option><option>Procedure</option><option>Guideline</option></select>
+                                    <span class="lib-count">3 documents</span>
+                                </div>
+                                <div class="lib-chips"><span class="filter-chip">Production<button type="button" aria-label="Remove filter Production" data-no-toast><i class="bi bi-x"></i></button></span></div>
+                                <div class="lib-grid">
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Line Changeover Procedure</span>
+                                        <span class="lib-card-meta"><strong>Assembly</strong></span>
+                                        <span class="lib-card-meta">DOC-0012</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-05-21</span></span>
+                                    </button>
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Final Test Guideline</span>
+                                        <span class="lib-card-meta"><strong>Testing</strong></span>
+                                        <span class="lib-card-meta">DOC-0031</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-04-14</span></span>
+                                    </button>
+                                    <button type="button" class="lib-card" data-bs-toggle="modal" data-bs-target="#docViewModal">
+                                        <span class="lib-card-title">Torque Check Procedure</span>
+                                        <span class="lib-card-meta"><strong>Assembly</strong></span>
+                                        <span class="lib-card-meta">DOC-0044</span>
+                                        <span class="lib-card-foot"><span class="lib-card-link">Read document <i class="bi bi-arrow-right"></i></span><span>Updated 2026-06-02</span></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="page-view" data-view="Preferences">
+                        <h2 class="h4">Preferences</h2>
+                        <p class="text-muted mb-3">A plain form (not wired to CRUD) — its Save button still shows a confirmation toast.</p>
+                        <div style="max-width:420px">
+                            <div class="mb-3"><label class="form-label">Default view</label><select class="form-select"><option>Overview</option><option>All Records</option></select></div>
+                            <div class="mb-3"><label class="form-label">Items per page</label><select class="form-select"><option>10</option><option>25</option><option>50</option></select></div>
+                            <button class="btn btn-primary">Save preferences</button>
+                        </div>
+                    </section>
+
+                    <!-- Add / Edit dialog for the "record" entity (native Bootstrap modal). Placed AFTER the
+                         .page-view sections so a hidden page can't swallow it. One form per entity drives
+                         both create and update; the engine fills it for Edit and clears it for Add. -->
+                    <div class="modal fade" id="recordModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h3 class="h5 mb-0" data-crud-title="Record">Add Record</h3>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form data-crud-form="record">
+                                    <div class="modal-body">
+                                        <div class="mb-3"><label class="form-label">Name (*)</label><input class="form-control" type="text" name="name" required placeholder="Record name" /></div>
+                                        <div class="mb-3"><label class="form-label">Category</label><select class="form-select" name="category"><option>General</option><option>Priority</option></select></div>
+                                        <div class="mb-3"><label class="form-label">Status</label><select class="form-select" name="status"><option>Active</option><option>Archived</option></select></div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Catalog dialogs of the Master Data sample: unique names, no status field (new values start Active). -->
+                    <div class="modal fade" id="skillModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header"><h3 class="h5 mb-0" data-crud-title="Skill">Add Skill</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                                <form data-crud-form="skill" data-crud-unique="name">
+                                    <div class="modal-body">
+                                        <div class="mb-3"><label class="form-label" for="skillName">Skill (*)</label><input class="form-control" id="skillName" name="name" required /></div>
+                                        <div class="mb-3"><label class="form-label" for="skillGroup">Group</label><select class="form-select" id="skillGroup" name="group"><option>Core</option><option>Leadership</option><option>Technical</option></select></div>
+                                    </div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="degreeModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header"><h3 class="h5 mb-0" data-crud-title="Degree">Add Degree</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                                <form data-crud-form="degree" data-crud-unique="name">
+                                    <div class="modal-body"><div class="mb-3"><label class="form-label" for="degreeName">Degree (*)</label><input class="form-control" id="degreeName" name="name" required /></div></div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reading view of one library document: identity band, then the content sections in the
+                         order a reader needs them. Read-only — no edit controls. -->
+                    <div class="modal fade" id="docViewModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h3 class="h5 mb-0">Line Changeover Procedure</h3>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="doc">
+                                        <div class="doc-head">
+                                            <dl class="doc-head-band">
+                                                <div><dt>Org Unit</dt><dd>Assembly</dd></div>
+                                                <div><dt>Document</dt><dd>Line Changeover Procedure</dd></div>
+                                                <div><dt>Type</dt><dd>Procedure</dd></div>
+                                            </dl>
+                                            <div class="doc-head-meta"><span>Code <strong>DOC-0012</strong></span><span>Updated <strong>2026-05-21</strong></span></div>
+                                        </div>
+                                        <div class="doc-grid">
+                                            <div class="doc-section">
+                                                <div class="doc-section-head"><span>Steps</span><span>Time</span></div>
+                                                <div class="doc-section-body">
+                                                    <ul class="doc-rows">
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">Stop the line</div>Lock out the station and clear the last batch.</div><div class="doc-row-end">10%</div></li>
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">Swap tooling</div>Mount the fixture of the next product variant.</div><div class="doc-row-end">60%</div></li>
+                                                        <li><div class="doc-row-main"><div class="doc-row-title">First-piece check</div>Measure the first part before releasing the line.</div><div class="doc-row-end">30%</div></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="doc-section">
+                                                <div class="doc-section-head"><span>Required skills</span><span>Level</span></div>
+                                                <div class="doc-section-body">
+                                                    <ul class="doc-rows">
+                                                        <li><div class="doc-row-main">Fixture handling</div><div class="doc-row-end"><span class="level-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Proficient</div></li>
+                                                        <li><div class="doc-row-main">Measurement</div><div class="doc-row-end"><span class="level-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>Basic</div></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- POC_CONTENT_END -->
+
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== User popup (Bootstrap modal) ===== -->
+    <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="h6 mb-0">User</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Default Language</label>
+                        <select class="form-select"><option>English</option><option>Tiếng Việt</option><option>Deutsch</option></select>
+                    </div>
+                    <p class="fw-bold mb-2">Do you want to logout?</p>
+                    <button class="btn btn-primary">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Imprint popup (Bootstrap modal) ===== -->
+    <div class="modal fade" id="imprintModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="imprint-bar"></div>
+                <div class="modal-header">
+                    <div class="imprint-logo" style="font-size:20px;">
+                        BOSCH
+                        <small>Invented for life</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="imprint-grid">
+                        <dt>Purpose</dt>
+                        <dd>Describe what this application is used for.</dd>
+                        <dt>Security class of the IT System (cf. CD 02900)</dt>
+                        <dd>C_SC1</dd>
+                        <dt>Requirements towards the IT Owner of the consuming IT System</dt>
+                        <dd>Login by SSO or Group account</dd>
+                        <dt>Approved deviations from requirements towards the IT System from central RB regulations</dt>
+                        <dd>N/A</dd>
+                        <dt>Name</dt>
+                        <dd>ICO Template</dd>
+                        <dt>Version</dt>
+                        <dd>0.1</dd>
+                        <dt>Contact</dt>
+                        <dd><b>Application Owner</b><br /><b>Technical Support</b></dd>
+                        <dt>Designed and developed by</dt>
+                        <dd>HcP/ICO</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Toast host: click feedback for POC action buttons (filled by the script) ===== -->
+    <div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+    <!-- Bootstrap JS bundle (Popper + Bootstrap): drives modals, dropdowns, collapse, etc. -->
+    <!-- @poc-shell vendor-scripts -->
+    <script>
+    (function () {
+    /* @poc-shell scripts */
+    })();
+    </script>
+
+    <!-- POC_SCRIPT_START : page logic injected via SetPocScript -->
+    <script>
+    /* POC_SCRIPT */
+    </script>
+    <!-- POC_SCRIPT_END -->
+</body>
+</html>

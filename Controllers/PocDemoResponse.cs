@@ -42,6 +42,12 @@ internal static class PocDemoResponse
         if (review)
             html = PocTemplate.InjectAnnotator(html, controller.Url.Content(PocTemplate.AnnotatorScriptPath));
 
+        return FromHtml(controller, html);
+    }
+
+    /// <summary>Trả một trang POC đã có sẵn trong bộ nhớ (vd gallery design system) kèm đúng CSP sandbox.</summary>
+    public static IActionResult FromHtml(ControllerBase controller, string html)
+    {
         controller.Response.Headers["Content-Security-Policy"] = SandboxCsp;
         return controller.Content(html, "text/html; charset=utf-8");
     }

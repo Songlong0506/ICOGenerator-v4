@@ -1,0 +1,52 @@
+        /* ---------- Dialogs = native Bootstrap modals ----------
+           Bootstrap's JS bundle (loaded at the end of <body>) drives every .modal: open/close,
+           backdrop, centering, padding and scroll. Only a thin Bosch touch is layered on here. */
+        .modal-content {
+            border: 0;
+            border-radius: var(--radius-xl);
+            overflow: hidden;             /* clip the imprint bar to the rounded corners */
+            box-shadow: var(--shadow-modal);
+        }
+
+        .modal-header, .modal-footer {
+            border-color: var(--color-border);
+        }
+
+        .imprint-bar {
+            height: 5px;
+            background: var(--brand-supergraphic-smooth);
+        }
+
+        .imprint-logo {
+            font-family: Arial,Helvetica,sans-serif;
+            font-weight: var(--font-weight-bold);
+            font-size: var(--font-size-3xl);
+            color: var(--color-danger);
+            line-height: var(--line-height-none);
+        }
+
+            .imprint-logo small {
+                display: block;
+                color: var(--color-text);
+                font-size: var(--font-size-xs);
+                font-weight: var(--font-weight-regular);
+                letter-spacing: .3px;
+                margin-top: var(--space-0-5);
+            }
+
+        .imprint-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: var(--space-2-5) var(--space-6);
+            margin-top: var(--space-5);
+        }
+
+            .imprint-grid dt {
+                color: var(--color-text-muted);
+                font-weight: var(--font-weight-bold);
+            }
+
+            .imprint-grid dd {
+                margin: 0;
+            }
+

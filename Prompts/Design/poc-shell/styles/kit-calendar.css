@@ -1,0 +1,188 @@
+        /* ---------- Calendar kit (screen pattern `calendar`) ----------
+           A static <div class="calendar" id="…"> drawn by window.pocCalendar: .cal-head (month title + prev /
+           today / next), a Monday-first .cal-grid of .cal-day cells holding button.cal-event items tinted by
+           status (.tone-success|warning|danger|info|secondary|primary — same meaning as the status badges), or,
+           on a narrow host, the month's .cal-agenda list. */
+        .calendar {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            padding: var(--space-3) var(--space-3-5) var(--space-3-5);
+            min-width: 0;
+        }
+
+        .cal-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2) var(--space-3);
+            margin-bottom: var(--space-2-5);
+        }
+
+        .cal-title {
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-bold);
+            margin: 0;
+        }
+
+        .cal-nav {
+            display: flex;
+            gap: var(--space-1-5);
+            margin-left: auto;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            border-top: 1px solid var(--color-border-subtle);
+            border-left: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .cal-dow, .cal-day {
+            border-right: 1px solid var(--color-border-subtle);
+            border-bottom: 1px solid var(--color-border-subtle);
+            min-width: 0;
+        }
+
+        .cal-dow {
+            background: var(--color-surface-sunken);
+            color: var(--color-text-muted);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            padding: var(--space-1-5) var(--space-2);
+        }
+
+        .cal-day {
+            min-height: 104px;
+            padding: var(--space-1) var(--space-1-5) var(--space-1-5);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+            .cal-day.is-weekend {
+                background: var(--color-surface-subtle);
+            }
+
+            .cal-day.is-outside {
+                background: var(--color-surface-sunken);
+            }
+
+                .cal-day.is-outside .cal-num {
+                    color: var(--color-text-placeholder);
+                }
+
+            .cal-day.is-clickable {
+                cursor: pointer;
+            }
+
+                .cal-day.is-clickable:hover {
+                    background: var(--color-primary-bg);
+                }
+
+        .cal-num {
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            border-radius: var(--radius-circle);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text-secondary);
+        }
+
+        .cal-day.is-today .cal-num {
+            background: var(--color-primary);
+            color: var(--color-text-inverse);
+        }
+
+        .cal-event {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-left: 3px solid;
+            border-radius: var(--radius-sm);
+            padding: var(--space-0-5) var(--space-1-5);
+            font: inherit;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-snug);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+            .cal-event:hover {
+                filter: brightness(.95);
+            }
+
+            .cal-event:focus-visible {
+                outline: 2px solid var(--color-primary);
+                outline-offset: 1px;
+            }
+
+        .cal-event.tone-primary { background: var(--color-primary-bg-strong); color: var(--color-primary-fg-strong); border-left-color: var(--color-primary); }
+        .cal-event.tone-success { background: var(--color-success-bg); color: var(--color-success-fg); border-left-color: var(--color-success); }
+        .cal-event.tone-warning { background: var(--color-warning-bg); color: var(--color-warning-fg); border-left-color: var(--color-warning); }
+        .cal-event.tone-danger { background: var(--color-danger-bg); color: var(--color-danger-fg); border-left-color: var(--color-danger); }
+        .cal-event.tone-info { background: var(--color-info-bg); color: var(--color-info-fg); border-left-color: var(--color-info); }
+        .cal-event.tone-secondary { background: var(--color-neutral-bg); color: var(--color-neutral-fg); border-left-color: var(--color-neutral); }
+
+        .cal-more {
+            font-size: var(--font-size-xs);
+            color: var(--color-text-muted);
+            padding-left: var(--space-1-5);
+        }
+
+        .cal-agenda {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+            .cal-agenda > li {
+                display: flex;
+                gap: var(--space-3);
+                padding: var(--space-2-5) 0;
+                border-bottom: 1px solid var(--color-border-faint);
+            }
+
+                .cal-agenda > li:last-child {
+                    border-bottom: 0;
+                }
+
+        .cal-agenda-date {
+            flex: none;
+            width: 48px;
+            text-align: center;
+            font-size: var(--font-size-xs);
+            color: var(--color-text-muted);
+        }
+
+            .cal-agenda-date b {
+                display: block;
+                font-size: var(--font-size-xl);
+                color: var(--color-text);
+            }
+
+        .cal-agenda > li.is-today .cal-agenda-date b {
+            color: var(--color-primary);
+        }
+
+        .cal-agenda-events {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-1);
+        }
+
+            .cal-agenda-events .cal-event {
+                white-space: normal;
+            }
+

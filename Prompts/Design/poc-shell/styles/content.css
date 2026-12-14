@@ -1,0 +1,286 @@
+        /* ---------- Modern content layer ----------
+           Restyles the Bootstrap classes the generated content ALREADY uses (cards, tables, badges, tabs,
+           buttons, forms, alerts, modals), so every screen — list, detail, form, queue, master data —
+           gets the same calm, card-based look without the model learning new markup. The page is a soft
+           grey plane and white surfaces (cards, tables, the KPI tiles) float on it. Tab rules are scoped
+           to .page: the sidebar reuses .nav-item for its own menu. */
+        .card {
+            --bs-card-border-color: var(--color-border-subtle);
+            --bs-card-border-radius: var(--radius-2xl);
+            --bs-card-inner-border-radius: calc(var(--radius-2xl) - 1px);
+            --bs-card-cap-bg: transparent;
+            --bs-card-spacer-x: 1.125rem;
+            --bs-card-spacer-y: 1.125rem;
+            --bs-card-cap-padding-y: .875rem;
+            --bs-card-cap-padding-x: 1.125rem;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .card-header {
+            font-weight: var(--font-weight-bold);
+        }
+
+        .card-footer {
+            background: var(--color-surface-subtle);
+        }
+
+        .card-title {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+        }
+
+        /* Every table sits in .table-responsive (the prompt requires it), so that wrapper becomes the
+           white surface; inside a card or modal it stays flat to avoid a box in a box. */
+        .table-responsive {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            margin-bottom: 1rem;
+        }
+
+        .card .table-responsive, .modal .table-responsive, .table-responsive .table-responsive {
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            margin-bottom: 0;
+        }
+
+        .table {
+            --bs-table-hover-bg: var(--color-primary-bg);
+            --bs-table-border-color: var(--color-border-faint);
+            font-size: var(--font-size-md);
+        }
+
+        .table-responsive > .table, .card .table {
+            margin-bottom: 0;
+        }
+
+            .table > thead > tr > th {
+                background: var(--color-surface-sunken);
+                color: var(--color-text-muted);
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-bold);
+                border-bottom: 1px solid var(--color-border-subtle);
+                padding: .7rem .875rem;
+            }
+
+            .table > tbody > tr > td, .table > tbody > tr > th {
+                padding: .75rem .875rem;
+            }
+
+        .table-sm > thead > tr > th, .table-sm > tbody > tr > td, .table-sm > tbody > tr > th {
+            padding: .45rem .75rem;
+        }
+
+        .table > tbody > tr:last-child > * {
+            border-bottom-width: 0;
+        }
+
+        .table > :not(caption) > tr > :first-child {
+            padding-left: 1.125rem;
+        }
+
+        .table > :not(caption) > tr > :last-child {
+            padding-right: 1.125rem;
+        }
+
+        /* Status badges: soft tint + dark text instead of saturated blocks (bright yellow/cyan read as
+           alarms); a badge in a table cell also gets a leading dot, the usual "status chip". */
+        .badge {
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-xs);
+            padding: .32em .7em;
+            border-radius: var(--radius-pill);
+            letter-spacing: .01em;
+        }
+
+            .badge.text-bg-primary, .badge.bg-primary { background-color: var(--color-primary-bg-strong) !important; color: var(--color-primary-fg) !important; }
+            .badge.text-bg-success, .badge.bg-success { background-color: var(--color-success-bg) !important; color: var(--color-success-fg) !important; }
+            .badge.text-bg-warning, .badge.bg-warning { background-color: var(--color-warning-bg) !important; color: var(--color-warning-fg) !important; }
+            .badge.text-bg-danger, .badge.bg-danger { background-color: var(--color-danger-bg) !important; color: var(--color-danger-fg) !important; }
+            .badge.text-bg-info, .badge.bg-info { background-color: var(--color-info-bg) !important; color: var(--color-info-fg) !important; }
+            .badge.text-bg-secondary, .badge.bg-secondary, .badge.text-bg-light, .badge.bg-light { background-color: var(--color-neutral-bg) !important; color: var(--color-neutral-fg) !important; }
+
+        td > .badge[class*="bg-"]::before, .page-head .badge[class*="bg-"]::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: var(--radius-circle);
+            background: currentColor;
+            margin-right: .45em;
+            vertical-align: .12em;
+        }
+
+        .btn {
+            --bs-btn-border-radius: var(--radius-lg);
+            --bs-btn-padding-x: .9rem;
+        }
+
+        .btn-sm {
+            --bs-btn-border-radius: var(--radius-md);
+            --bs-btn-padding-x: .6rem;
+        }
+
+        .btn-outline-primary {
+            --bs-btn-bg: var(--color-surface);
+        }
+
+        .btn-outline-secondary, .btn-light {
+            --bs-btn-color: var(--color-text);
+            --bs-btn-bg: var(--color-surface);
+            --bs-btn-border-color: var(--color-border-strong);
+            --bs-btn-hover-color: var(--color-text);
+            --bs-btn-hover-bg: var(--color-surface-sunken);
+            --bs-btn-hover-border-color: var(--color-border-strong);
+            --bs-btn-active-color: var(--color-text);
+            --bs-btn-active-bg: var(--color-surface-muted);
+            --bs-btn-active-border-color: var(--color-border-strong);
+        }
+
+        .btn-outline-danger {
+            --bs-btn-color: var(--color-danger-hover);
+            --bs-btn-bg: var(--color-surface);
+            --bs-btn-border-color: var(--color-danger-border);
+            --bs-btn-hover-color: var(--color-danger-active);
+            --bs-btn-hover-bg: var(--color-danger-bg);
+            --bs-btn-hover-border-color: var(--color-danger-border-strong);
+            --bs-btn-active-color: var(--color-danger-active);
+            --bs-btn-active-bg: var(--color-danger-bg-strong);
+            --bs-btn-active-border-color: var(--color-danger-border-strong);
+        }
+
+        .btn-success {
+            --bs-btn-bg: var(--color-success);
+            --bs-btn-border-color: var(--color-success);
+            --bs-btn-hover-bg: var(--color-success-hover);
+            --bs-btn-hover-border-color: var(--color-success-hover);
+        }
+
+        .btn-danger {
+            --bs-btn-bg: var(--color-danger);
+            --bs-btn-border-color: var(--color-danger);
+            --bs-btn-hover-bg: var(--color-danger-hover);
+            --bs-btn-hover-border-color: var(--color-danger-hover);
+        }
+
+        .form-control, .form-select {
+            border-radius: var(--radius-lg);
+            border-color: var(--color-border-strong);
+        }
+
+        .form-label {
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+            margin-bottom: .35rem;
+        }
+
+        .input-group-text {
+            background: var(--color-surface-sunken);
+            border-color: var(--color-border-strong);
+        }
+
+        /* The sidebar's .nav-item rule (padding, dark hover, left border) is global, so a Bootstrap
+           <li class="nav-item"> in a tab bar used to inherit it — tabs sat ~40px apart. Reset it here. */
+        .page .nav-item, .modal .nav-item {
+            display: block;
+            padding: 0;
+            gap: 0;
+            color: inherit;
+            cursor: auto;
+            border-left: 0;
+            white-space: normal;
+            user-select: auto;
+        }
+
+            .page .nav-item:hover, .page .nav-item.active, .modal .nav-item:hover, .modal .nav-item.active {
+                background: none;
+                color: inherit;
+                border-left: 0;
+            }
+
+        /* Tabs: underline style, one line that scrolls sideways instead of wrapping into two rows. */
+        .page .nav-tabs {
+            border-bottom: 0;
+            box-shadow: inset 0 -1px 0 var(--color-border-subtle);
+            gap: var(--space-1);
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+            margin-bottom: 1rem;
+        }
+
+            .page .nav-tabs .nav-link {
+                border: 0;
+                border-bottom: 2px solid transparent;
+                border-radius: 0;
+                background: transparent;
+                color: var(--color-text-muted);
+                font-weight: var(--font-weight-semibold);
+                padding: .6rem .9rem;
+                white-space: nowrap;
+            }
+
+                .page .nav-tabs .nav-link:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); text-decoration: none; }
+                .page .nav-tabs .nav-link.active { color: var(--color-primary); border-bottom-color: var(--color-primary); background: transparent; }
+
+            .page .nav-tabs .badge, .page .nav-pills .badge {
+                margin-left: .35rem;
+                background-color: var(--color-neutral-bg) !important;
+                color: var(--color-neutral-fg) !important;
+            }
+
+            .page .nav-tabs .nav-link.active .badge { background-color: var(--color-primary-bg-strong) !important; color: var(--color-primary-fg) !important; }
+
+        .page .nav-pills {
+            gap: var(--space-1-5);
+        }
+
+            .page .nav-pills .nav-link {
+                border-radius: var(--radius-pill);
+                color: var(--color-text-secondary);
+                font-weight: var(--font-weight-semibold);
+                padding: .35rem .9rem;
+                background: var(--color-surface);
+                border: 1px solid var(--color-border-subtle);
+            }
+
+                .page .nav-pills .nav-link.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-inverse); }
+                .page .nav-pills .nav-link.active .badge { background-color: var(--color-on-primary-tint) !important; color: var(--color-text-inverse) !important; }
+
+        .alert {
+            border-radius: var(--radius-xl);
+            font-size: var(--font-size-md);
+            padding: .75rem 1rem;
+        }
+
+        .alert-info { --bs-alert-bg: var(--color-primary-bg); --bs-alert-border-color: var(--color-primary-border); --bs-alert-color: var(--color-primary-fg-strong); }
+        .alert-warning { --bs-alert-bg: var(--color-warning-bg); --bs-alert-border-color: var(--color-warning-border); --bs-alert-color: var(--color-warning-fg); }
+        .alert-danger { --bs-alert-bg: var(--color-danger-bg); --bs-alert-border-color: var(--color-danger-border); --bs-alert-color: var(--color-danger-fg); }
+        .alert-success { --bs-alert-bg: var(--color-success-bg); --bs-alert-border-color: var(--color-success-border); --bs-alert-color: var(--color-success-fg); }
+
+        .list-group {
+            --bs-list-group-border-color: var(--color-border-subtle);
+            --bs-list-group-border-radius: var(--radius-2xl);
+        }
+
+        .dropdown-menu {
+            --bs-dropdown-border-color: var(--color-border-subtle);
+            --bs-dropdown-border-radius: var(--radius-xl);
+            --bs-dropdown-font-size: var(--font-size-md);
+            --bs-dropdown-link-active-bg: var(--color-primary);
+            padding: .35rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+            .dropdown-menu .dropdown-item { border-radius: var(--radius-md); }
+
+        .page dl.row dt {
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text-muted);
+            font-size: var(--font-size-sm);
+        }
+

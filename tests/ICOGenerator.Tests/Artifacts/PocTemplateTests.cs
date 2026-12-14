@@ -111,7 +111,7 @@ public class PocTemplateTests
     }
 
     // A trimmed shell that keeps the exact anchor markup SeedFromTemplate copies from
-    // poc-template.html, so these tests fail if the template's title/app-name/breadcrumb/nav
+    // the composed POC shell (Prompts/Design/poc-shell/shell.html), so these tests fail if the shell's title/app-name/breadcrumb/nav
     // markup ever drifts away from what PocTemplate looks for.
     private const string ShellHead =
 """
