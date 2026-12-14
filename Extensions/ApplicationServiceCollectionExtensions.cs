@@ -551,6 +551,7 @@ public static class ApplicationServiceCollectionExtensions
         // Prompt Studio (Application/Prompts): tất cả scoped vì dùng DbContext. Danh sách prompt nay nằm
         // trong trang Agents (GetAgentManagementPageQuery); controller này chỉ lo chi tiết/lịch sử.
         services.AddScoped<GetPromptDetailQuery>();
+        services.AddScoped<GetPocGalleryQuery>();
         services.AddScoped<GetPromptVersionDiffQuery>();
         services.AddScoped<GetPromptVersionDownloadQuery>();
         services.AddScoped<SavePromptVersionUseCase>();

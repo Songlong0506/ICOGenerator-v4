@@ -17,7 +17,8 @@
     "styles/kit-calendar.css",
     "styles/kit-master-queue.css",
     "styles/dialogs.css",
-    "styles/toast.css"
+    "styles/toast.css",
+    "styles/responsive.css"
   ],
   "scripts": [
     "scripts/navigation.js",

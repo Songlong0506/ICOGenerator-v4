@@ -11,9 +11,14 @@
       // on load. window.pocChart.format(value, { prefix, suffix, compact }) formats KPI numbers alike.
       var SVGNS = 'http://www.w3.org/2000/svg';
       var chartTip = null, chartRO = null;
+      // Colours come from the design tokens (tokens.css) so SVG marks match the CSS; the literal is only a
+      // fallback for a page that lost its token sheet.
+      function chartToken(name, fallback) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+      }
       function chartPalette() {
-        var cs = getComputedStyle(document.documentElement), out = [];
-        for (var i = 1; i <= 8; i++) out.push(cs.getPropertyValue('--chart-' + i).trim() || '#007bc0');
+        var out = [];
+        for (var i = 1; i <= 8; i++) out.push(chartToken('--chart-' + i, '#007bc0'));
         return out;
       }
       function svgEl(name, attrs, parent) {
@@ -186,7 +191,7 @@
               svgEl('path', { d: area, fill: s.color, 'fill-opacity': .1, stroke: 'none' }, marks);
             }
             svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, marks);
-            svgEl('circle', { cx: last[0], cy: last[1], r: 4, fill: s.color, stroke: '#fff', 'stroke-width': 2 }, marks);
+            svgEl('circle', { cx: last[0], cy: last[1], r: 4, fill: s.color, stroke: chartToken('--color-surface', '#fff'), 'stroke-width': 2 }, marks);
           });
           if (series.length === 1) {
             var data = series[0].data, li = data.length - 1;
@@ -199,7 +204,7 @@
         var cross = null, dots = [];
         if (!isBar) {
           cross = svgEl('line', { 'class': 'crosshair', x1: 0, x2: 0, y1: mt, y2: mt + ph, visibility: 'hidden' }, svg);
-          dots = series.map(function (s) { return svgEl('circle', { r: 4, fill: s.color, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' }, svg); });
+          dots = series.map(function (s) { return svgEl('circle', { r: 4, fill: s.color, stroke: chartToken('--color-surface', '#fff'), 'stroke-width': 2, visibility: 'hidden' }, svg); });
         }
         for (i = 0; i < n; i++) (function (j) {
           var hit = svgEl('rect', { 'class': 'hit', x: ml + band * j, y: mt, width: band, height: ph }, svg);
@@ -270,7 +275,7 @@
         });
         if (items.length > 6) {
           var rest = items.slice(5).reduce(function (t, it) { return t + it.value; }, 0);
-          items = items.slice(0, 5).concat([{ label: 'Other', value: rest, color: '#9aa5ae' }]);
+          items = items.slice(0, 5).concat([{ label: 'Other', value: rest, color: chartToken('--chart-other', '#9aa5ae') }]);
         }
         var total = items.reduce(function (t, it) { return t + it.value; }, 0);
         if (!total) return null;
@@ -293,7 +298,7 @@
                 'L' + pt(r, a1) + 'A' + r + ',' + r + ' 0 ' + large + ' 0 ' + pt(r, a0) + 'Z';
           }
           var pct = Math.round(frac * 1000) / 10 + '%';
-          var slice = svgEl('path', { d: d, fill: it.color, stroke: '#fff', 'stroke-width': 2, 'fill-rule': 'evenodd', 'class': 'mark', 'data-i': i }, svg);
+          var slice = svgEl('path', { d: d, fill: it.color, stroke: chartToken('--color-surface', '#fff'), 'stroke-width': 2, 'fill-rule': 'evenodd', 'class': 'mark', 'data-i': i }, svg);
           var show = function (e) {
             markOn(svg, 'data-i', i);
             legend.classList.add('hovering');
@@ -329,7 +334,7 @@
         var svg = svgEl('svg', { viewBox: '0 0 ' + w + ' ' + H, width: w, height: H, 'aria-hidden': 'true' });
         svgEl('path', { d: d + 'L' + x(data.length - 1) + ',' + H + 'L' + x(0) + ',' + H + 'Z', fill: accent, 'fill-opacity': .08 }, svg);
         svgEl('path', { d: d, 'class': 'spark-line', fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
-        svgEl('circle', { cx: x(data.length - 1), cy: y(data[data.length - 1]), r: 3.5, fill: accent, stroke: '#fff', 'stroke-width': 2 }, svg);
+        svgEl('circle', { cx: x(data.length - 1), cy: y(data[data.length - 1]), r: 3.5, fill: accent, stroke: chartToken('--color-surface', '#fff'), 'stroke-width': 2 }, svg);
         host.appendChild(svg);
         return svg;
       }

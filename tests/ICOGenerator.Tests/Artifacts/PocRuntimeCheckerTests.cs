@@ -386,6 +386,19 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         return PocTemplate.ReplaceContent(html, content)!;
     }
 
+    // Gallery của design system = vỏ thật + mọi thành phần: chạy trong Chromium không được có lỗi JS, và mọi
+    // trang (màn mẫu + nền tảng + thành phần) phải mở được qua menu dựng từ chính các section.
+    [Fact]
+    public async Task RealShell_DesignSystemGallery_OpensEveryPageWithoutJsErrors()
+    {
+        var report = await CheckHtmlAsync(PocShell.ComposeGallery(PocShellSource.Directory()));
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i =>
+            i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag) || i.Contains("không mở được"));
+    }
+
     private static string Screen(string view, string? roles = null) =>
         $"<section class=\"page-view{(view == "Đơn của tôi" ? " active" : "")}\" data-view=\"{view}\""
         + (roles == null ? "" : $" data-roles=\"{roles}\"") + ">"

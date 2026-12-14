@@ -1,51 +1,51 @@
         /* ---------- Bosch theme over Bootstrap components ---------- */
         .btn {
-            font-weight: 600;
+            font-weight: var(--font-weight-semibold);
         }
 
         .btn-primary {
-            --bs-btn-bg: var(--bosch-blue);
-            --bs-btn-border-color: var(--bosch-blue);
-            --bs-btn-hover-bg: var(--bosch-blue-hover);
-            --bs-btn-hover-border-color: var(--bosch-blue-hover);
-            --bs-btn-active-bg: var(--bosch-blue-active);
-            --bs-btn-active-border-color: var(--bosch-blue-active);
-            --bs-btn-disabled-bg: var(--disabled-bg);
-            --bs-btn-disabled-border-color: var(--disabled-bg);
+            --bs-btn-bg: var(--color-primary);
+            --bs-btn-border-color: var(--color-primary);
+            --bs-btn-hover-bg: var(--color-primary-hover);
+            --bs-btn-hover-border-color: var(--color-primary-hover);
+            --bs-btn-active-bg: var(--color-primary-active);
+            --bs-btn-active-border-color: var(--color-primary-active);
+            --bs-btn-disabled-bg: var(--color-disabled-bg);
+            --bs-btn-disabled-border-color: var(--color-disabled-bg);
         }
 
         .btn-outline-primary {
-            --bs-btn-color: var(--bosch-blue);
-            --bs-btn-border-color: var(--bosch-blue);
-            --bs-btn-hover-bg: var(--bosch-blue);
-            --bs-btn-hover-border-color: var(--bosch-blue);
-            --bs-btn-active-bg: var(--bosch-blue-active);
-            --bs-btn-active-border-color: var(--bosch-blue-active);
+            --bs-btn-color: var(--color-primary);
+            --bs-btn-border-color: var(--color-primary);
+            --bs-btn-hover-bg: var(--color-primary);
+            --bs-btn-hover-border-color: var(--color-primary);
+            --bs-btn-active-bg: var(--color-primary-active);
+            --bs-btn-active-border-color: var(--color-primary-active);
         }
 
         .btn-link {
-            --bs-btn-color: var(--bosch-blue);
-            --bs-btn-hover-color: var(--bosch-blue-hover);
+            --bs-btn-color: var(--color-primary);
+            --bs-btn-hover-color: var(--color-primary-hover);
             text-decoration: none;
         }
 
         .form-control:focus, .form-select:focus, .form-check-input:focus {
-            border-color: var(--bosch-blue);
-            box-shadow: 0 0 0 .2rem rgba(0,123,192,.18);
+            border-color: var(--color-primary);
+            box-shadow: var(--focus-ring);
         }
 
         .form-check-input:checked {
-            background-color: var(--bosch-blue);
-            border-color: var(--bosch-blue);
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
         }
 
         .page-link {
-            color: var(--bosch-blue);
+            color: var(--color-primary);
         }
 
         .page-item.active .page-link {
-            background-color: var(--bosch-blue);
-            border-color: var(--bosch-blue);
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
         }
 
         /* Sidebar nav icons (Bootstrap Icons font, loaded via the <link> in <head>). */
@@ -61,10 +61,10 @@
         }
 
         .nav-item > .bi {
-            font-size: 18px;
+            font-size: var(--font-size-xl);
             width: 20px;
             flex: 0 0 auto;
             text-align: center;
-            line-height: 1;
+            line-height: var(--line-height-none);
         }
 

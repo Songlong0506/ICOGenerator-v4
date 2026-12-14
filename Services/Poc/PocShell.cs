@@ -114,9 +114,20 @@ public static class PocShell
         return output.ToString();
     }
 
+    /// <summary>Tên app trên sidebar của trang gallery.</summary>
+    public const string GalleryAppName = "POC Design System";
+
+    /// <summary>Nhóm menu của các màn mẫu có sẵn trong vỏ (không khai <c>data-nav-group</c>).</summary>
+    public const string GalleryPatternsGroup = "Patterns";
+
+    private const string GalleryPatternsIcon = "collection";
+
     /// <summary>
-    /// Trang GALLERY của design system: vỏ POC với vùng nội dung là <c>gallery.html</c> — mọi thành phần, mọi
-    /// trạng thái trên một trang để người thiết kế/dev đối chiếu, và để test chụp màn hình bắt hồi quy giao diện.
+    /// Trang GALLERY của design system: vỏ POC giữ nguyên các màn mẫu của nó (các pattern: danh sách, chi tiết,
+    /// dashboard, wizard, lịch, thư viện…) rồi NỐI THÊM <c>gallery.html</c> — trang nền tảng (màu, chữ, khoảng
+    /// cách) và trang thành phần (nút, form, phản hồi, hiển thị dữ liệu) với mọi trạng thái. Menu dựng lại từ
+    /// chính các <c>.page-view</c> nên thêm một trang vào gallery là tự có mục menu. Dùng để người thiết kế/dev
+    /// đối chiếu và để test bắt hồi quy giao diện.
     /// </summary>
     public static string ComposeGallery(string shellDirectory)
     {
@@ -125,8 +136,70 @@ public static class PocShell
             throw new InvalidOperationException("POC shell manifest has no gallery.");
         var shell = Compose(shellDirectory);
         var gallery = ReadSource(shellDirectory, manifest.Gallery);
-        return PocTemplate.ReplaceContent(shell, gallery)
+        var html = PocTemplate.AppendContent(shell, gallery)
             ?? throw new InvalidOperationException("POC shell: POC_CONTENT markers not found.");
+        html = PocTemplate.ReplaceNav(html, GalleryNav(PocTemplate.GetContentBody(html), ShellNavIcons(shell)));
+        return PocTemplate.ReplaceAppName(html, GalleryAppName);
+    }
+
+    // <section class="page-view …" data-view="…" [data-nav-group="…"] [data-nav-icon="…"]>
+    private static readonly Regex PageViewTag = new(
+        @"<section\b(?<attrs>[^>]*\bclass=""[^""]*\bpage-view\b[^""]*""[^>]*)>", RegexOptions.Compiled);
+
+    // Một mục menu của vỏ: <i class="bi bi-ICON" …></i> rồi <span class="nav-label">LABEL</span>.
+    private static readonly Regex ShellNavEntry = new(
+        @"<i class=""bi bi-(?<icon>[a-z0-9-]+)""[^>]*></i>\s*<span class=""nav-label"">(?<label>[^<]+)</span>", RegexOptions.Compiled);
+
+    private static readonly Regex TagAttribute = new(
+        @"(?<name>[a-z][a-z0-9-]*)=""(?<value>[^""]*)""", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Menu của gallery: mỗi <c>.page-view</c> một mục, gom theo <c>data-nav-group</c> (màn mẫu của vỏ vào nhóm
+    /// <see cref="GalleryPatternsGroup"/>), giữ thứ tự xuất hiện — nhóm đầu chứa màn đang mở nên mục active khớp.
+    /// Icon: <c>data-nav-icon</c> của section, không có thì icon của mục cùng tên trong menu mẫu của vỏ;
+    /// icon nhóm lấy từ <c>data-nav-group-icon</c> ở section đầu của nhóm.
+    /// </summary>
+    internal static List<PocNavItem> GalleryNav(string content, IReadOnlyDictionary<string, string>? fallbackIcons = null)
+    {
+        var groups = new List<PocNavItem>();
+        foreach (Match tag in PageViewTag.Matches(content ?? string.Empty))
+        {
+            var attrs = TagAttribute.Matches(tag.Groups["attrs"].Value)
+                .GroupBy(a => a.Groups["name"].Value)
+                .ToDictionary(g => g.Key, g => System.Net.WebUtility.HtmlDecode(g.First().Groups["value"].Value));
+            if (!attrs.TryGetValue("data-view", out var view) || string.IsNullOrWhiteSpace(view))
+                continue;
+
+            var groupName = attrs.TryGetValue("data-nav-group", out var g) && !string.IsNullOrWhiteSpace(g)
+                ? g.Trim() : GalleryPatternsGroup;
+            var group = groups.FirstOrDefault(x => x.Label == groupName);
+            if (group == null)
+            {
+                group = new PocNavItem
+                {
+                    Label = groupName,
+                    Icon = attrs.TryGetValue("data-nav-group-icon", out var gi) && !string.IsNullOrWhiteSpace(gi) ? gi.Trim()
+                        : groupName == GalleryPatternsGroup ? GalleryPatternsIcon : null,
+                    Children = [],
+                };
+                groups.Add(group);
+            }
+            var label = view.Trim();
+            string? icon = attrs.TryGetValue("data-nav-icon", out var ni) && !string.IsNullOrWhiteSpace(ni) ? ni.Trim() : null;
+            if (icon == null && fallbackIcons != null && fallbackIcons.TryGetValue(label, out var fi))
+                icon = fi;
+            group.Children!.Add(new PocNavItem { Label = label, Icon = icon });
+        }
+        return groups;
+    }
+
+    /// <summary>Nhãn → icon của các mục trong menu mẫu có sẵn trong vỏ (để màn mẫu giữ icon của nó trong gallery).</summary>
+    internal static Dictionary<string, string> ShellNavIcons(string shellHtml)
+    {
+        var icons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in ShellNavEntry.Matches(shellHtml ?? string.Empty))
+            icons.TryAdd(System.Net.WebUtility.HtmlDecode(m.Groups["label"].Value).Trim(), m.Groups["icon"].Value);
+        return icons;
     }
 
     /// <summary>Phiên bản design system ghi trong một file POC; null khi file sinh từ vỏ cũ (chưa đóng dấu).</summary>

@@ -203,7 +203,7 @@ từ chối nó thì vòng nào cũng mất một lời gọi model để thử 
 
 ### File POC: gập CSS/script của shell khi đọc/tìm
 
-`poc-demo.html` mang theo nguyên shell của template (~175 KB, trong đó ~165 KB là `<style>` và `<script>`
+`poc-demo.html` mang theo nguyên shell (~0,8 MB, gần hết là Bootstrap nhúng tại chỗ cùng `<style>` và `<script>`
 của shell) mà agent không được sửa — `FixPocAndAudit` chỉ chạm hai vùng `POC_CONTENT`/`POC_SCRIPT`. Ở lượt
 dựng mới điều đó vô hại vì agent không có tool đọc; nhưng ở vòng tự sửa UAT và vòng revision thì có, và khi
 đó shell là nhiễu: tìm `modal` hay `pocNavigate` trả về hàng chục dòng shell chiếm hết `maxResults`, còn đọc
@@ -211,11 +211,12 @@ từ đầu file thì phải lội ~2.300 dòng CSS mới tới nội dung (bả
 ~50k token, vào context).
 
 Vì vậy với mọi file `.html` có marker `POC_CONTENT` (bản demo, ảnh chụp `poc-history/`, workspace biến thể):
-`PocTemplate.ShellLineRanges` tìm hai khối — `<style>` đầu tiên **mở dòng** trước vùng nội dung và `<script>`
-không thuộc tính đầu tiên mở dòng sau vùng nội dung mà chưa tới `POC_SCRIPT` (luật "mở dòng" để câu chữ
-nhắc tới thẻ trong comment không bị nhận nhầm). `ReadFile` luôn trả bản đánh số dòng THẬT, mỗi khối gập
-thành một dòng `a-b: [shell <style> — n lines folded, read-only]`; `SearchInFiles` bỏ dòng khớp trong hai
-khối và chỉ báo số lượng. Sidebar/menu, topbar và popup vẫn hiện — revision có thể đổi menu bằng
+`PocTemplate.ShellLineRanges` tìm các khối của shell — mọi `<style>` **mở dòng** liên tiếp ở đầu trước vùng nội
+dung (thư viện nhúng `<style data-poc-vendor="…">` rồi `<style>` của shell) và mọi `<script>` mở dòng sau vùng nội
+dung mà chưa tới `POC_SCRIPT` (bundle Bootstrap nhúng, script shell; POC cũ còn `<script src>` CDN) — luật "mở
+dòng" để câu chữ nhắc tới thẻ trong comment không bị nhận nhầm. `ReadFile` luôn trả bản đánh số dòng THẬT, mỗi
+khối gập thành một dòng `a-b: [shell <style> — n lines folded, read-only]` (khối vendor: `embedded <file>`);
+`SearchInFiles` bỏ dòng khớp trong các khối và chỉ báo số lượng. Sidebar/menu, topbar và popup vẫn hiện — revision có thể đổi menu bằng
 `ReplaceInFile`. Không tìm thấy khối nào (file không phải POC) thì hành vi như file thường.
 
 ### `ReplaceInFile`: khớp nhiều chỗ là TỪ CHỐI, không phải thay hết

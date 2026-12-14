@@ -6,26 +6,26 @@
         }
 
         body {
-            font-family: var(--font);
-            color: var(--ink);
-            background: var(--bg);
-            line-height: 1.5;
+            font-family: var(--font-family-base);
+            color: var(--color-text);
+            background: var(--color-bg);
+            line-height: var(--line-height-base);
         }
 
         h1, h2, h3, h4, h5 {
-            font-family: var(--font);
-            font-weight: 700;
-            color: var(--ink);
+            font-family: var(--font-family-base);
+            font-weight: var(--font-weight-bold);
+            color: var(--color-text);
             margin: 0 0 .4em;
         }
 
         a {
-            color: var(--bosch-blue);
+            color: var(--color-primary);
             text-decoration: none;
         }
 
             a:hover {
-                color: var(--bosch-blue-hover);
+                color: var(--color-primary-hover);
                 text-decoration: underline;
             }
 

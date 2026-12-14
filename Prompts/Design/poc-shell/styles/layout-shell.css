@@ -8,7 +8,7 @@
         .supergraphic {
             height: var(--supergraphic-h);
             flex: 0 0 auto;
-            background: linear-gradient(90deg, #e2001a 0 12.5%,#b90276 12.5% 25%,#50237f 25% 37.5%,#005691 37.5% 50%, #008ecf 50% 62.5%,#00a8b0 62.5% 75%,#78be20 75% 87.5%,#006249 87.5% 100%);
+            background: var(--brand-supergraphic);
         }
 
         .app-body {
@@ -25,7 +25,7 @@
             color: var(--sidebar-ink);
             display: flex;
             flex-direction: column;
-            transition: width .18s ease;
+            transition: width var(--duration-base) var(--easing-standard);
             overflow: hidden;
         }
 
@@ -36,18 +36,18 @@
         .sidebar-head {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: var(--space-2-5);
             min-height: var(--topbar-h);
-            padding: 0 12px 0 18px;
+            padding: 0 var(--space-3) 0 var(--space-4-5);
             background: var(--sidebar-bg);
-            border-bottom: 1px solid rgba(255,255,255,.06);
+            border-bottom: 1px solid var(--color-inverse-overlay-1);
         }
 
         .app-name {
             flex: 1;
-            font-weight: 700;
-            font-size: 16px;
-            color: #fff;
+            font-weight: var(--font-weight-bold);
+            font-size: var(--font-size-lg);
+            color: var(--color-text-inverse);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -61,13 +61,13 @@
             height: 36px;
             border: 0;
             background: transparent;
-            color: #fff;
+            color: var(--color-text-inverse);
             cursor: pointer;
-            border-radius: 4px;
+            border-radius: var(--radius-sm);
         }
 
             .sb-toggle:hover {
-                background: rgba(255,255,255,.08);
+                background: var(--color-inverse-overlay-2);
             }
 
             .sb-toggle .ico-close {
@@ -98,29 +98,29 @@
         .sidebar-nav {
             flex: 1;
             overflow: auto;
-            padding: 6px 0;
+            padding: var(--space-1-5) 0;
         }
 
         .sidebar-foot {
             flex: 0 0 auto;
-            border-top: 1px solid rgba(255,255,255,.08);
-            padding: 6px 0;
+            border-top: 1px solid var(--color-inverse-overlay-2);
+            padding: var(--space-1-5) 0;
         }
 
         /* VIEW AS — the demo role switcher pinned at the bottom of the sidebar. A POC has no backend,
            so a login screen would only be a fake gate; the reviewer picks the persona here instead. */
         .view-as {
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            padding: 8px 0 10px;
-            margin-bottom: 6px;
+            border-bottom: 1px solid var(--color-inverse-overlay-2);
+            padding: var(--space-2) 0 var(--space-2-5);
+            margin-bottom: var(--space-1-5);
         }
 
         .view-as-head {
-            padding: 0 18px 6px;
-            font-size: 11px;
+            padding: 0 var(--space-4-5) var(--space-1-5);
+            font-size: var(--font-size-2xs);
             letter-spacing: .6px;
             text-transform: uppercase;
-            color: var(--muted);
+            color: var(--color-text-muted);
         }
 
         .view-as-item {
@@ -130,7 +130,7 @@
             background: none;
             font: inherit;
             text-align: left;
-            padding: 8px 18px;
+            padding: var(--space-2) var(--space-4-5);
             color: var(--sidebar-ink);
             cursor: pointer;
             white-space: nowrap;
@@ -139,27 +139,27 @@
         }
 
             .view-as-item:hover {
-                background: rgba(255,255,255,.06);
+                background: var(--color-inverse-overlay-1);
                 color: var(--sidebar-ink-strong);
             }
 
             .view-as-item.active {
-                background: var(--bosch-blue);
-                color: #fff;
+                background: var(--color-primary);
+                color: var(--color-text-inverse);
             }
 
         /* Current persona shown under the user name (like the reference app). */
         .nav-role {
             display: block;
-            font-size: 12px;
-            color: var(--muted);
+            font-size: var(--font-size-xs);
+            color: var(--color-text-muted);
         }
 
         .nav-item {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 11px 18px;
+            gap: var(--space-3);
+            padding: 11px var(--space-4-5);
             color: var(--sidebar-ink);
             cursor: pointer;
             border-left: 3px solid transparent;
@@ -168,14 +168,14 @@
         }
 
             .nav-item:hover {
-                background: rgba(255,255,255,.06);
+                background: var(--color-inverse-overlay-1);
                 color: var(--sidebar-ink-strong);
             }
 
             .nav-item.active {
-                background: rgba(0,123,192,.20);
-                color: #fff;
-                border-left-color: var(--bosch-blue);
+                background: var(--color-inverse-selected);
+                color: var(--color-text-inverse);
+                border-left-color: var(--color-primary);
             }
 
         .nav-label {
@@ -185,7 +185,7 @@
         }
 
         .nav-chevron {
-            transition: transform .15s ease;
+            transition: transform var(--duration-fast) var(--easing-standard);
         }
 
         .nav-group.open > .nav-item > .nav-chevron {
@@ -194,7 +194,7 @@
 
         .nav-sub {
             display: none;
-            background: rgba(0,0,0,.18);
+            background: var(--color-inverse-recessed);
         }
 
         .nav-group.open > .nav-sub {
@@ -203,7 +203,7 @@
 
         .nav-sub .nav-item {
             padding-left: 50px;
-            font-size: 13.5px;
+            font-size: var(--font-size-sm);
         }
 
         /* collapsed: icons only */
@@ -216,7 +216,7 @@
 
         .app-shell.collapsed .nav-item {
             justify-content: center;
-            padding: 12px 0;
+            padding: var(--space-3) 0;
             border-left-width: 0;
         }
 

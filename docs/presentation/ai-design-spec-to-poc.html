@@ -387,7 +387,7 @@
       <h2 class="wide">Bốn việc chạy trước khi agent đặt bút</h2>
       <div class="feature-grid">
         <div class="feature"><h3><span class="tick">01</span>Sinh bộ kịch bản nghiệm thu TRƯỚC</h3><p>Trước đây bộ UAT sinh <b>sau</b> khi POC dựng xong, chỉ để người đọc — nghĩa là agent dựng POC mà không biết mình sẽ bị nghiệm thu bằng đường đi nào. Sinh trước biến nó từ tài liệu thành <b>đích</b>: nó vào thẳng prompt, và thành cổng đối chiếu độc lập.</p></div>
-        <div class="feature"><h3><span class="tick">02</span>Seed shell template</h3><p>Chép <b>poc-template.html</b> thành <b>04_Implementation/poc-demo.html</b>. Lượt <b>chỉnh sửa</b> thì bỏ qua hẳn bước này — re-seed sẽ ghi đè sản phẩm lần trước về placeholder.</p></div>
+        <div class="feature"><h3><span class="tick">02</span>Seed shell template</h3><p>Ghép vỏ từ <b>Prompts/Design/poc-shell/</b> thành <b>04_Implementation/poc-demo.html</b>. Lượt <b>chỉnh sửa</b> thì bỏ qua hẳn bước này — re-seed sẽ ghi đè sản phẩm lần trước về placeholder.</p></div>
         <div class="feature"><h3><span class="tick">03</span>Nạp chuẩn đối chiếu cho tool audit</h3><p>Spec của chính run này + <b>dữ liệu mẫu thật</b> bóc từ file người dùng đính kèm + bộ UAT. Không có bước này, audit chỉ soát được wiring nội bộ rồi báo "OK" trên một POC mới phủ nửa spec.</p></div>
         <div class="feature"><h3><span class="tick">04</span>Cấp ngân sách bước theo số màn hình</h3><p><b>10 + 1,5 × số màn hình</b>, trần 30 — chỉ nới, không siết. Một con số cứng vừa cho spec ~10 màn sẽ làm spec 15 màn <b>cạn bước giữa chừng</b>, và audit báo thiếu màn hình mà không còn lượt nào để sửa.</p></div>
       </div>
@@ -622,7 +622,7 @@
       <h2 class="sm wide">Thứ sửa được mà không cần deploy</h2>
       <div class="tech-rows">
         <div class="tech-row"><span class="t">Developer/poc-preview.v1</span><span class="d">Trình tự bắt buộc, luật nghiệp vụ phải chạy được, ba hàm global, luật giao diện và dữ liệu mẫu. Sửa ở <b>Prompt Studio</b>, hiệu lực tức thì.</span></div>
-        <div class="tech-row"><span class="t">Design/poc-template.html</span><span class="d">Chính cái shell: sidebar, điều hướng, toast, engine CRUD, theme. Đổi khung demo = sửa file này.</span></div>
+        <div class="tech-row"><span class="t">Design/poc-shell/</span><span class="d">Chính cái shell: token thiết kế, sidebar, điều hướng, toast, engine CRUD, theme, Bootstrap nhúng tại chỗ. Đổi khung demo = sửa nguồn ở đây.</span></div>
         <div class="tech-row"><span class="t">BusinessAnalyst/ai-design-spec.v1</span><span class="d">Hình dạng 14 mục của spec — <b>đổi khuôn ở đây là đổi hợp đồng</b> với mọi bộ parse phía sau.</span></div>
         <div class="tech-row"><span class="t">BusinessAnalyst/uat-scenarios.v1</span><span class="d">Bộ kịch bản nghiệm thu sinh từ spec.</span></div>
         <div class="tech-row"><span class="t warm">DeliveryPipeline</span><span class="d">Ngân sách bước của bước POC (<b>10 + 1,5 × số màn hình</b>, trần 30) và trần vòng chỉnh sửa.</span></div>

@@ -6,7 +6,7 @@
         .split {
             display: grid;
             grid-template-columns: minmax(0, 5fr) minmax(300px, 4fr);
-            gap: 16px;
+            gap: var(--space-4);
             align-items: start;
         }
 
@@ -19,18 +19,18 @@
         }
 
         .table > tbody > tr.is-selected > * {
-            --bs-table-bg-state: #e6f1fa;
+            --bs-table-bg-state: var(--color-primary-bg-strong);
         }
 
         .table > tbody > tr.is-selected > :first-child {
-            box-shadow: inset 3px 0 0 var(--bosch-blue), inset 0 0 0 9999px #e6f1fa;
+            box-shadow: inset 3px 0 0 var(--color-primary), inset 0 0 0 9999px var(--color-primary-bg-strong);
         }
 
         .split-detail {
-            background: var(--surface);
-            border: 1px solid var(--surface-line);
-            border-radius: 12px;
-            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
             position: sticky;
             top: 0;
             max-height: calc(100vh - var(--topbar-h) - var(--supergraphic-h) - 48px);
@@ -43,35 +43,35 @@
             flex-wrap: wrap;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 8px 12px;
-            padding: 14px 18px;
-            border-bottom: 1px solid var(--surface-line);
+            gap: var(--space-2) var(--space-3);
+            padding: var(--space-3-5) var(--space-4-5);
+            border-bottom: 1px solid var(--color-border-subtle);
         }
 
             .split-detail-head h3 {
-                font-size: 1.0625rem;
+                font-size: var(--font-size-xl);
                 margin: 0;
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
-                gap: 8px;
+                gap: var(--space-2);
             }
 
             .split-detail-head .page-sub {
-                margin-top: 2px;
+                margin-top: var(--space-0-5);
             }
 
         .split-detail-body {
-            padding: 14px 18px 18px;
+            padding: var(--space-3-5) var(--space-4-5) var(--space-4-5);
         }
 
             .split-detail-body > h4 {
-                font-size: .8125rem;
-                font-weight: 700;
-                color: var(--muted);
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-bold);
+                color: var(--color-text-muted);
                 text-transform: uppercase;
                 letter-spacing: .02em;
-                margin: 18px 0 8px;
+                margin: var(--space-4-5) 0 var(--space-2);
             }
 
                 .split-detail-body > h4:first-child {

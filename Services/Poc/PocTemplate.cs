@@ -12,7 +12,7 @@ public static class PocTemplate
 {
     public const string MockupRelativePath = "04_Implementation/poc-demo.html";
 
-    /// <summary>Must match the literal line in Prompts/Design/poc-template.html.</summary>
+    /// <summary>Must match the literal line in Prompts/Design/poc-shell/shell.html.</summary>
     public const string StartMarker = "<!-- POC_CONTENT_START : replace everything below with the feature UI -->";
     public const string EndMarker = "<!-- POC_CONTENT_END -->";
 
@@ -22,7 +22,7 @@ public static class PocTemplate
     /// Second marked region: the POC page-logic script (business-rule behaviour — computed values,
     /// sign/state flows, role simulation), written only via SetPocScript/AppendPocScript. Lives AFTER
     /// the shell script so the shell hooks (window.pocToast / window.pocNavigate) already exist when
-    /// it runs. Must match the literal lines in Prompts/Design/poc-template.html.
+    /// it runs. Must match the literal lines in Prompts/Design/poc-shell/shell.html.
     /// </summary>
     public const string ScriptStartMarker = "<!-- POC_SCRIPT_START : page logic injected via SetPocScript -->";
     public const string ScriptEndMarker = "<!-- POC_SCRIPT_END -->";
@@ -308,7 +308,7 @@ public static class PocTemplate
 
     // Shell customization (App Name, browser title, breadcrumb, left nav) — these live OUTSIDE the
     // POC_CONTENT markers, the parts the dev agent never touched (why POCs kept showing "App Name"
-    // and the template menu). Anchors are literal markup from poc-template.html; a missing anchor or
+    // and the template menu). Anchors are literal markup from poc-shell/shell.html; a missing anchor or
     // empty input leaves the document untouched, so a partial template can't throw or wipe the shell.
 
     private const string AppNameOpen = "<span class=\"app-name\">";
@@ -422,7 +422,7 @@ public static class PocTemplate
         return content[..innerStart] + newInner + content[closeIdx..];
     }
 
-    // Sidebar icons come from Bootstrap Icons, which the shell loads once via a <link> in <head>, so
+    // Sidebar icons come from Bootstrap Icons, which the shell embeds once in <head>, so
     // the menu can use any of the ~2000 icons without hand-defining SVGs. Each item renders an
     // <i class="bi bi-NAME"> where NAME is the agent-supplied PocNavItem.Icon, falling back to
     // DefaultIcon when an item doesn't specify one. The chevron marking an expandable group stays an

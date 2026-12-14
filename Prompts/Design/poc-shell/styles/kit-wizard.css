@@ -3,16 +3,16 @@
            data-wizard="back|next|finish" buttons. The shell shows one panel at a time, keeps the stepper in
            sync and validates a step before moving on — see window.pocWizard. */
         .wizard {
-            background: var(--surface);
-            border: 1px solid var(--surface-line);
-            border-radius: 12px;
-            box-shadow: 0 1px 2px rgba(16,24,40,.04);
-            padding: 20px 22px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            padding: var(--space-5) 22px;
             max-width: 920px;
         }
 
         .wizard-steps {
-            margin-bottom: 24px;
+            margin-bottom: var(--space-6);
         }
 
             .wizard-steps > li.done {
@@ -20,7 +20,7 @@
             }
 
                 .wizard-steps > li.done:hover {
-                    color: var(--bosch-blue);
+                    color: var(--color-primary);
                 }
 
         .wizard-panel:not(.is-active) {
@@ -28,26 +28,26 @@
         }
 
         .wizard-panel > h3 {
-            font-size: 1rem;
-            font-weight: 700;
-            margin-bottom: 2px;
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+            margin-bottom: var(--space-0-5);
         }
 
         .wizard-hint {
-            color: var(--muted);
-            font-size: .875rem;
-            margin-bottom: 16px;
+            color: var(--color-text-muted);
+            font-size: var(--font-size-md);
+            margin-bottom: var(--space-4);
         }
 
         .wizard-foot {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: var(--space-2);
             align-items: center;
             justify-content: flex-end;
-            border-top: 1px solid #edf0f2;
-            margin-top: 20px;
-            padding-top: 16px;
+            border-top: 1px solid var(--color-border-faint);
+            margin-top: var(--space-5);
+            padding-top: var(--space-4);
         }
 
             .wizard-foot [data-wizard="back"] {

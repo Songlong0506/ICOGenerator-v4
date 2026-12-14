@@ -5,37 +5,37 @@
            grey plane and white surfaces (cards, tables, the KPI tiles) float on it. Tab rules are scoped
            to .page: the sidebar reuses .nav-item for its own menu. */
         .card {
-            --bs-card-border-color: var(--surface-line);
-            --bs-card-border-radius: 12px;
-            --bs-card-inner-border-radius: 11px;
+            --bs-card-border-color: var(--color-border-subtle);
+            --bs-card-border-radius: var(--radius-2xl);
+            --bs-card-inner-border-radius: calc(var(--radius-2xl) - 1px);
             --bs-card-cap-bg: transparent;
             --bs-card-spacer-x: 1.125rem;
             --bs-card-spacer-y: 1.125rem;
             --bs-card-cap-padding-y: .875rem;
             --bs-card-cap-padding-x: 1.125rem;
-            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            box-shadow: var(--shadow-xs);
         }
 
         .card-header {
-            font-weight: 700;
+            font-weight: var(--font-weight-bold);
         }
 
         .card-footer {
-            background: #fafbfc;
+            background: var(--color-surface-subtle);
         }
 
         .card-title {
-            font-size: 1rem;
-            font-weight: 700;
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
         }
 
         /* Every table sits in .table-responsive (the prompt requires it), so that wrapper becomes the
            white surface; inside a card or modal it stays flat to avoid a box in a box. */
         .table-responsive {
-            background: var(--surface);
-            border: 1px solid var(--surface-line);
-            border-radius: 12px;
-            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
             margin-bottom: 1rem;
         }
 
@@ -47,9 +47,9 @@
         }
 
         .table {
-            --bs-table-hover-bg: #f5f8fb;
-            --bs-table-border-color: #edf0f2;
-            font-size: .875rem;
+            --bs-table-hover-bg: var(--color-primary-bg);
+            --bs-table-border-color: var(--color-border-faint);
+            font-size: var(--font-size-md);
         }
 
         .table-responsive > .table, .card .table {
@@ -57,11 +57,11 @@
         }
 
             .table > thead > tr > th {
-                background: #f8f9fa;
-                color: #4a5056;
-                font-size: .8125rem;
-                font-weight: 700;
-                border-bottom: 1px solid var(--surface-line);
+                background: var(--color-surface-sunken);
+                color: var(--color-text-muted);
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-bold);
+                border-bottom: 1px solid var(--color-border-subtle);
                 padding: .7rem .875rem;
             }
 
@@ -88,98 +88,98 @@
         /* Status badges: soft tint + dark text instead of saturated blocks (bright yellow/cyan read as
            alarms); a badge in a table cell also gets a leading dot, the usual "status chip". */
         .badge {
-            font-weight: 600;
-            font-size: .75rem;
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-xs);
             padding: .32em .7em;
-            border-radius: 999px;
+            border-radius: var(--radius-pill);
             letter-spacing: .01em;
         }
 
-            .badge.text-bg-primary, .badge.bg-primary { background-color: #e1f0fa !important; color: #00568a !important; }
-            .badge.text-bg-success, .badge.bg-success { background-color: #e3f4ea !important; color: #006b3a !important; }
-            .badge.text-bg-warning, .badge.bg-warning { background-color: #fff1d1 !important; color: #855400 !important; }
-            .badge.text-bg-danger, .badge.bg-danger { background-color: #fde8ea !important; color: #b00014 !important; }
-            .badge.text-bg-info, .badge.bg-info { background-color: #def3f7 !important; color: #00637a !important; }
-            .badge.text-bg-secondary, .badge.bg-secondary, .badge.text-bg-light, .badge.bg-light { background-color: #eceef0 !important; color: #43494f !important; }
+            .badge.text-bg-primary, .badge.bg-primary { background-color: var(--color-primary-bg-strong) !important; color: var(--color-primary-fg) !important; }
+            .badge.text-bg-success, .badge.bg-success { background-color: var(--color-success-bg) !important; color: var(--color-success-fg) !important; }
+            .badge.text-bg-warning, .badge.bg-warning { background-color: var(--color-warning-bg) !important; color: var(--color-warning-fg) !important; }
+            .badge.text-bg-danger, .badge.bg-danger { background-color: var(--color-danger-bg) !important; color: var(--color-danger-fg) !important; }
+            .badge.text-bg-info, .badge.bg-info { background-color: var(--color-info-bg) !important; color: var(--color-info-fg) !important; }
+            .badge.text-bg-secondary, .badge.bg-secondary, .badge.text-bg-light, .badge.bg-light { background-color: var(--color-neutral-bg) !important; color: var(--color-neutral-fg) !important; }
 
         td > .badge[class*="bg-"]::before, .page-head .badge[class*="bg-"]::before {
             content: "";
             display: inline-block;
             width: 6px;
             height: 6px;
-            border-radius: 50%;
+            border-radius: var(--radius-circle);
             background: currentColor;
             margin-right: .45em;
             vertical-align: .12em;
         }
 
         .btn {
-            --bs-btn-border-radius: 8px;
+            --bs-btn-border-radius: var(--radius-lg);
             --bs-btn-padding-x: .9rem;
         }
 
         .btn-sm {
-            --bs-btn-border-radius: 6px;
+            --bs-btn-border-radius: var(--radius-md);
             --bs-btn-padding-x: .6rem;
         }
 
         .btn-outline-primary {
-            --bs-btn-bg: #fff;
+            --bs-btn-bg: var(--color-surface);
         }
 
         .btn-outline-secondary, .btn-light {
-            --bs-btn-color: #2b3035;
-            --bs-btn-bg: #fff;
-            --bs-btn-border-color: #ccd2d7;
-            --bs-btn-hover-color: #1a1a1a;
-            --bs-btn-hover-bg: #f3f5f7;
-            --bs-btn-hover-border-color: #b9c0c6;
-            --bs-btn-active-color: #1a1a1a;
-            --bs-btn-active-bg: #e9ecef;
-            --bs-btn-active-border-color: #b9c0c6;
+            --bs-btn-color: var(--color-text);
+            --bs-btn-bg: var(--color-surface);
+            --bs-btn-border-color: var(--color-border-strong);
+            --bs-btn-hover-color: var(--color-text);
+            --bs-btn-hover-bg: var(--color-surface-sunken);
+            --bs-btn-hover-border-color: var(--color-border-strong);
+            --bs-btn-active-color: var(--color-text);
+            --bs-btn-active-bg: var(--color-surface-muted);
+            --bs-btn-active-border-color: var(--color-border-strong);
         }
 
         .btn-outline-danger {
-            --bs-btn-color: #c4001a;
-            --bs-btn-bg: #fff;
-            --bs-btn-border-color: #efb3ba;
-            --bs-btn-hover-color: #a50016;
-            --bs-btn-hover-bg: #fdeaec;
-            --bs-btn-hover-border-color: #e597a0;
-            --bs-btn-active-color: #a50016;
-            --bs-btn-active-bg: #fbd9dd;
-            --bs-btn-active-border-color: #e597a0;
+            --bs-btn-color: var(--color-danger-hover);
+            --bs-btn-bg: var(--color-surface);
+            --bs-btn-border-color: var(--color-danger-border);
+            --bs-btn-hover-color: var(--color-danger-active);
+            --bs-btn-hover-bg: var(--color-danger-bg);
+            --bs-btn-hover-border-color: var(--color-danger-border-strong);
+            --bs-btn-active-color: var(--color-danger-active);
+            --bs-btn-active-bg: var(--color-danger-bg-strong);
+            --bs-btn-active-border-color: var(--color-danger-border-strong);
         }
 
         .btn-success {
-            --bs-btn-bg: var(--bosch-green);
-            --bs-btn-border-color: var(--bosch-green);
-            --bs-btn-hover-bg: #00703c;
-            --bs-btn-hover-border-color: #00703c;
+            --bs-btn-bg: var(--color-success);
+            --bs-btn-border-color: var(--color-success);
+            --bs-btn-hover-bg: var(--color-success-hover);
+            --bs-btn-hover-border-color: var(--color-success-hover);
         }
 
         .btn-danger {
-            --bs-btn-bg: var(--bosch-red);
-            --bs-btn-border-color: var(--bosch-red);
-            --bs-btn-hover-bg: #c00012;
-            --bs-btn-hover-border-color: #c00012;
+            --bs-btn-bg: var(--color-danger);
+            --bs-btn-border-color: var(--color-danger);
+            --bs-btn-hover-bg: var(--color-danger-hover);
+            --bs-btn-hover-border-color: var(--color-danger-hover);
         }
 
         .form-control, .form-select {
-            border-radius: 8px;
-            border-color: #ccd2d7;
+            border-radius: var(--radius-lg);
+            border-color: var(--color-border-strong);
         }
 
         .form-label {
-            font-weight: 600;
-            font-size: .8125rem;
-            color: #3d4247;
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
             margin-bottom: .35rem;
         }
 
         .input-group-text {
-            background: #f6f7f8;
-            border-color: #ccd2d7;
+            background: var(--color-surface-sunken);
+            border-color: var(--color-border-strong);
         }
 
         /* The sidebar's .nav-item rule (padding, dark hover, left border) is global, so a Bootstrap
@@ -204,8 +204,8 @@
         /* Tabs: underline style, one line that scrolls sideways instead of wrapping into two rows. */
         .page .nav-tabs {
             border-bottom: 0;
-            box-shadow: inset 0 -1px 0 var(--surface-line);
-            gap: 4px;
+            box-shadow: inset 0 -1px 0 var(--color-border-subtle);
+            gap: var(--space-1);
             flex-wrap: nowrap;
             overflow-x: auto;
             overflow-y: hidden;
@@ -218,69 +218,69 @@
                 border-bottom: 2px solid transparent;
                 border-radius: 0;
                 background: transparent;
-                color: var(--muted);
-                font-weight: 600;
+                color: var(--color-text-muted);
+                font-weight: var(--font-weight-semibold);
                 padding: .6rem .9rem;
                 white-space: nowrap;
             }
 
-                .page .nav-tabs .nav-link:hover { color: var(--ink); border-bottom-color: var(--chart-axis); text-decoration: none; }
-                .page .nav-tabs .nav-link.active { color: var(--bosch-blue); border-bottom-color: var(--bosch-blue); background: transparent; }
+                .page .nav-tabs .nav-link:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); text-decoration: none; }
+                .page .nav-tabs .nav-link.active { color: var(--color-primary); border-bottom-color: var(--color-primary); background: transparent; }
 
             .page .nav-tabs .badge, .page .nav-pills .badge {
                 margin-left: .35rem;
-                background-color: #eceef0 !important;
-                color: #43494f !important;
+                background-color: var(--color-neutral-bg) !important;
+                color: var(--color-neutral-fg) !important;
             }
 
-            .page .nav-tabs .nav-link.active .badge { background-color: #e1f0fa !important; color: #00568a !important; }
+            .page .nav-tabs .nav-link.active .badge { background-color: var(--color-primary-bg-strong) !important; color: var(--color-primary-fg) !important; }
 
         .page .nav-pills {
-            gap: 6px;
+            gap: var(--space-1-5);
         }
 
             .page .nav-pills .nav-link {
-                border-radius: 999px;
-                color: #3d4247;
-                font-weight: 600;
+                border-radius: var(--radius-pill);
+                color: var(--color-text-secondary);
+                font-weight: var(--font-weight-semibold);
                 padding: .35rem .9rem;
-                background: #fff;
-                border: 1px solid #dfe3e6;
+                background: var(--color-surface);
+                border: 1px solid var(--color-border-subtle);
             }
 
-                .page .nav-pills .nav-link.active { background: var(--bosch-blue); border-color: var(--bosch-blue); color: #fff; }
-                .page .nav-pills .nav-link.active .badge { background-color: rgba(255,255,255,.25) !important; color: #fff !important; }
+                .page .nav-pills .nav-link.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text-inverse); }
+                .page .nav-pills .nav-link.active .badge { background-color: var(--color-on-primary-tint) !important; color: var(--color-text-inverse) !important; }
 
         .alert {
-            border-radius: 10px;
-            font-size: .875rem;
+            border-radius: var(--radius-xl);
+            font-size: var(--font-size-md);
             padding: .75rem 1rem;
         }
 
-        .alert-info { --bs-alert-bg: #e8f4fb; --bs-alert-border-color: #c5e2f4; --bs-alert-color: #004b75; }
-        .alert-warning { --bs-alert-bg: #fff6e0; --bs-alert-border-color: #f3dc9f; --bs-alert-color: #6b4600; }
-        .alert-danger { --bs-alert-bg: #fdecee; --bs-alert-border-color: #f6c3c9; --bs-alert-color: #8f0010; }
-        .alert-success { --bs-alert-bg: #e6f4ec; --bs-alert-border-color: #bfe3cd; --bs-alert-color: #005a31; }
+        .alert-info { --bs-alert-bg: var(--color-primary-bg); --bs-alert-border-color: var(--color-primary-border); --bs-alert-color: var(--color-primary-fg-strong); }
+        .alert-warning { --bs-alert-bg: var(--color-warning-bg); --bs-alert-border-color: var(--color-warning-border); --bs-alert-color: var(--color-warning-fg); }
+        .alert-danger { --bs-alert-bg: var(--color-danger-bg); --bs-alert-border-color: var(--color-danger-border); --bs-alert-color: var(--color-danger-fg); }
+        .alert-success { --bs-alert-bg: var(--color-success-bg); --bs-alert-border-color: var(--color-success-border); --bs-alert-color: var(--color-success-fg); }
 
         .list-group {
-            --bs-list-group-border-color: var(--surface-line);
-            --bs-list-group-border-radius: 12px;
+            --bs-list-group-border-color: var(--color-border-subtle);
+            --bs-list-group-border-radius: var(--radius-2xl);
         }
 
         .dropdown-menu {
-            --bs-dropdown-border-color: var(--surface-line);
-            --bs-dropdown-border-radius: 10px;
-            --bs-dropdown-font-size: .875rem;
-            --bs-dropdown-link-active-bg: var(--bosch-blue);
+            --bs-dropdown-border-color: var(--color-border-subtle);
+            --bs-dropdown-border-radius: var(--radius-xl);
+            --bs-dropdown-font-size: var(--font-size-md);
+            --bs-dropdown-link-active-bg: var(--color-primary);
             padding: .35rem;
-            box-shadow: 0 8px 24px rgba(16,24,40,.12);
+            box-shadow: var(--shadow-lg);
         }
 
-            .dropdown-menu .dropdown-item { border-radius: 6px; }
+            .dropdown-menu .dropdown-item { border-radius: var(--radius-md); }
 
         .page dl.row dt {
-            font-weight: 600;
-            color: var(--muted);
-            font-size: .8125rem;
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text-muted);
+            font-size: var(--font-size-sm);
         }
 

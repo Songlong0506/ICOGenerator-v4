@@ -1,33 +1,222 @@
-        :root {
-            --bosch-blue: #007bc0;
-            --bosch-blue-dark: #005587;
-            --bosch-blue-hover: #00629a;
-            --bosch-blue-active: #004975;
-            --bosch-red: #e20015;
-            --bosch-green: #00884a;
-            --ink: #1a1a1a;
-            --muted: #5a6066;
-            --line: #d4d8db;
-            --bg: #fff;
-            --surface: #fff;
-            --disabled-bg: #c1c7cc;
-            --disabled-ink: #8a9097;
-            --disabled-line: #c1c7cc;
-            --sidebar-bg: #1f2226;
-            --sidebar-bg-2: #2a2e33;
-            --sidebar-ink: #c9cdd2;
-            --sidebar-ink-strong: #fff;
-            --topbar-h: 56px;
-            --supergraphic-h: 6px;
-            --sidebar-w: 280px;
-            --sidebar-w-collapsed: 60px;
-            --shadow: 0 1px 3px rgba(0,0,0,.12);
-            --font: "Bosch-Sans",Arial,Helvetica,sans-serif;
+        /* ==========================================================================================
+           DESIGN TOKENS: the ONLY place a raw design value (colour, font size, weight, radius,
+           shadow, motion) may be written. Every other stylesheet of the shell references these
+           variables; PocShellTests fails when one of them writes a raw value.
 
-            /* ---- Dashboard kit (KPI tiles + window.pocChart) ----
+           Layers, read top-down:
+             1. Primitives: the Bosch palette and the scales. Components use them only where no
+                semantic name fits (chart series, brand supergraphic).
+             2. Semantic: what a value MEANS (text, surface, border, intent). Components use these.
+             3. Legacy aliases: names the shell used before the design system. Generated POC content
+                may still reference them, so they stay and point at the semantic layer.
+             4. Bootstrap bridge: the --bs-* variables Bootstrap reads, fed from the semantic layer.
+           Change a semantic token and every component that means the same thing follows.
+           ========================================================================================== */
+        :root {
+            /* ---- 1. Primitives: neutral ---- */
+            --gray-0: #fff;
+            --gray-25: #fafbfc;
+            --gray-50: #f4f6f8;
+            --gray-100: #eceef0;
+            --gray-150: #e3e6e9;
+            --gray-200: #d4d8db;
+            --gray-300: #c1c7cc;
+            --gray-400: #a7adb3;
+            --gray-500: #8a9097;
+            --gray-600: #6b7178;
+            --gray-700: #5a6066;
+            --gray-800: #43494f;
+            --gray-900: #2a2e33;
+            --gray-950: #1f2226;
+            --gray-1000: #1a1a1a;
+
+            /* ---- Primitives: Bosch blue / red / green / amber / teal ---- */
+            --blue-50: #eef6fc;
+            --blue-100: #e1f0fa;
+            --blue-200: #c5e2f4;
+            --blue-300: #9ccbe8;
+            --blue-500: #007bc0;
+            --blue-600: #00629a;
+            --blue-700: #005587;
+            --blue-800: #004975;
+            --red-50: #fdecee;
+            --red-100: #fbd9dd;
+            --red-200: #f6c3c9;
+            --red-300: #e597a0;
+            --red-500: #e20015;
+            --red-600: #c00012;
+            --red-700: #a50016;
+            --green-50: #e5f3eb;
+            --green-200: #bfe3cd;
+            --green-500: #00884a;
+            --green-600: #00703c;
+            --green-700: #005a31;
+            --amber-50: #fff6e0;
+            --amber-200: #f3dc9f;
+            --amber-500: #eda100;
+            --amber-700: #9a6200;
+            --amber-800: #6b4a00;
+            --teal-50: #def3f7;
+            --teal-500: #00a8b0;
+            --teal-700: #00637a;
+
+            /* Bosch supergraphic: the brand band on top of the app and on the imprint popup. */
+            --brand-red: #e2001a;
+            --brand-magenta: #b90276;
+            --brand-purple: #50237f;
+            --brand-dark-blue: #005691;
+            --brand-light-blue: #008ecf;
+            --brand-turquoise: #00a8b0;
+            --brand-light-green: #78be20;
+            --brand-dark-green: #006249;
+            --brand-supergraphic: linear-gradient(90deg, var(--brand-red) 0 12.5%, var(--brand-magenta) 12.5% 25%, var(--brand-purple) 25% 37.5%, var(--brand-dark-blue) 37.5% 50%, var(--brand-light-blue) 50% 62.5%, var(--brand-turquoise) 62.5% 75%, var(--brand-light-green) 75% 87.5%, var(--brand-dark-green) 87.5% 100%);
+            --brand-supergraphic-smooth: linear-gradient(90deg, var(--brand-red), var(--brand-magenta), var(--brand-purple), var(--brand-dark-blue), var(--brand-light-blue), var(--brand-turquoise), var(--brand-light-green), var(--brand-dark-green));
+
+            /* ---- Primitives: type ---- */
+            --font-family-base: "Bosch-Sans", Arial, Helvetica, sans-serif;
+            --font-size-2xs: .6875rem;   /* 11px: axis ticks, micro labels */
+            --font-size-xs: .75rem;      /* 12px: captions, badges, table meta */
+            --font-size-sm: .8125rem;    /* 13px: secondary text, dense tables */
+            --font-size-md: .875rem;     /* 14px: controls, breadcrumb, toast */
+            --font-size-base: .9375rem;  /* 15px: body */
+            --font-size-lg: 1rem;        /* 16px: card and section titles */
+            --font-size-xl: 1.125rem;    /* 18px: panel headings, nav glyphs */
+            --font-size-2xl: 1.375rem;   /* 22px: page title, large glyphs */
+            --font-size-3xl: 1.75rem;    /* 28px: KPI values, wordmark */
+            --font-weight-regular: 400;
+            --font-weight-semibold: 600;
+            --font-weight-bold: 700;
+            --line-height-none: 1;
+            --line-height-tight: 1.2;
+            --line-height-snug: 1.35;
+            --line-height-base: 1.5;
+
+            /* ---- Primitives: spacing (2px grid, 4px preferred) ---- */
+            --space-0-5: 2px;
+            --space-1: 4px;
+            --space-1-5: 6px;
+            --space-2: 8px;
+            --space-2-5: 10px;
+            --space-3: 12px;
+            --space-3-5: 14px;
+            --space-4: 16px;
+            --space-4-5: 18px;
+            --space-5: 20px;
+            --space-6: 24px;
+            --space-7: 28px;
+            --space-8: 32px;
+            --space-10: 40px;
+
+            /* ---- Primitives: radius ---- */
+            --radius-xs: 2px;
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --radius-xl: 10px;
+            --radius-2xl: 12px;
+            --radius-pill: 999px;
+            --radius-circle: 50%;
+
+            /* ---- Primitives: elevation ---- */
+            --shadow-xs: 0 1px 2px rgba(16,24,40,.05);
+            --shadow-md: 0 6px 16px rgba(16,24,40,.08);
+            --shadow-lg: 0 8px 24px rgba(16,24,40,.12);
+            --shadow-overlay: 0 6px 20px rgba(0,0,0,.25);
+            --shadow-modal: 0 12px 40px rgba(0,0,0,.3);
+
+            /* ---- Primitives: motion and layers ---- */
+            --duration-instant: .08s;
+            --duration-fast: .15s;
+            --duration-base: .18s;
+            --duration-slow: .4s;
+            --easing-standard: ease;
+            --z-raised: 1;
+            --z-sticky: 3;
+            --z-overlay: 40;
+            --z-toast: 1080;
+            --z-tooltip: 1090;
+
+            /* ---- 2. Semantic: text ---- */
+            --color-text: var(--gray-1000);
+            --color-text-secondary: var(--gray-800);
+            --color-text-muted: var(--gray-700);
+            --color-text-subtle: var(--gray-600);
+            --color-text-disabled: var(--gray-500);
+            --color-text-placeholder: var(--gray-400);
+            --color-text-inverse: var(--gray-0);
+            --color-text-inverse-muted: #c9cdd2;
+            --color-text-on-primary-muted: var(--blue-200);
+
+            /* ---- Semantic: surfaces and borders ---- */
+            --color-bg: var(--gray-0);
+            --color-surface: var(--gray-0);
+            --color-surface-subtle: var(--gray-25);
+            --color-surface-sunken: var(--gray-50);
+            --color-surface-muted: var(--gray-100);
+            --color-surface-inverse: var(--gray-950);
+            --color-surface-inverse-raised: var(--gray-900);
+            --color-border: var(--gray-200);
+            --color-border-subtle: var(--gray-150);
+            --color-border-faint: var(--gray-100);
+            --color-border-strong: var(--gray-300);
+            --color-disabled-bg: var(--gray-300);
+
+            /* ---- Semantic: intents. solid = filled control; bg / border / fg = soft badge, alert, chip ---- */
+            --color-primary: var(--blue-500);
+            --color-primary-hover: var(--blue-600);
+            --color-primary-active: var(--blue-800);
+            --color-primary-strong: var(--blue-700);
+            --color-primary-bg: var(--blue-50);
+            --color-primary-bg-strong: var(--blue-100);
+            --color-primary-border: var(--blue-200);
+            --color-primary-border-strong: var(--blue-300);
+            --color-primary-fg: var(--blue-700);
+            --color-primary-fg-strong: var(--blue-800);
+            --color-primary-tint: rgba(0,123,192,.12);
+            --color-success: var(--green-500);
+            --color-success-hover: var(--green-600);
+            --color-success-bg: var(--green-50);
+            --color-success-border: var(--green-200);
+            --color-success-fg: var(--green-700);
+            --color-success-tint: rgba(0,136,74,.10);
+            --color-warning: var(--amber-500);
+            --color-warning-bg: var(--amber-50);
+            --color-warning-border: var(--amber-200);
+            --color-warning-fg: var(--amber-800);
+            --color-warning-icon: var(--amber-700);
+            --color-warning-tint: rgba(237,161,0,.16);
+            --color-danger: var(--red-500);
+            --color-danger-hover: var(--red-600);
+            --color-danger-active: var(--red-700);
+            --color-danger-bg: var(--red-50);
+            --color-danger-bg-strong: var(--red-100);
+            --color-danger-border: var(--red-200);
+            --color-danger-border-strong: var(--red-300);
+            --color-danger-fg: var(--red-700);
+            --color-danger-tint: rgba(226,0,21,.10);
+            --color-info: var(--teal-500);
+            --color-info-bg: var(--teal-50);
+            --color-info-fg: var(--teal-700);
+            --color-neutral: var(--gray-500);
+            --color-neutral-bg: var(--gray-100);
+            --color-neutral-fg: var(--gray-800);
+
+            /* ---- Semantic: on dark surfaces (sidebar, chart tooltip, toast) ---- */
+            --color-inverse-overlay-1: rgba(255,255,255,.06);
+            --color-inverse-overlay-2: rgba(255,255,255,.08);
+            --color-inverse-outline: rgba(255,255,255,.6);
+            --color-inverse-selected: rgba(0,123,192,.20);
+            --color-inverse-recessed: rgba(0,0,0,.18);
+            --color-on-primary-tint: rgba(255,255,255,.25);
+
+            /* ---- Semantic: focus ---- */
+            --focus-ring: 0 0 0 .2rem rgba(0,123,192,.25);
+            --focus-ring-soft: 0 0 0 4px rgba(0,123,192,.15);
+
+            /* ---- Semantic: data visualisation (dashboard kit, window.pocChart) ----
                Categorical chart colours, FIXED ORDER: slot n always belongs to the n-th series, so a
                series keeps its colour when another one is filtered out. Bosch blue leads; the order
-               was checked for colour-vision-deficiency separation between neighbours — do not cycle
+               was checked for colour-vision-deficiency separation between neighbours. Do not cycle
                a 9th colour, fold the tail into "Other" instead. Aqua/yellow/pink sit below 3:1 on
                white, which is why every chart also has a tooltip and the values stay in a table. */
             --chart-1: #007bc0;
@@ -38,21 +227,52 @@
             --chart-6: #008300;
             --chart-7: #4a3aa7;
             --chart-8: #e34948;
-            --chart-grid: #eceef0;
-            --chart-axis: #c1c7cc;
-            --chart-muted: #6b7178;
-            --plane: #f4f6f8;
-            --surface-line: #e3e6e9;
+            --chart-grid: var(--gray-100);
+            --chart-axis: var(--gray-300);
+            --chart-muted: var(--gray-600);
+            --chart-label: var(--gray-800);
+            --chart-spark: #9aa5ae;
+            --chart-other: var(--chart-spark);
 
-            /* ---- Bosch theme variables consumed by Bootstrap (thin recolour layer) ---- */
-            --bs-body-font-family: var(--font);
-            --bs-body-color: var(--ink);
-            --bs-body-font-size: .9375rem;
-            --bs-primary: #007bc0;
+            /* ---- Semantic: layout ---- */
+            --topbar-h: 56px;
+            --supergraphic-h: 6px;
+            --sidebar-w: 280px;
+            --sidebar-w-collapsed: 60px;
+            --sidebar-bg: var(--color-surface-inverse);
+            --sidebar-bg-2: var(--color-surface-inverse-raised);
+            --sidebar-ink: var(--color-text-inverse-muted);
+            --sidebar-ink-strong: var(--color-text-inverse);
+
+            /* ---- 3. Legacy aliases ---- */
+            --bosch-blue: var(--color-primary);
+            --bosch-blue-dark: var(--color-primary-strong);
+            --bosch-blue-hover: var(--color-primary-hover);
+            --bosch-blue-active: var(--color-primary-active);
+            --bosch-red: var(--color-danger);
+            --bosch-green: var(--color-success);
+            --ink: var(--color-text);
+            --muted: var(--color-text-muted);
+            --line: var(--color-border);
+            --bg: var(--color-bg);
+            --surface: var(--color-surface);
+            --disabled-bg: var(--color-disabled-bg);
+            --disabled-ink: var(--color-text-disabled);
+            --disabled-line: var(--color-disabled-bg);
+            --plane: var(--color-surface-sunken);
+            --surface-line: var(--color-border-subtle);
+            --shadow: var(--shadow-xs);
+            --font: var(--font-family-base);
+
+            /* ---- 4. Bootstrap bridge (thin recolour layer; Bootstrap reads these) ---- */
+            --bs-body-font-family: var(--font-family-base);
+            --bs-body-color: var(--color-text);
+            --bs-body-font-size: var(--font-size-base);
+            --bs-primary: var(--color-primary);
             --bs-primary-rgb: 0,123,192;
             --bs-link-color-rgb: 0,123,192;
             --bs-link-hover-color-rgb: 0,98,154;
             --bs-success-rgb: 0,136,74;
             --bs-secondary-rgb: 90,96,102;
-            --bs-border-color: #d4d8db;
+            --bs-border-color: var(--color-border);
         }
