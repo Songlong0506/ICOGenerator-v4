@@ -479,6 +479,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetAgentStatsQuery>();
         services.AddScoped<GetWorkflowStatusQuery>();
         services.AddScoped<StreamWorkflowProgressQuery>();
+        services.AddScoped<GetActiveAgentsQuery>();
         services.AddScoped<GetAgentActivityQuery>();
         services.AddScoped<GetAgentCallLogsQuery>();
         services.AddScoped<GetCallLogDetailQuery>();

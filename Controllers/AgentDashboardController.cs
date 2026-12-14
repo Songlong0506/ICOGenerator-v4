@@ -21,6 +21,7 @@ public class AgentDashboardController : Controller
     private readonly GetAgentDashboardQuery _getAgentDashboardQuery;
     private readonly GetAgentStatsQuery _getAgentStatsQuery;
     private readonly GetWorkflowStatusQuery _getWorkflowStatusQuery;
+    private readonly GetActiveAgentsQuery _getActiveAgentsQuery;
     private readonly GetAgentActivityQuery _getAgentActivityQuery;
     private readonly GetAgentCallLogsQuery _getAgentCallLogsQuery;
     private readonly GetCallLogDetailQuery _getCallLogDetailQuery;
@@ -39,6 +40,7 @@ public class AgentDashboardController : Controller
         GetAgentDashboardQuery getAgentDashboardQuery,
         GetAgentStatsQuery getAgentStatsQuery,
         GetWorkflowStatusQuery getWorkflowStatusQuery,
+        GetActiveAgentsQuery getActiveAgentsQuery,
         GetAgentActivityQuery getAgentActivityQuery,
         GetAgentCallLogsQuery getAgentCallLogsQuery,
         GetCallLogDetailQuery getCallLogDetailQuery,
@@ -56,6 +58,7 @@ public class AgentDashboardController : Controller
         _getAgentDashboardQuery = getAgentDashboardQuery;
         _getAgentStatsQuery = getAgentStatsQuery;
         _getWorkflowStatusQuery = getWorkflowStatusQuery;
+        _getActiveAgentsQuery = getActiveAgentsQuery;
         _getAgentActivityQuery = getAgentActivityQuery;
         _getAgentCallLogsQuery = getAgentCallLogsQuery;
         _getCallLogDetailQuery = getCallLogDetailQuery;
@@ -103,7 +106,7 @@ public class AgentDashboardController : Controller
     [RequireProjectAccess]
     public async Task<IActionResult> ActiveAgents(Guid projectId)
     {
-        return Json(await _getAgentActivityQuery.GetActiveAgentsAsync(projectId));
+        return Json(await _getActiveAgentsQuery.ExecuteAsync(projectId));
     }
 
     // Lightweight poll for the dashboard table: per-agent Share / Total Tokens / Calls / Last Activity.
@@ -120,7 +123,7 @@ public class AgentDashboardController : Controller
     [RequireProjectAccess]
     public async Task<IActionResult> AgentActivity(Guid projectId, Guid agentId, long afterSeq = 0)
     {
-        return Json(await _getAgentActivityQuery.GetAgentActivityAsync(projectId, agentId, afterSeq));
+        return Json(await _getAgentActivityQuery.ExecuteAsync(projectId, agentId, afterSeq));
     }
 
     [HttpGet]
