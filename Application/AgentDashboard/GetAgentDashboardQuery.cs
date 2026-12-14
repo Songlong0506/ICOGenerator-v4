@@ -1,0 +1,136 @@
+using ICOGenerator.Data;
+using ICOGenerator.Domain;
+using ICOGenerator.Services.Artifacts;
+using Microsoft.EntityFrameworkCore;
+
+namespace ICOGenerator.Application.AgentDashboard;
+
+public record AgentDashboardResult(
+    Project Project,
+    IReadOnlyList<Agent> Agents,
+    IReadOnlyList<string> Phases,
+    IReadOnlyList<ProjectDocument> WorkspaceDocuments,
+    AgentStatsResult Stats);
+
+public class GetAgentDashboardQuery
+{
+    private readonly AppDbContext _db;
+    private readonly WorkspacePathResolver _workspacePathResolver;
+    private readonly GetAgentStatsQuery _getAgentStats;
+
+    public GetAgentDashboardQuery(AppDbContext db, WorkspacePathResolver workspacePathResolver, GetAgentStatsQuery getAgentStats)
+    {
+        _db = db;
+        _workspacePathResolver = workspacePathResolver;
+        _getAgentStats = getAgentStats;
+    }
+
+    public async Task<AgentDashboardResult?> ExecuteAsync(Guid projectId)
+    {
+        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId);
+        if (project == null)
+            return null;
+
+        // KHÔNG kéo cột Content: dashboard chỉ liệt kê file (tree + docMap), nội dung preview được fetch
+        // on-demand qua GetDocumentPreviewQuery — Content là nvarchar(max) của mọi phiên bản tài liệu,
+        // phần nặng nhất của query cũ mà view không hề đọc.
+        project.Documents = (await _db.ProjectDocuments.AsNoTracking()
+                .Where(x => x.ProjectId == projectId)
+                .OrderBy(x => x.Folder)
+                .ThenBy(x => x.FileName)
+                .Select(x => new
+                {
+                    x.Id, x.ProjectId, x.AgentId, x.Folder, x.VersionName,
+                    x.FileName, x.FilePath, x.TokenUsed, x.CreatedAt
+                })
+                .ToListAsync())
+            .Select(x => new ProjectDocument
+            {
+                Id = x.Id,
+                ProjectId = x.ProjectId,
+                AgentId = x.AgentId,
+                Folder = x.Folder,
+                VersionName = x.VersionName,
+                FileName = x.FileName,
+                FilePath = x.FilePath,
+                TokenUsed = x.TokenUsed,
+                CreatedAt = x.CreatedAt
+            })
+            .ToList();
+
+        var agents = await _db.Agents.AsNoTracking()
+            .Include(x => x.AgentTools)
+            .ThenInclude(x => x.ToolDefinition)
+            .ToListAsync();
+
+        // Số liệu theo agent (token, số lời gọi, lần chạy gần nhất) lấy từ CHÍNH query mà trang poll mỗi 3s
+        // — lần render đầu và các lần cập nhật sau dựng từ một nguồn, không thể lệch nhau.
+        var stats = await _getAgentStats.ExecuteAsync(projectId);
+
+        var workspaceDocuments = LoadWorkspaceDocuments(project, project.Documents);
+
+        return new AgentDashboardResult(project, agents, ProjectWorkspaceLayout.Phases, workspaceDocuments, stats);
+    }
+
+    private IReadOnlyList<ProjectDocument> LoadWorkspaceDocuments(Project project, IEnumerable<ProjectDocument> databaseDocuments)
+    {
+        var documents = databaseDocuments.ToList();
+        var workspacePath = _workspacePathResolver.GetProjectWorkspacePath(WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name));
+
+        if (!Directory.Exists(workspacePath))
+            return documents;
+
+        var knownDocumentKeys = documents
+            .Select(x => GetDocumentKey(x.Folder, x.VersionName, x.FileName))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Skip regenerable dirs (node_modules/bin/obj/.git/.vs): once a project has run npm install /
+        // dotnet build, those hold tens of thousands of files that would otherwise be enumerated on
+        // every dashboard load — and rendered as document cards.
+        foreach (var filePath in Directory.EnumerateFiles(workspacePath, "*.*", SearchOption.AllDirectories)
+                     .Where(x => !WorkspaceFileFilter.IsInRegenerableDirectory(workspacePath, x)))
+        {
+            var relativePath = Path.GetRelativePath(workspacePath, filePath);
+            var pathParts = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (pathParts.Length == 0)
+                continue;
+
+            var phase = ProjectWorkspaceLayout.Phases.FirstOrDefault(x =>
+                string.Equals(x, pathParts[0], StringComparison.OrdinalIgnoreCase));
+            if (phase == null)
+                continue;
+
+            var versionName = pathParts.Length > 2 ? pathParts[1] : string.Empty;
+            var fileName = pathParts.Length > 2
+                ? string.Join(Path.DirectorySeparatorChar, pathParts.Skip(2))
+                : pathParts[^1];
+
+            var documentKey = GetDocumentKey(phase, versionName, fileName);
+            if (!knownDocumentKeys.Add(documentKey))
+                continue;
+
+            documents.Add(new ProjectDocument
+            {
+                Id = Guid.NewGuid(),
+                ProjectId = project.Id,
+                Folder = phase,
+                VersionName = versionName,
+                FileName = fileName,
+                // Content is intentionally left empty: the dashboard only lists files, and previews are
+                // fetched on demand from GetDocumentPreviewQuery when a file is opened. Reading every
+                // workspace file here (up to 12 KB each, synchronously) was pure waste on every load.
+                FilePath = relativePath,
+                CreatedAt = File.GetLastWriteTimeUtc(filePath)
+            });
+        }
+
+        return documents
+            .OrderBy(x => x.Folder)
+            .ThenBy(x => x.VersionName)
+            .ThenBy(x => x.FileName)
+            .ToList();
+    }
+
+    private static string GetDocumentKey(string folder, string versionName, string fileName) =>
+        $"{folder}/{versionName}/{fileName}";
+}

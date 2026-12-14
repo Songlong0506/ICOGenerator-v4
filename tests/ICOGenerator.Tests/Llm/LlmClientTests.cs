@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;

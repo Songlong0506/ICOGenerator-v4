@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using Xunit;
 
 namespace ICOGenerator.Tests.Artifacts;
@@ -32,7 +33,7 @@ public class BaseRoleTests
 
     [Theory]
     [InlineData("Prompts/Design/poc-template.html")]
-    [InlineData("Services/Artifacts/PocRuntimeChecker.cs")]
+    [InlineData("Services/Poc/PocRuntimeChecker.cs")]
     public void ShellAndRuntimeCheckerCarryTheSameBaseRoleList(string relativePath)
     {
         var source = File.ReadAllText(RepoFile(relativePath));

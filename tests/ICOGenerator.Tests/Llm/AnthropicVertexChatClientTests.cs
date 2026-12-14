@@ -7,6 +7,9 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Probes;
+using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -253,7 +256,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
     [Fact]
     public async Task StructuredChat_StreamsAndTranslatesUsage()
     {
-        var client = new LlmClient(Factory(), new ICOGenerator.Services.Evals.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
+        var client = new LlmClient(Factory(), new ICOGenerator.Services.Llm.CallLogs.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
             NullLogger<LlmClient>.Instance);
         var messages = new List<ChatMessage>
         {
@@ -315,7 +318,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
                 new JsonObject { ["type"] = "message_delta", ["delta"] = new JsonObject { ["stop_reason"] = "tool_use" }, ["usage"] = new JsonObject { ["output_tokens"] = 9 } },
                 new JsonObject { ["type"] = "message_stop" })));
 
-        var client = new LlmClient(Factory(), new ICOGenerator.Services.Evals.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
+        var client = new LlmClient(Factory(), new ICOGenerator.Services.Llm.CallLogs.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
             NullLogger<LlmClient>.Instance);
         var tokens = new StringBuilder();
 
@@ -358,7 +361,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
 
         var model = Model();
         Assert.True(AnthropicVertexChatClient.AcceptsForcedToolChoice(model));
-        var client = new LlmClient(Factory(), new ICOGenerator.Services.Evals.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
+        var client = new LlmClient(Factory(), new ICOGenerator.Services.Llm.CallLogs.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
             NullLogger<LlmClient>.Instance);
 
         var (result, value) = await client.ChatStructuredAsync<Reply>(
@@ -721,7 +724,7 @@ public class AnthropicVertexChatClientTests : IAsyncLifetime
     [Fact]
     public async Task StickySessionRouting_SendsTheProjectsInstanceHeader_OnlyWhenEnabled()
     {
-        var client = new LlmClient(Factory(), new ICOGenerator.Services.Evals.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
+        var client = new LlmClient(Factory(), new ICOGenerator.Services.Llm.CallLogs.NullModelCallLogger(), new NoBudgetLimit(), new LlmSettings(),
             NullLogger<LlmClient>.Instance);
         var projectId = Guid.NewGuid();
         var sticky = Model();

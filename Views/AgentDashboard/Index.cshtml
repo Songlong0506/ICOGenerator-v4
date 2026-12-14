@@ -5,8 +5,8 @@
     // Token totals come from AgentModelCallLog (the single source of truth for AI token
     // usage), aggregated across all of the project's call logs in the query. Per-agent
     // values sum to the grand total because every call log is attributed to an agent.
-    var agentStats = ViewBag.AgentStats as ICOGenerator.Application.Agents.AgentStatsResult
-        ?? new ICOGenerator.Application.Agents.AgentStatsResult(0, Array.Empty<ICOGenerator.Application.Agents.AgentStatItem>());
+    var agentStats = ViewBag.AgentStats as ICOGenerator.Application.AgentDashboard.AgentStatsResult
+        ?? new ICOGenerator.Application.AgentDashboard.AgentStatsResult(0, Array.Empty<ICOGenerator.Application.AgentDashboard.AgentStatItem>());
     var totalTokens = agentStats.TotalTokens;
     var statsByAgent = agentStats.Agents.ToDictionary(x => x.AgentId);
     var workspaceDocuments = ViewBag.WorkspaceDocuments as IReadOnlyList<ICOGenerator.Domain.ProjectDocument> ?? Model.Documents.ToList();

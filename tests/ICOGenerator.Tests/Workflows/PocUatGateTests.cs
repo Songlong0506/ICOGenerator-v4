@@ -1,4 +1,5 @@
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Workflows;
 using Xunit;
 

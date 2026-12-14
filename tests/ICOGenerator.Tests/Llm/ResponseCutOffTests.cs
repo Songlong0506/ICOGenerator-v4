@@ -7,6 +7,8 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Evals;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

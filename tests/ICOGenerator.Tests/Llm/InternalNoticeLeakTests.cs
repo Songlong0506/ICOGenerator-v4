@@ -1,4 +1,5 @@
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
 using Xunit;
 

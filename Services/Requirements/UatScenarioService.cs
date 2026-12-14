@@ -5,6 +5,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -14,7 +15,7 @@ namespace ICOGenerator.Services.Requirements;
 /// <summary>
 /// Sinh bộ kịch bản UAT từ AI Design Spec TRƯỚC khi Developer dựng POC, lưu tại
 /// <c>04_Implementation/uat-scenarios.json</c> cạnh poc-demo.html. Cùng một bộ kịch bản phục vụ hai phía:
-/// là đích máy móc của POC (nối vào prompt dựng POC, cổng <see cref="Artifacts.PocUatCoverage"/>), và là
+/// là đích máy móc của POC (nối vào prompt dựng POC, cổng <see cref="Poc.PocUatCoverage"/>), và là
 /// HƯỚNG DẪN SỬ DỤNG mà trang POC Review bày cạnh bản demo — người dùng làm theo từng bước, bấm vào một
 /// bước thì POC chỉ chỗ, bước nào sai thì ghim luôn ghi chú cho Developer. FAIL-OPEN toàn phần: sinh
 /// lỗi/không có BA ⇒ bỏ qua, trang review chỉ đơn giản không có panel hướng dẫn.
@@ -23,7 +24,7 @@ public class UatScenarioService
 {
     public const string FileName = "uat-scenarios.json";
 
-    /// <summary>Trần số kịch bản của một bộ — lượt lái thật (<see cref="Artifacts.PlaywrightPocRuntimeChecker"/>) lái HẾT số này.</summary>
+    /// <summary>Trần số kịch bản của một bộ — lượt lái thật (<see cref="Poc.PlaywrightPocRuntimeChecker"/>) lái HẾT số này.</summary>
     public const int MaxScenarios = 8;
 
     // Trần thao tác của MỘT bước: một bước là một việc người dùng làm ("mở danh sách rồi bấm dòng X", "nhập
@@ -149,7 +150,7 @@ public class UatScenarioService
     /// Khối văn bản mô tả bộ kịch bản nghiệm thu để NỐI vào prompt dựng POC. Đây là điểm khác biệt của
     /// hướng "test-first": Developer agent biết TRƯỚC mình sẽ bị nghiệm thu bằng những đường đi nào, và
     /// được yêu cầu đặt tên các mục <c>window.pocScenarios()</c> đúng bằng tiêu đề kịch bản để cổng
-    /// <see cref="Artifacts.PocUatCoverage"/> đối chiếu máy móc được. Bộ rỗng ⇒ chuỗi rỗng (prompt như cũ).
+    /// <see cref="Poc.PocUatCoverage"/> đối chiếu máy móc được. Bộ rỗng ⇒ chuỗi rỗng (prompt như cũ).
     /// </summary>
     public static string BuildPromptBlock(UatScenarioSet? set)
     {

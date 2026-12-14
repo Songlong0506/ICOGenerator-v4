@@ -1,6 +1,8 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Interview;
 
 namespace ICOGenerator.Tests.Requirements;
 

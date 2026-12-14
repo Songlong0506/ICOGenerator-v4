@@ -47,7 +47,7 @@ thoát, không gửi được tin mới). Bốn chốt chặn:
 Browser POST /Requirements/ChatStream (SSE)
   └► RequirementsController.ChatStream               [Controllers]
        └► ChatWithBAUseCase.ExecuteAsync             [Application/Requirements]
-            └► BAChatService.ChatAsync               [Services/Requirements]
+            └► BAChatService.ChatAsync               [Services/Requirements/Chat]
                  ├► OrganizationContextService       → system message: hằng số sản phẩm (phạm vi + nền tảng) + "bức tranh tổ chức" (cache 1h)
                  ├► UserMemoryService                → hồ sơ user (học dần, xuyên project)
                  ├► ConversationMemoryService        → 20 lượt gần nhất nguyên văn + tóm tắt lượt cũ
@@ -493,7 +493,7 @@ riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết kế**
 vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`).
 
 `DesignPreparationService.PrepareAsync` chạy bốn bước theo đúng thứ tự đó và trả câu lỗi (đã báo lên panel
-tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/DesignGates.cs`:
+tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/Gates/DesignGates.cs`:
 
 | Bước | Ở đâu | Cổng |
 |---|---|---|

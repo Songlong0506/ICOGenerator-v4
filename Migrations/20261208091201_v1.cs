@@ -1,4 +1,6 @@
 ﻿using System;
+using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Sources;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable

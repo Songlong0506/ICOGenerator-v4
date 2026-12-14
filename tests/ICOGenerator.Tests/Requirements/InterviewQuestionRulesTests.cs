@@ -1,5 +1,7 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Interview;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

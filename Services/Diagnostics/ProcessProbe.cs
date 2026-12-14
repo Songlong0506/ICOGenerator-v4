@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Diagnostics;
 
@@ -16,52 +17,27 @@ public static class ProcessProbe
     public static async Task<Result> RunAsync(
         string fileName, IReadOnlyList<string> args, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
-        var psi = new ProcessStartInfo
-        {
-            FileName = fileName,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        var psi = new ProcessStartInfo { FileName = fileName };
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 
-        Process? process;
+        ProcessRunner.Result result;
         try
         {
-            process = Process.Start(psi);
+            result = await ProcessRunner.RunAsync(psi, timeout ?? TimeSpan.FromSeconds(20), cancellationToken);
         }
         catch (Win32Exception ex)
         {
             return new Result(false, -1, ex.Message);
         }
 
-        if (process is null)
+        if (!result.Started)
             return new Result(false, -1, string.Empty);
+        if (result.TimedOut)
+            return new Result(true, -1, "timeout");
 
-        using (process)
-        {
-            using var deadline = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(20));
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
-            var stdout = process.StandardOutput.ReadToEndAsync(linked.Token);
-            var stderr = process.StandardError.ReadToEndAsync(linked.Token);
-            try
-            {
-                await process.WaitForExitAsync(linked.Token);
-                var output = (await stdout).Trim();
-                var error = (await stderr).Trim();
-                return new Result(true, process.ExitCode, output.Length > 0 ? output : error);
-            }
-            catch (OperationCanceledException)
-            {
-                try { process.Kill(true); } catch { /* đã thoát */ }
-                if (cancellationToken.IsCancellationRequested)
-                    throw;
-                return new Result(true, -1, "timeout");
-            }
-        }
+        var output = result.StandardOutput.Trim();
+        return new Result(true, result.ExitCode, output.Length > 0 ? output : result.StandardError.Trim());
     }
 
     /// <summary>

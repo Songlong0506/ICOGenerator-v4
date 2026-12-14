@@ -3,7 +3,8 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Requirements;
 using Xunit;
-using Kind = ICOGenerator.Services.Requirements.UserTurnOrigin.Kind;
+using Kind = ICOGenerator.Services.Requirements.Chat.UserTurnOrigin.Kind;
+using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Tests.Requirements;
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

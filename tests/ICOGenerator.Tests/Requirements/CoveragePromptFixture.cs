@@ -1,4 +1,5 @@
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Coverage;
 
 namespace ICOGenerator.Tests.Requirements;
 

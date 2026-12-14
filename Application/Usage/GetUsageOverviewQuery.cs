@@ -3,6 +3,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Organization;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Application.Usage;
 

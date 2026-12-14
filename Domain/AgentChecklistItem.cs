@@ -14,7 +14,7 @@ namespace ICOGenerator.Domain;
 ///
 /// <para>
 /// Bucket của mục = <see cref="DepartmentCode"/> (null = bài học áp dụng cho MỌI dự án; ngược lại chỉ nạp
-/// cho dự án của cùng phòng ban). Xem <see cref="Services.Requirements.ChecklistNoteStore"/>.
+/// cho dự án của cùng phòng ban). Xem <see cref="Services.Learning.ChecklistNoteStore"/>.
 /// </para>
 /// </summary>
 public class AgentChecklistItem
@@ -27,7 +27,7 @@ public class AgentChecklistItem
     /// <summary>
     /// Mã phòng ban (<c>OrgUnits.OrgUnitCode</c> của một đơn vị department — <c>TypeOrganize</c> A/L) mà bài học thuộc về;
     /// null = bucket chung, áp dụng mọi dự án. Suy từ đơn vị yêu cầu của dự án nguồn — xem
-    /// <see cref="Services.Requirements.ChecklistNoteStore.ResolveBucketAsync"/>.
+    /// <see cref="Services.Learning.ChecklistNoteStore.ResolveBucketAsync"/>.
     /// </summary>
     public string? DepartmentCode { get; set; }
 

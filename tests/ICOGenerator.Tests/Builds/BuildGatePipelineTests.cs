@@ -2,6 +2,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Builds;
 using ICOGenerator.Services.Prompts;
+using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Tools;
 using ICOGenerator.Services.Workflows;
 using ICOGenerator.Tests.Requirements;

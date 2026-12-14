@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

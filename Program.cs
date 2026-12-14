@@ -6,6 +6,7 @@ using ICOGenerator.Services.Organization;
 using ICOGenerator.Services.Security;
 using Hangfire;
 using Serilog;
+using ICOGenerator.Startup;
 
 // Console Windows mặc định dùng code page OEM (437/850) ⇒ ký tự có dấu trong log (tên dự án, nội dung
 // người dùng, thông điệp exception) ra thành "?". Ép UTF-8 trước khi sink Console đầu tiên được tạo.

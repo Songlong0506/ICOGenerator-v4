@@ -12,6 +12,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
+using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Tools;
 

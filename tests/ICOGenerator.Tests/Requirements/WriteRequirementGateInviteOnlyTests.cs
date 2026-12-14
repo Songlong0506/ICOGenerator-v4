@@ -2,6 +2,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Workflows;
 using Xunit;
 

@@ -19,14 +19,14 @@ namespace ICOGenerator.Services.Workflows;
 /// Bước Pull Request nhận thêm khối liệt kê REPO PHẢI BÀN GIAO (đường dẫn tương đối + remote của dự
 /// án) — nguồn duy nhất để agent biết truyền <c>repoPath</c> nào cho các tool git, và biết dự án này có
 /// một hay hai repo (khung Bosch tách backend/frontend). Xem
-/// <see cref="Artifacts.ProjectRepositoryLayout"/>.
+/// <see cref="Repositories.ProjectRepositoryLayout"/>.
 ///
 /// Bước POC còn nhận thêm hai khối nối SAU phần input: bộ kịch bản nghiệm thu (UAT) và bộ quy ước trình
 /// bày đã chốt của dự án. Khối quy ước là thứ DUY NHẤT chở các góp ý giao diện đã được chấp nhận qua một
 /// vòng dựng lại POC — bản demo mang chúng bị ghi đè về template, xem
-/// <see cref="Requirements.PocUiConventionService"/>. Vòng DỰNG MỚI còn có thể nhận khối thứ ba: các ghi
+/// <see cref="Poc.PocUiConventionService"/>. Vòng DỰNG MỚI còn có thể nhận khối thứ ba: các ghi
 /// chú chỉnh trình bày bị hoãn ở lượt gửi trước vì bản demo cũ sắp bị thay — xem
-/// <see cref="Requirements.PocDeferredFeedbackService"/>.
+/// <see cref="Poc.PocDeferredFeedbackService"/>.
 ///
 /// Với task CHỈNH SỬA (có <c>revisionFeedback</c> — người duyệt yêu cầu sửa lại bước tại cổng
 /// duyệt), prompt gốc được nối thêm khối <c>Shared/revision.v1.md</c>: nhắc agent rằng sản
@@ -48,16 +48,16 @@ public class WorkflowTaskPromptBuilder
     /// </param>
     /// <param name="conventionsBlock">
     /// Khối quy ước trình bày đã chốt của dự án — chỉ bước POC dùng, xem
-    /// <see cref="Requirements.PocUiConventionService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
+    /// <see cref="Poc.PocUiConventionService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
     /// </param>
     /// <param name="repositoriesBlock">
     /// Khối liệt kê các repo phải bàn giao (đường dẫn + remote) — chỉ bước Pull Request dùng, xem
-    /// <see cref="Artifacts.ProjectRepositoryLayout.BuildPromptBlock"/>. Đây là chỗ agent lấy giá trị
+    /// <see cref="Repositories.ProjectRepositoryLayout.BuildPromptBlock"/>. Đây là chỗ agent lấy giá trị
     /// <c>repoPath</c> để truyền cho các tool git; rỗng ⇒ prompt y như trước.
     /// </param>
     /// <param name="deferredFeedbackBlock">
     /// Khối ghi chú chỉnh trình bày đã hoãn — chỉ vòng dựng MỚI bản demo dùng, xem
-    /// <see cref="Requirements.PocDeferredFeedbackService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
+    /// <see cref="Poc.PocDeferredFeedbackService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
     /// </param>
     public string Build(AgentTaskType taskType, string input, bool useBoschTemplate,
         string? revisionFeedback = null, string? previousOutput = null, string? acceptanceBlock = null,

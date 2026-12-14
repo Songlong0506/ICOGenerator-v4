@@ -1,11 +1,16 @@
+using ICOGenerator.Application.Poc;
 using ICOGenerator.Application.Requirements;
+using ICOGenerator.Application.Workflows;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Workflows;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -334,7 +339,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var design = new RoutePocFeedbackToDesignUseCase(
             db, new BAAgentResolver(db), new UxDesignService(db, llm, new StubPrompts()), draft);
         return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db),
-            new ICOGenerator.Application.Projects.PocAcceptanceGate(db), design, draft);
+            new ICOGenerator.Application.Poc.PocAcceptanceGate(db), design, draft);
     }
 
     // Đủ cho cả ba lời gọi của đường thiết kế (danh mục rỗng ⇒ giữ tác vụ cũ; bản thiết kế mới gộp màn) và lời
@@ -391,7 +396,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
             new BAConversationLog(db),
             new GenerateRequirementDraftUseCase(orchestrator ?? new FakeOrchestrator()));
 
-        return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db), new ICOGenerator.Application.Projects.PocAcceptanceGate(db));
+        return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db), new ICOGenerator.Application.Poc.PocAcceptanceGate(db));
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

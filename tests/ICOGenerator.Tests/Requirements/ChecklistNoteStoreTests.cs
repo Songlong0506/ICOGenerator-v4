@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ICOGenerator.Tests;
+using ICOGenerator.Services.Learning;
 
 namespace ICOGenerator.Tests.Requirements;
 

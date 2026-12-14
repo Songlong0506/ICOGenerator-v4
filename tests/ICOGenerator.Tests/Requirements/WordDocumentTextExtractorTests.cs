@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Sources;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

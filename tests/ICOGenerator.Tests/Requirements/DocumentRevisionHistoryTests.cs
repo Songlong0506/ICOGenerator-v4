@@ -1,10 +1,13 @@
+using ICOGenerator.Application.Documents;
 using ICOGenerator.Application.Requirements;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Documents;
 using ICOGenerator.Services.Requirements.Templates;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;

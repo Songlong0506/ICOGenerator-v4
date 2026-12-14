@@ -1,3 +1,4 @@
+using ICOGenerator.Data;
 using ICOGenerator.Services.Security;
 
 namespace ICOGenerator.Tests;

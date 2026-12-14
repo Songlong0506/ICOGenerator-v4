@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Sources;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

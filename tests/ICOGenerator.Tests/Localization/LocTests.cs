@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Localization;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
 using Xunit;
 
 namespace ICOGenerator.Tests.Localization;

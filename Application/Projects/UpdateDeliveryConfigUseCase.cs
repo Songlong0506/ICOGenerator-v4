@@ -1,5 +1,6 @@
 using ICOGenerator.Data;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Projects;

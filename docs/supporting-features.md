@@ -105,7 +105,7 @@ Trả lời câu "sửa prompt/đổi model xong, chất lượng LÊN hay XUỐ
   không xoá dưới chân worker). Bảng Scenarios mang điểm lần chấm gần nhất (truy vấn tương quan —
   golden set chỉ vài chục dòng).
 - **Chấm TẤT ĐỊNH đi trước judge** khi template có bộ chấm bằng code. Hiện có một: thiết kế màn hình
-  (`UiUx/ux-blueprint.v1.md`, `UxBlueprintEvalScorer`). Golden set của nó (`Data/UxGoldenCases` — ba ca
+  (`UiUx/ux-blueprint.v1.md`, `UxBlueprintEvalScorer`). Golden set của nó (`Services/Requirements/Ux/UxGoldenCases` — ba ca
   thật rút gọn: Locker, JD Library, Training Plan, mỗi ca từng làm bảng màn hình cũ hỏng theo một kiểu) được
   seed thành scenario với đầu vào ĐÚNG định dạng production (`UxDesignService.RenderDesignRequest`). Đầu ra
   đi qua chính chuẩn hoá của production (`UxBlueprintBuilder.FromDraft`) rồi `UxBlueprintLint` +

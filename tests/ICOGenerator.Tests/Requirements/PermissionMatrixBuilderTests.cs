@@ -1,5 +1,6 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Maps;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

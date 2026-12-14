@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
 using Xunit;
 

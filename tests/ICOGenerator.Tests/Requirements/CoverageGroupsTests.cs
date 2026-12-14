@@ -1,6 +1,7 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Localization;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Coverage;
 using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;

@@ -1,5 +1,6 @@
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Builds;
+using ICOGenerator.Services.Repositories;
 using Xunit;
 
 namespace ICOGenerator.Tests.Builds;
