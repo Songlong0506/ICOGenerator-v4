@@ -2211,4 +2211,25 @@ Cần làm rõ</value>
   <data name="TestAiModelPromptCacheUseCase.NotAvailable" xml:space="preserve">
     <value>n/a</value>
   </data>
+  <data name="ConfirmDataModelUseCase.NoBlueprint" xml:space="preserve">
+    <value>Chưa có bảng dữ liệu — BA sẽ soạn khi anh/chị bấm "Write Requirement".</value>
+  </data>
+  <data name="ConfirmDataModelUseCase.Invalid" xml:space="preserve">
+    <value>Không đọc được bảng dữ liệu vừa gửi — anh/chị tải lại trang rồi thử lại nhé.</value>
+  </data>
+  <data name="ConfirmDataModelUseCase.Empty" xml:space="preserve">
+    <value>«{0}» phải còn ít nhất một trường dữ liệu.</value>
+  </data>
+  <data name="ConfirmDataModelUseCase.Lint" xml:space="preserve">
+    <value>Chưa lưu — {0}</value>
+  </data>
+  <data name="ConfirmDataModelUseCase.Relayout" xml:space="preserve">
+    <value>Đã lưu. Số ô nhập của {0} đã đổi tới mức form phải đổi dạng (cửa sổ nhỏ ↔ trang riêng) — anh/chị bấm "Write Requirement" để BA xếp lại màn hình.</value>
+  </data>
+  <data name="RequirementsController.ConfirmDataModel" xml:space="preserve">
+    <value>Không lưu được bảng dữ liệu — tải lại trang rồi thử lại nhé.</value>
+  </data>
+  <data name="DesignPreparationService.DataModelMissing" xml:space="preserve">
+    <value>Chưa soạn được trường dữ liệu cho {0} — tài liệu vẫn được soạn, trường sẽ được soạn lại ở lần bấm sau (hoặc anh/chị tự thêm ở «Xem bảng dữ liệu»).</value>
+  </data>
 </root>

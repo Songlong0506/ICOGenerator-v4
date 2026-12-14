@@ -7,7 +7,7 @@ Nhiệm vụ: từ AI Design Spec bên dưới, đề xuất một bản **kiế
 ## Bản kiến trúc cần nêu
 - Tổng quan giải pháp & các thành phần chính (component/module) và trách nhiệm từng phần.
 - Các màn hình/route chính và luồng tương tác người dùng.
-- **Mô hình dữ liệu** (thực thể, trường quan trọng, quan hệ, trạng thái) và **các API/endpoint chính** (kèm tham số lọc). AI Design Spec cố ý KHÔNG có hai mục này — nó chỉ phục vụ dựng POC — nên đây là chỗ thiết kế chúng: suy từ màn hình (cột bảng, field form, bộ lọc), Business Rules (trạng thái và bước chuyển) và Permission Matrix (phạm vi dữ liệu thành điều kiện lọc thật ở API). Giữ đúng tên hiển thị tiếng Anh mà spec đã dùng cho trường và trạng thái.
+- **Mô hình dữ liệu** (thực thể, trường quan trọng, quan hệ, trạng thái) và **các API/endpoint chính** (kèm tham số lọc). Spec có mục "## 6e. Field Catalog" thì đó là danh sách trường ĐÃ CHỐT của từng đối tượng (kiểu, bắt buộc, duy nhất, độ dài, khoảng giá trị, lựa chọn, tham chiếu, trường tính ra, trường hệ thống): mỗi đối tượng là một thực thể, mỗi trường là một cột với đúng ràng buộc đó, trường `reference` là khoá ngoại tới thực thể được nêu, `enum` là kiểu liệt kê với đúng các giá trị — không bỏ, không đổi tên, không nới ràng buộc. Spec KHÔNG có danh sách API, và khi không có §6e cũng không có mô hình dữ liệu — đó là chỗ bạn thiết kế: suy từ màn hình (cột bảng, field form, bộ lọc), Business Rules (trạng thái và bước chuyển) và Permission Matrix (phạm vi dữ liệu thành điều kiện lọc thật ở API). Giữ đúng tên hiển thị tiếng Anh mà spec đã dùng cho trường và trạng thái.
 - Quy ước UI bám theo template POC có sẵn (shell layout, các class card/table/btn…).
 - Rủi ro / điểm cần lưu ý cho bước Implementation.
 

@@ -2110,6 +2110,115 @@
 /* Như .batchq[hidden]: `hidden` thua mọi khai báo display của ta nên phải nói lại tường minh. */
 .permmap[hidden] { display: none; }
 
+/* ==== POPUP «Bảng dữ liệu» — dùng lại khung popup phân quyền (.permission-modal/.permmap-*): thanh tab đối
+   tượng ở trên, CHỈ thân bảng cuộn, thanh nút ở dưới đứng yên. Mỗi dòng là một trường; ô "Ràng buộc" chỉ hiện
+   các ô hợp kiểu (requirements.js ẩn bằng thuộc tính hidden). */
+.datamodel-modal { width: 1240px; }
+
+.dm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.dm-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 999px;
+    background: #fff;
+    color: #374151;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+    .dm-tab:hover { border-color: var(--bosch-blue-tint-strong, #cfe0fb); }
+
+    .dm-tab.active {
+        border-color: var(--bosch-blue, #0a5cd8);
+        background: var(--bosch-blue-tint, #eef4fe);
+        color: var(--bosch-blue, #0a5cd8);
+        font-weight: 600;
+    }
+
+.dm-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #eceff1;
+    color: #4b5563;
+    font-size: 11px;
+    text-align: center;
+}
+
+.dm-desc { margin: 0; font-size: 12.5px; color: #6b7280; }
+
+.dm-table td { vertical-align: top; }
+
+    .dm-table .dm-c { text-align: center; width: 70px; }
+
+    .dm-table th.dm-c { white-space: normal; }
+
+    .dm-table input[type="text"],
+    .dm-table input[type="number"],
+    .dm-table select {
+        width: 100%;
+        padding: 4px 6px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: transparent;
+        font-size: 12.5px;
+        color: var(--ink, #111827);
+    }
+
+        .dm-table input:hover,
+        .dm-table select:hover { border-color: var(--line, #e5e7eb); }
+
+        .dm-table input:focus,
+        .dm-table select:focus {
+            outline: none;
+            border-color: var(--bosch-blue, #0a5cd8);
+            background: #fff;
+        }
+
+        .dm-table input::placeholder { color: #b6bcc6; font-style: italic; }
+
+    .dm-table input[type="checkbox"] { margin-top: 7px; }
+
+.dm-th-name { min-width: 170px; }
+.dm-th-type { min-width: 140px; }
+.dm-th-rules { min-width: 260px; }
+.dm-th-formula { min-width: 140px; }
+.dm-th-error { min-width: 180px; }
+
+/* Ô ràng buộc: số (độ dài, nhỏ nhất, lớn nhất) đứng cạnh nhau, ô chữ dài (lựa chọn, đối tượng, định dạng) mỗi
+   ô một dòng. */
+.dm-rules { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .dm-rules input[type="number"] { flex: 1 1 80px; width: auto; }
+
+    .dm-rules .dm-wide { flex: 1 1 100%; }
+
+    .dm-rules [hidden] { display: none; }
+
+.dm-move { white-space: nowrap; width: 84px; }
+
+.dm-icon {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+    line-height: 1;
+}
+
+    .dm-icon:hover { background: #eceff1; color: var(--ink, #111827); }
+
+    .dm-icon.dm-del:hover { background: #fee2e2; color: #b91c1c; }
+
+/* Thanh nút: «Thêm trường» bên trái, lời nhắn ở giữa, «Đóng» + «Lưu» bên phải. */
+.datamodel-modal .permmap-bar #dataModelAddBtn { margin-right: auto; }
+
 /* ==== Hai nút của lượt vừa gửi: "↻ thử lại" + "✎ sửa" ==== */
 
 .req-msg.you { position: relative; }
@@ -2449,6 +2558,18 @@
 .bv-section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .bv-section-head h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
 .bv-section-head p { margin: 0; max-width: 640px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* Mục «Dữ liệu»: thẻ mỗi đối tượng, trong thẻ là bảng trường gọn (tên · kiểu · ràng buộc). */
+.bv-data { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.bv-data-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: #fff; }
+.bv-fields { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.bv-fields th,
+.bv-fields td { padding: 5px 6px; border-top: 1px solid #f1f3f5; text-align: left; vertical-align: top; }
+.bv-fields th { font-weight: 600; color: var(--ink, #111827); white-space: nowrap; }
+.bv-req { margin-left: 2px; color: #b91c1c; }
+.bv-ftype { color: #374151; white-space: nowrap; }
+.bv-ftag { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eceff1; color: #4b5563; font-size: 11px; }
+.bv-frules { color: var(--muted, #6b7280); }
 .bv-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .bv-filter {
     min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);

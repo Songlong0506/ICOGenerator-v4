@@ -16,7 +16,8 @@ namespace ICOGenerator.Services.Requirements.Gates;
 /// <b>Bản thiết kế đang lưu CŨ</b> (<see cref="IsStale"/>) khi: chưa thiết kế lần nào; hội thoại có lượt mới
 /// kể từ lần thiết kế gần nhất (<c>Project.UxDesignedTurnCount</c>) — lượt mới có thể kể thêm việc; hoặc phạm
 /// vi trôi ngay trên các bảng (<see cref="NeedsRedesign"/>: bước luồng chưa tác vụ nào nhận, bộ tác vụ báo
-/// cáo lệch bảng báo cáo, tác vụ chưa xếp chỗ). Không cũ ⇒ bấm lại nút không gọi model lần nào cho phần thiết
+/// cáo lệch bảng báo cáo, tác vụ chưa xếp chỗ, số ô nhập của một đối tượng đã vượt ngưỡng modal/màn riêng so với lúc xếp màn); hoặc bản thiết kế chưa có mô hình dữ liệu
+/// (<see cref="MissingDataModel"/> — có đối tượng chưa có trường: dự án thiết kế trước khi có lượt mô hình dữ liệu, hoặc lượt đó lỗi lần trước). Không cũ ⇒ bấm lại nút không gọi model lần nào cho phần thiết
 /// kế.
 /// </para>
 /// </summary>
@@ -26,13 +27,25 @@ public static class UxDesignGate
     public static bool IsStale(Project project, int turnCount)
         => !UxBlueprintBuilder.IsDesigned(project.UxBlueprint)
            || turnCount > project.UxDesignedTurnCount
-           || NeedsRedesign(project.UxBlueprint, project.FlowMap, project.ReportMap);
+           || NeedsRedesign(project.UxBlueprint, project.FlowMap, project.ReportMap)
+           || MissingDataModel(project.UxBlueprint);
+
+    /// <summary>
+    /// Bản thiết kế có đối tượng CHƯA có trường dữ liệu nào — spec sẽ thiếu bảng trường (§6e) của đối tượng đó và
+    /// form trên POC phải tự đoán. Chạy lại lượt chuẩn bị thì lượt mô hình dữ liệu bổ sung (danh mục không đổi thì
+    /// không thiết kế lại màn hình).
+    /// </summary>
+    public static bool MissingDataModel(string? blueprintJson)
+        => UxBlueprintBuilder.Parse(blueprintJson).Objects.Any(o => o.Fields.Count == 0);
 
     /// <summary>Phạm vi đã trôi so với bản thiết kế đang lưu chưa — đọc thuần trên các bảng, không cần model.</summary>
     public static bool NeedsRedesign(string? blueprintJson, string? flowMapJson, string? reportMapJson)
     {
         var bp = UxBlueprintBuilder.Parse(blueprintJson);
         if (bp.Tasks.Any(t => !t.Placed))
+            return true;
+        // Người dùng sửa bảng dữ liệu tới mức dạng form/màn phải đổi (modal ↔ trang riêng).
+        if (bp.Objects.Any(UxDataModelBuilder.LayoutShifted))
             return true;
         if (UxInventoryBuilder.UncoveredSteps(bp.Tasks, flowMapJson).Count > 0)
             return true;

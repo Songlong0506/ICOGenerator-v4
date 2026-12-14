@@ -9,7 +9,8 @@ namespace ICOGenerator.Services.Requirements.Ux;
 /// Chèn TẤT ĐỊNH bản thiết kế UX vào AI Design Spec vừa sinh: thay thân mục <c>## 5. Navigation Structure</c>
 /// bằng cây menu của bản thiết kế, và đặt hai mục máy đọc được <c>## 6c. UX Blueprint</c> (từng màn: dạng màn,
 /// vai, từng hành động kèm vị trí/độ nổi/điều kiện trạng thái) + <c>## 6d. UX Journeys</c> (hành trình của
-/// từng luồng).
+/// từng luồng) + <c>## 6e. Field Catalog</c> (các trường của từng đối tượng: kiểu, bắt buộc, ràng buộc, câu báo lỗi
+/// — hợp đồng dữ liệu mà form của POC và bảng của bước Architecture cùng theo).
 ///
 /// <para>
 /// <b>Vì sao chèn bằng code chứ không dặn model chép.</b> Spec là đầu vào DUY NHẤT của bước dựng POC, và mọi
@@ -22,6 +23,7 @@ public static class UxSpecSections
 {
     public const string BlueprintHeading = AiDesignSpecFormat.BlueprintHeading;
     public const string JourneysHeading = AiDesignSpecFormat.JourneysHeading;
+    public const string FieldCatalogHeading = AiDesignSpecFormat.FieldCatalogHeading;
 
     /// <summary>
     /// Spec đã chèn bản thiết kế. Không có bản thiết kế ⇒ trả nguyên spec. Có bảng luồng thì §6d tính lại hành
@@ -61,9 +63,11 @@ public static class UxSpecSections
 
         RemoveSection(lines, l => l.StartsWith(BlueprintHeading, StringComparison.Ordinal));
         RemoveSection(lines, l => l.StartsWith(JourneysHeading, StringComparison.Ordinal));
+        RemoveSection(lines, l => l.StartsWith(FieldCatalogHeading, StringComparison.Ordinal));
         ReplaceNavigation(lines, bp);
 
-        var appendix = (RenderBlueprintSection(bp) + "\n" + RenderJourneysSection(bp)).TrimEnd().Split('\n');
+        var appendix = (RenderBlueprintSection(bp) + "\n" + RenderJourneysSection(bp) + "\n" + RenderFieldCatalogSection(bp))
+            .TrimEnd().Split('\n');
         var insertAt = IndexOfSection(lines, IsUiDirectionHeading);
         if (insertAt < 0)
             insertAt = lines.Count;
@@ -115,6 +119,34 @@ public static class UxSpecSections
         }
         return sb.ToString();
     }
+
+    /// <summary>
+    /// Mục <c>## 6e</c>: một <c>### Đối tượng</c> mỗi đối tượng đã có trường, rồi một bảng — mỗi trường một dòng.
+    /// Rỗng khi chưa có mô hình dữ liệu (dự án cũ, hoặc lượt mô hình dữ liệu lỗi): khi đó §6 tự chọn trường như trước.
+    /// </summary>
+    public static string RenderFieldCatalogSection(UxBlueprint bp)
+    {
+        var objects = bp.Objects.Where(o => o.Fields.Count > 0).ToList();
+        if (objects.Count == 0)
+            return string.Empty;
+
+        var sb = new StringBuilder();
+        sb.AppendLine(FieldCatalogHeading);
+        sb.AppendLine("(Mô hình dữ liệu đã chốt — hệ thống chèn tự động. Form, cột bảng và trang chi tiết dùng ĐÚNG tên trường; `Required: Yes` là ô bắt buộc (dấu *), `Auto` là hệ thống tự điền (không có ô nhập, chỉ hiện ở chi tiết/danh sách), `Computed` là tính ra theo công thức; `Error Message` là câu báo lỗi hiện dưới ô khi nhập sai.)");
+        foreach (var obj in objects)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"### {obj.Name}");
+            sb.AppendLine("| Field | Type | Required | Rules | Error Message |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var field in obj.Fields)
+                sb.AppendLine($"| {Cell(field.Name)} | {field.Type} | {UxBlueprintRenderer.FieldRequirement(field)} | {Cell(Or(UxBlueprintRenderer.FieldRules(field)))} | {Cell(Or(field.ErrorMessage))} |");
+        }
+        return sb.ToString();
+    }
+
+    // Một ô của bảng Markdown: dấu | trong chữ sẽ cắt ô làm đôi.
+    private static string Cell(string value) => value.Replace("|", "\\|");
 
     private static void ReplaceNavigation(List<string> lines, UxBlueprint bp)
     {

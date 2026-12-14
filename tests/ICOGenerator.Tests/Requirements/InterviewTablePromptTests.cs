@@ -28,6 +28,7 @@ public class InterviewTablePromptTests
     [Theory]
     [InlineData("flowSteps")]
     [InlineData("grants")]
+    [InlineData("errorMessage")]
     public void FieldSpec_LivesInExactlyOnePrompt(string token)
     {
         var owners = PromptFiles()
@@ -186,6 +187,7 @@ public class InterviewTablePromptTests
             UxDesignService.InventoryPromptKey,
             UxDesignService.BlueprintPromptKey,
             PermissionMatrixDraftService.PromptKey,
+            UxDataModelService.PromptKey,
         };
 
         return keys.ToDictionary(k => k, PromptPath, StringComparer.Ordinal);

@@ -337,7 +337,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var route = new RoutePocFeedbackToRequirementUseCase(
             db, llm, new StubPrompts(), new BAAgentResolver(db), new BAConversationLog(db), draft);
         var design = new RoutePocFeedbackToDesignUseCase(
-            db, new BAAgentResolver(db), new UxDesignService(db, llm, new StubPrompts()), draft);
+            db, new BAAgentResolver(db), new UxDesignService(db, llm, new StubPrompts(), new UxDataModelService(llm, new StubPrompts())), draft);
         return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db),
             new ICOGenerator.Application.Poc.PocAcceptanceGate(db), design, draft);
     }

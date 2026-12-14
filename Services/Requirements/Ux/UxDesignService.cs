@@ -22,11 +22,13 @@ namespace ICOGenerator.Services.Requirements.Ux;
 /// mồ côi" — chuỗi đó CHẮT tên màn hình theo cách người dùng kể rồi chỉ được thêm, không bước nào nhìn cả ứng
 /// dụng để quyết cấu trúc.
 ///
-/// <para><b>Bốn bước, mỗi bước một trách nhiệm:</b></para>
+/// <para><b>Năm bước, mỗi bước một trách nhiệm:</b></para>
 /// <list type="number">
 ///   <item><b>Danh mục</b> (BA, <c>ux-inventory.v1.md</c>): đối tượng + vòng đời + tác vụ. Code cấp ID ổn định,
 ///   gieo tác vụ báo cáo, đối chiếu TỪNG bước luồng (<see cref="UxInventoryBuilder"/>); bước còn mồ côi được hỏi
 ///   lại đúng một lần, rồi có lưới an toàn tất định.</item>
+///   <item><b>Mô hình dữ liệu</b> (BA, <c>ux-data-model.v1.md</c>, <see cref="UxDataModelService"/>): các trường của
+///   từng đối tượng — hợp đồng dữ liệu mà spec §6e, POC và Architecture cùng đọc. Fail-open: lỗi thì giữ trường cũ.</item>
 ///   <item><b>Thiết kế</b> (UiUx, <c>UiUx/ux-blueprint.v1.md</c>): màn hình theo pattern library + điều hướng
 ///   theo vai, nhận đầu vào JSON (<see cref="UxDesignInputBuilder"/>).</item>
 ///   <item><b>Phản biện</b>: <see cref="UxBlueprintLint"/> chấm; còn lỗi thì đưa đúng danh sách lỗi lại cho model
@@ -59,12 +61,14 @@ public class UxDesignService
     private readonly AppDbContext _db;
     private readonly ILlmClient _llm;
     private readonly PromptTemplateService _prompts;
+    private readonly UxDataModelService _dataModel;
 
-    public UxDesignService(AppDbContext db, ILlmClient llm, PromptTemplateService prompts)
+    public UxDesignService(AppDbContext db, ILlmClient llm, PromptTemplateService prompts, UxDataModelService dataModel)
     {
         _db = db;
         _llm = llm;
         _prompts = prompts;
+        _dataModel = dataModel;
     }
 
     /// <summary>
@@ -89,9 +93,20 @@ public class UxDesignService
         if (inventory == null)
             return UxDesignOutcome.Failed;
 
+        // Mô hình dữ liệu TRƯỚC lượt thiết kế: số ô nhập (modal hay trang riêng) là con số tính từ các trường.
+        // Fail-open — lỗi thì giữ trường đang có (xem UxDataModelService).
+        await _dataModel.DraftAsync(project, inventory, turns, ba, model, cancellationToken);
+
         if (UxBlueprintBuilder.IsDesigned(project.UxBlueprint) && SameInventory(current, inventory))
         {
-            // Lượt danh mục có thể vừa ghi bước NGOÀI PHẦN MỀM lên bảng luồng — vẫn phải lưu cùng con trỏ.
+            // Lượt danh mục có thể vừa ghi bước NGOÀI PHẦN MỀM lên bảng luồng, và lượt mô hình dữ liệu vừa soạn
+            // lại các trường — cả hai đều phải lưu cùng con trỏ dù màn hình không đổi.
+            // Màn không xếp lại ⇒ số ô nhập "lúc xếp" giữ đúng con số màn đang đứng trên (bản cũ chưa ghi
+            // thì lấy số vừa so ở SameInventory — đã không vượt ngưỡng nào).
+            foreach (var obj in inventory.Objects.Where(o => o.DesignedFieldCount == 0))
+                obj.DesignedFieldCount = obj.FieldCount;
+            current.Objects = inventory.Objects;
+            project.UxBlueprint = UxBlueprintBuilder.Serialize(current);
             project.UxDesignedTurnCount = turns.Count;
             await _db.SaveChangesAsync(cancellationToken);
             return UxDesignOutcome.Unchanged;
@@ -116,6 +131,11 @@ public class UxDesignService
         if (inventory.Objects.Any(o => GainedFlag(current, o, x => x.IsDocument) || GainedFlag(current, o, x => x.IsScheduled)))
             return false;
 
+        // Số ô nhập vượt qua một ngưỡng của pattern library (modal ↔ trang riêng, danh mục đơn giản ↔ màn riêng)
+        // ⇒ cùng bộ tác vụ mà dạng form/màn phải đổi.
+        if (inventory.Objects.Any(o => CrossedFieldLimit(current, o)))
+            return false;
+
         foreach (var task in inventory.Tasks)
         {
             var old = current.Tasks.FirstOrDefault(t => UxBlueprintBuilder.SameId(t.Id, task.Id));
@@ -130,6 +150,17 @@ public class UxDesignService
     private static bool GainedFlag(UxBlueprint current, UxObject proposed, Func<UxObject, bool> flag)
         => flag(proposed) && !current.Objects.Any(c => flag(c)
             && RequirementText.Normalize(c.Name) == RequirementText.Normalize(proposed.Name));
+
+    private static bool CrossedFieldLimit(UxBlueprint current, UxObject proposed)
+    {
+        var old = current.Objects.FirstOrDefault(c => RequirementText.Normalize(c.Name) == RequirementText.Normalize(proposed.Name));
+        if (old == null)
+            return false;
+        // So với con số màn ĐANG ĐỨNG TRÊN (lúc xếp), không phải số đang lưu: người dùng có thể đã sửa bảng dữ
+        // liệu sau lần xếp — số đang lưu đã là số mới.
+        var laidOut = old.DesignedFieldCount > 0 ? old.DesignedFieldCount : old.FieldCount;
+        return UxDataModelBuilder.CrossesLayoutLimit(laidOut, proposed.FieldCount);
+    }
 
     private static bool SameSet(IEnumerable<string> a, IEnumerable<string> b)
         => a.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(b);
@@ -224,6 +255,7 @@ public class UxDesignService
         best.Metrics = UxJourneyAnalyzer.Metrics(best, project.FlowMap);
         best.Version = current.Version + 1;
         best.DesignNotes = current.DesignNotes;
+        UxDataModelBuilder.MarkLaidOut(best.Objects);
 
         project.UxBlueprint = UxBlueprintBuilder.Serialize(best);
 

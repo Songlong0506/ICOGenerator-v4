@@ -147,7 +147,7 @@ public static partial class PocSampleDataCheck
         var tokens = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var raw in realSampleText.Split(['\n', '\r', '|', '\t', ';'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (var raw in realSampleText.Split(new[] { '\n', '\r', '|', '\t', ';' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var token = raw.Trim().Trim('"', '\'', '*', '-', ':', ',', '.');
             if (token.Length is < MinTokenLength or > MaxTokenLength)

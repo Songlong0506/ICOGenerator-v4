@@ -37,7 +37,17 @@ public static partial class UxDesignInputBuilder
         {
             Mode = mode,
             Roles = roles.ToList(),
-            Objects = inventory.Objects,
+            Objects = inventory.Objects.Select(o => new UxDesignInputObject
+            {
+                Name = o.Name,
+                Description = o.Description,
+                IsCatalog = o.IsCatalog,
+                States = o.States,
+                HasLineItems = o.HasLineItems,
+                IsDocument = o.IsDocument,
+                IsScheduled = o.IsScheduled,
+                FieldCount = o.FieldCount
+            }).ToList(),
             Tasks = inventory.Tasks.Select(t => new UxDesignInputTask
             {
                 Id = t.Id,
@@ -184,7 +194,19 @@ public static partial class UxDesignInputBuilder
             }
         }
 
-        return (new UxBlueprint { Objects = input.Objects ?? new(), Tasks = tasks }, FlowMapBuilder.Serialize(flows));
+        var objects = (input.Objects ?? new()).Select(o => new UxObject
+        {
+            Name = o.Name,
+            Description = o.Description,
+            IsCatalog = o.IsCatalog,
+            States = o.States ?? new(),
+            HasLineItems = o.HasLineItems,
+            IsDocument = o.IsDocument,
+            IsScheduled = o.IsScheduled,
+            FieldCount = o.FieldCount
+        }).ToList();
+
+        return (new UxBlueprint { Objects = objects, Tasks = tasks }, FlowMapBuilder.Serialize(flows));
     }
 
     [GeneratedRegex(@"```json\s*\n(.*?)\n```", RegexOptions.Singleline)]

@@ -108,6 +108,15 @@ public static class UxBlueprintRenderer
                 sb.AppendLine($"  - {ActionLine(action)}");
         }
 
+        var withFields = bp.Objects.Where(o => o.Fields.Count > 0).ToList();
+        if (withFields.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("### Trường dữ liệu của từng đối tượng (form, cột bảng và trang chi tiết ở mục 6 dùng ĐÚNG các tên trường này, không thêm/bớt/đổi tên; kiểu và ràng buộc đã có ở mục 6e do hệ thống chèn — mục 6 không viết lại)");
+            foreach (var obj in withFields)
+                sb.AppendLine($"* {obj.Name}: " + string.Join("; ", obj.Fields.Select(FieldLine)));
+        }
+
         var journeys = bp.Journeys.Where(j => j.Steps.Count > 0).ToList();
         if (journeys.Count > 0)
         {
@@ -118,6 +127,38 @@ public static class UxBlueprintRenderer
         }
 
         return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>Một trường, một cụm ngắn: "Request Type (enum, required, options: New / Broken)".</summary>
+    public static string FieldLine(UxField field)
+    {
+        var requirement = FieldRequirement(field) switch { "Yes" => "required", "No" => "optional", var other => other.ToLowerInvariant() };
+        var parts = new List<string> { field.Type, requirement };
+        var rules = FieldRules(field);
+        if (rules.Length > 0)
+            parts.Add(rules);
+        return $"{field.Name} ({string.Join(", ", parts)})";
+    }
+
+    /// <summary>Cột "Required" của §6e: Yes / No, hoặc Auto (hệ thống tự điền) / Computed (tính ra) — hai loại không ai nhập.</summary>
+    public static string FieldRequirement(UxField field)
+        => field.System ? "Auto"
+            : UxDataModelBuilder.IsComputed(field) ? "Computed"
+            : field.Required ? "Yes" : "No";
+
+    /// <summary>Mọi ràng buộc của một trường, nối bằng " · " — rỗng khi không có.</summary>
+    public static string FieldRules(UxField field)
+    {
+        var rules = new List<string>();
+        if (field.Unique) rules.Add("unique");
+        if (field.MaxLength is { } len) rules.Add($"max {len} chars");
+        if (field.Min is { } min) rules.Add($"min {min.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        if (field.Max is { } max) rules.Add($"max {max.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        if (field.Format.Length > 0) rules.Add($"format: {field.Format}");
+        if (field.Options.Count > 0) rules.Add($"options: {string.Join(" / ", field.Options)}");
+        if (field.Reference.Length > 0) rules.Add($"→ {field.Reference}");
+        if (field.Formula.Length > 0) rules.Add($"= {field.Formula}");
+        return string.Join(" · ", rules);
     }
 
     /// <summary>Cây menu theo vai, dạng bullet lồng — mục §5 của spec chèn tất định (UxSpecSections).</summary>

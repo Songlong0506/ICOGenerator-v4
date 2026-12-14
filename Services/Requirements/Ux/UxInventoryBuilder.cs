@@ -211,10 +211,17 @@ public static partial class UxInventoryBuilder
 
     // ==== chuẩn hoá ====
 
-    private static List<UxObject> MergeObjects(IEnumerable<UxObject>? existing, IEnumerable<UxObject>? proposed)
+    /// <summary>
+    /// Gộp đối tượng đang lưu với đề xuất mới. Đề xuất chỉ chở HÌNH DẠNG (tên, vòng đời, cờ); số ô nhập và các
+    /// trường dữ liệu thuộc về bản đang lưu (lượt mô hình dữ liệu / người dùng soạn) nên đi theo nguyên vẹn —
+    /// lượt kiểm kê không có quyền xoá hay đổi chúng.
+    /// </summary>
+    private static List<UxObject> MergeObjects(IEnumerable<UxObject>? existing, IEnumerable<UxObjectDraft>? proposed)
     {
         var result = new List<UxObject>();
-        foreach (var source in (existing ?? Enumerable.Empty<UxObject>()).Concat(proposed ?? Enumerable.Empty<UxObject>()))
+        var sources = (existing ?? Enumerable.Empty<UxObject>()).Cast<UxObjectDraft>()
+            .Concat(proposed ?? Enumerable.Empty<UxObjectDraft>());
+        foreach (var source in sources)
         {
             var name = CleanName(source?.Name, MaxObjectNameChars);
             if (name.Length == 0)
@@ -226,13 +233,17 @@ public static partial class UxInventoryBuilder
             {
                 if (result.Count >= MaxObjects)
                     continue;
+                var saved = source as UxObject;
                 result.Add(new UxObject
                 {
                     Name = name,
                     Description = Clip((source.Description ?? string.Empty).Trim(), MaxDescriptionChars),
                     IsCatalog = source.IsCatalog,
                     States = states,
-                    FieldCount = Math.Clamp(source.FieldCount, 0, 60),
+                    FieldCount = Math.Clamp(saved?.FieldCount ?? 0, 0, UxDataModelBuilder.MaxFields),
+                    DesignedFieldCount = Math.Clamp(saved?.DesignedFieldCount ?? 0, 0, UxDataModelBuilder.MaxFields),
+                    Fields = UxDataModelBuilder.Clone(saved?.Fields),
+                    RemovedFields = saved?.RemovedFields.ToList() ?? new List<string>(),
                     HasLineItems = source.HasLineItems,
                     IsDocument = source.IsDocument,
                     IsScheduled = source.IsScheduled
@@ -252,8 +263,6 @@ public static partial class UxInventoryBuilder
             found.HasLineItems |= source.HasLineItems;
             found.IsDocument |= source.IsDocument;
             found.IsScheduled |= source.IsScheduled;
-            if (source.FieldCount > 0)
-                found.FieldCount = Math.Clamp(source.FieldCount, 0, 60);
         }
         return result;
     }

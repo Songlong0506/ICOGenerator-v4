@@ -395,7 +395,7 @@ nên đặt ở màn hình nào?"* + ba chip tên màn hình.
 |---|---|---|---|---|---|
 | Luồng nghiệp vụ | `FlowMap` | BA ráp ở "Write Requirement" (`FlowMapDraftService`) | luồng chính + ngoại lệ, mỗi luồng là chuỗi bước *ai làm → làm gì → trạng thái sau đó* | mục «Luồng sử dụng điển hình» của Product Brief; bản demo ở POC Review | tác vụ của bản thiết kế UX (mỗi bước có tác vụ nhận) + chuyển trạng thái ở `## 8. Business Rules` của spec |
 | Báo cáo / thống kê | `ReportMap` | BA ráp ở đầu lượt chat, ráp bù ở "Write Requirement" | các báo cáo người dùng đã chọn ở hội thoại, mỗi cái đứng ở màn tổng quan hay màn riêng | bản demo | mỗi báo cáo thành một tác vụ của bản thiết kế UX + khối báo cáo của spec |
-| Bản thiết kế UX | `UxBlueprint` | BA dựng danh mục tác vụ, **UiUx** tổ chức màn hình, ở "Write Requirement" | đối tượng + vòng đời, **tác vụ** có ID ổn định (phục vụ bước luồng nào), màn hình theo pattern library, hành động đặt ở đâu, menu theo vai | «Các màn hình chính» của Brief; bản demo | DÒNG của bảng phân quyền (theo ID tác vụ) + `## 5`/`## 6`/`## 6c`/`## 6d` của spec |
+| Bản thiết kế UX | `UxBlueprint` | BA dựng danh mục tác vụ, **UiUx** tổ chức màn hình, ở "Write Requirement" | đối tượng + vòng đời + **trường dữ liệu** (kiểu, bắt buộc, ràng buộc), **tác vụ** có ID ổn định (phục vụ bước luồng nào), màn hình theo pattern library, hành động đặt ở đâu, menu theo vai | «Các màn hình chính» + mục «Dữ liệu» ở tab Trực quan của Brief; popup «Xem bảng dữ liệu» — **trường sửa được**; bản demo | DÒNG của bảng phân quyền (theo ID tác vụ) + `## 5`/`## 6`/`## 6c`/`## 6d`/`## 6e` của spec |
 | Phân quyền | `PermissionMatrix` | BA soạn ở "Write Requirement" | quyền theo từng TÁC VỤ, kèm phạm vi dữ liệu | popup «Xem bảng phân quyền» — **sửa được** | `## 6b. Permission Matrix` + hành vi lọc thật ở `## 6. Screens To Generate` |
 
 Mỗi bảng có mục riêng: [Bảng luồng](#bảng-luồng-ba-ráp-ở-write-requirement-người-dùng-đọc-nó-trong-product-brief),
@@ -418,11 +418,12 @@ báo tủ hư"* — với kiểu nhập *"Gõ tay"*, và ô số tủ của phi�
 tủ; người dùng bấm gửi cả hai. Bước chốt không bắt được lỗi nào, chỉ làm người dùng mệt và đóng dấu "đã
 duyệt" lên một phỏng đoán của BA. Product Brief (tài liệu cho người nghiệp vụ) vốn cũng không in bảng ấy ra.
 
-Phần việc của bảng ấy nay đi theo ba đường, đều xuất phát từ HỘI THOẠI:
+Phần việc của bảng ấy nay đi theo ba đường, đều xuất phát từ HỘI THOẠI và không đường nào bắt người dùng chốt
+giữa buổi:
 
 | Việc cũ của bảng đối tượng | Nay ở đâu |
 |---|---|
-| Mô hình dữ liệu | **không nằm trong AI Design Spec** — spec chỉ phục vụ dựng POC. Bước sinh spec tự đặt tên trường/trạng thái (tiếng Anh, Title Case) ở cột bảng/field form của `## 6. Screens To Generate` và ở các chuyển trạng thái của `## 8. Business Rules`; ràng buộc nó tự đặt mà Brief không nói thì ghi vào `## 10. Assumptions`. Thiết kế dữ liệu thật (thực thể, quan hệ) và API là việc của bước **"Đề xuất kiến trúc từ AI Design Spec"** (`TechLead/architecture-design*.v1.md`) sau khi POC được duyệt |
+| Mô hình dữ liệu | **BA soạn NGẦM ở bước "Write Requirement"** — lượt mô hình dữ liệu của bản thiết kế UX (`ux-data-model.v1.md`) đặt cho mỗi đối tượng danh sách trường có kiểu, bắt buộc, ràng buộc, câu báo lỗi; người dùng xem ở mục «Dữ liệu» của tab Trực quan và sửa ở popup «Xem bảng dữ liệu» — SAU khi BA đã soạn, không phải một bước chốt. Code chèn nguyên văn thành `## 6e. Field Catalog` của AI Design Spec, nên form, cột bảng và dữ liệu mẫu của POC theo đúng một danh sách, và bước **"Đề xuất kiến trúc từ AI Design Spec"** (`TechLead/architecture-design*.v1.md`) dựng thực thể/cột từ §6e thay vì đoán — xem [Trường dữ liệu](#trường-dữ-liệu-lượt-mô-hình-dữ-liệu-6e-và-popup-xem-bảng-dữ-liệu) |
 | Danh mục ứng dụng tự quản lý | lượt danh mục của bản thiết kế UX (`ux-inventory.v1.md`) dựng đối tượng `IsCatalog` + tác vụ quản lý nó từ lời người dùng kể ở nhóm «Dữ liệu / danh mục chính»; lượt thiết kế gom các danh mục đơn giản thành một màn `master-data` có tab — xem [Bản thiết kế UX](#bản-thiết-kế-ux-ba-dựng-danh-mục-tác-vụ-uiux-tổ-chức-màn-hình) |
 | Ô "lấy số từ" ở bảng báo cáo | chữ TỰ DO, BA ráp theo hội thoại — xem [Bảng báo cáo](#bảng-báo-cáo-gom-về-một-màn-hình-tổng-quan) |
 
@@ -431,7 +432,7 @@ cấm hỏi kiểu *"mỗi JD cần lưu những thông tin gì?"* vẫn giữ (
 liệu chỉ là nắm được các DANH MỤC chính bằng lời nghiệp vụ (danh sách nào ứng dụng tự quản lý, danh sách nào
 lấy từ hệ thống khác). **Luật tên tiếng Anh** của mô hình dữ liệu (tên đối tượng, tên thông tin, tên trạng
 thái — dạng hiển thị Title Case, vì chúng thành cột bảng dữ liệu, nhãn ô nhập và chip trạng thái của POC) nay
-sống ở prompt sinh spec (`BAChatEntityNamingRuleTests`).
+sống ở prompt sinh spec (`BAChatEntityNamingRuleTests`) và ở prompt mô hình dữ liệu (`ux-data-model.v1.md`).
 
 Đừng tìm cột `EntityMap` trên `Project` hay `AgentConversation`: đã gỡ.
 
@@ -700,7 +701,7 @@ khi soi vì sao bản demo được tổ chức như vậy.
 
 | Tầng | Trường | Trả lời | Ai quyết |
 |---|---|---|---|
-| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), tài liệu để đọc hay giao dịch để xử lý (`IsDocument`), xếp theo lịch hay không (`IsScheduled`), form lớn hay nhỏ (`FieldCount`, `HasLineItems`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md` |
+| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), tài liệu để đọc hay giao dịch để xử lý (`IsDocument`), xếp theo lịch hay không (`IsScheduled`), có dòng chi tiết hay không (`HasLineItems`); **trường dữ liệu** (`Fields`, `UxField`) và số ô nhập tính từ chúng (`FieldCount`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md`; trường do lượt riêng `BusinessAnalyst/ux-data-model.v1.md` |
 | Tác vụ | `Tasks` (`UxTask`) | ai làm VIỆC gì trên bản ghi nào (`Kind`: xem/tạo/sửa/chuyển trạng thái/nhập/xuất/báo cáo/cấu hình…), phục vụ bước luồng nào (`FlowSteps`), từ trạng thái nào sang trạng thái nào | BA — cùng lời gọi; tác vụ báo cáo gieo TẤT ĐỊNH từ bảng báo cáo |
 | Tổ chức | `Screens` (`UxScreen` + `UxAction`), `Navigation` | màn hình theo **pattern library**, mỗi hành động đặt ở đâu (`Placement`), nổi bật tới đâu (`Prominence`), hiện theo trạng thái nào (`WhenState`), mở form kiểu gì (`Form`); menu + trang đích theo vai | agent **UiUx** — prompt `UiUx/ux-blueprint.v1.md` (không cấu hình model UiUx thì dùng model của BA) |
 
@@ -715,7 +716,7 @@ thiết kế lại chỉ làm đổi cột hiển thị của bảng phân quy�
 nào người dùng đã sửa ở popup. ID đã cấp không bao giờ được dùng lại cho việc khác (`UxBlueprint.LastTaskNumber`,
 `LastScreenNumber`) — một quyền còn sót của ID cũ sẽ dính sang việc mới mà không ai thấy.
 
-#### Lượt thiết kế: bốn bước
+#### Lượt thiết kế: năm bước
 
 `UxDesignService.PrepareAsync`, chạy ở bước "Write Requirement" khi `UxDesignGate.IsStale` (xem
 [Cổng, chế độ, và bấm lại nút](#cổng-chế-độ-và-bấm-lại-nút)):
@@ -731,7 +732,11 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
    (purpose `BAUxInventoryOrphans`, nối thêm vào cùng hội thoại để tiền tố đọc lại từ cache); vẫn mồ côi ⇒
    **lưới an toàn** dựng một tác vụ đúng bằng bước đó (`AddFallbackTasks`). Một bước của luồng không bao
    giờ rơi khỏi ứng dụng.
-3. **Thiết kế + phản biện** (purpose `UiUxBlueprint`, model của agent UiUx). Đầu vào là một khối **JSON** máy đọc
+3. **Mô hình dữ liệu** (`UxDataModelService.DraftAsync`, purpose `BAUxDataModel`, một vòng sửa
+   `BAUxDataModelRevision`) — đặt trường cho mọi đối tượng TRƯỚC khi xếp màn, để lượt thiết kế chọn modal hay
+   trang riêng theo số ô nhập thật chứ không theo con số model đoán. Chạy cả khi danh mục không đổi; FAIL-OPEN.
+   Xem [Trường dữ liệu](#trường-dữ-liệu-lượt-mô-hình-dữ-liệu-6e-và-popup-xem-bảng-dữ-liệu).
+4. **Thiết kế + phản biện** (purpose `UiUxBlueprint`, model của agent UiUx). Đầu vào là một khối **JSON** máy đọc
    được (`UxDesignInput`, `UxDesignInputBuilder`): vai, đối tượng, tác vụ có ID, luồng (mỗi bước gắn ID tác vụ),
    báo cáo kèm chỗ đứng (`dashboard` / `counter` / `own-screen`), phạm vi dữ liệu theo vai (khi đã có bảng phân
    quyền), bản đang có và góp ý thiết kế. JSON chứ không văn xuôi vì model chép ID chính xác hơn hẳn, và Prompt
@@ -741,14 +746,15 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
    `UxBlueprintLint` chấm; còn **lỗi** thì danh sách lỗi (kèm mã luật) được nối lại cho model sửa — tối đa
    `UxDesignService.MaxRevisions` = 2 vòng (purpose `UiUxBlueprintRevision`), và **bản ít lỗi nhất thắng**: một
    vòng sửa làm hỏng thêm chỗ khác không được thay bản tốt hơn.
-4. **Vá + đo** (TẤT ĐỊNH). `UxBlueprintBuilder.Repair` lấp phần vòng phản biện còn sót: tác vụ chưa có chỗ ⇒ đặt
+5. **Vá + đo** (TẤT ĐỊNH). `UxBlueprintBuilder.Repair` lấp phần vòng phản biện còn sót: tác vụ chưa có chỗ ⇒ đặt
    vào "nhà" của đối tượng (hoặc dựng nhà `<Object> List`) — riêng tác vụ CHỈ ĐỌC của một vai đã có màn thư viện
    (`library`) thì về thư viện đó, và màn thư viện không bao giờ nhận tác vụ ghi; vai làm tác vụ không vào được màn đặt nó ⇒ thêm vào
    audience; màn có mục menu mà không ở menu nào ⇒ thêm vào menu của audience; ≥3 màn danh mục / báo cáo nằm phẳng
    ⇒ gom nhóm (`GroupBatches` — phân loại theo dạng màn `report` và cờ `IsCatalog` của đối tượng chính, KHÔNG theo
    tên; nhóm đi vào §5 của spec và audit POC giữ đúng nó); trang đích thiếu ⇒ màn tổng quan hoặc màn đầu; menu
    rỗng ⇒ bỏ. Rồi tính hành trình, phát hiện còn lại và chỉ số, lưu cùng bản thiết kế; bảng phân quyền (nếu có)
-   được `Rebind`; `Project.UxDesignedTurnCount` đặt về cuối hội thoại (lượt thiết kế vừa đọc hết).
+   được `Rebind`; `Project.UxDesignedTurnCount` đặt về cuối hội thoại (lượt thiết kế vừa đọc hết); mỗi đối tượng
+   ghi lại số ô nhập mà màn được xếp theo (`UxObject.DesignedFieldCount`, `UxDataModelBuilder.MarkLaidOut`).
 
 **Lỗi thì không ghi gì.** Lời gọi danh mục hoặc thiết kế lỗi ⇒ không ghi gì và trả `UxDesignOutcome.Failed` —
 `DesignPreparationService` dừng vòng soạn Brief (fail-closed, xem [Hai luật lỗi khác
@@ -816,9 +822,12 @@ còn đúng không" (`IsStale`):
 - **Chưa thiết kế lần nào** ⇒ đủ bốn bước.
 - **Đã thiết kế** ⇒ cũ khi hội thoại có lượt mới từ lần thiết kế gần nhất (`Project.UxDesignedTurnCount`), hoặc
   phạm vi trôi ngay trên các bảng (`NeedsRedesign`: tác vụ chưa xếp chỗ, bước luồng chưa tác vụ nào nhận, bộ tác
-  vụ báo cáo lệch bảng báo cáo). Không cũ ⇒ bấm lại nút không gọi model lần nào cho phần thiết kế.
+  vụ báo cáo lệch bảng báo cáo, hoặc số ô nhập của một đối tượng đã vượt qua ngưỡng đổi dạng form so với lúc xếp
+  màn — `UxDataModelBuilder.LayoutShifted`), hoặc còn đối tượng chưa có trường nào (`MissingDataModel` — lượt mô
+  hình dữ liệu lần trước lỗi). Không cũ ⇒ bấm lại nút không gọi model lần nào cho phần thiết kế.
 - **Cũ nhưng đã có bản thiết kế** ⇒ chỉ chạy lượt DANH MỤC ở chế độ "chỉ bổ sung" (giữ ID tác vụ). Danh mục
-  không thêm/bớt tác vụ nào, không gộp thêm người làm hay bước luồng nào, không đối tượng nào vừa thành tài liệu (`UxDesignService.SameInventory`) ⇒
+  không thêm/bớt tác vụ nào, không gộp thêm người làm hay bước luồng nào, không đối tượng nào vừa thành tài liệu, và
+  lượt mô hình dữ liệu không đẩy đối tượng nào qua ngưỡng đổi dạng form (`UxDesignService.SameInventory`) ⇒
   dừng ở đó, bản thiết kế giữ nguyên, con trỏ tiến tới cuối hội thoại — một lời gọi thay vì bốn. Có thay đổi ⇒
   chạy tiếp lượt UiUx để xếp chỗ phần mới. Vòng lặp có đáy vì mỗi lượt thiết kế xếp chỗ MỌI tác vụ và phủ MỌI
   bước.
@@ -879,8 +888,57 @@ bản demo nên cũng tiếng Anh, giữ vốn từ nghiệp vụ (`Recall Locke
 | AI Design Spec | dạng màn, vai, từng hành động + vị trí/độ nổi/điều kiện/form, hành trình — **không** có menu theo vai (§5 do code chèn sau lượt này, model chỉ ghi một dòng giữ chỗ) và không có "lý do thiết kế"; kèm cách đặc tả riêng của các dạng màn CÓ trong bản thiết kế (`SpecPatternGuide` chọn từng mục của `ai-design-spec-patterns.v1.md`) | `UxBlueprintRenderer.RenderSpecBlock` → `RequirementPromptBuilder.UxBlueprintSection` + `PatternGuideSection` |
 | AI Design Spec (khi sinh) | §6 viết theo nhóm màn của bản thiết kế, đúng thứ tự + tên, số `### 6.n` do code đánh | `SpecScreenAssembler` (xem [Approve requirement và sinh AI Design Spec](#approve-requirement-và-sinh-ai-design-spec)) |
 | AI Design Spec (sau khi sinh) | §5 điều hướng ghi đè bằng bản chuẩn; chèn §6c **UX Blueprint** (mỗi hành động một dòng khuôn cố định) và §6d **UX Journeys** — hành trình TÍNH LẠI từ bảng luồng lúc sinh spec (không dùng bản lưu lúc thiết kế, để cách chọn tác vụ mới áp cho cả bản thiết kế cũ; khối prompt dùng cùng bản tính lại đó — `UxSpecSections.ForSpec`); bước của "Hệ thống" ghi việc hệ thống làm, không ghi "bấm" | `UxSpecSections.Apply` (tất định, chạy lại không nhân đôi) |
+| AI Design Spec (sau khi sinh) | chèn §6e **Field Catalog**: mỗi đối tượng một bảng `Field \| Type \| Required \| Rules \| Error Message` dựng nguyên văn từ `UxObject.Fields`; khối prompt (`RenderSpecBlock`) cũng mang danh sách trường để §6 viết form/cột đúng tên | `UxSpecSections.RenderFieldCatalogSection` (cùng lượt `Apply`) |
 | Đối chiếu spec | §6 do code ghép đúng tên bản thiết kế, màn thiếu được viết bù (`BAAiDesignSpecScreensRefill`); sau khi ghép, màn của bản thiết kế còn thiếu (hoặc màn ngoài bản thiết kế) được báo ra tiến độ — fail-open | `SpecScreenAssembler`, `SpecBriefParityChecker.CheckBlueprint` |
 | POC / audit / UAT / chấm hình | dựng theo §6c; audit kiểm TỪNG nhãn hành động có trên POC; kịch bản nghiệm thu đi theo §6d; UiUx chấm cả bố cục lệch dạng màn / nút sai vùng | xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo) |
+
+#### Trường dữ liệu: lượt mô hình dữ liệu, §6e và popup «Xem bảng dữ liệu»
+
+Trước đây POC tự đặt trường cho từng form: model sinh spec đặt một bộ ở §6, model dựng POC đặt lại, dữ liệu mẫu
+lại theo bộ thứ ba — và dev nhận POC phải đoán *ô nào bắt buộc, dài tối đa bao nhiêu, mã nhân viên theo mẫu nào*.
+Nay mỗi `UxObject` mang danh sách `Fields` (`UxField`) là NGUỒN DUY NHẤT; mọi tầng sau đọc lại nó.
+
+**Một trường** (`UxFieldDraft`): `Name` (tiếng Anh, Title Case — đúng nhãn trên form), `Type` (một giá trị của
+`UxFieldType`: `text`, `longtext`, `number`, `money`, `date`, `datetime`, `enum`, `reference`, `user`, `file`,
+`bool`), `Required`, `Unique`, `MaxLength`, `Min`/`Max`, `Format`, `Options` (với `enum`), `Reference` (tên đối
+tượng được trỏ tới, với `reference`), `Formula` (trường tính ra), `ErrorMessage`, `System` (hệ thống tự điền:
+người tạo, ngày tạo, trạng thái). `FieldCount` của đối tượng là số ô NGƯỜI DÙNG nhập — không tính trường
+`System` hay trường có `Formula` (`UxDataModelBuilder.InputCount`) — và chính con số đó quyết định modal hay
+trang riêng (`UxBlueprintLint.ModalFieldLimit` = 8, `SimpleCatalogFieldLimit` = 6).
+
+**Lượt soạn** (`UxDataModelService`, prompt `ux-data-model.v1.md`, purpose `BAUxDataModel`). Đầu vào: mỗi đối
+tượng kèm vòng đời, tác vụ chạm tới nó và trường đang có (lần soạn lại — "chỉ bổ sung"), rồi hội thoại. Code
+(`UxDataModelBuilder`) chuẩn hoá kiểu (bí danh như `string`/`int` về kiểu chuẩn, kiểu lạ về `text`), xoá ràng
+buộc không hợp kiểu, kéo `Reference` về đúng tên đối tượng có thật, cắt ở `MaxFields` = 40, rồi `Merge` với bản
+đang lưu: trường cùng tên được thay, trường mới nối thêm, trường model quên nêu được GIỮ, và **trường người dùng
+đã sửa (`EditedByUser`) không bao giờ bị viết đè**. `UxDataModelLint` chấm (đối tượng không có trường, `enum` ít
+hơn 2 lựa chọn, `reference` trỏ vào đối tượng lạ, min > max…); còn lỗi thì một vòng sửa
+(`BAUxDataModelRevision`), sót gì `Repair` vá tất định. **Fail-open**: lời gọi lỗi thì giữ nguyên bản đang lưu,
+lượt thiết kế vẫn chạy, và nếu còn đối tượng chưa có trường thì `DesignPreparationService` báo một dòng thông tin
+ra tiến độ (`DesignPreparationService.DataModelMissing`) và cổng giữ bản thiết kế ở trạng thái cũ để lần bấm sau
+soạn lại (`UxDesignGate.MissingDataModel`).
+
+**Popup «Xem bảng dữ liệu»** (nút cạnh «Xem bảng phân quyền», chỉ hiện với quyền `RequirementsManage`). Mỗi đối
+tượng một tab; mỗi trường một dòng sửa được: tên, kiểu, bắt buộc, duy nhất, và chỉ những ô ràng buộc hợp kiểu
+(độ dài cho chữ, min/max cho số, lựa chọn cho `enum`, đối tượng trỏ tới cho `reference`, mẫu nhập), câu báo lỗi;
+thêm, xoá, đổi thứ tự. Popup đọc bản tươi mỗi lần mở (`GET Requirements/DataModel` → `GetDataModelQuery`).
+**Lưu chỉ là lưu** (`POST Requirements/ConfirmDataModel` → `ConfirmDataModelUseCase`, không gọi LLM, không có tin
+nhắn nào vào khung chat), cùng khuôn với popup phân quyền:
+
+- Bản gửi lên qua đúng `UxDataModelBuilder.Clean` và `UxDataModelLint.CheckFields` như bản của model; còn lỗi ⇒
+  không lưu gì, trả tối đa 3 lỗi đầu. Một đối tượng đã có trường mà bị xoá hết ⇒ từ chối.
+- `UxDataModelBuilder.ApplyUserEdit`: trường mới hoặc khác nội dung bản cũ ⇒ `EditedByUser`; trường bị xoá ⇒ ghi
+  tên vào `UxObject.RemovedFields`, và lượt soạn sau được dặn không đề xuất lại (`Merge` cũng bỏ qua tên đó).
+  Người dùng thêm lại đúng tên ấy ⇒ tên rời khỏi danh sách xoá.
+- Sửa làm số ô nhập vượt qua ngưỡng đổi dạng form so với lúc xếp màn (`DesignedFieldCount`) ⇒ lưu vẫn thành công,
+  kèm câu nhắc rằng màn của đối tượng đó sẽ được xếp lại ở lần bấm "Write Requirement" sau — cổng thấy
+  `LayoutShifted` nên lần bấm ấy chạy lượt thiết kế dù hội thoại không có lượt mới.
+
+Popup sửa cột sống `Project.UxBlueprint`; ảnh chụp ở các bản Brief đã soạn (`UxBlueprintSnapshot`) không đổi. Ba
+đầu đọc: khối prompt của AI Design Spec (`RenderSpecBlock` — §6 viết form và cột đúng tên trường), §6e do code
+chèn (POC, audit và dữ liệu mẫu đọc lại đúng bảng đó — xem
+[workspace-and-poc.md](workspace-and-poc.md#poc-demo)), và bước "Đề xuất kiến trúc" (`HasMaxLength`, khoá
+ngoại, unique index theo §6e). Test: `UxDataModelTests`, `DesignPreparationServiceTests` (mục *Mô hình dữ liệu*).
 
 #### Vì sao bảng luồng và bản thiết kế không có dấu ✓ bằng chứng
 
@@ -888,7 +946,8 @@ Bảng phân quyền có dấu **✓** cho phần người dùng đã tự nói:
 nói để phân biệt với ô BA suy ra từ luồng. Bảng luồng từng chép dấu ✓ ấy về (hồi nó còn bày cho người dùng rà)
 và hỏng: model luôn kèm được trích dẫn cho mọi bước, nên bảng thật chạy ra **toàn dấu ✓** và dấu ấy không phân
 biệt được gì. Nay bảng luồng là bản ráp của BA, đọc qua văn xuôi của Brief — một trích dẫn trên bước không đi tới
-mắt ai. Bản thiết kế UX thì là thiết kế, không phải lời người dùng — không có gì để trích dẫn. Nên **cả hai không có** cờ `locked`/`evidence`: prompt không sinh, contract
+mắt ai. Bản thiết kế UX thì là thiết kế, không phải lời người dùng — không có gì để trích dẫn (trường người dùng đã
+sửa ở popup mang cờ `EditedByUser`, nhưng đó là để lượt soạn sau không viết đè, không phải dấu bằng chứng). Nên **cả hai không có** cờ `locked`/`evidence`: prompt không sinh, contract
 không chở (`InterviewTablePromptTests` so prompt với contract).
 
 ### Bảng báo cáo: gom về một màn hình tổng quan
@@ -2006,7 +2065,10 @@ người dùng phải đọc kỹ nhất trước khi duyệt — «Các màn h�
 theo pattern, mục đích, vai dùng, các nút, nút chính tô đậm, "có trong mấy luồng"), «Luồng sử dụng điển hình» thành
 timeline từng bước (ai làm, làm gì, xong thì sang trạng thái nào, làm ở màn nào; luồng ngoại lệ kèm "Xảy ra khi…";
 bước làm ngoài phần mềm viền nét đứt) — kèm bộ lọc màn theo vai, dải "Đi qua các màn" của luồng đang chọn, và bấm
-tên màn ở một bước là nhảy tới thẻ của nó.
+tên màn ở một bước là nhảy tới thẻ của nó. Mục thứ ba, **«Dữ liệu»**, không có trong văn bản Brief: mỗi đối tượng
+một thẻ liệt kê trường (tên, bắt buộc có dấu *, kiểu bằng lời thường, "tự điền"/"tự tính", ràng buộc) — để người
+dùng thấy form của bản demo sẽ hỏi gì trước khi duyệt. Thẻ có "＋ Ghi chú" (`BriefNote.DataObjectQuote`: *Dữ liệu
+«Tên»*); muốn sửa trường thì dùng popup «Xem bảng dữ liệu».
 
 **Chỉ là cách hiển thị, không phải tài liệu thứ hai.** Nội dung Brief (Markdown, `ProjectDocument.Content`) không
 đổi một chữ: đó là thứ người dùng ký, và là thứ AI Design Spec, vòng tự soát/sửa, chế độ yêu cầu thay đổi,
@@ -2908,7 +2970,7 @@ flowchart TD
     L --> P[Đối chiếu màn hình + quy tắc với Brief + một vòng sửa BAAiDesignSpecParityFix]
     O --> Q[PermissionSpecSection: §6b từ bảng phân quyền]
     P --> Q
-    Q --> R[UxSpecSections: §5, §6c, §6d]
+    Q --> R[UxSpecSections: §5, §6c, §6d, §6e]
     R --> I[Lưu AI Design Spec]
     I --> J[Tự khởi động Delivery Workflow]
 ```

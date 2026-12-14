@@ -6,13 +6,14 @@ Bạn nhận (1) các **bước của bảng luồng** (BA ráp từ hội tho�
 
 ## `objects` — các loại bản ghi ứng dụng quản lý
 
-Mỗi phần tử: `{ "name", "description", "isCatalog", "isDocument", "isScheduled", "states", "fieldCount", "hasLineItems" }`.
+Mỗi phần tử: `{ "name", "description", "isCatalog", "isDocument", "isScheduled", "states", "hasLineItems" }`.
+
+KHÔNG liệt kê các trường dữ liệu (ô nhập, kiểu, bắt buộc…) của đối tượng — bước mô hình dữ liệu ngay sau làm việc đó.
 
 - `name`: **tiếng Anh, Title Case**, danh từ số ít — đúng tên sẽ hiện ở cột bảng/chip của bản demo (`Locker`, `Repair Ticket`, `Job Description`). Giữ vốn từ nghiệp vụ của người dùng (*"JD"*, *"PC Level"*, *"HRBP"*) — đừng dịch sang thuật ngữ khác cho "chuẩn".
 - `description`: một câu, tiếng Việt, bản ghi này là gì.
 - `isCatalog`: `true` khi đây là một DANH MỤC — danh sách giá trị để CHỌN (khu vực, loại phiếu, loại giày) mà chính ứng dụng cho thêm/sửa/bỏ. KHÔNG dựng đối tượng cho danh sách lấy từ hệ thống khác (phòng ban và nhân sự đồng bộ từ COMPAS) hay vài giá trị cố định người dùng đã kể hết (*"chỉ có Xin tủ và Báo tủ hư"* — đó là `states` hoặc một trường, không phải danh mục).
 - `states`: các trạng thái theo đúng thứ tự vòng đời, **tiếng Anh Title Case** (`Available`, `Assigned`, `Need Clean`). Lấy từ cột "sau bước" của bảng luồng và từ hội thoại — dùng đúng các trạng thái đó, không tự thêm trạng thái trung gian. Danh mục thì để mảng rỗng.
-- `fieldCount`: ước lượng số thông tin người dùng NHẬP TAY khi tạo bản ghi (không tính trường hệ thống tự điền). Đây là căn cứ để bước thiết kế chọn modal (ít trường) hay trang nhập liệu riêng (nhiều trường) — ước lượng trung thực, đừng để 0 khi hội thoại đã kể các thông tin.
 - `hasLineItems`: `true` khi bản ghi chứa một DANH SÁCH CON (các dòng chi tiết của một phiếu, các lớp của một kế hoạch đào tạo).
 - `isDocument`: `true` khi bản ghi là một TÀI LIỆU để ĐỌC — giá trị của nó nằm ở NỘI DUNG (mô tả công việc, quy trình, chính sách, hướng dẫn, khoá học, hồ sơ sản phẩm), và có người mở nó ra chỉ để tìm và đọc. `false` với GIAO DỊCH để xử lý (phiếu, đơn, yêu cầu, tủ, ca làm việc): người ta nhìn chúng để làm việc tiếp, không để đọc. Bước thiết kế dựa vào cờ này để dựng cho người chỉ đọc một màn tra cứu riêng (tìm + lọc theo nhóm + lưới thẻ, mở nội dung như một trang tài liệu) thay vì đưa họ vào bảng quản trị của người soạn/duyệt. Danh mục (`isCatalog`) thì luôn `false`.
 - `isScheduled`: `true` khi mỗi bản ghi gắn với một NGÀY hoặc KHUNG GIỜ cụ thể và người dùng xếp/tra nó theo lịch — đặt phòng họp, lớp đào tạo, ca làm việc, ngày nghỉ phép, lịch bảo trì: câu hỏi chính của họ là "ngày nào có gì, còn trống không, trùng không". `false` khi ngày chỉ là một thông tin của bản ghi (ngày tạo đơn, hạn xử lý phiếu). Bước thiết kế dựa vào cờ này để chọn màn lịch thay cho một bảng có cột ngày. Danh mục thì luôn `false`.
@@ -55,8 +56,8 @@ CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ n�
 ```json
 {
   "objects": [
-    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "isDocument": false, "isScheduled": false, "states": ["Available", "Assigned", "Need Clean", "Damaged"], "fieldCount": 4, "hasLineItems": false },
-    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "isDocument": false, "isScheduled": false, "states": [], "fieldCount": 2, "hasLineItems": false }
+    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "isDocument": false, "isScheduled": false, "states": ["Available", "Assigned", "Need Clean", "Damaged"], "hasLineItems": false },
+    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "isDocument": false, "isScheduled": false, "states": [], "hasLineItems": false }
   ],
   "tasks": [
     { "name": "Thu hồi tủ khi nhân viên trả", "object": "Locker", "kind": "transition", "actors": ["FCM"], "flowSteps": ["FCM thu hồi tủ"], "fromState": "Assigned", "toState": "Need Clean", "source": "flow" },

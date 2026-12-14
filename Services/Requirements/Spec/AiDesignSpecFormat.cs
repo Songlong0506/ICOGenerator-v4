@@ -27,6 +27,7 @@ public static partial class AiDesignSpecFormat
     public const string PermissionsHeading = "## 6b. Permission Matrix";
     public const string BlueprintHeading = "## 6c. UX Blueprint";
     public const string JourneysHeading = "## 6d. UX Journeys";
+    public const string FieldCatalogHeading = "## 6e. Field Catalog";
     public const string UiDirectionHeading = "## 7. UI/UX Direction";
     public const string AssumptionsHeading = "## 10. Assumptions";
 

@@ -3272,3 +3272,304 @@ function openLatestProductBrief() {
         if (e.key === "Escape" && isOpen()) close();
     });
 })();
+
+// ==== BẢNG DỮ LIỆU (popup mở từ nút «Xem bảng dữ liệu» dưới panel tiến độ) ====
+// Các trường của từng đối tượng nghiệp vụ — "hợp đồng dữ liệu" mà spec §6e, form trên POC và bảng/cột của bước
+// Architecture cùng theo. BA tự soạn ở bước "Write Requirement" (UxDataModelService); người dùng xem/sửa ở đây.
+// Cùng khuôn với bảng phân quyền: mở ra là ĐỌC TƯƠI (GET DataModel), lưu là CHỈ lưu (POST ConfirmDataModel) —
+// không gửi tin nhắn nào vào khung chat. Server chuẩn hoá và kiểm lại mọi trường (UxDataModelBuilder /
+// UxDataModelLint), nên ở đây chỉ dựng bảng và gom dữ liệu, không lặp lại luật nào.
+//
+// Khối này đứng NGOÀI khối chat: người chỉ xem hội thoại (không có ô nhập) vẫn cần popup nếu có quyền.
+(function () {
+    const modal = document.getElementById("dataModelModal");
+    const panel = document.getElementById("dataModel");
+    const openBtn = document.getElementById("dataModelOpen");
+    if (!modal || !panel) return;
+
+    // Nhãn tiếng Việt của bộ kiểu cố định UxFieldType (mã là giá trị lưu — KHÔNG đổi).
+    const TYPE_LABELS = {
+        text: "Chữ",
+        longtext: "Đoạn văn",
+        number: "Số",
+        money: "Tiền",
+        date: "Ngày",
+        datetime: "Ngày giờ",
+        enum: "Chọn từ danh sách",
+        reference: "Bản ghi khác",
+        user: "Người dùng",
+        file: "Tệp",
+        bool: "Có / Không"
+    };
+    // Ô ràng buộc nào hợp với kiểu nào — cùng luật với UxDataModelBuilder.Clean (server bỏ ô không hợp kiểu).
+    const RULE_TYPES = {
+        maxLength: ["text", "longtext"],
+        min: ["number", "money"],
+        max: ["number", "money"],
+        options: ["enum"],
+        reference: ["reference"],
+        format: ["text", "number", "money", "date", "datetime"]
+    };
+    const OPTION_SEPARATOR = ";";
+
+    // TRẠNG THÁI của popup: danh sách đối tượng (mỗi cái kèm trường) + tab đang mở. Bảng trên màn chỉ là
+    // hình của MỘT đối tượng; đổi tab hay lưu đều đọc bảng về trạng thái trước (syncActive) — gõ dở ở tab này
+    // không mất khi sang tab khác.
+    let state = { objects: [], types: Object.keys(TYPE_LABELS), maxFields: 40, active: 0 };
+
+    const msg = text => {
+        const el = document.getElementById("dataModelMsg");
+        if (el) { el.classList.remove("ok"); el.textContent = text || ""; }
+    };
+
+    function typeOptions(selected) {
+        return state.types.map(t =>
+            `<option value="${escapeHtml(t)}"${t === selected ? " selected" : ""}>${escapeHtml(TYPE_LABELS[t] || t)}</option>`).join("");
+    }
+
+    function referenceOptions(selected) {
+        const names = state.objects.map(o => o.name);
+        const list = selected && !names.includes(selected) ? [selected, ...names] : names;
+        return `<option value="">— chọn đối tượng —</option>` + list.map(n =>
+            `<option value="${escapeHtml(n)}"${n === selected ? " selected" : ""}>${escapeHtml(n)}</option>`).join("");
+    }
+
+    const numberText = v => (v === null || v === undefined) ? "" : String(v);
+
+    function fieldRow(f) {
+        const type = f.type || "text";
+        return `
+            <tr class="dm-row" data-type="${escapeHtml(type)}">
+                <td><input type="text" class="dm-name" value="${escapeHtml(f.name || "")}" placeholder="Tên trường (tiếng Anh)" /></td>
+                <td><select class="dm-type">${typeOptions(type)}</select></td>
+                <td class="dm-c"><input type="checkbox" class="dm-required"${f.required ? " checked" : ""} aria-label="Bắt buộc" /></td>
+                <td class="dm-c"><input type="checkbox" class="dm-unique"${f.unique ? " checked" : ""} aria-label="Không trùng" /></td>
+                <td class="dm-rules">
+                    <input type="number" min="1" class="dm-rule" data-rule="maxLength" value="${numberText(f.maxLength)}" placeholder="Tối đa ký tự" />
+                    <input type="number" class="dm-rule" data-rule="min" value="${numberText(f.min)}" placeholder="Nhỏ nhất" />
+                    <input type="number" class="dm-rule" data-rule="max" value="${numberText(f.max)}" placeholder="Lớn nhất" />
+                    <input type="text" class="dm-rule dm-wide" data-rule="options" value="${escapeHtml((f.options || []).join(OPTION_SEPARATOR + " "))}" placeholder="Các lựa chọn, cách nhau bởi dấu ;" />
+                    <select class="dm-rule dm-wide" data-rule="reference">${referenceOptions(f.reference || "")}</select>
+                    <input type="text" class="dm-rule dm-wide" data-rule="format" value="${escapeHtml(f.format || "")}" placeholder="Định dạng (vd: EMP-0000)" />
+                </td>
+                <td><input type="text" class="dm-formula" value="${escapeHtml(f.formula || "")}" placeholder="—" /></td>
+                <td><input type="text" class="dm-error" value="${escapeHtml(f.errorMessage || "")}" placeholder="—" /></td>
+                <td class="dm-c"><input type="checkbox" class="dm-system"${f.system ? " checked" : ""} aria-label="Hệ thống tự điền" /></td>
+                <td class="dm-move">
+                    <button type="button" class="dm-icon" data-act="up" title="Lên trên" aria-label="Lên trên">↑</button>
+                    <button type="button" class="dm-icon" data-act="down" title="Xuống dưới" aria-label="Xuống dưới">↓</button>
+                    <button type="button" class="dm-icon dm-del" data-act="del" title="Xoá trường" aria-label="Xoá trường">×</button>
+                </td>
+            </tr>`;
+    }
+
+    // Chỉ hiện các ô ràng buộc hợp kiểu đang chọn (ẩn chứ không xoá: đổi kiểu qua lại không mất chữ đã gõ;
+    // lúc gom thì bỏ ô bị ẩn — xem readRow).
+    function applyRuleVisibility(row) {
+        const type = row.querySelector(".dm-type").value;
+        row.dataset.type = type;
+        row.querySelectorAll(".dm-rule").forEach(el => {
+            el.hidden = !(RULE_TYPES[el.dataset.rule] || []).includes(type);
+        });
+    }
+
+    function ruleValue(row, rule) {
+        const el = row.querySelector(`.dm-rule[data-rule="${rule}"]`);
+        return el && !el.hidden ? el.value.trim() : "";
+    }
+
+    const toNumber = v => {
+        if (v === "") return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+    };
+
+    function readRow(row) {
+        const options = ruleValue(row, "options");
+        return {
+            name: row.querySelector(".dm-name").value.trim(),
+            type: row.querySelector(".dm-type").value,
+            required: row.querySelector(".dm-required").checked,
+            unique: row.querySelector(".dm-unique").checked,
+            maxLength: toNumber(ruleValue(row, "maxLength")),
+            min: toNumber(ruleValue(row, "min")),
+            max: toNumber(ruleValue(row, "max")),
+            format: ruleValue(row, "format"),
+            options: options ? options.split(OPTION_SEPARATOR).map(o => o.trim()).filter(o => o) : [],
+            reference: ruleValue(row, "reference"),
+            formula: row.querySelector(".dm-formula").value.trim(),
+            errorMessage: row.querySelector(".dm-error").value.trim(),
+            system: row.querySelector(".dm-system").checked
+        };
+    }
+
+    // Bảng → trạng thái của tab đang mở. Dòng chưa gõ tên coi như chưa có (server cũng bỏ trường không tên).
+    function syncActive() {
+        const obj = state.objects[state.active];
+        const body = panel.querySelector(".dm-body tbody");
+        if (!obj || !body) return;
+        obj.fields = Array.from(body.querySelectorAll(".dm-row")).map(readRow).filter(f => f.name.length > 0);
+    }
+
+    function render() {
+        const obj = state.objects[state.active];
+        if (!obj) return;
+
+        const tabs = state.objects.map((o, i) => `
+            <button type="button" class="dm-tab${i === state.active ? " active" : ""}" data-index="${i}">
+                ${escapeHtml(o.name)}<span class="dm-count">${(o.fields || []).length}</span>
+            </button>`).join("");
+
+        panel.innerHTML = `
+            <div class="permmap-tools">
+                <div class="dm-tabs" role="tablist">${tabs}</div>
+                ${obj.description ? `<p class="dm-desc">${escapeHtml(obj.description)}</p>` : ""}
+            </div>
+            <div class="permmap-body dm-body">
+                <table class="data-table permmatrix-table dm-table" data-no-empty-row>
+                    <thead>
+                        <tr>
+                            <th class="dm-th-name">Trường</th>
+                            <th class="dm-th-type">Kiểu</th>
+                            <th class="dm-c" title="Người dùng phải nhập mới lưu được">Bắt buộc</th>
+                            <th class="dm-c" title="Hai bản ghi không được trùng giá trị này">Không trùng</th>
+                            <th class="dm-th-rules">Ràng buộc</th>
+                            <th class="dm-th-formula" title="Trường tính tự động — người dùng không nhập">Công thức</th>
+                            <th class="dm-th-error">Câu báo lỗi</th>
+                            <th class="dm-c" title="Hệ thống tự điền (mã tự tăng, người tạo, ngày tạo…) — không có trên form">Tự điền</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>${(obj.fields || []).map(fieldRow).join("")}</tbody>
+                </table>
+            </div>
+            <div class="permmap-bar">
+                <button type="button" class="btn" id="dataModelAddBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm trường</button>
+                <div class="permmap-msg" id="dataModelMsg"></div>
+                <button type="button" class="btn" id="dataModelCancelBtn">Đóng</button>
+                <button type="button" class="btn primary" id="dataModelSaveBtn"><i class="bi bi-check-lg" aria-hidden="true"></i> Lưu bảng dữ liệu</button>
+            </div>`;
+
+        panel.querySelectorAll(".dm-row").forEach(applyRuleVisibility);
+    }
+
+    async function open() {
+        panel.innerHTML = `<p class="permmap-msg">Đang tải bảng dữ liệu…</p>`;
+        modal.style.display = "flex";
+        try {
+            const resp = await fetch(modal.dataset.loadUrl, { headers: { "Accept": "application/json" } });
+            const data = await resp.json();
+            if (!data.ok || !Array.isArray(data.objects) || data.objects.length === 0) {
+                panel.innerHTML = `<p class="permmap-msg">Chưa có bảng dữ liệu — BA sẽ soạn khi anh/chị bấm "Write Requirement".</p>`;
+                return;
+            }
+            state = {
+                // hadFields: đối tượng lượt soạn chưa kịp có trường thì được để trống khi lưu (gửi đi sẽ bị server
+                // từ chối vì "không còn trường nào") — không bắt người dùng điền hết mọi tab mới lưu được tab khác.
+                objects: data.objects.map(o => ({
+                    name: o.name, description: o.description || "", fields: o.fields || [], hadFields: (o.fields || []).length > 0
+                })),
+                types: Array.isArray(data.types) && data.types.length > 0 ? data.types : Object.keys(TYPE_LABELS),
+                maxFields: data.maxFields || 40,
+                active: 0
+            };
+            render();
+        } catch (err) {
+            panel.innerHTML = `<p class="permmap-msg">Chưa tải được bảng dữ liệu — anh/chị đóng popup rồi mở lại giúp mình nhé.</p>`;
+        }
+    }
+
+    function close() {
+        modal.style.display = "none";
+    }
+
+    async function save() {
+        syncActive();
+        const btn = document.getElementById("dataModelSaveBtn");
+        const empty = state.objects.find(o => o.hadFields && (o.fields || []).length === 0);
+        if (empty) {
+            msg(`«${empty.name}» phải còn ít nhất một trường dữ liệu.`);
+            return;
+        }
+
+        btn.disabled = true;
+        msg("Đang lưu bảng dữ liệu…");
+        try {
+            const fd = new FormData();
+            fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
+            fd.append("__RequestVerificationToken", antiForgeryToken());
+            const touched = state.objects.filter(o => o.hadFields || (o.fields || []).length > 0);
+            fd.append("modelJson", JSON.stringify(touched.map(o => ({ object: o.name, fields: o.fields }))));
+
+            const resp = await fetch(panel.dataset.confirmUrl, { method: "POST", body: fd });
+            const data = await resp.json();
+            if (!data.ok) {
+                // Câu do SERVER soạn đã gọi tên đúng chỗ phải sửa — in nguyên văn.
+                msg(data.error || "Chưa lưu được bảng dữ liệu — anh/chị bấm lưu lại giúp mình nhé.");
+                return;
+            }
+            const el = document.getElementById("dataModelMsg");
+            if (el) {
+                // Câu nhắc của server (form đổi dạng ⇒ cần xếp lại màn) giữ màu nhắc; còn lại là câu xác nhận.
+                el.classList.toggle("ok", !data.notice);
+                el.textContent = data.notice || "Đã lưu — tài liệu, bản demo và thiết kế cơ sở dữ liệu sẽ theo đúng bảng này.";
+            }
+        } catch (err) {
+            msg("Chưa lưu được bảng dữ liệu — anh/chị bấm lưu lại giúp mình nhé.");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    panel.addEventListener("change", e => {
+        if (e.target.classList.contains("dm-type")) applyRuleVisibility(e.target.closest(".dm-row"));
+    });
+
+    panel.addEventListener("click", e => {
+        const tab = e.target.closest(".dm-tab");
+        if (tab) {
+            syncActive();
+            state.active = Number(tab.dataset.index) || 0;
+            render();
+            return;
+        }
+
+        const act = e.target.closest(".dm-icon");
+        if (act) {
+            const row = act.closest(".dm-row");
+            if (act.dataset.act === "del") row.remove();
+            else if (act.dataset.act === "up" && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+            else if (act.dataset.act === "down" && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+            return;
+        }
+
+        if (e.target.closest("#dataModelAddBtn")) {
+            const body = panel.querySelector(".dm-body tbody");
+            if (!body) return;
+            if (body.querySelectorAll(".dm-row").length >= state.maxFields) {
+                msg(`Mỗi đối tượng có tối đa ${state.maxFields} trường.`);
+                return;
+            }
+            body.insertAdjacentHTML("beforeend", fieldRow({ type: "text" }));
+            const row = body.lastElementChild;
+            applyRuleVisibility(row);
+            row.querySelector(".dm-name").focus();
+            return;
+        }
+
+        if (e.target.closest("#dataModelCancelBtn")) {
+            close();
+            return;
+        }
+
+        if (e.target.closest("#dataModelSaveBtn")) save();
+    });
+
+    const closeBtn = document.getElementById("dataModelModalClose");
+    if (closeBtn) closeBtn.addEventListener("click", close);
+    modal.addEventListener("click", e => { if (e.target === modal) close(); });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && modal.style.display === "flex") close();
+    });
+    if (openBtn) openBtn.addEventListener("click", open);
+})();
