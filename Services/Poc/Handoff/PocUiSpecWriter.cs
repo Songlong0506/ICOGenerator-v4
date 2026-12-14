@@ -46,11 +46,34 @@ public static class PocUiSpecWriter
           .AppendLine(": colours, type, spacing, radius, shadows and motion are in design-tokens.css / _design-tokens.scss / design-tokens.json. component-map.json says which component of the app's UI library builds each POC component. Each block below carries its anchor key: the same key as data-poc-block in the POC and in review notes.");
         sb.AppendLine();
 
+        WriteHandBuilt(sb, input.Rendering);
         WriteRolesAndNavigation(sb, model);
         WriteDataModel(sb, model);
         WriteScreens(sb, input);
         WriteConventions(sb);
         return sb.ToString();
+    }
+
+    // ---------------------------------------------------------------- phần tự viết
+
+    // Widget và khối custom không phải component của thư viện UI: nêu ngay đầu tài liệu để dev/BA thấy trước khi ước
+    // lượng, thay vì gặp chúng lẫn giữa các khối của từng màn.
+    private static void WriteHandBuilt(StringBuilder sb, PocSpecRendering rendering)
+    {
+        var parts = rendering.Blocks.Where(b => b.Type is PocBlockType.Widget or PocBlockType.Custom).ToList();
+        if (parts.Count == 0)
+            return;
+        sb.AppendLine("## Hand-built parts").AppendLine();
+        sb.Append(parts.Count == 1 ? "This block is" : "These " + parts.Count.ToString(CultureInfo.InvariantCulture) + " blocks are")
+          .AppendLine(" NOT components of the UI library: they were written by hand for this POC. Build each one as a component of its own (a widget's source is quoted under its block in section 3) and review it with the designer before estimating.");
+        sb.AppendLine();
+        sb.AppendLine("| Screen | Block | Kind | Why it is hand-built |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var part in parts)
+            sb.Append("| ").Append(Cell(part.Screen)).Append(" | `").Append(part.Key).Append("` | ")
+              .Append(part.Type == PocBlockType.Widget ? "interactive widget (code)" : "static HTML").Append(" | ")
+              .Append(Cell(part.Source.Reason)).AppendLine(" |");
+        sb.AppendLine();
     }
 
     // ---------------------------------------------------------------- vai và điều hướng

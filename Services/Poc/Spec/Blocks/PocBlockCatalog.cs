@@ -27,6 +27,7 @@ internal static class PocBlockCatalog
         new PocTimelineBlock(),
         new PocGraphBlock(),
         new PocCompareBlock(),
+        new PocWidgetBlock(),
         new PocCustomBlock()
     };
 

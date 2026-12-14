@@ -1,0 +1,37 @@
+        /* ---------- Hand-built widget kit (block `widget`) ----------
+           <div class="card widget-card"> holds an optional .widget-title and the host <div class="poc-widget"> into
+           which kit-widget.js puts the isolated frame (iframe.poc-widget-frame, --widget-h high). A widget that fails
+           shows .widget-error above its frame. Inside the frame only the design tokens and the widget's own CSS apply. */
+        .widget-card .card-body {
+            padding: var(--space-3) var(--space-3-5) var(--space-3-5);
+        }
+
+        .widget-title {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+            margin: 0 0 var(--space-2-5);
+        }
+
+        .poc-widget {
+            position: relative;
+            min-width: 0;
+        }
+
+        .poc-widget-frame {
+            display: block;
+            width: 100%;
+            height: var(--widget-h, 360px);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-lg);
+            background: var(--color-surface-subtle);
+        }
+
+        .widget-error {
+            margin-bottom: var(--space-2);
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid var(--color-danger-border);
+            border-radius: var(--radius-md);
+            background: var(--color-danger-bg);
+            color: var(--color-danger-fg);
+            font-size: var(--font-size-sm);
+        }

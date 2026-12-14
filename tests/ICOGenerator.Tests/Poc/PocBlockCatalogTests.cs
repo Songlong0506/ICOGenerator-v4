@@ -39,6 +39,7 @@ public sealed class PocBlockCatalogTests
         [PocBlockType.Timeline] = """{ "type": "timeline", "id": "s", "object": "Leave Request", "groupBy": "Leave Type" }""",
         [PocBlockType.Graph] = """{ "type": "graph", "id": "s", "object": "Leave Request" }""",
         [PocBlockType.Compare] = """{ "type": "compare", "id": "s", "object": "Leave Request", "fields": ["Leave Type", "Days", "Status"] }""",
+        [PocBlockType.Widget] = """{ "type": "widget", "id": "s", "object": "Leave Request", "script": "api.empty('Nothing to draw.');", "reason": "No block draws a floor plan." }""",
         [PocBlockType.Custom] = """{ "type": "custom", "id": "s", "html": "<div class=\"card\">Map</div>", "reason": "No block draws a floor plan." }"""
     };
 

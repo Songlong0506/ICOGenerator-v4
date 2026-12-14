@@ -198,6 +198,21 @@
       }
     },
     {
+      "poc": "widget",
+      "selector": ".poc-widget[data-widget]",
+      "what": "HAND-BUILT widget: a view no library component draws (floor plan, seat map, route map, simulation…), written for this POC and run isolated. Not a library component: build it as a component of its own from the source quoted in ui-spec.md, and review it with the designer before estimating.",
+      "behaviour": [
+        "Draws only from the app's data of the objects it reads and redraws when that data changes; makes no request of its own beyond the app's API.",
+        "Colours, type, radius and spacing come from the design tokens only.",
+        "Selecting a record of its main object shows it in the selection bar under it with the screen's row actions and Open; Enter or a double click opens it."
+      ],
+      "map": {
+        "Angular Material": "A custom standalone component (SVG or canvas; d3, Konva or Leaflet if the drawing needs it) inside a mat-card.",
+        "PrimeNG": "A custom standalone component (SVG or canvas; d3, Konva or Leaflet if the drawing needs it) inside a p-card.",
+        "ng-bootstrap / Bootstrap 5": "A custom component (SVG or canvas; d3, Konva or Leaflet if the drawing needs it) inside a card."
+      }
+    },
+    {
       "poc": "library",
       "selector": "[data-poc-block-type=\"library\"]",
       "what": "Read-only library: search, facet tree, grid of cards; opens a record as a document.",

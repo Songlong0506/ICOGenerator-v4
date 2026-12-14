@@ -218,6 +218,11 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             }
         }
 
+        // Widget tự viết (khối widget) chạy trong khung cô lập: lỗi của nó không nổ ra trang chính, nên hỏi thẳng
+        // trạng thái mà kit-widget.js ghi lên từng khối — lỗi, không nạp được, hay chạy mà không vẽ gì.
+        currentScreen = "(widgets)";
+        await CheckWidgetsAsync(page, issues);
+
         currentScreen = "(pocSelfTest)";
 
         // window.pocSelfTest(): mỗi Business Rule một assertion do agent sinh — trả về mảng chuỗi đã
@@ -318,6 +323,48 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
     // Bấm thật từng mục menu lá đang hiển thị (bỏ tiêu đề nhóm và mục mở popup) rồi so màn hình đang active
     // với nhãn mục đó. Chỉ xét mục CÓ section tương ứng: mục không có section là lỗi wiring, đã có cổng khác
     // báo, xét ở đây chỉ tạo báo động trùng. Best-effort: evaluate hỏng ⇒ bỏ qua, không chặn audit.
+    private static async Task CheckWidgetsAsync(IPage page, List<string> issues)
+    {
+        string json;
+        try
+        {
+            json = await page.EvaluateAsync<string>(
+                @"async () => {
+                    const hosts = () => Array.from(document.querySelectorAll('.poc-widget[data-widget]'));
+                    for (let i = 0; i < 30 && hosts().some(h => (h.dataset.widgetState || 'loading') === 'loading'); i++)
+                        await new Promise(r => setTimeout(r, 100));
+                    return JSON.stringify(hosts().map(h => {
+                        const section = h.closest('section.page-view');
+                        return { id: h.id, screen: section ? (section.dataset.view || '') : '', state: h.dataset.widgetState || 'loading',
+                                 error: h.dataset.widgetError || '', nodes: Number(h.dataset.widgetNodes || 0) };
+                    }));
+                }");
+        }
+        catch
+        {
+            return; // trang đã hỏng thì lỗi đó đã được báo ở chỗ khác
+        }
+        foreach (var w in System.Text.Json.JsonSerializer.Deserialize<List<WidgetProbe>>(json) ?? new List<WidgetProbe>())
+        {
+            var where = $"Widget #{w.Id} (màn '{w.Screen}')";
+            if (w.State == "error")
+                issues.Add($"{where} LỖI khi chạy: {TextClip.FirstLine(w.Error)}. Sửa 'script' của khối widget bằng PatchPocScreens — widget chỉ dùng được root và api (xem mục Widget tự viết).");
+            else if (w.State != "ready")
+                issues.Add($"{where} không chạy (khung không báo đã vẽ) — kiểm 'script' là THÂN hàm vẽ, không phải một khai báo hàm chưa được gọi.");
+            else if (w.Nodes == 0)
+                issues.Add($"{where} chạy nhưng KHÔNG vẽ gì — 'script' phải thêm phần tử vào root (api.el / api.svg), hoặc api.empty('…') khi không có dữ liệu.");
+        }
+    }
+
+    private sealed class WidgetProbe
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")] public string Id { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("screen")] public string Screen { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("state")] public string State { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("error")] public string Error { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("nodes")] public int Nodes { get; set; }
+    }
+
     private static async Task CheckNavClickRoutingAsync(IPage page, List<string> issues, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

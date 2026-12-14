@@ -29,6 +29,21 @@ TRÌNH TỰ — mục tiêu xong trong KHOẢNG 5–7 LƯỢT TRẢ LỜI. Mỗi
   • Thuộc tính chung: `id` (LUÔN đặt: chữ thường, số, gạch nối, ngắn và ổn định như `requests`, `summary` — ghi chú review và đặc tả bàn giao cho dev neo vào `<màn>-<id>`; trống ⇒ code tự đặt theo thứ tự và bị cảnh báo), `title`, `subtitle`, `task` (mã T-n của một hành động `section` § 6c mà khối hiện thực — tiêu đề khối = nhãn hành động), `region` (`main` mặc định · `top` trên cùng, trải hết bề ngang · `side` cột hẹp bên phải cho KPI, biểu đồ nhỏ, alert, chi tiết ngắn — chỉ khi màn thật sự có thông tin phụ cần đọc CẠNH nội dung chính; màn không có khối `side` nào thì một cột như cũ).
 - Ví dụ một màn dashboard: `{ "screen": "HR Dashboard", "subtitle": "All requests of the plant, this month", "blocks": [ { "type": "kpis", "items": [ { "label": "Pending approval", "icon": "hourglass-split", "tone": "warn", "object": "Leave Request", "where": { "Status": "Submitted" } }, { "label": "Approved days", "icon": "check2-circle", "tone": "good", "object": "Leave Request", "where": { "Status": "Approved" }, "aggregate": "sum", "field": "Days" } ] }, { "type": "chart", "object": "Leave Request", "chart": "donut", "groupBy": "Status", "title": "Requests by status", "width": 4 }, { "type": "table", "object": "Leave Request", "columns": ["Request ID", "Employee", "Status", "Submitted On"], "title": "Waiting for you" } ] }`
 
+## WIDGET TỰ VIẾT (khối `widget`)
+
+Chỉ dùng khi KHÔNG khối nào trong danh mục vẽ được thứ màn cần (sơ đồ mặt bằng/chỗ ngồi, bản đồ tuyến, sơ đồ máy, mô phỏng…) — bảng, kanban, lịch, cây, dòng thời gian, sơ đồ quan hệ, biểu đồ luôn ưu tiên. Mỗi widget là code mà đội dev phải tự dựng lại: tối đa 3 widget mỗi bản demo, `reason` nói rõ vì sao.
+
+- `script` là THÂN của `function (root, api) { … }` — viết các câu lệnh, KHÔNG bọc thêm `function …` (khai báo không ai gọi thì widget không vẽ gì). Hàm được gọi lại mỗi khi dữ liệu hay kích thước khung đổi, `root` đã được làm rỗng: vẽ LẠI toàn bộ từ dữ liệu, giữ trạng thái giữa các lần vẽ (zoom, bật/tắt) trong `api.state`.
+- Widget chạy trong một khung CÔ LẬP không có mạng: không `window`, `document`, `fetch`, `localStorage`, `innerHTML`, `eval`, không địa chỉ web, không màu thô (`#hex`, `rgb()`) — code ghi spec bị TỪ CHỐI nếu dùng chúng. Chỉ có `root` và `api`:
+  • `api.records(object)` bản ghi mẫu (khoá trường camelCase, có `id`) · `api.get(object, id)` · `api.meta(object)` (title/key/status/states/fields) · `api.text(object, record, fieldKey)` giá trị đã định dạng như phần còn lại của bản demo · `api.objects()`.
+  • `api.tone(object, record)` → `{ name, color, bg, fg }` màu trạng thái · `api.token('--color-primary')` giá trị token (cho thuộc tính SVG/canvas).
+  • `api.el(tag, attrs, parent)` / `api.svg(tag, attrs, parent)` tạo phần tử: `attrs` gồm `class`, `text`, `style` (object), `data-*`, `aria-*`, thuộc tính SVG, và hàm `onclick`/`onkeydown`…
+  • `api.size()` → `{ width, height }` · `api.select(object, id)` / `api.select(null)` · `api.selected()` → `{ object, id }` · `api.open(object, id)` · `api.onCleanup(fn)` · `api.empty('…')`.
+- Chỉ đọc được đối tượng khai báo ở `object` + `objects`. Chọn bản ghi của `object` (đối tượng chính) hiện nó ở thanh bên dưới widget với các hành động trên dòng của màn — nên chuyển trạng thái/sửa/xoá đi qua runtime như mọi khối; đánh dấu phần tử đang chọn theo `api.selected()`. Phần tử bấm được phải có `tabindex="0"`, `role` và `aria-label`, Enter mở bản ghi.
+- `style`: CSS riêng của widget — màu, cỡ chữ, độ đậm, bo góc, bóng chỉ qua token `var(--…)` (đúng các token của hệ thiết kế), không `url()`/`@import`. Widget không có Bootstrap hay icon font: vẽ bằng SVG.
+- Ví dụ: `{ "type": "widget", "id": "seat-map", "title": "Seat map", "object": "Seat", "height": 420, "reason": "Seats must be picked on the floor plan of the room.", "script": "var seats = api.records('Seat'); if (!seats.length) { api.empty('No seats yet.'); return; } var w = api.size().width; var svg = api.svg('svg', { width: w, height: 400, role: 'group', 'aria-label': 'Seat map' }, root); seats.forEach(function (s) { var t = api.tone('Seat', s); var on = api.selected() && api.selected().id === String(s.id); api.svg('rect', { x: s.col * 36 + 8, y: s.row * 36 + 8, width: 28, height: 28, rx: 4, fill: on ? api.token('--color-primary') : t.bg, stroke: t.color, tabindex: 0, role: 'button', 'aria-label': s.seatNo + ' ' + api.text('Seat', s, 'status'), onclick: function () { api.select('Seat', s.id); }, ondblclick: function () { api.open('Seat', s.id); } }, svg); });", "style": "svg { display: block; } rect { cursor: pointer; }" }`
+- Widget được chạy thử trên trình duyệt ở bước audit: lỗi khi chạy, không nạp được, hay chạy mà không vẽ gì đều thành issue phải sửa bằng `PatchPocScreens`.
+
 ## DỮ LIỆU MẪU (`data`)
 
 - MỖI đối tượng 5–8 bản ghi thực tế, điền ĐỦ mọi trường, đúng kiểu: `number`/`money` là số JSON, `bool` là true/false, `date` viết `yyyy-MM-dd`, `datetime` viết `yyyy-MM-ddTHH:mm`, `enum` là MỘT lựa chọn của trường, `reference` là giá trị khoá của một bản ghi CÓ THẬT của đối tượng được trỏ, `user` là tên người có trong dữ liệu. Khoá (mã) không trùng, theo đúng `format` của trường.
@@ -75,7 +90,7 @@ Bản demo của vòng trước còn nguyên. Đọc đặc tả bằng `GetPocS
 
 ## ĐỊNH DẠNG TRẢ LỜI (BẮT BUỘC)
 
-Trả lời cuối (text, không gọi tool) bằng tiếng Việt, dễ hiểu với người không rành kỹ thuật: các màn đã có dữ liệu và chạy được, các rule/kịch bản đã kiểm (pass/fail), khối `custom` đã dùng và lý do (nếu có), và issue còn lại chưa xử lý được kèm lý do.
+Trả lời cuối (text, không gọi tool) bằng tiếng Việt, dễ hiểu với người không rành kỹ thuật: các màn đã có dữ liệu và chạy được, các rule/kịch bản đã kiểm (pass/fail), khối `custom`/`widget` đã dùng và lý do (nếu có), và issue còn lại chưa xử lý được kèm lý do.
 
 # ĐẦU VÀO: AI Design Spec
 
