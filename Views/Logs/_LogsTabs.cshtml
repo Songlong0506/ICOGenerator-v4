@@ -3,7 +3,7 @@
    Tab là LINK (đổi tab = nạp trang) chứ không phải chuyển panel phía client: mỗi tab có bộ lọc GET và phân
    trang riêng, nạp sẵn cả hai bảng chỉ để giấu một bảng là tốn một truy vấn vô ích. Tab nào thiếu quyền thì
    không hiện; chỉ còn một tab thì vẫn hiện dải tab để người dùng thấy mình đang ở phần nào của màn Logs.
-   CSS ở ~/css/logs.css — view gọi partial này nạp nó trong section Styles. *@
+   CSS ở ~/css/logs.css (cả tab bar lẫn bảng/modal của hai tab) — view gọi partial này nạp nó trong section Styles. *@
 @{
     var tabs = new List<(string Action, string Label, string Icon)>();
     if (await Permissions.HasPermissionAsync(User, AppPermission.AuditView))
