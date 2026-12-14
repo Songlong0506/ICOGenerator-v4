@@ -44,6 +44,10 @@ public static class PocCommentDigest
     {
         if (!string.IsNullOrWhiteSpace(comment.PageView))
             sb.Append($"[Màn hình \"{comment.PageView}\"] ");
+        // Khoá khối của đặc tả màn hình (bản demo dựng từ poc-screens.json): sống qua các lần dựng lại, nên
+        // khác selector, nó còn đúng cả ở bản demo mới — agent vá đúng khối đó bằng PatchPocScreens.
+        if (Spec.PocBlockAnchor.FromSelector(comment.ElementPath) is { } block)
+            sb.Append($"[Khối `{block}`] ");
         if (!string.IsNullOrWhiteSpace(comment.ElementLabel))
             sb.Append($"Phần tử: {comment.ElementLabel} — ");
         sb.AppendLine(comment.Comment.Trim());

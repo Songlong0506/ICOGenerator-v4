@@ -132,6 +132,27 @@
         };
     }
 
+    // GÓI BÀN GIAO cho dev/BA: chỉ bản demo dựng từ đặc tả màn hình mới có. Hai nút phụ, tải thẳng (thẻ <a>):
+    // Word cho BA đọc/ký duyệt, .zip cho dev (đặc tả UI, đặc tả màn hình, token, bản đồ component, bản demo).
+    if (Model.HasScreenSpec)
+    {
+        var handoffState = Model.ScreenSpecApproved ? "approved" : "draft — the POC has not been approved yet";
+        pocActions.Add(new CommandBarButton
+        {
+            Label = "UI spec",
+            Icon = "bi-file-earmark-word",
+            Href = Url.Action("DownloadPocHandoff", "Projects", new { projectId = Model.ProjectId, kind = "docx" }),
+            Title = $"Download the UI specification of this demo as Word ({handoffState})"
+        });
+        pocActions.Add(new CommandBarButton
+        {
+            Label = "Hand-off package",
+            Icon = "bi-file-earmark-zip",
+            Href = Url.Action("DownloadPocHandoff", "Projects", new { projectId = Model.ProjectId }),
+            Title = $"Download everything dev and BA need to build this demo for real: UI spec, screen spec, design tokens, component map and the demo ({handoffState})"
+        });
+    }
+
     if (canManageRequirements)
     {
         var shareButton = new CommandBarButton { Label = "Share", Icon = "bi-share", Id = "pocShareOpen" };

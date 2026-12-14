@@ -22,6 +22,7 @@ public class ProjectsController : Controller
     private readonly GetMockupFileQuery _getMockupFileQuery;
     private readonly GetImplementationSourceQuery _getImplementationSourceQuery;
     private readonly GetPocReviewQuery _getPocReviewQuery;
+    private readonly GetPocHandoffQuery _getPocHandoffQuery;
     private readonly ListPocCommentsQuery _listPocCommentsQuery;
     private readonly AddPocCommentUseCase _addPocCommentUseCase;
     private readonly WithdrawPocCommentUseCase _withdrawPocCommentUseCase;
@@ -44,6 +45,7 @@ public class ProjectsController : Controller
         GetMockupFileQuery getMockupFileQuery,
         GetImplementationSourceQuery getImplementationSourceQuery,
         GetPocReviewQuery getPocReviewQuery,
+        GetPocHandoffQuery getPocHandoffQuery,
         ListPocCommentsQuery listPocCommentsQuery,
         AddPocCommentUseCase addPocCommentUseCase,
         WithdrawPocCommentUseCase withdrawPocCommentUseCase,
@@ -65,6 +67,7 @@ public class ProjectsController : Controller
         _getMockupFileQuery = getMockupFileQuery;
         _getImplementationSourceQuery = getImplementationSourceQuery;
         _getPocReviewQuery = getPocReviewQuery;
+        _getPocHandoffQuery = getPocHandoffQuery;
         _listPocCommentsQuery = listPocCommentsQuery;
         _addPocCommentUseCase = addPocCommentUseCase;
         _withdrawPocCommentUseCase = withdrawPocCommentUseCase;
@@ -568,5 +571,26 @@ public class ProjectsController : Controller
             FileOptions.DeleteOnClose | FileOptions.Asynchronous);
 
         return File(stream, "application/zip", result.DownloadFileName);
+    }
+
+    // Gói bàn giao của bản demo (POC Review): kind = "docx" | "html" (đặc tả UI) hoặc bỏ trống = cả gói .zip
+    // (đặc tả UI, đặc tả màn hình, token, bản đồ component, bản demo). Cùng quyền xem với Mockup.
+    [RequireProjectAccess]
+    public async Task<IActionResult> DownloadPocHandoff(Guid projectId, string? kind = null)
+    {
+        var downloadKind = kind?.ToLowerInvariant() switch
+        {
+            "docx" => PocHandoffDownloadKind.UiSpecDocx,
+            "html" => PocHandoffDownloadKind.UiSpecHtml,
+            _ => PocHandoffDownloadKind.Package
+        };
+        var result = await _getPocHandoffQuery.ExecuteAsync(projectId, downloadKind, HttpContext.RequestAborted);
+        if (result == null)
+            return NotFound(Loc.T("ProjectsController.DownloadPocHandoff"));
+
+        // File tạm (zip) tự xoá khi đã gửi xong, như DownloadSource; file trong workspace thì chỉ đọc chung.
+        var options = FileOptions.Asynchronous | (result.IsTemporary ? FileOptions.DeleteOnClose : FileOptions.None);
+        var stream = new FileStream(result.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 64 * 1024, options);
+        return File(stream, result.ContentType, result.DownloadFileName);
     }
 }

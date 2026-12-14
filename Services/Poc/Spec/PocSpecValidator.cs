@@ -171,6 +171,11 @@ public static class PocSpecValidator
         List<string> errors, List<string> warnings)
     {
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Khối không id vẫn dựng được (renderer đặt id theo loại + thứ tự) nhưng id đó trôi khi thêm/bớt khối —
+        // ghi chú review và đặc tả bàn giao neo vào id, nên nhắc đặt id cố định.
+        var unnamed = blocks.Count(b => PocBlockType.All.Contains(b.Type) && b.Id.Trim().Length == 0);
+        if (unnamed > 0)
+            warnings.Add($"Screen '{screen.Name}': {unnamed} block(s) have no 'id'. Give every block a short stable id (e.g. \"requests\", \"summary\"): review notes and the hand-off spec anchor to it.");
         for (var i = 0; i < blocks.Count; i++)
         {
             var block = blocks[i];

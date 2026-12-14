@@ -108,6 +108,9 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.21" xml:space="preserve">
     <value>No UX design with screens for this spec — this run builds the demo as HTML, as before.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.22" xml:space="preserve">
+    <value>Kept the previous demo's screen spec where it still fits the new UX design: {0} customised screen(s) and sample data for {1} object(s) — the agent only patches what changed.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (attempt {0})</value>
   </data>
@@ -841,6 +844,9 @@
   </data>
   <data name="ProjectsController.DispatchPocFeedback.3" xml:space="preserve">
     <value>The project does not exist.</value>
+  </data>
+  <data name="ProjectsController.DownloadPocHandoff" xml:space="preserve">
+    <value>No hand-off package yet: this demo was not built from a screen spec (or there is no UX design).</value>
   </data>
   <data name="ProjectsController.DownloadSource" xml:space="preserve">
     <value>No source code to download yet. Run up to the Implementation step so the agent generates code in 04_Implementation/src.</value>

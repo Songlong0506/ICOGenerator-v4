@@ -4,6 +4,8 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Poc.Handoff;
+using ICOGenerator.Services.Poc.Spec;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Workflows;
@@ -96,7 +98,12 @@ public record PocReviewPage(
     // Ở đây chứ không ở trang Requirements: người dùng nghiệp vụ không đọc bảng thiết kế, họ nhìn màn hình
     // thật trên bản demo; bảng này chỉ có ích cho đội delivery khi soi vì sao bản demo được tổ chức như vậy.
     // null khi dự án chưa được thiết kế.
-    UxBlueprint? UxBlueprint);
+    UxBlueprint? UxBlueprint,
+    // Bản demo dựng từ đặc tả màn hình (poc-screens.json) ⇒ có gói bàn giao cho dev/BA để tải (đặc tả UI, token,
+    // bản đồ component — xem PocHandoffService). Bản demo viết HTML thì không có gì ngoài chính bản demo.
+    bool HasScreenSpec = false,
+    // Đặc tả đã được chốt khi duyệt cổng POC — gói tải về là bản đã duyệt, không phải bản nháp.
+    bool ScreenSpecApproved = false);
 
 /// <summary>
 /// Dữ liệu cho trang review POC (Projects/PocReview): tên project, POC đã tồn tại chưa, bộ kịch bản
@@ -172,7 +179,9 @@ public class GetPocReviewQuery
             project.Id, project.Name, File.Exists(mockupPath), scenarios, screens, coverage, verification, verificationFixes,
             versions, pocGateOpen, revisionsUsed, DeliveryPipeline.MaxRevisionRounds,
             project.PocAcceptedAtUtc, project.PocAcceptedBy,
-            uxBlueprint.Screens.Count > 0 ? uxBlueprint : null);
+            uxBlueprint.Screens.Count > 0 ? uxBlueprint : null,
+            File.Exists(Path.Combine(workspacePath, PocSpecStore.RelativePath)),
+            File.Exists(Path.Combine(workspacePath, PocHandoffService.ApprovedSpecRelativePath)));
     }
 
     private const int MaxReportChars = 1500;
