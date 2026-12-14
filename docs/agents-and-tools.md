@@ -41,14 +41,14 @@ dãi thì để model tưởng tool đã chạy.
 
 Bàn giao cuối (text `RunAsync` trả về) **không** ghi vào `AgentConversations`: bảng đó là hội thoại người
 dùng ↔ BA — trang Requirements hiện nó thành bubble chat và các reader transcript của BA đọc nó làm ngữ
-cảnh. Bàn giao của agent delivery là báo cáo kỹ thuật cho đội Dev; caller (`AgentTaskWorker`) giữ nó ở
+cảnh. Bàn giao của agent delivery là báo cáo kỹ thuật cho đội Dev; caller (`AgentRunTaskHandler`) giữ nó ở
 `AgentTask.Output`, đọc ở Agent Dashboard. Các dự án cũ còn những dòng bàn giao đã ghi trước đây —
 `GetRequirementWorkspaceQuery` chỉ nạp lượt của vai `BusinessAnalyst` nên chúng không hiện trên khung chat.
 
 ### Checkpoint bền của lượt agent
 
 Tham số `checkpoint` (`AgentRunCheckpointScope(TaskId, ResumeFrom)`) bật việc ghi hội thoại ra DB để một
-lượt chết giữa chừng **chạy tiếp được**. Chỉ `AgentTaskWorker` truyền nó; không truyền ⇒ không ghi gì
+lượt chết giữa chừng **chạy tiếp được**. Chỉ `AgentRunTaskHandler` (đường chung của `AgentTaskWorker`) truyền nó; không truyền ⇒ không ghi gì
 (biến thể POC, mọi caller khác). Vì sao cần và worker dùng nó thế nào: xem
 [delivery-pipeline.md](delivery-pipeline.md#thử-lại-là-chạy-tiếp-checkpoint-của-lượt-agent).
 

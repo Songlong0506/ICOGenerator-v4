@@ -21,7 +21,7 @@ namespace ICOGenerator.Services.Poc;
 /// chạy một task <c>PocPreview</c> có <c>RevisionFeedback</c>, và agent vá thẳng vào
 /// <c>04_Implementation/poc-demo.html</c> — kết quả CHỈ nằm trong HTML, không đụng Brief/Spec. Nhưng khi
 /// tài liệu được sửa (đường "Gửi về Requirement") và người dùng duyệt lại, một WorkflowRun MỚI dựng POC
-/// từ đầu: <c>AgentTaskWorker.EnsureDesignAssetsAsync</c> ghi đè cả <c>poc-demo.html</c> về shell
+/// từ đầu: <c>AgentRunTaskHandler.EnsureDesignAssetsAsync</c> ghi đè cả <c>poc-demo.html</c> về shell
 /// template. Không có gì chở các góp ý giao diện ấy sang bản mới — chúng mất trắng, và người review gặp
 /// lại đúng những lỗi họ đã góp ý một lần rồi.
 ///

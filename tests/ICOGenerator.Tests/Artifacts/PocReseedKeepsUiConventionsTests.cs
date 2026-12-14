@@ -7,7 +7,7 @@ namespace ICOGenerator.Tests.Artifacts;
 
 // Chốt chặn cho đúng lỗ hổng đã sinh ra bộ quy ước trình bày.
 //
-// Vòng dựng POC MỚI (task PocPreview không có RevisionFeedback) chạy AgentTaskWorker.EnsureDesignAssetsAsync:
+// Vòng dựng POC MỚI (task PocPreview không có RevisionFeedback) chạy AgentRunTaskHandler.EnsureDesignAssetsAsync:
 // nó ghi đè poc-demo.html về shell template rỗng và xoá cả poc-history/ + kết quả tự kiểm. Đó là hành vi
 // CỐ Ý — POC dựng lại thì bản chụp và báo cáo của bản cũ không còn để so. Nhưng nó cũng là lý do mọi góp ý
 // giao diện đã được vá vào HTML ở đường "Nhờ đội Dev chỉnh bản demo" từng mất trắng.

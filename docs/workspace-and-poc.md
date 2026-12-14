@@ -130,7 +130,7 @@ reset ở giây ~305), và model ra ~135 token/giây — nên mỗi lượt gi�
   model tận dụng. `AuditPocContent` gọi riêng vẫn còn, nhưng mô tả tool khuyên không dùng riêng.
 - **Vòng dựng mới chỉ thấy bộ tool POC** (`PocTools.PocBuildToolNames`: `SetPocContent`,
   `AppendPocContent`, `SetPocScript`, `AppendPocScript`, `FixPocAndAudit`, `AuditPocContent`) qua
-  `AgentRunOverrides.AllowedTools` — cả ở `AgentTaskWorker` lẫn `PocVariantRunner`. Ca thật
+  `AgentRunOverrides.AllowedTools` — cả ở `AgentRunTaskHandler` lẫn `PocVariantRunner`. Ca thật
   (`claude-sonnet-5-5`, 13 lượt): 5 lượt đi săn MỘT lỗi cú pháp JS — `SearchInFiles` tìm `";;"`, `ReadFile` cả
   `poc-demo.html` (prompt +53k token cho mọi lượt sau), tự viết `chk.js` rồi `RunCommand node`. Model tự viết
   toàn bộ nội dung nên không cần đọc lại. Vòng "Request revision" giữ đủ tool: model chưa thấy bản demo đang có.

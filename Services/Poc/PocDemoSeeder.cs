@@ -7,7 +7,7 @@ namespace ICOGenerator.Services.Poc;
 /// nguyên khối ~160 dòng vốn luôn trượt "Old text not found").
 ///
 /// <para>
-/// Dùng chung cho bước PocPreview của pipeline (<see cref="Workflows.AgentTaskWorker"/>) và cho biến thể
+/// Dùng chung cho bước PocPreview của pipeline (<see cref="Workflows.TaskHandlers.AgentRunTaskHandler"/>) và cho biến thể
 /// thử model (<see cref="Poc.PocVariantRunner"/>) — hai đường phải seed y hệt nhau, nếu không bảng so
 /// sánh model đang so hai điểm xuất phát khác nhau.
 /// </para>

@@ -137,7 +137,7 @@ public class PocVariantRunner
         if (!await PocDemoSeeder.SeedAsync(PocDemoSeeder.TemplatePath(_environment.ContentRootPath), implementationDir, cancellationToken))
             throw new InvalidOperationException(Loc.T("PocVariantRunner.BuildAsync.5"));
 
-        // Bối cảnh của tầng tự kiểm — y như bước PocPreview của pipeline (xem AgentTaskWorker). UAT và quy
+        // Bối cảnh của tầng tự kiểm — y như bước PocPreview của pipeline (xem AgentRunTaskHandler). UAT và quy
         // ước trình bày chỉ ĐỌC từ workspace dự án; không sinh lại, không ghi.
         var uat = await _uatScenarios.LoadAsync(project.Id, project.Name, cancellationToken);
         var conventions = await _uiConventions.LoadAsync(project.Id, project.Name, cancellationToken);
@@ -151,7 +151,7 @@ public class PocVariantRunner
             conventionsBlock: PocUiConventionService.BuildPromptBlock(conventions));
         var maxSteps = DeliveryPipeline.PocStepBudget(PocSpec.Parse(spec).Screens.Count);
 
-        // Cùng đường dựng với bước POC của pipeline (xem AgentTaskWorker) — để bảng so sánh đo đúng cách bản
+        // Cùng đường dựng với bước POC của pipeline (xem AgentRunTaskHandler) — để bảng so sánh đo đúng cách bản
         // chính được dựng.
         _progress.Report(variant.Id, Loc.T("PocVariantRunner.BuildAsync.8", model.ModelId));
         var output = await _agentRunService.RunAsync(

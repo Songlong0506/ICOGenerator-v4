@@ -2896,7 +2896,7 @@ flowchart TD
     D --> E[Mark ProjectDocument approved + version]
     E --> F[StartAiDesignSpecWorkflowAsync]
     F --> G[AgentTask AiDesignSpec Queued]
-    G --> H[AgentTaskWorker gọi RequirementDocsService.GenerateAiDesignSpecAsync]
+    G --> H[AiDesignSpecTaskHandler gọi RequirementDocsService.GenerateAiDesignSpecAsync]
     H --> K{Bản thiết kế UX có màn?}
     K -- Không --> L[Một lượt BAAiDesignSpec: cả spec]
     K -- Có --> M[Lượt khung BAAiDesignSpec: mọi mục, §6 chỉ dòng giữ chỗ]

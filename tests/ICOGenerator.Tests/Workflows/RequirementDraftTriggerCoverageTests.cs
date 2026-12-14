@@ -23,7 +23,7 @@ namespace ICOGenerator.Tests.Workflows;
 //     bước nào như thế. Nối vòng soạn vào lượt chat là biến điều prompt đang dạy BA thành lời nói dối.
 //
 // Đổi lại, mọi đường bị chặn giữa chừng (RequirementDraftOutcome.NeedsMoreInfo) phải nói THẲNG rằng người
-// dùng còn phải bấm nút lần nữa — xem AgentTaskWorker.RunRequirementDraftAsync.
+// dùng còn phải bấm nút lần nữa — xem RequirementDraftTaskHandler.RunRequirementDraftAsync.
 public class RequirementDraftTriggerCoverageTests
 {
     // Mỗi dòng là một LỆNH TƯỜNG MINH của người dùng. Thêm vào đây phải kèm lý do, và lý do phải trả lời

@@ -4,7 +4,7 @@ using System.Text;
 namespace ICOGenerator.Services.Poc;
 
 /// <summary>
-/// Single source of truth for the POC content region; both workspace seeding (AgentTaskWorker)
+/// Single source of truth for the POC content region; both workspace seeding (AgentRunTaskHandler)
 /// and in-place editing (PocTools.SetPocContent) go through here so the markers can't drift
 /// apart — that drift was the original cause of the "poc-demo.html identical to template" bug.
 /// </summary>

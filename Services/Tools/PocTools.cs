@@ -28,7 +28,7 @@ public class PocTools
     }
 
     // The AI Design Spec of the current POC run, parsed into the checklist AuditPocContent compares
-    // the demo against (missing spec screens, unimplemented business rules). Set by AgentTaskWorker
+    // the demo against (missing spec screens, unimplemented business rules). Set by AgentRunTaskHandler
     // for PocPreview tasks — same scoped-ambient pattern as SetWorkspace; empty elsewhere, which
     // keeps the audit wiring-only exactly as before.
     private PocSpec _pocSpec = PocSpec.Empty;
@@ -83,7 +83,7 @@ public class PocTools
 
     public void SetPocSpec(string? aiDesignSpec) => _pocSpec = PocSpec.Parse(aiDesignSpec);
 
-    // Bối cảnh cho tầng Visual QA của AuditPocContent (spec gốc + project/run để log). AgentTaskWorker gọi
+    // Bối cảnh cho tầng Visual QA của AuditPocContent (spec gốc + project/run để log). AgentRunTaskHandler gọi
     // cho bước PocPreview; ngoài bước đó không set ⇒ visual QA bỏ qua.
     public void SetPocReviewContext(string? aiDesignSpec, Guid projectId, Guid? workflowRunId)
     {

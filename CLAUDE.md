@@ -35,9 +35,13 @@ Tóm tắt:
 | Kênh thông báo | hiện thực `INotificationChannel` + đăng ký DI |
 | Model LLM | màn hình **AI Models** — không cần code |
 
-`AgentTaskWorker` là **generic**: nó chỉ "chạy task → còn bước kế thì chờ duyệt, hết thì xong". Muốn
-đổi hành vi hand-off thì sửa `ApproveStageUseCase`/`DeliveryPipeline`, **không** nhét `if (stage == X)`
-vào worker. Hai ngoại lệ đã cô lập sẵn: chu trình BugFix và nhánh TechnicalDocs.
+`AgentTaskWorker` là **generic**: nó chỉ nhặt task, claim, rồi giao cho handler theo `AgentTaskType`
+(`Services/Workflows/TaskHandlers/`, đăng ký keyed ở `AddWorkflowServices`). Loại không có handler riêng
+chạy `AgentRunTaskHandler` — một lượt agent theo prompt của bước; xong thì `DeliveryPipelineAdvancer` quyết
+định run đi đâu (còn bước kế thì chờ duyệt, hết thì xong). Muốn đổi hành vi hand-off thì sửa
+`ApproveStageUseCase`/`DeliveryPipeline`, **không** nhét `if (stage == X)` vào worker. Loại task cần đường
+chạy riêng (như `RequirementAnalysis`, `AiDesignSpec`, `TechnicalDocs`) thì thêm một handler + một dòng
+đăng ký keyed; chu trình BuildFix/BugFix nằm ở `DeliveryPipelineAdvancer`.
 
 ## Chạy & kiểm chứng
 
