@@ -139,9 +139,9 @@ còn lại của app (`PocTemplate`, audit, runtime check, tool của agent) kh�
 
 ### Định dạng spec: đặc tả màn hình (IR)
 
-Ở định dạng `html` (mặc định), agent viết HTML của từng màn; shell và prompt nâng trình bày lên, nhưng bố cục,
+Ở định dạng `html` (cách cũ, nay chỉ là đường lùi khi chưa có bản thiết kế UX hoặc khi đặt `Poc:Format` = `html`), agent viết HTML của từng màn; shell và prompt nâng trình bày lên, nhưng bố cục,
 tên cột, vị trí nút và trạng thái vẫn do model tự quyết ở mỗi lần dựng, nên hai lần dựng cùng một spec ra hai
-giao diện khác nhau và dev/BA không có gì ổn định để làm theo. Định dạng `spec` (`Poc:Format` = `spec`, xem
+giao diện khác nhau và dev/BA không có gì ổn định để làm theo. Định dạng `spec` (mặc định, `Poc:Format` = `spec`, xem
 [configuration.md](configuration.md)) tách hai việc đó:
 
 - **Agent chỉ viết đặc tả màn hình** — `04_Implementation/poc-screens.json` (`Contracts/Poc/PocScreenSpec.cs`):
