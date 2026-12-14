@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenAI;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Llm;
 

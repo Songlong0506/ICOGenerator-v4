@@ -2,6 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Localization;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Diagnostics.Checks;
 

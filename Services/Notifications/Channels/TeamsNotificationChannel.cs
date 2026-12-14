@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Notifications.Channels;
 
@@ -17,10 +18,10 @@ public sealed class TeamsNotificationChannel : INotificationChannel
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
-    private readonly NotificationOptions _options;
+    private readonly NotificationSettings _options;
     private readonly ILogger<TeamsNotificationChannel> _logger;
 
-    public TeamsNotificationChannel(HttpClient http, NotificationOptions options, ILogger<TeamsNotificationChannel> logger)
+    public TeamsNotificationChannel(HttpClient http, NotificationSettings options, ILogger<TeamsNotificationChannel> logger)
     {
         _http = http;
         _options = options;

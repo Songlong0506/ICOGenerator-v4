@@ -6,6 +6,7 @@ using ICOGenerator.Services.Notifications;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Notifications;
 
@@ -89,7 +90,7 @@ public class NotificationPreferencesTests : IDisposable
 
         await using (var db = NewDb())
         {
-            var options = new NotificationOptions { Email = { Enabled = true, Host = "smtp", From = "a@b" } };
+            var options = new NotificationSettings { Email = { Enabled = true, Host = "smtp", From = "a@b" } };
             var vm = await new GetNotificationPreferencesQuery(db, options).ExecuteAsync("teamdev");
             Assert.Equal("x@bosch.com", vm.Email);
             Assert.True(vm.NotifyByEmail);
@@ -98,7 +99,7 @@ public class NotificationPreferencesTests : IDisposable
 
         await using (var db = NewDb())
         {
-            var vm = await new GetNotificationPreferencesQuery(db, new NotificationOptions()).ExecuteAsync("teamdev");
+            var vm = await new GetNotificationPreferencesQuery(db, new NotificationSettings()).ExecuteAsync("teamdev");
             Assert.False(vm.EmailChannelConfigured); // chưa cấu hình
         }
     }

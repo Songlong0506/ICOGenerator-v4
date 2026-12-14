@@ -5,6 +5,7 @@ using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Llm.Providers;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Diagnostics.Checks;
 

@@ -1,6 +1,7 @@
 using System.Net;
 using ICOGenerator.Services.Llm;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Llm;
 

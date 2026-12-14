@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Notifications;
 
@@ -134,7 +135,7 @@ public class NotificationServiceTests : IDisposable
         await using (var db = NewDb())
         {
             var run = await db.WorkflowRuns.FirstAsync(r => r.Id == runId);
-            var svc = new NotificationService(db, Array.Empty<INotificationChannel>(), new NotificationOptions(), NullLogger<NotificationService>.Instance);
+            var svc = new NotificationService(db, Array.Empty<INotificationChannel>(), new NotificationSettings(), NullLogger<NotificationService>.Instance);
 
             await svc.NotifyGateOpenedAsync(run, "Đề xuất kiến trúc");
             await svc.NotifyRunCompletedAsync(run);
@@ -170,7 +171,7 @@ public class NotificationServiceTests : IDisposable
             var svc = new NotificationService(
                 db,
                 new INotificationChannel[] { enabled, throwing },
-                new NotificationOptions { BaseUrl = "https://app.example/" },
+                new NotificationSettings { BaseUrl = "https://app.example/" },
                 NullLogger<NotificationService>.Instance);
 
             // Kênh ném lỗi có mặt: nếu đường gửi còn chạy, nó đã ném ra ở đây.

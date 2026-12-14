@@ -2,6 +2,7 @@ using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Notifications.Channels;
 
@@ -28,10 +29,10 @@ public sealed class EmailNotificationChannel : INotificationChannel
     /// <summary>Cổng SMTP quy ước cho implicit TLS (TLS ngay từ lúc mở kết nối, không qua lệnh STARTTLS).</summary>
     private const int ImplicitTlsPort = 465;
 
-    private readonly NotificationOptions _options;
+    private readonly NotificationSettings _options;
     private readonly ILogger<EmailNotificationChannel> _logger;
 
-    public EmailNotificationChannel(NotificationOptions options, ILogger<EmailNotificationChannel> logger)
+    public EmailNotificationChannel(NotificationSettings options, ILogger<EmailNotificationChannel> logger)
     {
         _options = options;
         _logger = logger;
@@ -50,7 +51,7 @@ public sealed class EmailNotificationChannel : INotificationChannel
     /// Chế độ bảo mật của kết nối, suy từ cấu hình. Tách ra để test được mà không cần máy chủ SMTP thật —
     /// đây đúng là chỗ bản cũ sai, nên nó phải có test riêng chứ không nằm lẫn trong đường gửi.
     /// </summary>
-    public static SecureSocketOptions SecurityFor(EmailChannelOptions email) =>
+    public static SecureSocketOptions SecurityFor(EmailChannelSettings email) =>
         !email.UseStartTls ? SecureSocketOptions.None
         : email.Port == ImplicitTlsPort ? SecureSocketOptions.SslOnConnect
         : SecureSocketOptions.StartTls;
@@ -92,7 +93,7 @@ public sealed class EmailNotificationChannel : INotificationChannel
 
     // Dựng MimeMessage với người nhận = hợp(To cố định, email opt-in trong message), khử trùng lặp không
     // phân biệt hoa thường. Tách để test được mà không cần SMTP thật.
-    public static MimeMessage BuildMail(EmailChannelOptions email, NotificationMessage message)
+    public static MimeMessage BuildMail(EmailChannelSettings email, NotificationMessage message)
     {
         var mail = new MimeMessage
         {

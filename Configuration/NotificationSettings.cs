@@ -1,31 +1,33 @@
-namespace ICOGenerator.Services.Notifications;
+namespace ICOGenerator.Configuration;
 
 /// <summary>
 /// Cấu hình kênh thông báo NGOÀI (Teams/email) — bind từ section <c>Notifications</c> trong appsettings.
 /// Toàn bộ OPT-IN (mặc định TẮT, cùng tinh thần với Llm:Proxy / Otel / StructuredOutput / Budget): chưa cấu
 /// hình thì không kênh ngoài nào chạy và không có overhead. Kênh in-app (chuông) KHÔNG phụ thuộc mục này.
 /// </summary>
-public sealed class NotificationOptions
+public sealed class NotificationSettings
 {
+    public const string SectionName = "Notifications";
+
     /// <summary>
     /// URL gốc của app (vd <c>https://icogen.bosch.com</c>) để dựng link tuyệt đối trong thông báo ngoài
     /// (chuông in-app dùng link tương đối). Trống ⇒ thông báo ngoài không kèm nút mở Agent Dashboard.
     /// </summary>
     public string? BaseUrl { get; set; }
 
-    public TeamsChannelOptions Teams { get; set; } = new();
+    public TeamsChannelSettings Teams { get; set; } = new();
 
-    public EmailChannelOptions Email { get; set; } = new();
+    public EmailChannelSettings Email { get; set; } = new();
 
     /// <summary>
     /// Email qua Email Server API nội bộ của Bosch (HTTP, giống các app khác trong Bosch đang dùng) — thay
-    /// cho SMTP trực tiếp khi hạ tầng chỉ mở API. Xem <see cref="EmailServerChannelOptions"/>.
+    /// cho SMTP trực tiếp khi hạ tầng chỉ mở API. Xem <see cref="EmailServerChannelSettings"/>.
     /// </summary>
-    public EmailServerChannelOptions BoschEmail { get; set; } = new();
+    public EmailServerChannelSettings BoschEmail { get; set; } = new();
 }
 
 /// <summary>Teams Incoming Webhook: đăng bài vào một kênh Teams qua URL webhook.</summary>
-public sealed class TeamsChannelOptions
+public sealed class TeamsChannelSettings
 {
     public bool Enabled { get; set; }
 
@@ -34,7 +36,7 @@ public sealed class TeamsChannelOptions
 }
 
 /// <summary>Email qua SMTP: gửi tới một danh sách người nhận cấu hình sẵn (không theo từng user vì AppUser chưa có email).</summary>
-public sealed class EmailChannelOptions
+public sealed class EmailChannelSettings
 {
     public bool Enabled { get; set; }
 
@@ -61,7 +63,7 @@ public sealed class EmailChannelOptions
 /// đủ, tự tắt khi thiếu <see cref="BaseUrl"/>/<see cref="ApiKey"/>/<see cref="FromEmail"/>. Nạp <see cref="ApiKey"/> qua biến
 /// môi trường <c>Notifications__BoschEmail__ApiKey</c> (KHÔNG commit).
 /// </summary>
-public sealed class EmailServerChannelOptions
+public sealed class EmailServerChannelSettings
 {
     /// <summary>URL gốc của Email Server (vd <c>https://lthvmapp01.apac.bosch.com/email-server-api</c>). Bắt buộc để kênh chạy.</summary>
     public string? BaseUrl { get; set; }

@@ -666,7 +666,7 @@ public static class ApplicationServiceCollectionExtensions
         // Kênh NGOÀI (Teams/email) — OPT-IN: bind section "Notifications" (mặc định TẮT nên không gửi gì và
         // không có overhead mạng). Teams cần HttpClient (typed client như GitHubPullRequestPublisher); Email
         // dùng SmtpClient của BCL nên chỉ cần singleton. Cả hai self-disable khi thiếu cấu hình.
-        var options = configuration.GetSection("Notifications").Get<NotificationOptions>() ?? new NotificationOptions();
+        var options = configuration.GetSection(NotificationSettings.SectionName).Get<NotificationSettings>() ?? new NotificationSettings();
         services.AddSingleton(options);
         services.AddHttpClient<INotificationChannel, TeamsNotificationChannel>();
         services.AddSingleton<INotificationChannel, EmailNotificationChannel>();

@@ -244,6 +244,15 @@ Không phải bởi "nó là DTO":
 | Chỉ `Application`/`Controllers`/`Views` đọc — `XxxVm`, `XxxPage`, `XxxResult` | `Application/<Module>/`, cạnh use case sinh ra nó | có thể dùng `Domain`, được phép có property tính toán cho view (`TotalPages`, `HasNext`) |
 | POCO cấu hình bind từ `appsettings.json` | `Configuration/` | có `const string SectionName` |
 
+**Cấu hình mới** theo một khuôn: kiểu tên `…Settings` trong `Configuration/`, có `const string SectionName`,
+và chỉ được đọc ở `Extensions/ApplicationServiceCollectionExtensions.cs` bằng
+`configuration.GetSection(XxxSettings.SectionName).Get<XxxSettings>() ?? new XxxSettings()` rồi
+`AddSingleton` — service nhận thẳng `XxxSettings` qua constructor, không nhận `IConfiguration`. Các chỗ cũ
+còn lệch khuôn, để nguyên vì đổi cách bind có thể đổi giá trị mặc định: `LlmSettings` và
+`Services/Budget/BudgetPolicy` có ctor nhận `IConfiguration` (đọc từng khoá kèm giá trị mặc định; `BudgetPolicy` còn dùng
+enum `BudgetPeriod` của `Services` nên chưa vào `Configuration/` được), `DatabaseLogSettings` bind bằng
+`services.Configure<T>`, `Services/Tools/ToolAllowlists` đọc khoá lẻ.
+
 Đừng gom hết vào `Contracts/` cho "thống nhất": `Contracts/` mất tính thuần POCO, còn model bị tách
 khỏi use case sinh ra nó. Ngược lại, đừng để POCO mà `Services` cần đọc nằm trong `Application/` — đó
 là cách vi phạm chiều phụ thuộc lọt vào.
