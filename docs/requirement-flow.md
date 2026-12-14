@@ -676,7 +676,10 @@ Các DÒNG của bảng phân quyền, mục lục màn hình của Product Brie
 đứng trên **bản thiết kế UX** (`Project.UxBlueprint`, contract `UxBlueprint`). Bản thiết kế là THIẾT KẾ: cần bao
 nhiêu màn hình, việc nào đặt ở màn nào, nút nào nổi bật là phần người dùng đi thuê BA để làm — nên
 `UxDesignService` dựng và lưu nó ngầm ở bước "Write Requirement" (`DesignPreparationService`), không lượt nào
-bày nó ra, không nút "gửi" nào. Chỗ người
+bày nó ra, không nút "gửi" nào. Người dùng THẤY kết quả ở tab **«Trực quan»** của popup Brief — đúng chỗ họ bấm
+duyệt — và đổi được **dạng** của từng màn ngay trên thẻ màn trước khi duyệt (xem
+[Đổi dạng màn trước khi dựng POC](#đổi-dạng-màn-trước-khi-dựng-poc)); đó là một lựa chọn trong các dạng màn đó dựng
+được, không phải một bảng phải rà rồi bấm gửi. Chỗ người
 dùng góp ý về màn hình là **POC Review** (ghi chú nhóm *"Sửa thiết kế màn hình"* — xem
 [workspace-and-poc.md](workspace-and-poc.md#vòng-phản-hồi-poc-hai-chiều--link-chia-sẻ-cho-người-ngoài-hệ-thống)),
 nơi họ thấy màn hình thật; còn xem bảng thiết kế thì có tab **«Thiết kế màn hình»** trong hộp thoại "Chi tiết
@@ -707,7 +710,9 @@ khi soi vì sao bản demo được tổ chức như vậy.
 
 Ba trường còn lại do **code** tính, không model nào ghi: `Journeys` (hành trình từng luồng qua các màn —
 `UxJourneyAnalyzer`), `Metrics` (chỉ số) và `Findings` (lỗi/cảnh báo thiết kế còn lại — `UxBlueprintLint`).
-`DesignNotes` là góp ý thiết kế người dùng gửi từ POC Review, sống qua mọi lần thiết kế lại.
+`DesignNotes` là góp ý thiết kế người dùng gửi từ POC Review, sống qua mọi lần thiết kế lại; `PatternChoices` là
+dạng màn người dùng tự chọn ở tab «Trực quan» của Brief, cũng sống qua mọi lần thiết kế lại (code áp lại sau mỗi
+lượt — xem [Đổi dạng màn trước khi dựng POC](#đổi-dạng-màn-trước-khi-dựng-poc)).
 
 **Khóa là ID TÁC VỤ, không phải tên màn hình.** Tác vụ mang ID ổn định (`T-07`, code cấp, giữ nguyên qua mọi lần
 thiết kế lại kể cả khi model diễn đạt lại tên — `UxInventoryBuilder.FindSame`), và **bảng phân quyền khóa theo
@@ -2125,6 +2130,41 @@ cùng khay với ghi chú bôi đen (`window.openBriefNoteFor` trong `initBriefA
 việc*), nên `ReviseBrief` không cần biết ghi chú đến từ tab nào. Bản đã duyệt hoặc hội thoại đang khoá ⇒ JS gỡ các
 nút này, giống bản văn không cho bôi đen. Test: `GetBriefVisualQueryTests`,
 `DocumentRevisionHistoryTests.GeneratingDraft_SnapshotsTheFlowMapAndBlueprintItWasWrittenFrom`.
+
+#### Đổi dạng màn trước khi dựng POC
+
+Duyệt Brief là lúc app bắt đầu sinh AI Design Spec rồi dựng POC từ bản thiết kế UX
+([Duyệt → spec → POC](#từ-bản-thiết-kế-tới-brief-spec-và-bản-demo)), nên tab Trực quan là chỗ cuối cùng người dùng
+nhìn cả danh sách màn và dạng được chọn trước khi mọi thứ được dựng theo nó. Mỗi thẻ màn có ô **dạng màn** (thay
+nhãn dạng màn tĩnh) khi màn đó có hơn một dạng dựng được: danh sách ↔ danh sách + chi tiết ↔ kanban ↔ lịch ↔ dòng
+thời gian ↔ cây…; biểu mẫu ↔ nhập theo bước; tổng quan ↔ báo cáo. Trang chi tiết và danh mục gom tab không đổi
+dạng. Chọn xong là lưu ngay, không soạn lại Brief (chữ Brief không nêu dạng màn) và không gọi LLM.
+
+**Chỉ đưa ra dạng mà dữ liệu và tác vụ của màn dựng được** (`UxScreenPatterns.Options`): kanban/hàng chờ cần đối
+tượng có từ hai trạng thái (hàng chờ còn cần tác vụ đổi trạng thái trên màn), lịch cần cờ lịch hoặc một trường ngày,
+dòng thời gian cần ngày bắt đầu + kết thúc, cây cần hình dạng cây (kể cả suy từ trường cha), sơ đồ quan hệ cần
+trường tham chiếu và màn chỉ đọc, thư viện cần đối tượng tài liệu và màn chỉ đọc. Hai luật "mỗi đối tượng một nhà"
+cũng được giữ: màn nhà duy nhất của đối tượng chỉ đổi sang dạng vẫn là màn nhà, và màn phụ (hàng chờ, sơ đồ) không
+thành màn nhà thứ hai.
+
+**Server không tin lựa chọn client gửi** (`ChangeScreenPatternUseCase`, `POST /Requirements/ChangeScreenPattern`):
+chỉ nhận bản Brief nháp (bản `V{n}` đã duyệt bị từ chối), chỉ nhận dạng nằm trong `Options` của chính màn đó trên
+bản sống, rồi chấm lại cả bản thiết kế bằng `UxBlueprintLint` — lựa chọn làm phát sinh lỗi thiết kế mới thì không
+lưu gì và trả đúng câu lỗi. Cùng phạm vi khoá với ghi chú Brief (chủ hội thoại, POC chưa nghiệm thu). Lưu vào HAI
+chỗ: `Project.UxBlueprint` — bản sống mà bước sinh spec/POC đọc khi bấm duyệt — và ảnh chụp
+`ProjectDocument.UxBlueprintSnapshot` của bản nháp, để thẻ hiện đúng dạng vừa chọn và bản `V{n}` mở lại sau vẫn khớp
+cái đã duyệt. Thẻ màn khoá theo ID màn của ảnh chụp; trên bản sống tìm theo ID rồi theo tên, không thấy ⇒ báo bản
+thiết kế đã đổi kể từ khi soạn bản này.
+
+**Lựa chọn sống qua mọi lần thiết kế lại.** Mỗi lần đổi ghi một `UxPatternChoice` (ID màn, tên màn, dạng, lúc chọn)
+vào `UxBlueprint.PatternChoices`. Lượt UI/UX nhận chúng ở `patternChoices` của khối đầu vào (prompt
+`UiUx/ux-blueprint.v1.md`: giữ đúng tên và dạng), và dù model trả dạng khác, `UxDesignService` áp lại lựa chọn sau
+`Repair`, trước khi chấm/đo (`UxScreenPatterns.ApplyChoices`). Một lựa chọn bị bỏ khi màn của nó không còn, khi dạng
+đã chọn không còn dựng được với dữ liệu mới (đối tượng hết trạng thái thì hết kanban), hoặc khi người dùng gửi một
+góp ý thiết kế về đúng màn đó SAU lúc chọn — lời mới hơn thắng.
+
+Bản đã duyệt hoặc hội thoại đang khoá ⇒ JS thay ô chọn bằng nhãn tĩnh. Test: `ChangeScreenPatternTests`,
+`DesignPreparationServiceTests.PatternChoice_SurvivesTheNextDesign`.
 
 ### File .docx sinh ra: Markdown thành tài liệu Word thật
 

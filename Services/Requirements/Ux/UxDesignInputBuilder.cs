@@ -60,7 +60,8 @@ public static partial class UxDesignInputBuilder
                 ToState = t.ToState,
                 Placed = t.Placed
             }).ToList(),
-            DesignNotes = inventory.DesignNotes.Select(n => n.Screen.Length > 0 ? $"[{n.Screen}] {n.Text}" : n.Text).ToList()
+            DesignNotes = inventory.DesignNotes.Select(n => n.Screen.Length > 0 ? $"[{n.Screen}] {n.Text}" : n.Text).ToList(),
+            PatternChoices = inventory.PatternChoices.Select(c => $"{c.Screen}: {c.Pattern}").ToList()
         };
 
         foreach (var flow in FlowMapBuilder.Parse(flowMapJson))

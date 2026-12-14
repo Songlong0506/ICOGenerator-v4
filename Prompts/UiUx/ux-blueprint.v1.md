@@ -74,6 +74,7 @@ Mỗi hành động: `{ "task": "T-07", "label", "placement", "prominence", "whe
 - `patch`: người dùng đã duyệt một tài liệu liệt kê các màn hiện có — GIỮ NGUYÊN mọi màn, tên, dạng màn và menu; chỉ đặt các tác vụ `placed: false` vào màn đúng nhất (thêm hành động; chỉ thêm màn mới khi không màn nào hợp lý). Trả lại TOÀN BỘ bản thiết kế, không chỉ phần mới.
 - `feedback`: sửa ĐÚNG những gì `designNotes` yêu cầu (gộp, tách, chuyển nút, đổi dạng màn), giữ nguyên phần còn lại.
 - `designNotes` (mọi chế độ): góp ý thiết kế người dùng đã gửi trước đây — bản thiết kế PHẢI tôn trọng chúng.
+- `patternChoices` (mọi chế độ): dạng màn người dùng đã TỰ CHỌN khi duyệt danh sách màn (`"<tên màn>: <pattern>"`) — giữ đúng tên màn đó và đúng dạng đó; hệ thống áp lại lựa chọn sau lượt này nên đổi đi cũng không có tác dụng.
 - `dataScopes`: vai nào làm tác vụ nào trong phạm vi nào — căn cứ để GỘP các vai vào chung một màn lọc theo vai.
 
 ## Hệ thống sẽ kiểm tự động (thiết kế để không vướng)

@@ -53,6 +53,7 @@ public class RequirementsController : Controller
     private readonly ConfirmPermissionMatrixUseCase _confirmPermissionMatrixUseCase;
     private readonly GetPermissionMatrixQuery _getPermissionMatrixQuery;
     private readonly ConfirmDataModelUseCase _confirmDataModelUseCase;
+    private readonly ChangeScreenPatternUseCase _changeScreenPatternUseCase;
     private readonly GetDataModelQuery _getDataModelQuery;
     private readonly BAChatTurnTracker _chatTurnTracker;
     private readonly PocAcceptanceGate _pocAcceptanceGate;
@@ -94,6 +95,7 @@ public class RequirementsController : Controller
        ConfirmPermissionMatrixUseCase confirmPermissionMatrixUseCase,
        GetPermissionMatrixQuery getPermissionMatrixQuery,
        ConfirmDataModelUseCase confirmDataModelUseCase,
+       ChangeScreenPatternUseCase changeScreenPatternUseCase,
        GetDataModelQuery getDataModelQuery,
        BAChatTurnTracker chatTurnTracker,
        PocAcceptanceGate pocAcceptanceGate,
@@ -126,6 +128,7 @@ public class RequirementsController : Controller
         _confirmPermissionMatrixUseCase = confirmPermissionMatrixUseCase;
         _getPermissionMatrixQuery = getPermissionMatrixQuery;
         _confirmDataModelUseCase = confirmDataModelUseCase;
+        _changeScreenPatternUseCase = changeScreenPatternUseCase;
         _getDataModelQuery = getDataModelQuery;
         _chatTurnTracker = chatTurnTracker;
         _pocAcceptanceGate = pocAcceptanceGate;
@@ -592,6 +595,31 @@ public class RequirementsController : Controller
             {
                 ok = false,
                 error = string.IsNullOrEmpty(result.Error) ? Loc.T("RequirementsController.ConfirmDataModel") : result.Error
+            });
+    }
+
+    // DUYỆT DANH SÁCH MÀN trước khi dựng POC: đổi dạng một màn ngay trên thẻ màn ở tab "Trực quan" của bản Brief
+    // nháp (ChangeScreenPatternUseCase). CHỈ lưu, như bảng dữ liệu — nhưng cùng phạm vi khoá với ghi chú Brief:
+    // nó sửa đúng thứ bản đang chờ duyệt sẽ dựng.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequirePermission(AppPermission.RequirementsManage)]
+    [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
+    public async Task<IActionResult> ChangeScreenPattern(Guid projectId, [FromForm] Guid documentId, [FromForm] string screenId, [FromForm] string pattern)
+    {
+        if (!await IsChatOwnerAsync(projectId))
+            return Json(new { ok = false, error = ChatOwnerOnlyMessage });
+
+        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
+            return Json(new { ok = false, error = PocAcceptanceGate.LockedMessage });
+
+        var result = await _changeScreenPatternUseCase.ExecuteAsync(projectId, documentId, screenId, pattern, HttpContext.RequestAborted);
+        return result.Pattern.Length > 0
+            ? Json(new { ok = true, pattern = result.Pattern })
+            : Json(new
+            {
+                ok = false,
+                error = string.IsNullOrEmpty(result.Error) ? Loc.T("RequirementsController.ChangeScreenPattern") : result.Error
             });
     }
 

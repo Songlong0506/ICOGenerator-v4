@@ -48,6 +48,7 @@ public static partial class UxBlueprintBuilder
             bp.Journeys ??= new();
             bp.Findings ??= new();
             bp.DesignNotes ??= new();
+            bp.PatternChoices ??= new();
             bp.Metrics ??= new();
             foreach (var screen in bp.Screens)
             {

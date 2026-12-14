@@ -2591,6 +2591,11 @@
 .bv-card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .bv-card-title h4 { margin: 0; font-size: 15px; font-weight: 700; }
 .bv-pattern { flex: none; color: var(--muted); font-size: 11.5px; }
+/* Ô đổi dạng màn (bước duyệt danh sách màn trước khi dựng POC) — nhìn như nhãn dạng màn, bấm mới thấy là ô chọn. */
+.bv-pattern-pick { flex: none; max-width: 52%; padding: 1px 18px 1px 6px; border: 1px solid var(--slate-300); border-radius: 4px; background-color: #fff; color: var(--muted); font-size: 11.5px; cursor: pointer; }
+.bv-pattern-pick:hover, .bv-pattern-pick:focus { border-color: var(--bosch-blue); color: inherit; }
+.bv-pattern-pick:disabled { opacity: .6; cursor: progress; }
+.bv-pattern-msg { margin: 6px 0 0; font-size: 12px; color: var(--bosch-red); }
 .bv-purpose { margin: 0; color: var(--slate-700); font-size: 13px; line-height: 1.5; }
 .bv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bv-role-chip { padding: 2px 8px; border-radius: 999px; background: var(--rt); color: var(--r); font-size: 11.5px; font-weight: 600; }
@@ -2650,6 +2655,15 @@
 .bv-wire .w-tabs i.on { background: var(--bosch-blue); }
 .bv-wire .w-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; }
 .bv-wire .w-cards i { border-radius: 3px; border: 1px solid var(--slate-200); }
+.bv-wire .w-tree { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.bv-wire .w-tree > div { display: flex; justify-content: center; gap: 6px; width: 100%; }
+.bv-wire .w-tree i { width: 24%; height: 12px; border-radius: 3px; border: 1px solid var(--slate-300); background: var(--slate-100); }
+.bv-wire .w-tree i.root { background: #bcdcef; border-color: #7fbde0; }
+.bv-wire .w-gantt { display: flex; flex-direction: column; justify-content: space-around; flex: 1; background: repeating-linear-gradient(90deg, transparent 0 19%, var(--slate-100) 19% 20%); }
+.bv-wire .w-gantt i { height: 8px; border-radius: 4px; background: #7fbde0; }
+.bv-wire .w-gantt i:nth-child(even) { background: var(--bosch-blue); }
+.bv-wire .w-graph { position: relative; flex: 1; background: linear-gradient(20deg, transparent 49%, var(--slate-300) 49% 51%, transparent 51%), linear-gradient(-25deg, transparent 49%, var(--slate-300) 49% 51%, transparent 51%); }
+.bv-wire .w-graph i { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #7fbde0; background: #e5f2f9; }
 
 /* Luồng: danh sách luồng bên trái, timeline từng bước bên phải */
 .bv-flow-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; }

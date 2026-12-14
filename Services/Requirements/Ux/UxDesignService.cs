@@ -258,6 +258,9 @@ public class UxDesignService
             return false;
 
         UxBlueprintBuilder.Repair(best, roles);
+        // Dạng màn người dùng đã tự chọn ở bước duyệt danh sách màn thắng dạng model vừa chọn — áp SAU Repair
+        // (Repair có thể thêm màn) và TRƯỚC khi chấm/đo, để phát hiện và hành trình tính trên đúng dạng sẽ dựng.
+        best.PatternChoices = UxScreenPatterns.ApplyChoices(best, current.PatternChoices, current.DesignNotes);
         best.Journeys = UxJourneyAnalyzer.Journeys(best, project.FlowMap);
         best.Findings = UxBlueprintLint.Check(best, project.FlowMap);
         best.Metrics = UxJourneyAnalyzer.Metrics(best, project.FlowMap);
@@ -330,6 +333,7 @@ public class UxDesignService
             LastTaskNumber = Math.Max(current.LastTaskNumber, UxInventoryBuilder.NextNumber(tasks.Select(t => t.Id)) - 1),
             LastScreenNumber = current.LastScreenNumber,
             DesignNotes = current.DesignNotes,
+            PatternChoices = current.PatternChoices,
             Version = current.Version
         };
     }
