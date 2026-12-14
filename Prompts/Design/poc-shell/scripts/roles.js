@@ -119,6 +119,31 @@
         activateNav(item);
       });
 
+      // Keyboard: menu items are <div>s (a script may rebuild the menu), so the shell makes each one reachable
+      // with Tab, opens it with Enter / Space, and tells assistive tech which screen is open (aria-current) and
+      // whether a group is expanded. Re-applied whenever the menu changes.
+      function navA11y() {
+        document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (item) {
+          var head = isNavGroupHead(item);
+          if (!item.hasAttribute('tabindex')) item.setAttribute('tabindex', '0');
+          if (!item.hasAttribute('role')) item.setAttribute('role', head ? 'button' : 'link');
+          if (head) item.setAttribute('aria-expanded', item.parentElement.classList.contains('open') ? 'true' : 'false');
+          else if (item.classList.contains('active')) item.setAttribute('aria-current', 'page');
+          else item.removeAttribute('aria-current');
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var item = e.target.closest && e.target.closest('.sidebar-nav .nav-item');
+        if (!item || item !== e.target) return;
+        e.preventDefault();
+        item.click();
+      });
+      var navBox = document.querySelector('.sidebar-nav');
+      if (navBox && window.MutationObserver)
+        new MutationObserver(navA11y).observe(navBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      navA11y();
+
       // On load, reveal the active item's view; fall back to the first section so the page is never blank.
       if (pageViews().length) {
         var activeItem = document.querySelector('.sidebar-nav .nav-item.active');

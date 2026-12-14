@@ -11,7 +11,7 @@
       //     created (key from the existing keys' pattern, first state, today on system dates) or updated (an edit
       //     action opens the form pre-filled); a submit button that is a transition also moves the record;
       //   - wizards without an onFinish create the record; the "Review & Submit" step lists what was entered;
-      //   - search boxes / filter selects of tables and library grids, the library's facet tree and chips;
+      //   - the search box of library grids, the library's facet tree and chips (tables: the data-table kit, table.js);
       //   - every view of a record follows the store: table rows (cells, badge, data-state, which data-when
       //     buttons show), kanban cards (move to the new column), the detail screen and the list + detail panel
       //     (badge, stepper, fields, history), the calendar, the KPIs (data-poc-metric) and the charts whose spec
@@ -274,16 +274,17 @@
         var tbody = table.tBodies[0];
         if (!tbody) return;
         var tr = rtById(tbody, 'tr[data-id]', id);
+        var isNew = !tr;
         if (action === 'remove') {
           if (tr) tr.remove();
         } else {
-          var isNew = !tr;
           if (isNew) { tr = document.createElement('tr'); tbody.insertBefore(tr, tbody.firstChild); }
           rtFillRow(table, tr, e, rec);
-          rtFlash(tr);
         }
         rtEmptyRow(table, e);
-        rtFilter(table);
+        ptRefresh(table);                                       // sort, filters and pages of the data-table kit
+        // A new record shows where it landed (its page), unless the user's own filters hide it.
+        if (tr && action !== 'remove') { if (isNew && !tr.hasAttribute('data-filtered-out')) ptReveal(tr); rtFlash(tr); }
       }
       function rtSyncBoard(board, e, id, action, rec) {
         var card = rtById(board, '.board-card[data-id]', id), m = rtMeta(e) || {};
@@ -437,38 +438,6 @@
       }
 
       // ---------------------------------------------------------------- search, filters, library facets
-      function rtControlsFor(table, attr) {
-        return rtAll$(document, '[' + attr + ']').filter(function (c) {
-          var sel = c.getAttribute(attr);
-          try { return document.querySelector(sel) === table; } catch (err) { return false; }
-        });
-      }
-      function rtFilter(table) {
-        if (!table || !table.tBodies[0]) return;
-        var e = table.getAttribute('data-poc-entity');
-        var q = rtControlsFor(table, 'data-poc-search').map(function (s) { return s.value.trim().toLowerCase(); }).join(' ').trim();
-        var filters = rtControlsFor(table, 'data-poc-filter').filter(function (s) { return s.value; });
-        var rows = rtAll$(table.tBodies[0], 'tr[data-id]'), shown = 0;
-        rows.forEach(function (tr) {
-          var ok = !q || tr.textContent.toLowerCase().indexOf(q) >= 0;
-          if (ok) ok = filters.every(function (s) {
-            var rec = e ? pocStore.get(e, tr.getAttribute('data-id')) : null, key = s.getAttribute('data-field');
-            return rec ? rtSame(rtRaw(rec[key]), s.value) : tr.textContent.toLowerCase().indexOf(s.value.toLowerCase()) >= 0;
-          });
-          tr.hidden = !ok;
-          if (ok) shown++;
-        });
-        var none = table.tBodies[0].querySelector('tr.poc-noresults');
-        if (rows.length && !shown) {
-          if (!none) {
-            none = document.createElement('tr');
-            none.className = 'poc-noresults';
-            none.innerHTML = '<td colspan="' + rtHeads(table).length + '"><div class="empty-state"><i class="bi bi-search" aria-hidden="true"></i><h3>No matching '
-              + rtEsc(e ? rtNoun(e, true) : 'records') + '</h3><p>Try another search or clear the filters.</p></div></td>';
-            table.tBodies[0].appendChild(none);
-          }
-        } else if (none) none.remove();
-      }
       function rtLibraryFilter(lib) {
         var grid = lib.querySelector('.lib-grid'), e = lib.getAttribute('data-poc-entity');
         if (!grid) return;
@@ -500,19 +469,10 @@
           }
         } else if (none) none.remove();
       }
+      // Table search / filters / sort / pages belong to the data-table kit (table.js); the library grid is here.
       document.addEventListener('input', function (ev) {
-        var box = rtOn && ev.target.closest && ev.target.closest('[data-poc-search]');
-        if (!box) return;
-        var lib = box.closest('.library');
-        if (lib) { rtLibraryFilter(lib); return; }
-        var target = document.querySelector(box.getAttribute('data-poc-search'));
-        if (target && target.tagName === 'TABLE') rtFilter(target);
-      });
-      document.addEventListener('change', function (ev) {
-        var sel = rtOn && ev.target.closest && ev.target.closest('[data-poc-filter]');
-        if (!sel) return;
-        var target = document.querySelector(sel.getAttribute('data-poc-filter'));
-        if (target && target.tagName === 'TABLE') rtFilter(target);
+        var box = rtOn && ev.target.closest && ev.target.closest('.library [data-poc-search]');
+        if (box) rtLibraryFilter(box.closest('.library'));
       });
       document.addEventListener('poc:treechange', function (ev) {
         var lib = rtOn && ev.target.closest && ev.target.closest('.library[data-poc-entity]');

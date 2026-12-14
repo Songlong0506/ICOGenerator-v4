@@ -94,6 +94,71 @@ public class PocVisualReviewerTests : IDisposable
         Assert.Equal("Canh lề lệch.", Assert.Single(report.Warnings));
     }
 
+    // ---------------------------------------------------------------- điểm thiết kế (đợt 5)
+
+    [Fact]
+    public async Task VisionAgent_ScoreBelowTheBar_BecomesAWarning_AndIsReported()
+    {
+        await SeedDesignerAsync(supportsVision: true);
+        var llm = new FakeLlm
+        {
+            Result = new PocVisualReviewResult
+            {
+                Scores =
+                {
+                    new PocVisualScore { Screen = "Danh sách", Hierarchy = 4, Alignment = 4, Density = 5, Consistency = 4, Note = "Gọn." },
+                    new PocVisualScore { Screen = "Trang chủ", Hierarchy = 2, Alignment = 3, Density = 3, Consistency = 4, Note = "KPI và bảng cùng cỡ chữ." }
+                }
+            }
+        };
+
+        await using var db = NewDb();
+        var report = await NewSut(db, llm).ReviewAsync(_projectId, "spec", Shots);
+
+        Assert.Equal(2, report.Scores.Count);
+        var warning = Assert.Single(report.Warnings);
+        Assert.StartsWith("[Trang chủ] Design score 3.0/5 is below the production bar (3.5)", warning);
+        Assert.Contains("KPI và bảng cùng cỡ chữ.", warning);
+    }
+
+    [Fact]
+    public void DesignScore_OverallIsTheMeanOfTheFourCriteria_AndPassesAtTheBar()
+    {
+        var score = PocDesignScore.From(new PocVisualScore { Screen = " Inbox ", Hierarchy = 4, Alignment = 3, Density = 4, Consistency = 3 })!;
+
+        Assert.Equal("Inbox", score.Screen);
+        Assert.Equal(3.5, score.Overall);
+        Assert.True(score.Passes);
+        Assert.Null(score.Warning());
+        Assert.Equal("[Inbox] 3.5/5 — hierarchy 4, alignment 3, density 4, consistency 3", score.Describe());
+    }
+
+    [Fact]
+    public void DesignScore_ClampsOutOfRangeCriteria_AndDropsIncompleteRows()
+    {
+        var clamped = PocDesignScore.From(new PocVisualScore { Screen = "A", Hierarchy = 9, Alignment = 5, Density = 5, Consistency = 5 })!;
+        Assert.Equal(5, clamped.Hierarchy);
+        Assert.Equal(5.0, clamped.Overall);
+
+        Assert.Null(PocDesignScore.From(new PocVisualScore { Screen = "", Hierarchy = 3, Alignment = 3, Density = 3, Consistency = 3 }));
+        Assert.Null(PocDesignScore.From(new PocVisualScore { Screen = "A", Hierarchy = 3, Alignment = 0, Density = 3, Consistency = 3 }));
+        Assert.Null(PocDesignScore.From(null));
+    }
+
+    [Fact]
+    public void DesignScores_KeepTheLowestScorePerScreen()
+    {
+        var scores = PocVisualReviewer.Scores(new[]
+        {
+            new PocVisualScore { Screen = "Inbox", Hierarchy = 5, Alignment = 5, Density = 5, Consistency = 5 },
+            new PocVisualScore { Screen = "inbox", Hierarchy = 2, Alignment = 2, Density = 2, Consistency = 2 },
+            new PocVisualScore { Screen = "Settings", Hierarchy = 4, Alignment = 4, Density = 4, Consistency = 4 }
+        });
+
+        Assert.Equal(2, scores.Count);
+        Assert.Equal(2.0, scores.Single(x => x.Screen.Equals("inbox", StringComparison.OrdinalIgnoreCase)).Overall);
+    }
+
     private async Task SeedDesignerAsync(bool supportsVision)
     {
         await using var db = NewDb();

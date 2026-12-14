@@ -9,10 +9,13 @@ using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Poc;
 
-/// <summary>Kết quả một lần chấm hình ảnh POC. <see cref="Ran"/> = false ⇒ bị bỏ qua (không có agent UI/UX vision / tắt cấu hình / không có ảnh) — audit vẫn tiếp tục.</summary>
-public sealed record PocVisualReport(bool Ran, string? SkipReason, IReadOnlyList<string> Issues, IReadOnlyList<string> Warnings)
+/// <summary>Kết quả một lần chấm hình ảnh POC. <see cref="Ran"/> = false ⇒ bị bỏ qua (không có agent UI/UX vision / tắt cấu hình / không có ảnh) — audit vẫn tiếp tục.
+/// <see cref="Scores"/>: điểm thiết kế từng màn theo thang senior designer — màn dưới chuẩn đã thành một dòng của <see cref="Warnings"/>.</summary>
+public sealed record PocVisualReport(
+    bool Ran, string? SkipReason, IReadOnlyList<string> Issues, IReadOnlyList<string> Warnings, IReadOnlyList<PocDesignScore> Scores)
 {
-    public static PocVisualReport Skipped(string reason) => new(false, reason, Array.Empty<string>(), Array.Empty<string>());
+    public static PocVisualReport Skipped(string reason) =>
+        new(false, reason, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<PocDesignScore>());
 }
 
 /// <summary>
@@ -116,10 +119,14 @@ public class PocVisualReviewer
             if (!callResult.IsSuccess || structured == null)
                 return PocVisualReport.Skipped($"lời gọi model UI/UX thất bại ({callResult.ErrorMessage ?? callResult.Content}).");
 
+            var scores = Scores(structured.Scores);
             return new PocVisualReport(
                 true, null,
                 structured.Issues.Select(Format).Where(s => s.Length > 0).ToList(),
-                structured.Warnings.Select(Format).Where(s => s.Length > 0).ToList());
+                structured.Warnings.Select(Format).Where(s => s.Length > 0)
+                    .Concat(scores.Select(x => x.Warning()).OfType<string>())
+                    .ToList(),
+                scores);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -131,6 +138,15 @@ public class PocVisualReviewer
             return PocVisualReport.Skipped($"lỗi khi chấm hình ({ex.Message}).");
         }
     }
+
+    /// <summary>Điểm hợp lệ, mỗi màn một dòng (màn chấm hai lần — ảnh màn + ảnh hộp thoại — lấy dòng thấp hơn).</summary>
+    internal static IReadOnlyList<PocDesignScore> Scores(IEnumerable<PocVisualScore>? raw) =>
+        (raw ?? Enumerable.Empty<PocVisualScore>())
+            .Select(PocDesignScore.From)
+            .OfType<PocDesignScore>()
+            .GroupBy(x => x.Screen, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.OrderBy(x => x.Overall).First())
+            .ToList();
 
     private static string Format(PocVisualFinding f)
     {

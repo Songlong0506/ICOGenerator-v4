@@ -484,6 +484,65 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         Assert.Equal(5, report.SelfTestResults.Count);
     }
 
+    // Đợt 5: bảng dữ liệu chuẩn production của shell (table.js) và trạng thái màn (view-states.js) chạy trên
+    // bản dựng từ đặc tả — sắp xếp, phân trang, lọc + chip + xoá lọc, và bộ chọn trạng thái — không cần script riêng.
+    [Fact]
+    public async Task RealShell_ScreenSpecTable_SortPageFilterAndViewStateWorkWithoutAScript()
+    {
+        var rows = string.Join(",", Enumerable.Range(1, 7).Select(i =>
+            $"{{ \"Request ID\": \"LR-{i:0000}\", \"Title\": \"R{i}\", \"Leave Type\": \"Annual\", \"Days\": {i}, \"Start Date\": \"2026-10-0{i}\", \"Status\": \"{(i <= 3 ? "Draft" : "Submitted")}\" }}"));
+        var json = ICOGenerator.Tests.Poc.PocScreenSpecTests.TableSpec(5,
+            "{ \"Leave Type\": [ { \"Name\": \"Annual\", \"Status\": \"Active\" } ], \"Leave Request\": [" + rows + "] }");
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocScreenSpecTests.Blueprint());
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(json, out var error)!;
+        Assert.True(spec != null, error);
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var out = [];
+                function check(rule, pass, detail) { out.push({ rule: rule, pass: !!pass, detail: detail }); }
+                var table = document.getElementById('my-requests-reqs');
+                var count = document.querySelector('.table-foot[data-pager-for="#my-requests-reqs"] .table-count');
+                function shown() { return Array.prototype.filter.call(table.querySelectorAll('tbody tr[data-id]'), function (r) { return !r.hidden; }); }
+                check('TBL-1', shown().length === 5 && count.textContent === 'Showing 1–5 of 7 leave requests', shown().length + ' / ' + count.textContent);
+                var sort = table.querySelector('th[data-field="title"] [data-sort]');
+                sort.click();
+                sort.click();
+                check('TBL-2', sort.closest('th').getAttribute('aria-sort') === 'descending' && shown()[0].getAttribute('data-id') === 'LR-0007',
+                    sort.closest('th').getAttribute('aria-sort') + ' ' + shown()[0].getAttribute('data-id'));
+                document.querySelector('.table-foot[data-pager-for="#my-requests-reqs"] [data-page="2"]').click();
+                check('TBL-3', shown().length === 2 && count.textContent === 'Showing 6–7 of 7 leave requests', shown().length + ' / ' + count.textContent);
+                var filter = document.querySelector('[data-poc-filter="#my-requests-reqs"][data-field="status"]');
+                filter.value = 'Draft';
+                filter.dispatchEvent(new Event('change', { bubbles: true }));
+                var chips = document.querySelector('.filter-chips[data-chips-for="#my-requests-reqs"]');
+                var clear = document.querySelector('[data-poc-clear="#my-requests-reqs"]');
+                check('TBL-4', shown().length === 3 && !chips.hidden && chips.querySelectorAll('.filter-chip').length === 1 && !clear.hidden,
+                    shown().length + ' rows, chips ' + chips.textContent);
+                clear.click();
+                check('TBL-5', shown().length === 5 && filter.value === '' && chips.hidden && clear.hidden, shown().length + ' rows, filter ' + filter.value);
+                var picker = document.getElementById('pocViewState');
+                pocViewState('empty');
+                var active = document.querySelector('.page .page-view.active');
+                check('VS-1', picker && active.getAttribute('data-view-state') === 'empty' && active.querySelector('.view-state-panel .empty-state'),
+                    active ? active.getAttribute('data-view-state') : 'no active section');
+                pocViewState('');
+                check('VS-2', !active.hasAttribute('data-view-state') && !active.querySelector('.view-state-panel'), 'reset');
+                return out;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i =>
+            i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag) || i.Contains("không mở được"));
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(7, report.SelfTestResults.Count);
+    }
+
     private static string Screen(string view, string? roles = null) =>
         $"<section class=\"page-view{(view == "Đơn của tôi" ? " active" : "")}\" data-view=\"{view}\""
         + (roles == null ? "" : $" data-roles=\"{roles}\"") + ">"

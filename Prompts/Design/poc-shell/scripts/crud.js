@@ -214,6 +214,7 @@
         var records = crudLoad(entity), q = crudQuery(entity);
         var shown = records.filter(function (rec) { return crudMatches(rec, q); });
         crudTables(entity).forEach(function (t) { crudRenderTable(t, shown, !!q); });
+        crudTables(entity).forEach(function (t) { if (t.hasAttribute('data-page-size')) ptRefresh(t); });   // sort + pages (table.js)
         crudByAttr('data-crud-count', entity).forEach(function (el) { el.textContent = records.length; });
         crudFillOptions(entity);
       }
@@ -399,7 +400,9 @@
       });
       document.addEventListener('input', function (e) {
         var box = e.target.closest && e.target.closest('[data-crud-search]');
-        if (box) crudRender(box.getAttribute('data-crud-search'));
+        if (!box) return;
+        crudTables(box.getAttribute('data-crud-search')).forEach(function (t) { if (t.__pocTable) t.__pocTable.page = 1; });
+        crudRender(box.getAttribute('data-crud-search'));
       });
       window.pocCrud = {
         records: function (entity, opts) {

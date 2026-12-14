@@ -16,6 +16,8 @@
     "styles/kit-wizard.css",
     "styles/kit-calendar.css",
     "styles/kit-master-queue.css",
+    "styles/kit-data-table.css",
+    "styles/states.css",
     "styles/dialogs.css",
     "styles/toast.css",
     "styles/responsive.css"
@@ -33,6 +35,9 @@
     "scripts/kit-calendar.js",
     "scripts/kit-queue.js",
     "scripts/hooks.js",
+    "scripts/table.js",
+    "scripts/forms.js",
+    "scripts/view-states.js",
     "scripts/runtime.js"
   ],
   "vendor": {

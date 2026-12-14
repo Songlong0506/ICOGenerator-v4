@@ -207,7 +207,11 @@ public sealed class PocSpecRenderer
                 sb.Append("<option>").Append(E(option)).Append("</option>");
             sb.Append("</select>");
         }
+        // Bảng dữ liệu của shell (table.js) hiện nút này và các chip khi có bộ lọc / từ khoá đang bật.
+        sb.Append("<button type=\"button\" class=\"btn btn-link btn-sm\" data-poc-clear=\"#").Append(tableId)
+          .Append("\" data-no-toast hidden>Clear filters</button>");
         sb.Append("</div>\n");
+        sb.Append("<div class=\"filter-chips\" data-chips-for=\"#").Append(tableId).Append("\" aria-label=\"Active filters\" hidden></div>\n");
         return sb.ToString();
     }
 
@@ -247,10 +251,12 @@ public sealed class PocSpecRenderer
         // Ô hai dòng (mã + tên) chỉ cho bảng tĩnh: engine CRUD giữ mỗi cột một giá trị để đổ lại vào form sửa.
         var mergeTitle = !crud && key != null && title != null && !columns.Contains(title.Name, StringComparer.OrdinalIgnoreCase);
         var records = Records(obj);
+        var pageSize = PageSize(block, compact);
 
-        var sb = new StringBuilder("<div class=\"table-responsive\">");
+        // Trang dài (trên 15 dòng) cuộn trong khung của bảng, tiêu đề cột luôn hiện.
+        var sb = new StringBuilder(pageSize > 15 ? "<div class=\"table-responsive table-scroll\">" : "<div class=\"table-responsive\">");
         sb.Append("<table class=\"table table-hover align-middle\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
-          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\" data-page-size=\"").Append(pageSize).Append('"');
         if (crud)
         {
             sb.Append(" data-crud-table=\"").Append(E(Entity(obj))).Append('"');
@@ -269,8 +275,13 @@ public sealed class PocSpecRenderer
             var field = PocSpecModel.Field(obj, column);
             sb.Append("<th data-field=\"").Append(E(field != null ? FieldKey(field) : PocSpecModel.Camel(column))).Append('"')
               .Append(field != null && field == key && mergeTitle ? $" data-merge-title=\"{E(FieldKey(title!))}\"" : string.Empty)
-              .Append(IsNumeric(field) ? " class=\"text-end\"" : string.Empty).Append('>')
-              .Append(E(field?.Name ?? column)).Append("</th>");
+              .Append(IsNumeric(field) ? " class=\"text-end\"" : string.Empty);
+            // Mọi cột của một trường đều sắp xếp được (bấm lần nữa để đảo chiều) — chuẩn của bảng dữ liệu.
+            if (field != null)
+                sb.Append(" aria-sort=\"none\"><button type=\"button\" class=\"th-sort\" data-sort>").Append(E(field.Name))
+                  .Append("<i class=\"bi bi-arrow-down-up\" aria-hidden=\"true\"></i></button></th>");
+            else
+                sb.Append('>').Append(E(column)).Append("</th>");
         }
         var hasActions = rowActions.Count > 0 || crud;
         if (hasActions)
@@ -330,7 +341,25 @@ public sealed class PocSpecRenderer
             sb.Append("</tr>");
         }
         sb.Append("</tbody></table></div>\n");
+        sb.Append(TableFoot(obj, id, records.Count, pageSize));
         return sb.ToString();
+    }
+
+    private const int MinPageSize = 5, MaxPageSize = 100;
+
+    private static int PageSize(PocBlock block, bool compact) =>
+        block.PageSize > 0 ? Math.Clamp(block.PageSize, MinPageSize, MaxPageSize) : compact ? 8 : 10;
+
+    // Chân bảng: số kết quả (đúng ngay cả trước khi script chạy) + chỗ của thanh phân trang mà table.js vẽ.
+    private static string TableFoot(UxObject obj, string tableId, int count, int pageSize)
+    {
+        var noun = (count == 1 ? obj.Name : Plural(obj.Name)).ToLowerInvariant();
+        var text = count == 0 ? "No " + Plural(obj.Name).ToLowerInvariant() + " to show"
+            : count > pageSize ? $"Showing 1–{pageSize} of {count} {noun}"
+            : $"{count} {noun}";
+        return new StringBuilder("<div class=\"table-foot\" data-pager-for=\"#").Append(tableId).Append("\"><span class=\"table-count\" aria-live=\"polite\">")
+            .Append(E(text)).Append("</span><nav aria-label=\"").Append(E(Plural(obj.Name))).Append(" pages\"")
+            .Append(count > pageSize ? string.Empty : " hidden").Append("><ul class=\"pagination pagination-sm mb-0\"></ul></nav></div>\n").ToString();
     }
 
     private List<string> Columns(PocBlock block, UxObject obj, bool compact)

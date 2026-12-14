@@ -178,6 +178,79 @@ public class PocShellTests : IDisposable
         Assert.True(undefined.Count == 0, "Undefined custom properties:\n" + string.Join("\n", undefined));
     }
 
+    // Mọi cặp chữ/nền mà shell dùng cho chữ thường phải đạt WCAG AA (≥ 4.5:1). Đổi một token màu làm tụt tương phản
+    // là test đỏ ngay — chuẩn của bản demo giao cho dev, không đợi ai soi bằng mắt.
+    [Theory]
+    [InlineData("--color-text", "--color-bg")]
+    [InlineData("--color-text-secondary", "--color-bg")]
+    [InlineData("--color-text-muted", "--color-bg")]
+    [InlineData("--color-text-muted", "--color-surface-sunken")]
+    [InlineData("--color-text-subtle", "--color-bg")]
+    [InlineData("--color-text-subtle", "--color-surface-sunken")]
+    [InlineData("--color-text-subtle", "--color-surface-subtle")]
+    [InlineData("--color-text-inverse", "--color-primary")]
+    [InlineData("--color-text-inverse", "--color-primary-hover")]
+    [InlineData("--color-text-inverse", "--color-danger")]
+    [InlineData("--color-text-inverse", "--color-success")]
+    [InlineData("--color-primary", "--color-bg")]
+    [InlineData("--color-primary-fg", "--color-primary-bg")]
+    [InlineData("--color-primary-fg", "--color-primary-bg-strong")]
+    [InlineData("--color-success-fg", "--color-success-bg")]
+    [InlineData("--color-warning-fg", "--color-warning-bg")]
+    [InlineData("--color-danger-fg", "--color-danger-bg")]
+    [InlineData("--color-info-fg", "--color-info-bg")]
+    [InlineData("--color-neutral-fg", "--color-neutral-bg")]
+    [InlineData("--color-text-inverse-muted", "--color-surface-inverse")]
+    public void Tokens_TextPairsMeetWcagAa(string text, string background)
+    {
+        var tokens = TokenValues();
+        var ratio = ContrastRatio(Hex(tokens, text), Hex(tokens, background));
+
+        Assert.True(ratio >= 4.5, $"{text} on {background} is {ratio:0.00}:1 — WCAG AA needs 4.5:1 for body text.");
+    }
+
+    private static Dictionary<string, string> TokenValues()
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Match m in Regex.Matches(Source("styles/tokens.css"), @"(--[a-z0-9-]+)\s*:\s*([^;]+);"))
+            values.TryAdd(m.Groups[1].Value, m.Groups[2].Value.Trim());
+        return values;
+    }
+
+    // Đi theo chuỗi var(--…) đến mã hex.
+    private static string Hex(IReadOnlyDictionary<string, string> tokens, string name)
+    {
+        var value = tokens[name];
+        for (var hop = 0; hop < 10; hop++)
+        {
+            var alias = Regex.Match(value, @"^var\((--[a-z0-9-]+)\)$");
+            if (!alias.Success)
+                break;
+            value = tokens[alias.Groups[1].Value];
+        }
+        Assert.Matches("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", value);
+        return value;
+    }
+
+    private static double ContrastRatio(string a, string b)
+    {
+        var (la, lb) = (Luminance(a), Luminance(b));
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+    }
+
+    private static double Luminance(string hex)
+    {
+        hex = hex.TrimStart('#');
+        if (hex.Length == 3)
+            hex = string.Concat(hex.Select(c => new string(c, 2)));
+        double Channel(int i)
+        {
+            var c = Convert.ToInt32(hex.Substring(i * 2, 2), 16) / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Channel(0) + 0.7152 * Channel(1) + 0.0722 * Channel(2);
+    }
+
     [Fact]
     public void Gallery_UsesTokensOnly()
     {

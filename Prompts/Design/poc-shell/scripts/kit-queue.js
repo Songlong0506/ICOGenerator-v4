@@ -31,10 +31,13 @@
       // pocBulk.clear(t). A <button data-bulk-clear> inside the bar clears the selection.
       var bulkObserved = [];
       function bulkRows(table) { return Array.prototype.slice.call(table.querySelectorAll('tbody input[data-bulk-row]')); }
+      // Rows a filter or another page hides are not part of "select all" (they are not on screen).
+      function bulkShown(table) { return bulkRows(table).filter(function (x) { var tr = x.closest('tr'); return !tr || !tr.hidden; }); }
       function bulkSync(table) {
         var rows = bulkRows(table), on = rows.filter(function (x) { return x.checked; });
+        var shown = bulkShown(table), shownOn = shown.filter(function (x) { return x.checked; });
         var all = table.querySelector('input[data-bulk-all]');
-        if (all) { all.checked = rows.length > 0 && on.length === rows.length; all.indeterminate = on.length > 0 && on.length < rows.length; }
+        if (all) { all.checked = shown.length > 0 && shownOn.length === shown.length; all.indeterminate = shownOn.length > 0 && shownOn.length < shown.length; }
         rows.forEach(function (x) { var tr = x.closest('tr'); if (tr) tr.classList.toggle('is-checked', x.checked); });
         document.querySelectorAll('.bulk-bar[data-bulk-for]').forEach(function (bar) {
           if (document.querySelector(bar.getAttribute('data-bulk-for')) !== table) return;
@@ -52,7 +55,7 @@
         var box = e.target;
         if (!box.matches || !box.matches('table[data-bulk] input[data-bulk-all], table[data-bulk] input[data-bulk-row]')) return;
         var table = box.closest('table[data-bulk]');
-        if (box.hasAttribute('data-bulk-all')) bulkRows(table).forEach(function (x) { x.checked = box.checked; });
+        if (box.hasAttribute('data-bulk-all')) bulkShown(table).forEach(function (x) { x.checked = box.checked; });
         bulkWatch(table);
         bulkSync(table);
       });

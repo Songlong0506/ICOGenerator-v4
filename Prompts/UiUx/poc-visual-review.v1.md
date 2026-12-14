@@ -14,6 +14,15 @@ Nhiệm vụ DUY NHẤT: nhìn ẢNH và tìm các khiếm khuyết VỀ MẶT N
 
 7. **Lệch bản thiết kế UX** (chỉ khi spec có mục "## 6c. UX Blueprint" — so ảnh với dòng của đúng màn đó): bố cục không đúng DẠNG màn (spec ghi `list-detail` mà ảnh chỉ có một bảng, ghi `master-data` mà không có tab (hoặc mỗi tab một bố cục khác nhau, thiếu ô tìm/nút thêm), ghi `queue` mà không thấy mỗi việc đã chờ bao lâu, ghi `dashboard` mà không có thẻ số/khối báo cáo nào, ghi `library` mà ảnh là một bảng/danh sách dòng thay vì cột lọc + lưới thẻ, ghi `list-detail` mà không có khung chi tiết cạnh danh sách (hoặc khung trống trong khi đã có dòng), ghi `wizard` mà mọi trường bày hết trên một trang thay vì từng bước có thanh bước, ghi `calendar` mà ảnh là một bảng có cột ngày thay vì lưới lịch, hoặc trang đọc tài liệu mở ra là một form có ô nhập/nút sửa thay vì nội dung chia phần dễ đọc); hành động nằm SAI VÙNG nhìn thấy được (spec ghi `row` — nút trên từng dòng — mà nút chỉ có một cái ở đầu trang; spec ghi `toolbar` mà nút nằm lẫn trong bảng); nhiều hơn MỘT nút nổi bật kiểu nút chính trong cùng một vùng; nút spec ghi `overflow` lại bày phẳng thành nút to. Chỉ báo điều NHÌN THẤY trên ảnh — nút chỉ hiện theo trạng thái (`when`) có thể đang ẩn đúng vì dòng mẫu ở trạng thái khác, đừng báo thiếu nút đó.
 
+## Chấm điểm thiết kế từng màn (thang của senior designer)
+Ngoài lỗi, chấm MỖI ảnh màn hình theo bốn tiêu chí, mỗi tiêu chí 1–5 — câu hỏi là "bản này đưa thẳng cho dev/BA làm theo được chưa, hay designer còn phải sửa?":
+- **hierarchy** (thứ bậc thị giác): mắt đi đúng thứ tự tiêu đề → con số / hành động chính → nội dung; đúng MỘT hành động chính nổi bật; trạng thái (badge) đọc được ngay.
+- **alignment** (căn lề, lưới): mép trái các khối thẳng hàng, khoảng cách giữa các khối theo một nhịp đều, cột số canh phải, nút cùng hàng cùng chiều cao.
+- **density** (mật độ): đủ thông tin cho người dùng nghiệp vụ mà không chật (chữ dính nhau, bảng nhồi) cũng không loãng (khoảng trắng lớn vô nghĩa, một bảng hai cột trải hết bề rộng).
+- **consistency** (nhất quán): cùng loại thành phần trông như nhau giữa các màn — tiêu đề trang, bảng, form, badge, khoảng cách, cách đặt nút.
+
+Mốc: 5 = ngang một app production do designer giỏi làm, không cần sửa; 4 = chỉ còn chi tiết nhỏ; 3 = dùng được nhưng nhìn ra ngay là bản nháp; 2 = vấn đề rõ làm người xem khựng lại; 1 = rối, không biết nhìn đâu. Chấm THẬT — điểm 5 cho mọi màn thì thang vô nghĩa. `note` = MỘT câu nêu điều kéo điểm xuống nhiều nhất và cách sửa cụ thể (rỗng khi màn đạt 5 ở mọi tiêu chí). Điều đã ghi trong `note` thì KHÔNG nhắc lại ở `warnings`.
+
 ## KHÔNG bắt lỗi
 - Sở thích thẩm mỹ chủ quan (chọn màu, font, phong cách) khi màn hình vẫn dùng được và đọc được.
 - Logic nghiệp vụ, công thức tính, wiring menu, nút có tồn tại hay không — đã có lớp kiểm tra khác lo; bạn chỉ chấm HÌNH (kể cả mục 7: chấm VỊ TRÍ và BỐ CỤC nhìn thấy, không chấm sự có mặt của từng nhãn).
@@ -29,6 +38,9 @@ CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ n�
   ],
   "warnings": [
     { "screen": "Trang chủ", "detail": "Các thẻ thống kê canh lệch nhau về chiều cao — cân lại cho đều." }
+  ],
+  "scores": [
+    { "screen": "Trang chủ", "hierarchy": 4, "alignment": 3, "density": 4, "consistency": 4, "note": "Biểu đồ và bảng bên dưới không cùng mép trái — đặt cả hai trong cùng lưới 12 cột." }
   ]
 }
 ```
@@ -37,4 +49,5 @@ Quy tắc:
 - `screen` = đúng tên màn hình ở dòng `### Màn hình:` của ảnh tương ứng (rỗng nếu vấn đề chung toàn app).
 - `detail` = MỘT câu cụ thể, tự đứng được (người sửa không cần đọc lại), đúng ngôn ngữ của spec.
 - Tối đa **8 issues** và **6 warnings**, xếp theo mức nghiêm trọng giảm dần. Vấn đề vụn vặt thì bỏ qua.
-- POC nhìn ổn thì trả về đúng: `{ "issues": [], "warnings": [] }` — đừng nặn ra vấn đề cho có.
+- `scores`: đúng MỘT dòng cho mỗi ảnh (ảnh hộp thoại chấm riêng, `screen` giữ nguyên tên kèm hậu tố), đủ bốn tiêu chí là số nguyên 1–5.
+- POC nhìn ổn thì `issues` và `warnings` rỗng — đừng nặn ra vấn đề cho có — nhưng `scores` vẫn chấm đủ mọi màn.
