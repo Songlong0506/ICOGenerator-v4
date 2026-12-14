@@ -30,6 +30,11 @@ public class RequirementsController : Controller
     private readonly GetRequirementWorkspaceQuery _getRequirementWorkspaceQuery;
     private readonly GenerateRequirementDraftUseCase _generateRequirementDraftUseCase;
     private readonly ChatWithBAUseCase _chatWithBAUseCase;
+    private readonly RetryBAChatTurnUseCase _retryBAChatTurnUseCase;
+    private readonly EditLastBAChatMessageUseCase _editLastBAChatMessageUseCase;
+    private readonly RegenerateBAChatReplyUseCase _regenerateBAChatReplyUseCase;
+    private readonly GetBAChatReplyStateQuery _getBAChatReplyStateQuery;
+    private readonly AcknowledgeSourcesUseCase _acknowledgeSourcesUseCase;
     private readonly ApproveRequirementUseCase _approveRequirementUseCase;
     private readonly GetDocumentDownloadQuery _getDocumentDownloadQuery;
     private readonly GetWorkflowStatusQuery _getWorkflowStatusQuery;
@@ -64,6 +69,11 @@ public class RequirementsController : Controller
        GetRequirementWorkspaceQuery getRequirementWorkspaceQuery,
        GenerateRequirementDraftUseCase generateRequirementDraftUseCase,
        ChatWithBAUseCase chatWithBAUseCase,
+       RetryBAChatTurnUseCase retryBAChatTurnUseCase,
+       EditLastBAChatMessageUseCase editLastBAChatMessageUseCase,
+       RegenerateBAChatReplyUseCase regenerateBAChatReplyUseCase,
+       GetBAChatReplyStateQuery getBAChatReplyStateQuery,
+       AcknowledgeSourcesUseCase acknowledgeSourcesUseCase,
        ApproveRequirementUseCase approveRequirementUseCase,
        GetDocumentDownloadQuery getDocumentDownloadQuery,
        GetWorkflowStatusQuery getWorkflowStatusQuery,
@@ -89,6 +99,11 @@ public class RequirementsController : Controller
         _getRequirementWorkspaceQuery = getRequirementWorkspaceQuery;
         _generateRequirementDraftUseCase = generateRequirementDraftUseCase;
         _chatWithBAUseCase = chatWithBAUseCase;
+        _retryBAChatTurnUseCase = retryBAChatTurnUseCase;
+        _editLastBAChatMessageUseCase = editLastBAChatMessageUseCase;
+        _regenerateBAChatReplyUseCase = regenerateBAChatReplyUseCase;
+        _getBAChatReplyStateQuery = getBAChatReplyStateQuery;
+        _acknowledgeSourcesUseCase = acknowledgeSourcesUseCase;
         _approveRequirementUseCase = approveRequirementUseCase;
         _getDocumentDownloadQuery = getDocumentDownloadQuery;
         _getWorkflowStatusQuery = getWorkflowStatusQuery;
@@ -317,11 +332,11 @@ public class RequirementsController : Controller
                     // edit: SỬA lượt user vừa gửi (ghi đè nội dung + xóa câu trả lời cũ) rồi trả lời lại,
                     // thay vì thêm một lượt mới — xem BAChatService.EditLastUserTurnAsync.
                     var result = regenerate
-                        ? await _chatWithBAUseCase.RegenerateAsync(projectId, onStatus, onToken, CancellationToken.None)
+                        ? await _regenerateBAChatReplyUseCase.ExecuteAsync(projectId, onStatus, onToken, CancellationToken.None)
                         : retry
-                            ? await _chatWithBAUseCase.RetryAsync(projectId, onStatus, onToken, CancellationToken.None)
+                            ? await _retryBAChatTurnUseCase.ExecuteAsync(projectId, onStatus, onToken, CancellationToken.None)
                             : edit
-                                ? await _chatWithBAUseCase.EditLastAsync(projectId, message, onStatus, onToken, CancellationToken.None)
+                                ? await _editLastBAChatMessageUseCase.ExecuteAsync(projectId, message, onStatus, onToken, CancellationToken.None)
                                 : await _chatWithBAUseCase.ExecuteAsync(projectId, message, onStatus, onToken, CancellationToken.None);
                     done = result.Status switch
                     {
@@ -404,7 +419,7 @@ public class RequirementsController : Controller
     [RequireProjectAccess]
     public async Task<IActionResult> ChatReplyStatus(Guid projectId)
     {
-        var state = await _chatWithBAUseCase.GetReplyStateAsync(projectId, HttpContext.RequestAborted);
+        var state = await _getBAChatReplyStateQuery.ExecuteAsync(projectId, HttpContext.RequestAborted);
         return Json(new { pending = state.Pending, stale = state.Stale });
     }
 
@@ -459,7 +474,7 @@ public class RequirementsController : Controller
                     .Select(f => new ChatAttachment(f.Id, f.FileName,
                         f.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)))
                     .ToList();
-                await _chatWithBAUseCase.AcknowledgeSourcesAsync(projectId, note, attachments);
+                await _acknowledgeSourcesUseCase.ExecuteAsync(projectId, note, attachments);
             }
         }
         catch (SourceFileValidationException ex)

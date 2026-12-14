@@ -443,6 +443,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetDocumentDownloadQuery>();
         services.AddScoped<GenerateRequirementDraftUseCase>();
         services.AddScoped<ChatWithBAUseCase>();
+        services.AddScoped<RetryBAChatTurnUseCase>();
+        services.AddScoped<EditLastBAChatMessageUseCase>();
+        services.AddScoped<RegenerateBAChatReplyUseCase>();
+        services.AddScoped<GetBAChatReplyStateQuery>();
+        services.AddScoped<AcknowledgeSourcesUseCase>();
         services.AddScoped<ApproveRequirementUseCase>();
         services.AddScoped<ApproveStageUseCase>();
         services.AddScoped<RejectStageUseCase>();

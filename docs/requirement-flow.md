@@ -112,7 +112,7 @@ không đọc được.
 
 #### "↻ thử lại" — cùng câu hỏi, câu trả lời khác
 
-`POST /Requirements/ChatStream` kèm `regenerate=true` ⇒ `ChatWithBAUseCase.RegenerateAsync` ⇒
+`POST /Requirements/ChatStream` kèm `regenerate=true` ⇒ `RegenerateBAChatReplyUseCase` ⇒
 `BAChatService.RegenerateLastReplyAsync`. Không lượt user nào được ghi thêm và câu hỏi không đổi — chỉ câu
 trả lời cũ bị xóa và thay bằng lượt mới.
 
@@ -141,7 +141,7 @@ chúng chạy lại một lượt đã nằm trong hội thoại.
 
 Nút này mở một **ô sửa ngay trong bong bóng** (textarea +
 "Hủy"/"Lưu", Enter = Lưu, Shift+Enter = xuống dòng, Escape = bỏ sửa). "Lưu" gửi lại chính đường
-`POST /Requirements/ChatStream` kèm `edit=true` ⇒ `ChatWithBAUseCase.EditLastAsync` ⇒
+`POST /Requirements/ChatStream` kèm `edit=true` ⇒ `EditLastBAChatMessageUseCase` ⇒
 `BAChatService.EditLastUserTurnAsync`, và lượt đó làm ba việc chứ không phải một:
 
 1. **Ghi đè** nội dung lượt user cuối (không thêm lượt mới), và **xóa** lượt assistant đứng sau nó nếu có —
