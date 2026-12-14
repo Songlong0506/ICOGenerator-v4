@@ -20,7 +20,7 @@ using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Services.Workflows;
 
-public class AgentTaskWorker : BackgroundService
+public class AgentTaskWorker : QueuePollingWorker
 {
     // Trần cứng cho Workers:MaxConcurrentAgentTasks — mỗi task là một agent run dài (nhiều lời gọi
     // LLM), chạy quá nhiều task song song chỉ dồn nghẽn về endpoint model.
@@ -39,6 +39,7 @@ public class AgentTaskWorker : BackgroundService
     private readonly ConcurrentDictionary<Guid, byte> _busyProjects = new();
 
     public AgentTaskWorker(IServiceScopeFactory scopeFactory, ILogger<AgentTaskWorker> logger, IWorkflowProgressReporter progress, IWebHostEnvironment environment, IConfiguration configuration)
+        : base(logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
@@ -50,37 +51,18 @@ public class AgentTaskWorker : BackgroundService
         _maxConcurrentTasks = Math.Clamp(configuration.GetValue("Workers:MaxConcurrentAgentTasks", 1), 1, MaxConfigurableConcurrency);
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override TimeSpan PollInterval => TimeSpan.FromSeconds(2);
+
+    protected override IReadOnlyList<PollStep> PollSteps =>
+        [new(DispatchQueuedTasksAsync, "Failed while dispatching queued workflow agent tasks.")];
+
+    // Không có bước dọn mồ côi ở đây: task còn Running sau restart do reaper của DbInitializer re-queue.
+
+    // Shutdown: chờ các task đang bay unwind (chúng quan sát stoppingToken nên dừng nhanh). Task bị
+    // ngắt giữa chừng để nguyên Running — reaper của DbInitializer re-queue ở lần khởi động sau,
+    // đúng ngữ nghĩa cũ khi worker tuần tự bị ngắt.
+    protected override async Task OnStoppedAsync()
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await DispatchQueuedTasksAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed while dispatching queued workflow agent tasks.");
-            }
-
-            // Catch the shutdown cancellation here instead of letting it escape
-            // ExecuteAsync (which the host treats as a crash); shutdown becomes a clean exit.
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
-
-        // Shutdown: chờ các task đang bay unwind (chúng quan sát stoppingToken nên dừng nhanh). Task bị
-        // ngắt giữa chừng để nguyên Running — reaper của DbInitializer re-queue ở lần khởi động sau,
-        // đúng ngữ nghĩa cũ khi worker tuần tự bị ngắt.
         try
         {
             await Task.WhenAll(_inFlight.Values.ToArray());

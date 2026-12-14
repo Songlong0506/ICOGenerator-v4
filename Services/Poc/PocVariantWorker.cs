@@ -1,6 +1,7 @@
 using ICOGenerator.Localization;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Services.Poc;
@@ -17,56 +18,24 @@ namespace ICOGenerator.Services.Poc;
 /// resume giữa chừng; thử lại là bấm lại).
 /// </para>
 /// </summary>
-public class PocVariantWorker : BackgroundService
+public class PocVariantWorker : QueuePollingWorker
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PocVariantWorker> _logger;
 
     public PocVariantWorker(IServiceScopeFactory scopeFactory, ILogger<PocVariantWorker> logger)
+        : base(logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            await RecoverOrphanedAsync(stoppingToken);
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to recover orphaned POC variants at startup.");
-        }
+    protected override TimeSpan PollInterval => TimeSpan.FromSeconds(3);
 
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await ProcessNextAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed while processing queued POC variants.");
-            }
+    protected override IReadOnlyList<PollStep> PollSteps =>
+        [new(ProcessNextAsync, "Failed while processing queued POC variants.")];
 
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
-    }
+    protected override string RecoverFailureMessage => "Failed to recover orphaned POC variants at startup.";
 
     private async Task ProcessNextAsync(CancellationToken cancellationToken)
     {
@@ -120,7 +89,7 @@ public class PocVariantWorker : BackgroundService
         }
     }
 
-    private async Task RecoverOrphanedAsync(CancellationToken cancellationToken)
+    protected override async Task RecoverOrphanedAsync(CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
