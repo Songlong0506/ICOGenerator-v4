@@ -1,0 +1,266 @@
+        /* ---------- Dashboard kit ----------
+           .dash on the section is kept for intent; the plane and card look are global now. Blocks:
+             .kpi-grid > .kpi (.kpi-icon, .kpi-label, .kpi-value, .kpi-foot > .kpi-delta.is-good|is-bad)  ·
+             .card.chart-card (.chart-head, .chart-title, .chart-sub, then a <div> drawn by window.pocChart)  ·
+             .meter (.meter-head, .meter-track > .meter-fill style="width:NN%"; .is-warn / .is-bad recolour it). */
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .kpi {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .kpi-label {
+            color: var(--muted);
+            font-size: .8125rem;
+            font-weight: 600;
+        }
+
+        .kpi-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            flex: none;
+            font-size: 1.1rem;
+            background: rgba(0,123,192,.10);
+            color: var(--bosch-blue);
+        }
+
+            .kpi-icon.is-good { background: rgba(0,136,74,.10); color: var(--bosch-green); }
+            .kpi-icon.is-warn { background: rgba(237,161,0,.14); color: #9a6200; }
+            .kpi-icon.is-bad { background: rgba(226,0,21,.08); color: var(--bosch-red); }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: var(--ink);
+            letter-spacing: -.01em;
+            overflow-wrap: anywhere;
+        }
+
+            .kpi-value small {
+                font-size: .875rem;
+                font-weight: 600;
+                color: var(--muted);
+                margin-left: 2px;
+            }
+
+        .kpi-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            font-size: .8125rem;
+            color: var(--muted);
+        }
+
+        .kpi-delta {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-weight: 600;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #eef0f2;
+            color: #3d4247;
+        }
+
+            .kpi-delta.is-good { background: #e5f3eb; color: #00663a; }
+            .kpi-delta.is-bad { background: #fdeaec; color: #b80012; }
+
+        .kpi .poc-chart { margin-top: 6px; }
+
+        .chart-card .card-body {
+            padding: 16px 18px;
+        }
+
+        .chart-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .chart-sub {
+            color: var(--muted);
+            font-size: .8125rem;
+            margin: 2px 0 0;
+        }
+
+        .poc-chart {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+        }
+
+            .poc-chart svg {
+                display: block;
+                width: 100%;
+                height: auto;
+                overflow: visible;
+            }
+
+            .poc-chart text {
+                font-family: var(--font);
+                font-size: 11px;
+                fill: var(--chart-muted);
+            }
+
+                .poc-chart text.cat { font-size: 12px; fill: #3d4247; }
+                .poc-chart text.val { font-weight: 700; fill: var(--ink); }
+                .poc-chart text.center-val { font-size: 20px; font-weight: 700; fill: var(--ink); }
+
+            .poc-chart .grid line { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+            .poc-chart .grid line.zero { stroke: var(--chart-axis); }
+            .poc-chart .crosshair { stroke: var(--chart-axis); stroke-width: 1; }
+            .poc-chart .spark-line { stroke: #9aa5ae; }
+            .poc-chart .hit { fill: transparent; cursor: default; }
+            .poc-chart .mark { transition: opacity .12s; }
+            .poc-chart svg.hovering .mark:not(.on) { opacity: .4; }
+
+        .poc-chart-empty {
+            color: var(--muted);
+            text-align: center;
+            padding: 32px 0;
+            font-size: .875rem;
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            margin-top: 10px;
+            font-size: .8125rem;
+            color: var(--muted);
+        }
+
+        .chart-sw {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            margin-right: 6px;
+            vertical-align: -1px;
+            flex: none;
+        }
+
+            .chart-sw.line { height: 3px; width: 14px; border-radius: 2px; vertical-align: 3px; }
+
+        .donut-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 16px 24px;
+        }
+
+            .donut-wrap svg { width: auto; max-width: 100%; flex: none; }
+
+        .donut-legend {
+            flex: 1 1 180px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: .8125rem;
+        }
+
+            .donut-legend > div {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                transition: opacity .12s;
+            }
+
+            .donut-legend .lbl { flex: 1; min-width: 0; color: #3d4247; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .donut-legend .num { font-weight: 700; color: var(--ink); }
+            .donut-legend .pct { color: var(--muted); min-width: 3.2em; text-align: right; }
+            .donut-legend.hovering > div:not(.on) { opacity: .4; }
+
+        .poc-chart-tip {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1090;
+            pointer-events: none;
+            background: #1f2226;
+            color: #fff;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 6px 20px rgba(0,0,0,.22);
+            opacity: 0;
+            transition: opacity .08s;
+            max-width: 260px;
+        }
+
+            .poc-chart-tip.show { opacity: 1; }
+            .poc-chart-tip .tip-title { font-weight: 700; margin-bottom: 2px; }
+            .poc-chart-tip .tip-row { display: flex; align-items: center; gap: 6px; }
+            .poc-chart-tip .tip-row .chart-sw { margin-right: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
+            .poc-chart-tip .tip-row span:nth-child(2) { flex: 1; color: #c9cdd2; }
+
+        .meter { margin-bottom: 14px; }
+
+        .meter-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: .8125rem;
+            color: #3d4247;
+            margin-bottom: 5px;
+        }
+
+            .meter-head > :last-child { font-weight: 700; color: var(--ink); }
+
+        .meter-track {
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(0,123,192,.14);
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--bosch-blue);
+            transition: width .4s;
+        }
+
+        .meter.is-warn .meter-track { background: rgba(237,161,0,.18); }
+        .meter.is-warn .meter-fill { background: #e39a00; }
+        .meter.is-bad .meter-track { background: rgba(226,0,21,.12); }
+        .meter.is-bad .meter-fill { background: var(--bosch-red); }
+

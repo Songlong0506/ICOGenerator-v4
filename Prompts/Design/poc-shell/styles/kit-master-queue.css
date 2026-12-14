@@ -1,0 +1,93 @@
+        /* ---------- Master data + queue kits ----------
+           Catalog rows retired with data-crud-status read as muted. A queue row shows how long it has waited
+           (.age-chip from window.pocAge, .is-warn / .is-bad past the thresholds); a [data-bulk] table gets
+           row checkboxes and a .bulk-bar that appears while rows are selected; a menu item can carry the
+           number of items waiting (.nav-badge from window.pocNavBadge). */
+        .table > tbody > tr.is-inactive > td {
+            color: var(--muted);
+        }
+
+        .age-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 1px 8px;
+            font-size: .75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            background: #eef1f4;
+            color: #43494f;
+        }
+
+            .age-chip.is-warn {
+                background: #fdf1d6;
+                color: #6b4a00;
+            }
+
+            .age-chip.is-bad {
+                background: #fde4e6;
+                color: #8a0010;
+            }
+
+        .check-col {
+            width: 40px;
+        }
+
+        .table > tbody > tr.is-checked > * {
+            --bs-table-bg-state: #f0f7fc;
+        }
+
+        .bulk-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #e6f1fa;
+            border: 1px solid #b9d9ee;
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }
+
+            .bulk-bar[hidden] {
+                display: none;
+            }
+
+        .bulk-count {
+            font-weight: 700;
+            color: #00466f;
+            margin-right: 8px;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            min-width: 22px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--bosch-red);
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .nav-item > .nav-chevron {
+            flex: none;
+        }
+
+        @media (max-width: 991.98px) {
+            .split {
+                grid-template-columns: 1fr;
+            }
+
+            .split-detail {
+                position: static;
+                max-height: none;
+            }
+        }
+

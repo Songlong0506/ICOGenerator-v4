@@ -134,7 +134,7 @@ public class PocVariantRunner
         if (Directory.Exists(sandbox))
             Directory.Delete(sandbox, recursive: true);
         var implementationDir = Path.GetDirectoryName(Path.Combine(sandbox, PocTemplate.MockupRelativePath))!;
-        if (!await PocDemoSeeder.SeedAsync(PocDemoSeeder.TemplatePath(_environment.ContentRootPath), implementationDir, cancellationToken))
+        if (!await PocDemoSeeder.SeedAsync(PocDemoSeeder.ShellDirectory(_environment.ContentRootPath), implementationDir, cancellationToken))
             throw new InvalidOperationException(Loc.T("PocVariantRunner.BuildAsync.5"));
 
         // Bối cảnh của tầng tự kiểm — y như bước PocPreview của pipeline (xem AgentRunTaskHandler). UAT và quy

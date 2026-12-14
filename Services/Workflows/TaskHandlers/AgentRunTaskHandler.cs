@@ -461,7 +461,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
                 return;
 
             // Template + bản demo seed sẵn (xem PocDemoSeeder) — cùng một đường với biến thể thử model.
-            if (!await PocDemoSeeder.SeedAsync(PocDemoSeeder.TemplatePath(_environment.ContentRootPath), implDir))
+            if (!await PocDemoSeeder.SeedAsync(PocDemoSeeder.ShellDirectory(_environment.ContentRootPath), implDir))
                 return;
 
             // POC được dựng LẠI TỪ ĐẦU ⇒ kết quả tự kiểm và các bản chụp của bản cũ không còn để so: giữ

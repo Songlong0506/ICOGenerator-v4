@@ -1,0 +1,286 @@
+        /* ---------- Modern content layer ----------
+           Restyles the Bootstrap classes the generated content ALREADY uses (cards, tables, badges, tabs,
+           buttons, forms, alerts, modals), so every screen — list, detail, form, queue, master data —
+           gets the same calm, card-based look without the model learning new markup. The page is a soft
+           grey plane and white surfaces (cards, tables, the KPI tiles) float on it. Tab rules are scoped
+           to .page: the sidebar reuses .nav-item for its own menu. */
+        .card {
+            --bs-card-border-color: var(--surface-line);
+            --bs-card-border-radius: 12px;
+            --bs-card-inner-border-radius: 11px;
+            --bs-card-cap-bg: transparent;
+            --bs-card-spacer-x: 1.125rem;
+            --bs-card-spacer-y: 1.125rem;
+            --bs-card-cap-padding-y: .875rem;
+            --bs-card-cap-padding-x: 1.125rem;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+        }
+
+        .card-header {
+            font-weight: 700;
+        }
+
+        .card-footer {
+            background: #fafbfc;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        /* Every table sits in .table-responsive (the prompt requires it), so that wrapper becomes the
+           white surface; inside a card or modal it stays flat to avoid a box in a box. */
+        .table-responsive {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            margin-bottom: 1rem;
+        }
+
+        .card .table-responsive, .modal .table-responsive, .table-responsive .table-responsive {
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            margin-bottom: 0;
+        }
+
+        .table {
+            --bs-table-hover-bg: #f5f8fb;
+            --bs-table-border-color: #edf0f2;
+            font-size: .875rem;
+        }
+
+        .table-responsive > .table, .card .table {
+            margin-bottom: 0;
+        }
+
+            .table > thead > tr > th {
+                background: #f8f9fa;
+                color: #4a5056;
+                font-size: .8125rem;
+                font-weight: 700;
+                border-bottom: 1px solid var(--surface-line);
+                padding: .7rem .875rem;
+            }
+
+            .table > tbody > tr > td, .table > tbody > tr > th {
+                padding: .75rem .875rem;
+            }
+
+        .table-sm > thead > tr > th, .table-sm > tbody > tr > td, .table-sm > tbody > tr > th {
+            padding: .45rem .75rem;
+        }
+
+        .table > tbody > tr:last-child > * {
+            border-bottom-width: 0;
+        }
+
+        .table > :not(caption) > tr > :first-child {
+            padding-left: 1.125rem;
+        }
+
+        .table > :not(caption) > tr > :last-child {
+            padding-right: 1.125rem;
+        }
+
+        /* Status badges: soft tint + dark text instead of saturated blocks (bright yellow/cyan read as
+           alarms); a badge in a table cell also gets a leading dot, the usual "status chip". */
+        .badge {
+            font-weight: 600;
+            font-size: .75rem;
+            padding: .32em .7em;
+            border-radius: 999px;
+            letter-spacing: .01em;
+        }
+
+            .badge.text-bg-primary, .badge.bg-primary { background-color: #e1f0fa !important; color: #00568a !important; }
+            .badge.text-bg-success, .badge.bg-success { background-color: #e3f4ea !important; color: #006b3a !important; }
+            .badge.text-bg-warning, .badge.bg-warning { background-color: #fff1d1 !important; color: #855400 !important; }
+            .badge.text-bg-danger, .badge.bg-danger { background-color: #fde8ea !important; color: #b00014 !important; }
+            .badge.text-bg-info, .badge.bg-info { background-color: #def3f7 !important; color: #00637a !important; }
+            .badge.text-bg-secondary, .badge.bg-secondary, .badge.text-bg-light, .badge.bg-light { background-color: #eceef0 !important; color: #43494f !important; }
+
+        td > .badge[class*="bg-"]::before, .page-head .badge[class*="bg-"]::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            margin-right: .45em;
+            vertical-align: .12em;
+        }
+
+        .btn {
+            --bs-btn-border-radius: 8px;
+            --bs-btn-padding-x: .9rem;
+        }
+
+        .btn-sm {
+            --bs-btn-border-radius: 6px;
+            --bs-btn-padding-x: .6rem;
+        }
+
+        .btn-outline-primary {
+            --bs-btn-bg: #fff;
+        }
+
+        .btn-outline-secondary, .btn-light {
+            --bs-btn-color: #2b3035;
+            --bs-btn-bg: #fff;
+            --bs-btn-border-color: #ccd2d7;
+            --bs-btn-hover-color: #1a1a1a;
+            --bs-btn-hover-bg: #f3f5f7;
+            --bs-btn-hover-border-color: #b9c0c6;
+            --bs-btn-active-color: #1a1a1a;
+            --bs-btn-active-bg: #e9ecef;
+            --bs-btn-active-border-color: #b9c0c6;
+        }
+
+        .btn-outline-danger {
+            --bs-btn-color: #c4001a;
+            --bs-btn-bg: #fff;
+            --bs-btn-border-color: #efb3ba;
+            --bs-btn-hover-color: #a50016;
+            --bs-btn-hover-bg: #fdeaec;
+            --bs-btn-hover-border-color: #e597a0;
+            --bs-btn-active-color: #a50016;
+            --bs-btn-active-bg: #fbd9dd;
+            --bs-btn-active-border-color: #e597a0;
+        }
+
+        .btn-success {
+            --bs-btn-bg: var(--bosch-green);
+            --bs-btn-border-color: var(--bosch-green);
+            --bs-btn-hover-bg: #00703c;
+            --bs-btn-hover-border-color: #00703c;
+        }
+
+        .btn-danger {
+            --bs-btn-bg: var(--bosch-red);
+            --bs-btn-border-color: var(--bosch-red);
+            --bs-btn-hover-bg: #c00012;
+            --bs-btn-hover-border-color: #c00012;
+        }
+
+        .form-control, .form-select {
+            border-radius: 8px;
+            border-color: #ccd2d7;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: .8125rem;
+            color: #3d4247;
+            margin-bottom: .35rem;
+        }
+
+        .input-group-text {
+            background: #f6f7f8;
+            border-color: #ccd2d7;
+        }
+
+        /* The sidebar's .nav-item rule (padding, dark hover, left border) is global, so a Bootstrap
+           <li class="nav-item"> in a tab bar used to inherit it — tabs sat ~40px apart. Reset it here. */
+        .page .nav-item, .modal .nav-item {
+            display: block;
+            padding: 0;
+            gap: 0;
+            color: inherit;
+            cursor: auto;
+            border-left: 0;
+            white-space: normal;
+            user-select: auto;
+        }
+
+            .page .nav-item:hover, .page .nav-item.active, .modal .nav-item:hover, .modal .nav-item.active {
+                background: none;
+                color: inherit;
+                border-left: 0;
+            }
+
+        /* Tabs: underline style, one line that scrolls sideways instead of wrapping into two rows. */
+        .page .nav-tabs {
+            border-bottom: 0;
+            box-shadow: inset 0 -1px 0 var(--surface-line);
+            gap: 4px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+            margin-bottom: 1rem;
+        }
+
+            .page .nav-tabs .nav-link {
+                border: 0;
+                border-bottom: 2px solid transparent;
+                border-radius: 0;
+                background: transparent;
+                color: var(--muted);
+                font-weight: 600;
+                padding: .6rem .9rem;
+                white-space: nowrap;
+            }
+
+                .page .nav-tabs .nav-link:hover { color: var(--ink); border-bottom-color: var(--chart-axis); text-decoration: none; }
+                .page .nav-tabs .nav-link.active { color: var(--bosch-blue); border-bottom-color: var(--bosch-blue); background: transparent; }
+
+            .page .nav-tabs .badge, .page .nav-pills .badge {
+                margin-left: .35rem;
+                background-color: #eceef0 !important;
+                color: #43494f !important;
+            }
+
+            .page .nav-tabs .nav-link.active .badge { background-color: #e1f0fa !important; color: #00568a !important; }
+
+        .page .nav-pills {
+            gap: 6px;
+        }
+
+            .page .nav-pills .nav-link {
+                border-radius: 999px;
+                color: #3d4247;
+                font-weight: 600;
+                padding: .35rem .9rem;
+                background: #fff;
+                border: 1px solid #dfe3e6;
+            }
+
+                .page .nav-pills .nav-link.active { background: var(--bosch-blue); border-color: var(--bosch-blue); color: #fff; }
+                .page .nav-pills .nav-link.active .badge { background-color: rgba(255,255,255,.25) !important; color: #fff !important; }
+
+        .alert {
+            border-radius: 10px;
+            font-size: .875rem;
+            padding: .75rem 1rem;
+        }
+
+        .alert-info { --bs-alert-bg: #e8f4fb; --bs-alert-border-color: #c5e2f4; --bs-alert-color: #004b75; }
+        .alert-warning { --bs-alert-bg: #fff6e0; --bs-alert-border-color: #f3dc9f; --bs-alert-color: #6b4600; }
+        .alert-danger { --bs-alert-bg: #fdecee; --bs-alert-border-color: #f6c3c9; --bs-alert-color: #8f0010; }
+        .alert-success { --bs-alert-bg: #e6f4ec; --bs-alert-border-color: #bfe3cd; --bs-alert-color: #005a31; }
+
+        .list-group {
+            --bs-list-group-border-color: var(--surface-line);
+            --bs-list-group-border-radius: 12px;
+        }
+
+        .dropdown-menu {
+            --bs-dropdown-border-color: var(--surface-line);
+            --bs-dropdown-border-radius: 10px;
+            --bs-dropdown-font-size: .875rem;
+            --bs-dropdown-link-active-bg: var(--bosch-blue);
+            padding: .35rem;
+            box-shadow: 0 8px 24px rgba(16,24,40,.12);
+        }
+
+            .dropdown-menu .dropdown-item { border-radius: 6px; }
+
+        .page dl.row dt {
+            font-weight: 600;
+            color: var(--muted);
+            font-size: .8125rem;
+        }
+

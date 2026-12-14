@@ -31,7 +31,7 @@ public sealed class FixPocAndAuditTests : IDisposable
             new PocVisualReviewer(null!, null!, null!, configuration, NullLogger<PocVisualReviewer>.Instance));
         workspace.SetWorkspacePath(Path.Combine(_root, "ws"));
         _mockup = workspace.GetSafeFullPath(PocTemplate.MockupRelativePath);
-        Assert.True(PocDemoSeeder.SeedAsync(PocDemoSeeder.TemplatePath(RepoRoot()), Path.GetDirectoryName(_mockup)!).GetAwaiter().GetResult());
+        Assert.True(PocDemoSeeder.SeedAsync(PocDemoSeeder.ShellDirectory(RepoRoot()), Path.GetDirectoryName(_mockup)!).GetAwaiter().GetResult());
     }
 
     private static string Section(string view, string body, bool active = false) =>

@@ -373,29 +373,13 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
     }
 
     // ===== VIEW AS trên SHELL THẬT =====
-    // Các test dưới đây dựng POC từ chính Prompts/Design/poc-template.html rồi mở bằng Chromium: đây là
+    // Các test dưới đây dựng POC từ chính vỏ POC thật (Prompts/Design/poc-shell/) rồi mở bằng Chromium: đây là
     // tầng duy nhất chứng minh cơ chế đổi vai của shell CHẠY THẬT (lọc menu, mở màn của vai, không ném
     // lỗi JS). Trước đây vai do script của agent tự dựng sau một màn đăng nhập giả nên không cổng nào
     // kiểm được nó.
-    private static string PromptsRoot()
-    {
-        var fromBin = Path.Combine(AppContext.BaseDirectory, "Prompts");
-        if (Directory.Exists(Path.Combine(fromBin, "Design")))
-            return fromBin;
-
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "Prompts");
-            if (Directory.Exists(Path.Combine(candidate, "Design")))
-                return candidate;
-        }
-
-        throw new DirectoryNotFoundException("Không tìm thấy thư mục Prompts từ " + AppContext.BaseDirectory);
-    }
-
     private static string RealShellPoc(string[] roles, List<PocNavItem> nav, string content)
     {
-        var template = File.ReadAllText(Path.Combine(PromptsRoot(), "Design", "poc-template.html"));
+        var template = PocShellSource.Compose();
         var html = PocTemplate.SeedFromTemplate(template)!;
         html = PocTemplate.ReplaceNav(html, nav);
         html = PocTemplate.ReplaceRoles(html, roles);
@@ -858,7 +842,7 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
     }
 
     // ===== LƯỢT BẤM THỬ THEO KỊCH BẢN NGHIỆM THU trên SHELL THẬT =====
-    // Cả bốn test dưới đây chạy trên chính poc-template.html: đây là tầng duy nhất chứng minh lượt lái
+    // Cả bốn test dưới đây chạy trên chính vỏ POC thật (poc-shell): đây là tầng duy nhất chứng minh lượt lái
     // nhìn thấy đúng những điều khiển mà người nghiệm thu sẽ bấm. Ba test đầu là ba đường cổng này từng
     // báo oan "nút chưa nối logic" cho một POC làm đúng; test cuối giữ lại tín hiệu thật.
 

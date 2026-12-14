@@ -1,0 +1,56 @@
+        /* ---------- Wizard kit (screen pattern `wizard`) ----------
+           .wizard > ol.steps.wizard-steps (one <li> per step) + one .wizard-panel per step + .wizard-foot with
+           data-wizard="back|next|finish" buttons. The shell shows one panel at a time, keeps the stepper in
+           sync and validates a step before moving on — see window.pocWizard. */
+        .wizard {
+            background: var(--surface);
+            border: 1px solid var(--surface-line);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04);
+            padding: 20px 22px;
+            max-width: 920px;
+        }
+
+        .wizard-steps {
+            margin-bottom: 24px;
+        }
+
+            .wizard-steps > li.done {
+                cursor: pointer;
+            }
+
+                .wizard-steps > li.done:hover {
+                    color: var(--bosch-blue);
+                }
+
+        .wizard-panel:not(.is-active) {
+            display: none;
+        }
+
+        .wizard-panel > h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .wizard-hint {
+            color: var(--muted);
+            font-size: .875rem;
+            margin-bottom: 16px;
+        }
+
+        .wizard-foot {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
+            border-top: 1px solid #edf0f2;
+            margin-top: 20px;
+            padding-top: 16px;
+        }
+
+            .wizard-foot [data-wizard="back"] {
+                margin-right: auto;
+            }
+

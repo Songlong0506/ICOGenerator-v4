@@ -188,13 +188,15 @@ public static class PocTemplate
             : string.Empty;
 
     /// <summary>
-    /// Line ranges (1-based, inclusive) of the shell's own &lt;style&gt; and inline shell &lt;script&gt; in a POC
-    /// file — together ~165 KB of the ~175 KB shell. The file tools (ReadFile / SearchInFiles) fold them away
-    /// for the agent: it may not edit them (FixPocAndAudit only touches the two marked regions), and a search
-    /// for "modal" or "pocNavigate" otherwise returns shell lines that crowd the feature's own lines out of the
-    /// result cap. Everything else — sidebar/menu, topbar, popups, both marked regions — stays visible, since a
-    /// revision may legitimately change the menu. Empty when <paramref name="html"/> is not a POC (no content
-    /// marker) or the blocks cannot be located; callers then show the file unchanged.
+    /// Line ranges (1-based, inclusive) of the shell's own blocks in a POC file: the embedded third-party
+    /// libraries (<c>&lt;style data-poc-vendor&gt;</c> / <c>&lt;script data-poc-vendor&gt;</c> — Bootstrap, Bootstrap
+    /// Icons), the design-system &lt;style&gt; and the inline shell &lt;script&gt;; together almost the whole file. The
+    /// file tools (ReadFile / SearchInFiles) fold them away for the agent: it may not edit them (FixPocAndAudit
+    /// only touches the two marked regions), and a search for "modal" or "pocNavigate" otherwise returns shell
+    /// lines that crowd the feature's own lines out of the result cap. Everything else — sidebar/menu, topbar,
+    /// popups, both marked regions — stays visible, since a revision may legitimately change the menu. Empty
+    /// when <paramref name="html"/> is not a POC (no content marker); callers then show the file unchanged.
+    /// A POC seeded from an older shell (one &lt;style&gt;, Bootstrap from a CDN &lt;script src&gt;) folds the same way.
     /// </summary>
     public static IReadOnlyList<PocShellBlock> ShellLineRanges(string html)
     {
@@ -206,27 +208,36 @@ public static class PocTemplate
         if (contentStart < 0 || contentEnd <= contentStart)
             return blocks;
 
-        // The shell <style> sits in <head>, before the content region.
-        var styleOpen = IndexOfLeadingTag(html, "<style", 0);
-        if (styleOpen >= 0 && styleOpen < contentStart)
-        {
-            var styleClose = html.IndexOf("</style>", styleOpen, StringComparison.OrdinalIgnoreCase);
-            if (styleClose >= 0 && styleClose < contentStart)
-                blocks.Add(new PocShellBlock(LineOf(html, styleOpen), LineOf(html, styleClose), "shell <style>"));
-        }
+        // Every <style> in <head> belongs to the shell (vendor libraries first, then the design system).
+        AddLeadingBlocks(html, blocks, "<style", "</style>", 0, contentStart, "shell <style>");
 
-        // The shell script is the first attribute-less <script> after the content region (the Bootstrap
-        // bundle before it has a src) and before the POC_SCRIPT region, whose own <script> is the agent's.
-        var scriptOpen = IndexOfLeadingTag(html, "<script>", contentEnd);
+        // Every <script> after the content region and before the POC_SCRIPT region belongs to the shell: the
+        // embedded Bootstrap bundle, then the shell script. The POC_SCRIPT region's own <script> is the agent's.
         var pageScript = html.IndexOf(ScriptStartMarker, contentEnd, StringComparison.Ordinal);
-        if (scriptOpen >= 0 && scriptOpen < pageScript)
-        {
-            var scriptClose = html.IndexOf("</script>", scriptOpen, StringComparison.OrdinalIgnoreCase);
-            if (scriptClose >= 0 && scriptClose < pageScript)
-                blocks.Add(new PocShellBlock(LineOf(html, scriptOpen), LineOf(html, scriptClose), "shell <script>"));
-        }
+        if (pageScript > contentEnd)
+            AddLeadingBlocks(html, blocks, "<script", "</script>", contentEnd, pageScript, "shell <script>");
 
         return blocks;
+    }
+
+    private static void AddLeadingBlocks(string html, List<PocShellBlock> blocks, string openTag, string closeTag,
+        int from, int before, string shellLabel)
+    {
+        for (var open = IndexOfLeadingTag(html, openTag, from); open >= 0 && open < before;
+             open = IndexOfLeadingTag(html, openTag, from))
+        {
+            var close = html.IndexOf(closeTag, open, StringComparison.OrdinalIgnoreCase);
+            if (close < 0 || close >= before)
+                return;
+            var tagEnd = html.IndexOf('>', open);
+            var tag = tagEnd > open ? html[open..(tagEnd + 1)] : openTag;
+            var vendor = System.Text.RegularExpressions.Regex.Match(tag, PocShell.VendorAttribute + @"=""(?<v>[^""]*)""");
+            var what = vendor.Success
+                ? $"embedded {System.Net.WebUtility.HtmlDecode(vendor.Groups["v"].Value)}"
+                : tag.Contains(" src=", StringComparison.OrdinalIgnoreCase) ? "shell <script src>" : shellLabel;
+            blocks.Add(new PocShellBlock(LineOf(html, open), LineOf(html, close), what));
+            from = close + closeTag.Length;
+        }
     }
 
     // First occurrence of <paramref name="tag"/> that opens its line (only whitespace before it). Prose

@@ -1,0 +1,58 @@
+        :root {
+            --bosch-blue: #007bc0;
+            --bosch-blue-dark: #005587;
+            --bosch-blue-hover: #00629a;
+            --bosch-blue-active: #004975;
+            --bosch-red: #e20015;
+            --bosch-green: #00884a;
+            --ink: #1a1a1a;
+            --muted: #5a6066;
+            --line: #d4d8db;
+            --bg: #fff;
+            --surface: #fff;
+            --disabled-bg: #c1c7cc;
+            --disabled-ink: #8a9097;
+            --disabled-line: #c1c7cc;
+            --sidebar-bg: #1f2226;
+            --sidebar-bg-2: #2a2e33;
+            --sidebar-ink: #c9cdd2;
+            --sidebar-ink-strong: #fff;
+            --topbar-h: 56px;
+            --supergraphic-h: 6px;
+            --sidebar-w: 280px;
+            --sidebar-w-collapsed: 60px;
+            --shadow: 0 1px 3px rgba(0,0,0,.12);
+            --font: "Bosch-Sans",Arial,Helvetica,sans-serif;
+
+            /* ---- Dashboard kit (KPI tiles + window.pocChart) ----
+               Categorical chart colours, FIXED ORDER: slot n always belongs to the n-th series, so a
+               series keeps its colour when another one is filtered out. Bosch blue leads; the order
+               was checked for colour-vision-deficiency separation between neighbours — do not cycle
+               a 9th colour, fold the tail into "Other" instead. Aqua/yellow/pink sit below 3:1 on
+               white, which is why every chart also has a tooltip and the values stay in a table. */
+            --chart-1: #007bc0;
+            --chart-2: #eb6834;
+            --chart-3: #1baf7a;
+            --chart-4: #eda100;
+            --chart-5: #e87ba4;
+            --chart-6: #008300;
+            --chart-7: #4a3aa7;
+            --chart-8: #e34948;
+            --chart-grid: #eceef0;
+            --chart-axis: #c1c7cc;
+            --chart-muted: #6b7178;
+            --plane: #f4f6f8;
+            --surface-line: #e3e6e9;
+
+            /* ---- Bosch theme variables consumed by Bootstrap (thin recolour layer) ---- */
+            --bs-body-font-family: var(--font);
+            --bs-body-color: var(--ink);
+            --bs-body-font-size: .9375rem;
+            --bs-primary: #007bc0;
+            --bs-primary-rgb: 0,123,192;
+            --bs-link-color-rgb: 0,123,192;
+            --bs-link-hover-color-rgb: 0,98,154;
+            --bs-success-rgb: 0,136,74;
+            --bs-secondary-rgb: 90,96,102;
+            --bs-border-color: #d4d8db;
+        }

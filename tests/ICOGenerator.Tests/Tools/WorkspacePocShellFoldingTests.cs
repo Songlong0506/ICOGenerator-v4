@@ -33,21 +33,13 @@ public class WorkspacePocShellFoldingTests : IDisposable
         return tools;
     }
 
-    private static string TemplatePath()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "Prompts", "Design", "poc-template.html");
-            if (File.Exists(candidate)) return candidate;
-        }
-        throw new FileNotFoundException("Không tìm thấy Prompts/Design/poc-template.html từ " + AppContext.BaseDirectory);
-    }
+    private static string ShellDirectory() => ICOGenerator.Tests.Artifacts.PocShellSource.Directory();
 
     // Một POC "đã dựng": template thật + nội dung + script do model viết.
     private async Task<string> SeedDemoAsync(string workspace)
     {
         var implDir = Path.Combine(workspace, "04_Implementation");
-        Assert.True(await PocDemoSeeder.SeedAsync(TemplatePath(), implDir));
+        Assert.True(await PocDemoSeeder.SeedAsync(ShellDirectory(), implDir));
         var demoPath = Path.Combine(implDir, "poc-demo.html");
         var html = File.ReadAllText(demoPath);
         html = PocTemplate.ReplaceContent(html,
@@ -66,16 +58,45 @@ public class WorkspacePocShellFoldingTests : IDisposable
 
         var blocks = PocTemplate.ShellLineRanges(html);
 
-        Assert.Equal(2, blocks.Count);
-        Assert.StartsWith("<style", lines[blocks[0].StartLine - 1].Trim());
-        Assert.StartsWith("</style>", lines[blocks[0].EndLine - 1].Trim());
-        Assert.Equal("<script>", lines[blocks[1].StartLine - 1].Trim());
+        // Hai thư viện nhúng (Bootstrap, Bootstrap Icons) + CSS design system; rồi Bootstrap JS + script shell.
+        Assert.Equal(
+            ["embedded bootstrap-5.3.3.min.css", "embedded bootstrap-icons-1.13.2.min.css", "shell <style>",
+             "embedded bootstrap-5.3.3.bundle.min.js", "shell <script>"],
+            blocks.Select(b => b.What));
+        foreach (var style in blocks.Take(3))
+        {
+            Assert.StartsWith("<style", lines[style.StartLine - 1].Trim());
+            Assert.StartsWith("</style>", lines[style.EndLine - 1].Trim());
+        }
+        Assert.Equal("<script>", lines[blocks[4].StartLine - 1].Trim());
         // Script nghiệp vụ của model nằm SAU khối shell và không bị gập.
         var pageScriptLine = Array.FindIndex(lines, l => l.Contains("function approveOrder")) + 1;
-        Assert.True(pageScriptLine > blocks[1].EndLine);
+        Assert.True(pageScriptLine > blocks[4].EndLine);
         // Gập được phần lớn file: đó là toàn bộ lý do tồn tại của cơ chế.
         var folded = blocks.Sum(b => b.EndLine - b.StartLine + 1);
         Assert.True(folded > lines.Length * 3 / 4, $"chỉ gập {folded}/{lines.Length} dòng");
+    }
+
+    [Fact]
+    public void ShellLineRanges_FoldsAPocSeededFromTheOldCdnShell()
+    {
+        // Bản demo dựng trước khi vỏ nhúng Bootstrap: một <style>, Bootstrap JS từ CDN, rồi script shell.
+        var html = string.Join("\n",
+            "<html><head>",
+            "    <link rel=\"stylesheet\" href=\"https://cdn.example/bootstrap.min.css\" />",
+            "    <style>", "        .a { color: red; }", "    </style>",
+            "</head><body>",
+            PocTemplate.StartMarker, "<section class=\"page-view\" data-view=\"A\"></section>", PocTemplate.EndMarker,
+            "    <script src=\"https://cdn.example/bootstrap.bundle.min.js\"></script>",
+            "    <script>", "    (function () { })();", "    </script>",
+            PocTemplate.ScriptStartMarker, "    <script>", "    /* POC_SCRIPT */", "    </script>", PocTemplate.ScriptEndMarker,
+            "</body></html>");
+
+        var blocks = PocTemplate.ShellLineRanges(html);
+
+        Assert.Equal(["shell <style>", "shell <script src>", "shell <script>"], blocks.Select(b => b.What));
+        Assert.Equal((3, 5), (blocks[0].StartLine, blocks[0].EndLine));
+        Assert.Equal((11, 13), (blocks[2].StartLine, blocks[2].EndLine));
     }
 
     [Fact]
@@ -146,7 +167,7 @@ public class WorkspacePocShellFoldingTests : IDisposable
     {
         var implDir = Path.Combine(_root, "seed", "04_Implementation");
 
-        Assert.True(await PocDemoSeeder.SeedAsync(TemplatePath(), implDir));
+        Assert.True(await PocDemoSeeder.SeedAsync(ShellDirectory(), implDir));
 
         Assert.Equal(["poc-demo.html"], Directory.GetFiles(implDir).Select(Path.GetFileName));
     }
@@ -156,7 +177,7 @@ public class WorkspacePocShellFoldingTests : IDisposable
     {
         // Không model nào đọc comment trong template (lượt dựng không có ReadFile), còn trình duyệt thì có thể
         // lộ nó thành chữ khi comment bị xô lệch. Luật POC sống ở prompt + mô tả tool.
-        var template = File.ReadAllText(TemplatePath()).Replace("\r\n", "\n");
+        var template = ICOGenerator.Tests.Artifacts.PocShellSource.Compose();
         Assert.StartsWith("<!DOCTYPE html>\n<html", template);
     }
 }

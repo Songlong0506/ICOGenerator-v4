@@ -61,7 +61,7 @@ public static class PocRole
     /// <summary>Tách "Manager, HR / HoD" thành từng nhãn vai — dùng cho cả 'roles' lẫn thuộc tính data-roles.</summary>
     public static List<string> SplitCsv(string? raw) =>
         (raw ?? string.Empty)
-            .Split([',', ';', '/', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Split(new[] { ',', ';', '/', '|' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(Clean)
             .Where(x => x.Length > 0)
             .ToList();
