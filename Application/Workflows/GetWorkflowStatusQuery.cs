@@ -4,7 +4,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.Workflows;
 
 public record WorkflowTaskStatusVm(
     string Title, string Type, string Status, string? AgentName,

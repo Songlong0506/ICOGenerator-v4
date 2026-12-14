@@ -5,7 +5,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Workflows;
 
 public enum RequestStageRevisionResult
 {

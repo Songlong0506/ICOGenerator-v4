@@ -6,7 +6,7 @@ using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Repositories;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Workflows;
 
 public enum ApproveStageResult
 {

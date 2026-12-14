@@ -14,6 +14,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ICOGenerator.Services.Common;
+using ICOGenerator.Application.Documents;
 
 namespace ICOGenerator.Tests.Requirements;
 

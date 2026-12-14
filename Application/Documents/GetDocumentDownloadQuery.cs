@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Documents;
 
 public record DocumentDownloadResult(string FilePath, string FileName, string ContentType);
 

@@ -2,7 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 /// <summary>Một file Markdown đã dựng xong, chờ controller đẩy về trình duyệt.</summary>
 public record CallLogExportFile(string FileName, string Markdown);

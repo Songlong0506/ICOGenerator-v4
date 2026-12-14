@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 // Per-agent usage figures for the dashboard table — kept deliberately small so the page can poll
 // it on a short interval to keep Share / Total Tokens / Calls / Last Activity columns fresh without

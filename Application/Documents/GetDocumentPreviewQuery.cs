@@ -4,7 +4,7 @@ using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements.Templates;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.Documents;
 
 // Rendered preview of one document (file name + HTML body), serialized to camelCase JSON for the
 // preview pane.

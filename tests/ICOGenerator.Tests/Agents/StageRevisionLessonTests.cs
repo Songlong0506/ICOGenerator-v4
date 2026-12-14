@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ICOGenerator.Tests;
 using ICOGenerator.Services.Learning;
+using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Tests.Agents;
 

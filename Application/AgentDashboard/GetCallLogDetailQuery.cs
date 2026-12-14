@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 // Full detail of a single AI call log (request/response payloads included), for the call-log detail
 // modal. Serialized to camelCase JSON; property names mirror the columns the frontend reads.

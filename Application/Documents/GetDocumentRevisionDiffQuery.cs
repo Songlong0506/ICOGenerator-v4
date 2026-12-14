@@ -5,7 +5,7 @@ using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Common;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Documents;
 
 // Một dòng diff đã phân loại cho client render ("same" | "added" | "removed").
 public record DiffLineVm(string Type, string Text);

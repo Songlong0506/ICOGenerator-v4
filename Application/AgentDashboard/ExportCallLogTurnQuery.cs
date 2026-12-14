@@ -3,7 +3,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 /// <summary>
 /// Xuất CẢ CỤM lời gọi quanh một lời gọi ra một file Markdown — nút "Tải cả cụm lượt".

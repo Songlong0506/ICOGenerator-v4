@@ -12,6 +12,8 @@ using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using ICOGenerator.Application.Poc;
+using ICOGenerator.Application.Documents;
+using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Controllers;
 

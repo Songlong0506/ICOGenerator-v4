@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Documents;
 
 // Một dòng lịch sử của tài liệu (metadata — nội dung/diff lấy riêng qua GetDocumentRevisionDiffQuery).
 public record DocumentRevisionItemVm(Guid Id, int RevisionNumber, string ChangeNote, string VersionName, DateTime CreatedAt);

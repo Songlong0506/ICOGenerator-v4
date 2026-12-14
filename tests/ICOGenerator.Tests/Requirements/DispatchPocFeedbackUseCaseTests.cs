@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
 using ICOGenerator.Application.Poc;
+using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Tests.Requirements;
 

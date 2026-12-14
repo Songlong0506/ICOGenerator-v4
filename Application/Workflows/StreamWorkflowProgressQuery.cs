@@ -5,7 +5,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.Workflows;
 
 /// <summary>
 /// Stream tiến độ của một workflow run theo thời gian thực cho SSE: phát lại backlog (sau

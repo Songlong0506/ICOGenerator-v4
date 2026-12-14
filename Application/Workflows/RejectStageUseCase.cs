@@ -2,7 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Requirements;
+namespace ICOGenerator.Application.Workflows;
 
 /// <summary>
 /// Người dùng thấy kết quả một bước (vd kiến trúc, code, test) chưa đúng ý → hủy workflow

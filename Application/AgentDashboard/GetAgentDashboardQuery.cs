@@ -3,7 +3,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Artifacts;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 public record AgentDashboardResult(
     Project Project,

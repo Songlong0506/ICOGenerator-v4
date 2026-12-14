@@ -2,7 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 /// <summary>Một tấm ảnh đã gửi kèm lời gọi model, đã giải ra đường dẫn thật trên đĩa.</summary>
 public record CallLogImageFile(string Path, string ContentType);

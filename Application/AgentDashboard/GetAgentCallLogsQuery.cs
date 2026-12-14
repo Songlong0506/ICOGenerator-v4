@@ -2,7 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Application.Agents;
+namespace ICOGenerator.Application.AgentDashboard;
 
 // One row in an agent's AI call-log list (serialized to camelCase JSON for the Manage Agent popup).
 public record AgentCallLogListItem(

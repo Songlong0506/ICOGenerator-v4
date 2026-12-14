@@ -60,6 +60,9 @@ using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Learning;
 using ICOGenerator.Services.Repositories;
+using ICOGenerator.Application.AgentDashboard;
+using ICOGenerator.Application.Documents;
+using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Extensions;
 
