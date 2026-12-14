@@ -36,9 +36,9 @@ public static class UxGoldenCases
             Roles = { "Nhân viên", "FCM" },
             Objects =
             {
-                new UxObject { Name = "Locker", Description = "Tủ cá nhân", States = { "Available", "Assigned", "Need Clean", "Damaged" }, FieldCount = 4 },
-                new UxObject { Name = "Locker Ticket", Description = "Phiếu xin tủ hoặc báo tủ hư", States = { "Pending", "Done", "Rejected" }, FieldCount = 3 },
-                new UxObject { Name = "Area", Description = "Khu vực đặt tủ", IsCatalog = true, FieldCount = 2 }
+                new UxDesignInputObject { Name = "Locker", Description = "Tủ cá nhân", States = { "Available", "Assigned", "Need Clean", "Damaged" }, FieldCount = 4 },
+                new UxDesignInputObject { Name = "Locker Ticket", Description = "Phiếu xin tủ hoặc báo tủ hư", States = { "Pending", "Done", "Rejected" }, FieldCount = 3 },
+                new UxDesignInputObject { Name = "Area", Description = "Khu vực đặt tủ", IsCatalog = true, FieldCount = 2 }
             },
             Tasks =
             {
@@ -88,9 +88,9 @@ public static class UxGoldenCases
             Roles = { "Manager", "HRBP", "HoD", "Nhân viên" },
             Objects =
             {
-                new UxObject { Name = "Job Description", Description = "Mô tả công việc", States = { "Draft", "Pending HRBP", "Pending HoD", "Approved", "Returned" }, FieldCount = 9, IsDocument = true },
-                new UxObject { Name = "JD Assignment", Description = "JD gán cho một nhân viên", States = { "Assigned", "Acknowledged" }, FieldCount = 2 },
-                new UxObject { Name = "Skill", Description = "Kỹ năng dùng trong JD", IsCatalog = true, FieldCount = 2 }
+                new UxDesignInputObject { Name = "Job Description", Description = "Mô tả công việc", States = { "Draft", "Pending HRBP", "Pending HoD", "Approved", "Returned" }, FieldCount = 9, IsDocument = true },
+                new UxDesignInputObject { Name = "JD Assignment", Description = "JD gán cho một nhân viên", States = { "Assigned", "Acknowledged" }, FieldCount = 2 },
+                new UxDesignInputObject { Name = "Skill", Description = "Kỹ năng dùng trong JD", IsCatalog = true, FieldCount = 2 }
             },
             Tasks =
             {
@@ -136,13 +136,13 @@ public static class UxGoldenCases
             Roles = { "HR Admin", "HoD HR", "Manager", "Nhân viên" },
             Objects =
             {
-                new UxObject { Name = "Training Plan", Description = "Kế hoạch đào tạo của năm", States = { "Draft", "Submitted", "Approved", "Rejected" }, FieldCount = 5, HasLineItems = true },
-                new UxObject { Name = "Training Class", Description = "Một lớp học mở ra từ kế hoạch", States = { "Planned", "Open", "Closed" }, FieldCount = 6 },
-                new UxObject { Name = "Registration", Description = "Đăng ký của một nhân viên vào một lớp", States = { "Pending", "Enrolled", "Waitlist" }, FieldCount = 1 },
-                new UxObject { Name = "Course", Description = "Khóa học", IsCatalog = true, FieldCount = 4 },
-                new UxObject { Name = "Trainer", Description = "Giảng viên", IsCatalog = true, FieldCount = 3 },
-                new UxObject { Name = "Room", Description = "Phòng học", IsCatalog = true, FieldCount = 2 },
-                new UxObject { Name = "Course Type", Description = "Loại khóa học (bắt buộc / tự chọn)", IsCatalog = true, FieldCount = 1 }
+                new UxDesignInputObject { Name = "Training Plan", Description = "Kế hoạch đào tạo của năm", States = { "Draft", "Submitted", "Approved", "Rejected" }, FieldCount = 5, HasLineItems = true },
+                new UxDesignInputObject { Name = "Training Class", Description = "Một lớp học mở ra từ kế hoạch", States = { "Planned", "Open", "Closed" }, FieldCount = 6 },
+                new UxDesignInputObject { Name = "Registration", Description = "Đăng ký của một nhân viên vào một lớp", States = { "Pending", "Enrolled", "Waitlist" }, FieldCount = 1 },
+                new UxDesignInputObject { Name = "Course", Description = "Khóa học", IsCatalog = true, FieldCount = 4 },
+                new UxDesignInputObject { Name = "Trainer", Description = "Giảng viên", IsCatalog = true, FieldCount = 3 },
+                new UxDesignInputObject { Name = "Room", Description = "Phòng học", IsCatalog = true, FieldCount = 2 },
+                new UxDesignInputObject { Name = "Course Type", Description = "Loại khóa học (bắt buộc / tự chọn)", IsCatalog = true, FieldCount = 1 }
             },
             Tasks =
             {

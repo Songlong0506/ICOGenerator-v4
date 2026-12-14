@@ -275,11 +275,12 @@ public class RequirementDocsService
         }
 
         // §6b dựng TẤT ĐỊNH từ bảng phân quyền đã chốt (chưa chốt ⇒ "- Không có"), thay mọi §6b model/vòng sửa
-        // lỡ viết. Chạy TRƯỚC UxSpecSections để thứ tự mục là 6, 6b, 6c, 6d, 7. Xem PermissionSpecSection.
+        // lỡ viết. Chạy TRƯỚC UxSpecSections để thứ tự mục là 6, 6b, 6c, 6d, 6e, 7. Xem PermissionSpecSection.
         result.AiDesignSpec.Content = PermissionSpecSection.Apply(result.AiDesignSpec.Content, project.PermissionMatrix);
 
         // Chèn TẤT ĐỊNH bản thiết kế UX: §5 điều hướng theo vai, §6c từng hành động + vị trí (audit POC đọc
-        // mục này), §6d hành trình (kịch bản nghiệm thu đi theo) — cùng bản thiết kế đã đưa vào prompt.
+        // mục này), §6d hành trình (kịch bản nghiệm thu đi theo), §6e bảng trường dữ liệu (form của POC và bảng của
+        // bước Architecture theo) — cùng bản thiết kế đã đưa vào prompt.
         result.AiDesignSpec.Content = UxSpecSections.Apply(result.AiDesignSpec.Content, blueprint);
 
         Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.14"));

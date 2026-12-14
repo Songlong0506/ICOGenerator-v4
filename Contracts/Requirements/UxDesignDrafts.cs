@@ -11,7 +11,8 @@ namespace ICOGenerator.Contracts.Requirements;
 /// </summary>
 public class UxInventoryDraft
 {
-    public List<UxObject> Objects { get; set; } = new();
+    /// <summary>Đối tượng KHÔNG kèm trường dữ liệu — trường do lượt mô hình dữ liệu soạn (<see cref="UxDataModelDraft"/>).</summary>
+    public List<UxObjectDraft> Objects { get; set; } = new();
 
     public List<UxTaskDraft> Tasks { get; set; } = new();
 
@@ -79,7 +80,7 @@ public class UxDesignInput
     public string Mode { get; set; } = UxDesignMode.Design;
 
     public List<string> Roles { get; set; } = new();
-    public List<UxObject> Objects { get; set; } = new();
+    public List<UxDesignInputObject> Objects { get; set; } = new();
     public List<UxDesignInputTask> Tasks { get; set; } = new();
     public List<UxDesignInputFlow> Flows { get; set; } = new();
     public List<UxDesignInputReport> Reports { get; set; } = new();
@@ -93,6 +94,15 @@ public class UxDesignInput
 
     /// <summary>Góp ý thiết kế người dùng đã gửi — phải được tôn trọng ở mọi lần thiết kế.</summary>
     public List<string> DesignNotes { get; set; } = new();
+}
+
+/// <summary>
+/// Một đối tượng như lượt thiết kế thấy: hình dạng + SỐ ô nhập (quyết định modal hay trang riêng), không có danh
+/// sách trường — thiết kế màn hình không cần biết từng trường, và chở chúng vào chỉ tốn token.
+/// </summary>
+public class UxDesignInputObject : UxObjectDraft
+{
+    public int FieldCount { get; set; }
 }
 
 public static class UxDesignMode
@@ -145,4 +155,29 @@ public class UxDesignInputReport
     public string Screen { get; set; } = "";
 
     public string Breakdown { get; set; } = "";
+}
+
+/// <summary>
+/// Đầu ra của lượt MÔ HÌNH DỮ LIỆU (<c>Prompts/BusinessAnalyst/ux-data-model.v1.md</c>): danh sách trường ĐẦY ĐỦ
+/// của từng đối tượng. Không đi thẳng vào DB: <c>UxDataModelBuilder.Merge</c> chuẩn hoá kiểu, bỏ ràng buộc không
+/// hợp kiểu, giữ nguyên trường người dùng đã sửa, rồi <c>UxDataModelLint</c> soát lỗi.
+/// </summary>
+public class UxDataModelDraft
+{
+    public List<UxObjectFieldsDraft> Objects { get; set; } = new();
+}
+
+/// <summary>Các trường đề xuất cho MỘT đối tượng, gọi theo đúng tên đối tượng của bản thiết kế.</summary>
+public class UxObjectFieldsDraft
+{
+    public string Object { get; set; } = "";
+
+    /// <summary>Danh sách trường ĐẦY ĐỦ của đối tượng, theo thứ tự hiện trên form.</summary>
+    public List<UxFieldDraft> Fields { get; set; } = new();
+
+    /// <summary>
+    /// Tên các trường ĐANG CÓ cần bỏ — chỉ khi hội thoại nói rõ không cần nữa. Trường không được nêu mà cũng
+    /// không nằm ở đây thì giữ nguyên: "quên nêu" không phải "đã bỏ".
+    /// </summary>
+    public List<string> Removed { get; set; } = new();
 }

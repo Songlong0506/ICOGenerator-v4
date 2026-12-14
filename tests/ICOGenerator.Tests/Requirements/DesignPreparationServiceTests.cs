@@ -1,3 +1,4 @@
+using ICOGenerator.Application.Requirements;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
@@ -290,6 +291,104 @@ public class DesignPreparationServiceTests : IDisposable
         Assert.Equal(1, project.UxDesignedTurnCount);
         Assert.Equal(0, bp.Metrics.AvgScreenSwitchesPerFlow);
         Assert.Equal(0, llm.RevisionCalls);
+    }
+
+    // ── 1b. Mô hình dữ liệu ─────────────────────────────────────────────────────────────────────────
+
+    private static UxDataModelDraft TicketFields(int count, int maxLength = 200) => new()
+    {
+        Objects =
+        {
+            new UxObjectFieldsDraft
+            {
+                Object = "Locker Ticket",
+                Fields = Enumerable.Range(1, count).Select(i => new UxFieldDraft { Name = $"Field {i}", MaxLength = maxLength }).ToList()
+            },
+            new UxObjectFieldsDraft { Object = "Locker", Fields = { new UxFieldDraft { Name = "Locker No", Required = true, Unique = true } } }
+        }
+    };
+
+    // Lượt mô hình dữ liệu chạy TRƯỚC lượt thiết kế: số ô nhập mà lượt thiết kế thấy là con số tính từ các trường,
+    // không phải ước lượng của lượt danh mục, và bản lưu nhớ con số màn được xếp theo.
+    [Fact]
+    public async Task DataModel_RunsBeforeDesign_AndTheDesignSeesTheComputedFieldCount()
+    {
+        SeedProject(RequestAndAssign());
+        var llm = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(2) };
+
+        var (outcome, project) = await PrepareDesignAsync(llm);
+
+        Assert.Equal(UxDesignOutcome.Designed, outcome);
+        Assert.Equal(1, llm.DataModelCalls);
+        Assert.Contains("* Locker Ticket", llm.DataModelInput);
+        var ticket = UxBlueprintBuilder.Parse(project.UxBlueprint).Objects.Single(o => o.Name == "Locker Ticket");
+        Assert.Equal(new[] { "Field 1", "Field 2" }, ticket.Fields.Select(f => f.Name));
+        Assert.Equal((2, 2), (ticket.FieldCount, ticket.DesignedFieldCount));
+        Assert.False(UxDesignGate.IsStale(project, turnCount: 1));
+    }
+
+    // Lượt mô hình dữ liệu là fail-open: lỗi thì vẫn thiết kế màn, nhưng cổng coi bản lưu là thiếu để lần bấm sau
+    // soạn lại trường.
+    [Fact]
+    public async Task DataModelFailure_StillDesigns_ButLeavesTheBlueprintStale()
+    {
+        SeedProject(RequestAndAssign());
+        var llm = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModelFails = true };
+
+        var (outcome, project) = await PrepareDesignAsync(llm);
+
+        Assert.Equal(UxDesignOutcome.Designed, outcome);
+        Assert.True(UxDesignGate.MissingDataModel(project.UxBlueprint));
+        Assert.True(UxDesignGate.IsStale(project, turnCount: 1));
+    }
+
+    // Trường người dùng sửa ở bảng dữ liệu không bị lượt soạn sau viết đè, và trường họ xoá không quay lại.
+    [Fact]
+    public async Task UserEdits_SurviveTheNextPreparation()
+    {
+        SeedProject(RequestAndAssign());
+        await PrepareDesignAsync(new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(2) });
+
+        await using (var db = NewDb())
+        {
+            var saved = await new ConfirmDataModelUseCase(db).ExecuteAsync(_projectId,
+                """[{"object":"Locker Ticket","fields":[{"name":"Field 1","type":"text","maxLength":50}]}]""");
+            Assert.Equal("", saved.Error);
+        }
+
+        AddUserTurn("Đúng rồi.");
+        var llm = new FakeLlm { Inventory = LockerInventory(), DataModel = TicketFields(2, maxLength: 999) };
+        var (_, project) = await PrepareDesignAsync(llm);
+
+        Assert.Contains("Người dùng đã XOÁ (không đề xuất lại): Field 2", llm.DataModelInput);
+        var ticket = UxBlueprintBuilder.Parse(project.UxBlueprint).Objects.Single(o => o.Name == "Locker Ticket");
+        var field = Assert.Single(ticket.Fields);
+        Assert.Equal(50, field.MaxLength);
+        Assert.True(field.EditedByUser);
+    }
+
+    // Người dùng thêm trường tới mức form đổi dạng (modal → trang riêng) ⇒ bấm lại nút thì màn được xếp lại dù
+    // hội thoại không có lượt mới.
+    [Fact]
+    public async Task UserEditThatChangesTheFormShape_LaysTheScreensOutAgain()
+    {
+        SeedProject(RequestAndAssign());
+        await PrepareDesignAsync(new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(2) });
+
+        await using (var db = NewDb())
+        {
+            var fields = string.Join(",", Enumerable.Range(1, 10).Select(i => $$"""{"name":"Field {{i}}"}"""));
+            var saved = await new ConfirmDataModelUseCase(db).ExecuteAsync(_projectId, $$"""[{"object":"Locker Ticket","fields":[{{fields}}]}]""");
+            Assert.Contains("Locker Ticket", saved.Notice);
+        }
+
+        var llm = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(10) };
+        var (outcome, project) = await PrepareDesignAsync(llm);
+
+        Assert.Equal(UxDesignOutcome.Designed, outcome);
+        Assert.NotEqual("", llm.DesignInput);
+        var ticket = UxBlueprintBuilder.Parse(project.UxBlueprint).Objects.Single(o => o.Name == "Locker Ticket");
+        Assert.Equal((10, 10), (ticket.FieldCount, ticket.DesignedFieldCount));
     }
 
     // Lời gọi lỗi ⇒ không ghi gì và báo Failed — caller (DesignPreparationService) dừng vòng soạn Brief.
@@ -652,7 +751,7 @@ public class DesignPreparationServiceTests : IDisposable
         await using (var db = NewDb())
         {
             var project = await db.Projects.SingleAsync(p => p.Id == _projectId);
-            outcome = await new UxDesignService(db, llm, new StubPrompts()).PrepareAsync(project, _ba, _model);
+            outcome = await new UxDesignService(db, llm, new StubPrompts(), new UxDataModelService(llm, new StubPrompts())).PrepareAsync(project, _ba, _model);
         }
 
         await using var fresh = NewDb();
@@ -669,7 +768,7 @@ public class DesignPreparationServiceTests : IDisposable
             error = await new DesignPreparationService(
                     new FlowMapDraftService(db, llm, prompts),
                     new ReportMapDraftService(db, llm, prompts),
-                    new UxDesignService(db, llm, prompts),
+                    new UxDesignService(db, llm, prompts, new UxDataModelService(llm, prompts)),
                     new PermissionMatrixDraftService(db, llm, prompts))
                 .PrepareAsync(project, _ba, _model);
         }
@@ -732,6 +831,11 @@ public class DesignPreparationServiceTests : IDisposable
         public bool InventoryFails;
         public bool DesignFails;
         public bool PermissionFails;
+        // Lượt mô hình dữ liệu: null ⇒ mỗi đối tượng trong đầu vào một trường (đủ để cổng không coi là thiếu).
+        public UxDataModelDraft? DataModel;
+        public bool DataModelFails;
+        public int DataModelCalls;
+        public string DataModelInput = "";
 
         public int InventoryCalls;
         public int OrphanCalls;
@@ -778,6 +882,12 @@ public class DesignPreparationServiceTests : IDisposable
                     RevisionDemand = last;
                     return Done(ok, Revision ?? Design);
 
+                case UxDataModelService.Purpose:
+                case UxDataModelService.RevisionPurpose:
+                    DataModelCalls++;
+                    DataModelInput = last;
+                    return DataModelFails ? Fail() : Done(ok, DataModel ?? DesignCallFixture.DataModel(ObjectsIn(last)));
+
                 case "BAPermissionMatrixDraft":
                 case "BAPermissionMatrixPatch":
                     PermissionDraftInput = last;
@@ -795,6 +905,12 @@ public class DesignPreparationServiceTests : IDisposable
             return Fail();
 
             Task<(LlmCallResult, T?)> Fail() => Task.FromResult((fail, (T?)null));
+
+            // Tên đối tượng trong đầu vào lượt mô hình dữ liệu: dòng "* Tên [cờ] — mô tả · trạng thái".
+            static string[] ObjectsIn(string input) => input.Split('\n')
+                .Where(l => l.StartsWith("* "))
+                .Select(l => l[2..].Split(new[] { " [", " —", " ·" }, StringSplitOptions.None)[0].Trim())
+                .ToArray();
             static Task<(LlmCallResult, T?)> Done(LlmCallResult result, object value) => Task.FromResult((result, (T?)value));
         }
     }

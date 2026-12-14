@@ -29,6 +29,8 @@
     var canViewPermissionMatrix =
         await Permissions.HasPermissionAsync(User, AppPermission.RequirementsManage)
         && await Permissions.HasPermissionAsync(User, AppPermission.RequirementsPermissionMatrix);
+    // Nút «Xem bảng dữ liệu» + popup của nó: quyền gác hai endpoint DataModel / ConfirmDataModel.
+    var canEditDataModel = await Permissions.HasPermissionAsync(User, AppPermission.RequirementsManage);
     // CHỈ CHỦ PROJECT CHAT ĐƯỢC: người xem chéo (ProjectsViewAll — Admin/TeamDev…) chỉ đọc hội thoại, dù được
     // gán đủ quyền. Server chặn thật ở RequirementsController.IsChatOwnerAsync; ở đây chỉ để ô nhập và các nút
     // ghi vào hội thoại hiện rõ là không dùng được. chatLocked = mọi lý do khiến hội thoại không nhận thay đổi.
@@ -347,6 +349,13 @@
             @if (canViewPermissionMatrix)
             {
                 <button type="button" class="cov-design-open" id="permissionMatrixOpen">Xem bảng phân quyền</button>
+            }
+            @* Lối vào popup bảng dữ liệu (#dataModelModal) — các trường của từng đối tượng nghiệp vụ mà BA soạn ở
+               bước "Write Requirement" (UxDataModelService). Đây là "hợp đồng dữ liệu" của spec §6e, form trên POC
+               và bảng/cột của bước Architecture, nên người dùng nghiệp vụ duyệt/sửa được TRƯỚC khi duyệt Brief. *@
+            @if (canEditDataModel)
+            {
+                <button type="button" class="cov-design-open" id="dataModelOpen">Xem bảng dữ liệu</button>
             }
         </div>
 
@@ -1117,6 +1126,32 @@
         <div class="requirement-content">
             <div class="permmap" id="permissionMatrix"
                  data-confirm-url="@Url.Action("ConfirmPermissionMatrix", "Requirements")"></div>
+        </div>
+
+    </div>
+</div>
+}
+
+@* POPUP «Bảng dữ liệu» — các trường của từng đối tượng nghiệp vụ (UxObject.Fields). Cùng khuôn popup bảng phân
+   quyền: mở ra là đọc TƯƠI từ server (GET DataModel), lưu bằng POST ConfirmDataModel — chỉ lưu, không gửi tin
+   nhắn nào vào khung chat. Mỗi đối tượng một tab; ô "Ràng buộc" chỉ hiện các ô hợp với kiểu đang chọn (độ dài
+   cho chữ, khoảng giá trị cho số, lựa chọn cho ô chọn, đối tượng đích cho tham chiếu) — server cũng bỏ ràng
+   buộc không hợp kiểu (UxDataModelBuilder.Clean). Markup bảng dựng ở requirements.js (renderDataModel). *@
+@if (canEditDataModel)
+{
+<div id="dataModelModal" class="req-modal-overlay"
+     data-load-url="@Url.Action("DataModel", "Requirements", new { projectId = project.Id })">
+    <div class="requirement-modal permission-modal datamodel-modal">
+
+        <div class="modal-header">
+            <h2>Bảng dữ liệu</h2>
+
+            <button class="modal-close" type="button" aria-label="Close" id="dataModelModalClose">×</button>
+        </div>
+
+        <div class="requirement-content">
+            <div class="permmap" id="dataModel"
+                 data-confirm-url="@Url.Action("ConfirmDataModel", "Requirements")"></div>
         </div>
 
     </div>

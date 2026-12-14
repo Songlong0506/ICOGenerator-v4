@@ -3,7 +3,7 @@
 @model BriefVisualVm
 @*
     Tab "Trực quan" của popup Product Brief (GetBriefVisualQuery): «Các màn hình chính» thành thẻ, «Luồng sử dụng điển
-    hình» thành timeline từng bước. Chỉ VẼ LẠI từ ảnh chụp bản thiết kế UX + bảng luồng của chính bản Brief này —
+    hình» thành timeline từng bước, «Dữ liệu» thành thẻ các trường của từng đối tượng. Chỉ VẼ LẠI từ ảnh chụp bản thiết kế UX + bảng luồng của chính bản Brief này —
     chữ được duyệt vẫn là tab Văn bản, và đó là thứ các bước sau đọc. requirements.js (initBriefVisual) nạp partial
     này lúc mở popup và nối lọc theo vai, đổi luồng, nhảy tới màn và nút "＋ Ghi chú" vào khay ghi chú chung.
     Nút ghi chú luôn được dựng; JS gỡ chúng khi bản đang xem không ghi chú được (bản đã duyệt / hội thoại khoá).
@@ -25,6 +25,36 @@
         UxPattern.Library => "Thư viện tra cứu",
         _ => "Màn hình"
     };
+    static string TypeLabel(string type) => type switch
+    {
+        UxFieldType.Text => "Chữ",
+        UxFieldType.LongText => "Đoạn văn",
+        UxFieldType.Number => "Số",
+        UxFieldType.Money => "Tiền",
+        UxFieldType.Date => "Ngày",
+        UxFieldType.DateTime => "Ngày giờ",
+        UxFieldType.Enum => "Chọn từ danh sách",
+        UxFieldType.Reference => "Bản ghi khác",
+        UxFieldType.User => "Người dùng",
+        UxFieldType.File => "Tệp",
+        UxFieldType.Bool => "Có / Không",
+        _ => type
+    };
+    // Ràng buộc của một trường, viết cho người dùng nghiệp vụ (spec §6e viết bản tiếng Anh cho dev —
+    // UxBlueprintRenderer.FieldRules). Chỉ nêu ô đã có giá trị.
+    static string RuleText(UxField f)
+    {
+        var parts = new List<string>();
+        if (f.Unique) parts.Add("không trùng");
+        if (f.MaxLength is { } len) parts.Add($"tối đa {len} ký tự");
+        if (f.Min is { } min) parts.Add($"từ {min.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        if (f.Max is { } max) parts.Add($"đến {max.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        if (f.Format.Length > 0) parts.Add($"định dạng {f.Format}");
+        if (f.Options.Count > 0) parts.Add(string.Join(" / ", f.Options));
+        if (f.Reference.Length > 0) parts.Add($"chọn từ «{f.Reference}»");
+        if (f.Formula.Length > 0) parts.Add($"= {f.Formula}");
+        return string.Join(" · ", parts);
+    }
     static string RoleClass(BriefVisualRole r) => r.ColorIndex < 0 ? "bv-role-sys" : $"bv-role-{r.ColorIndex}";
     var mainCount = Model.Flows.Count(f => !f.IsException);
     var exceptionCount = Model.Flows.Count(f => f.IsException);
@@ -33,7 +63,8 @@
 <div class="bv">
     <p class="bv-intro">
         Bản trực quan vẽ lại hai mục <b>Các màn hình chính</b> và <b>Luồng sử dụng điển hình</b> từ bản thiết kế và
-        bảng luồng của chính bản này. Nội dung được duyệt vẫn là tab <b>Văn bản</b>.
+        bảng luồng của chính bản này, kèm mục <b>Dữ liệu</b> — các trường mà biểu mẫu trên bản demo và tài liệu kỹ
+        thuật sẽ theo. Nội dung được duyệt vẫn là tab <b>Văn bản</b>.
     </p>
 
     <div class="bv-stats">
@@ -257,6 +288,55 @@
                         </div>
                     }
                 </div>
+            </div>
+        </section>
+    }
+
+    @* Mục «Dữ liệu»: các trường của từng đối tượng — ảnh chụp cùng bản Brief này, CHỈ ĐỌC. Sửa trường ở popup
+       «Xem bảng dữ liệu» dưới panel Tiến độ (sửa bản đang dùng, không sửa bản đã chụp); góp ý theo lời thì bấm
+       ＋ Ghi chú như mọi thẻ khác. *@
+    @if (Model.Objects.Count > 0)
+    {
+        <section class="bv-section" aria-labelledby="bvDataTitle">
+            <div class="bv-section-head">
+                <div>
+                    <h3 id="bvDataTitle">Dữ liệu</h3>
+                    <p>Mỗi thẻ là một loại hồ sơ ứng dụng lưu, với các thông tin của nó theo đúng thứ tự trên biểu mẫu. Dấu <b>*</b> là thông tin bắt buộc. Thiếu hoặc sai thông tin nào thì bấm <b>＋ Ghi chú</b>.</p>
+                </div>
+            </div>
+
+            <div class="bv-data">
+                @foreach (var o in Model.Objects)
+                {
+                    <article class="bv-data-card">
+                        <div class="bv-card-title">
+                            <h4>@o.Name</h4>
+                            <span class="bv-pattern">@(o.IsCatalog ? "Danh mục" : "Hồ sơ") · @o.Fields.Count thông tin</span>
+                        </div>
+                        @if (o.Description.Length > 0)
+                        {
+                            <p class="bv-purpose">@o.Description</p>
+                        }
+                        <table class="bv-fields">
+                            <tbody>
+                                @foreach (var f in o.Fields)
+                                {
+                                    var rules = RuleText(f);
+                                    <tr>
+                                        <th scope="row">@f.Name@if (f.Required){<span class="bv-req" title="Bắt buộc">*</span>}</th>
+                                        <td class="bv-ftype">@TypeLabel(f.Type)@if (f.System){<span class="bv-ftag">tự điền</span>}else if (f.Formula.Length > 0){<span class="bv-ftag">tự tính</span>}</td>
+                                        <td class="bv-frules">@rules</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="bv-card-foot">
+                            <span></span>
+                            <button type="button" class="bv-note-btn" data-note-quote="@BriefNote.DataObjectQuote(o.Name)"
+                                    aria-label="Ghi chú cho dữ liệu @o.Name">＋ Ghi chú</button>
+                        </div>
+                    </article>
+                }
             </div>
         </section>
     }

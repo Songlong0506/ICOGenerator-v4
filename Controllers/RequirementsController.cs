@@ -52,6 +52,8 @@ public class RequirementsController : Controller
     private readonly ConfirmSourceColumnMapUseCase _confirmSourceColumnMapUseCase;
     private readonly ConfirmPermissionMatrixUseCase _confirmPermissionMatrixUseCase;
     private readonly GetPermissionMatrixQuery _getPermissionMatrixQuery;
+    private readonly ConfirmDataModelUseCase _confirmDataModelUseCase;
+    private readonly GetDataModelQuery _getDataModelQuery;
     private readonly BAChatTurnTracker _chatTurnTracker;
     private readonly PocAcceptanceGate _pocAcceptanceGate;
     private readonly IProjectAccessGuard _projectAccessGuard;
@@ -91,6 +93,8 @@ public class RequirementsController : Controller
        ConfirmSourceColumnMapUseCase confirmSourceColumnMapUseCase,
        ConfirmPermissionMatrixUseCase confirmPermissionMatrixUseCase,
        GetPermissionMatrixQuery getPermissionMatrixQuery,
+       ConfirmDataModelUseCase confirmDataModelUseCase,
+       GetDataModelQuery getDataModelQuery,
        BAChatTurnTracker chatTurnTracker,
        PocAcceptanceGate pocAcceptanceGate,
        IProjectAccessGuard projectAccessGuard,
@@ -121,6 +125,8 @@ public class RequirementsController : Controller
         _confirmSourceColumnMapUseCase = confirmSourceColumnMapUseCase;
         _confirmPermissionMatrixUseCase = confirmPermissionMatrixUseCase;
         _getPermissionMatrixQuery = getPermissionMatrixQuery;
+        _confirmDataModelUseCase = confirmDataModelUseCase;
+        _getDataModelQuery = getDataModelQuery;
         _chatTurnTracker = chatTurnTracker;
         _pocAcceptanceGate = pocAcceptanceGate;
         _projectAccessGuard = projectAccessGuard;
@@ -558,6 +564,34 @@ public class RequirementsController : Controller
                 error = string.IsNullOrEmpty(result.Error)
                     ? Loc.T("RequirementsController.ConfirmPermissionMatrix")
                     : result.Error
+            });
+    }
+
+    // BẢNG DỮ LIỆU — các trường của từng đối tượng nghiệp vụ, do lượt mô hình dữ liệu soạn ở bước "Write
+    // Requirement" (UxDataModelService). Người dùng xem/sửa ở popup mở từ nút «Xem bảng dữ liệu» dưới panel Tiến
+    // độ khai thác — cùng khuôn với bảng phân quyền: GET đọc tươi, POST CHỈ lưu.
+    [HttpGet]
+    [RequirePermission(AppPermission.RequirementsManage)]
+    [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
+    public async Task<IActionResult> DataModel(Guid projectId)
+    {
+        var result = await _getDataModelQuery.ExecuteAsync(projectId, HttpContext.RequestAborted);
+        return Json(new { ok = result.Objects.Count > 0, objects = result.Objects, types = result.Types, maxFields = result.MaxFields });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequirePermission(AppPermission.RequirementsManage)]
+    [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
+    public async Task<IActionResult> ConfirmDataModel(Guid projectId, [FromForm] string modelJson)
+    {
+        var result = await _confirmDataModelUseCase.ExecuteAsync(projectId, modelJson, HttpContext.RequestAborted);
+        return result.Fields > 0
+            ? Json(new { ok = true, fields = result.Fields, notice = result.Notice })
+            : Json(new
+            {
+                ok = false,
+                error = string.IsNullOrEmpty(result.Error) ? Loc.T("RequirementsController.ConfirmDataModel") : result.Error
             });
     }
 

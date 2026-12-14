@@ -30,5 +30,9 @@ public class BriefNote
     public static string FlowStepQuote(string flowName, int stepNumber, string actor, string action) =>
         $"Luồng «{flowName.Trim()}», bước {stepNumber} — {actor.Trim()}: {action.Trim()}";
 
+    // Trích dẫn của ghi chú bấm từ THẺ DỮ LIỆU (các trường của một đối tượng) ở tab "Trực quan". Ghi chú thành một
+    // lượt hội thoại như mọi ghi chú khác; lượt mô hình dữ liệu (UxDataModelService) đọc hội thoại ở lần soạn sau.
+    public static string DataObjectQuote(string objectName) => $"Dữ liệu «{objectName.Trim()}»";
+
     private static readonly Regex ScreenCardPattern = new(@"^\s*Màn hình «(.+?)»\s*$", RegexOptions.CultureInvariant);
 }

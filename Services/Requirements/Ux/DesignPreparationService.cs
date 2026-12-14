@@ -106,6 +106,16 @@ public class DesignPreparationService
                 : "DesignPreparationService.DesignFailed");
         }
 
+        // Lượt mô hình dữ liệu là fail-open (UxDataModelService): đối tượng còn chưa có trường thì Brief vẫn được
+        // soạn, nhưng bảng §6e và form của POC sẽ thiếu đúng đối tượng đó — nói ra để người dùng biết bấm lại
+        // hoặc tự thêm ở bảng dữ liệu. Cổng UxDesignGate.MissingDataModel cho lần bấm sau soạn lại.
+        var withoutFields = UxBlueprintBuilder.Parse(project.UxBlueprint).Objects
+            .Where(o => o.Fields.Count == 0)
+            .Select(o => $"«{o.Name}»")
+            .ToList();
+        if (withoutFields.Count > 0)
+            Report("info", Loc.T("DesignPreparationService.DataModelMissing", string.Join(", ", withoutFields)));
+
         PermissionMatrixOutcome permissions;
         try
         {

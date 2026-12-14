@@ -475,6 +475,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ConfirmSourceColumnMapUseCase>();
         services.AddScoped<ConfirmPermissionMatrixUseCase>();
         services.AddScoped<GetPermissionMatrixQuery>();
+        services.AddScoped<ConfirmDataModelUseCase>();
+        services.AddScoped<GetDataModelQuery>();
         return services;
     }
 
@@ -860,6 +862,8 @@ public static class ApplicationServiceCollectionExtensions
         // trong chat.
         services.AddScoped<FlowMapDraftService>();
         services.AddScoped<ReportMapDraftService>();
+        // Lượt mô hình dữ liệu (các trường của từng đối tượng) chạy bên trong UxDesignService.PrepareAsync.
+        services.AddScoped<UxDataModelService>();
         services.AddScoped<UxDesignService>();
         services.AddScoped<PermissionMatrixDraftService>();
         services.AddScoped<DesignPreparationService>();

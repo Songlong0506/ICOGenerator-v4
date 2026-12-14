@@ -65,8 +65,12 @@ public class UxBlueprint
     public List<UxDesignNote> DesignNotes { get; set; } = new();
 }
 
-/// <summary>Một loại BẢN GHI ứng dụng quản lý (tủ, phiếu, JD…), kèm vòng đời của nó.</summary>
-public class UxObject
+/// <summary>
+/// Phần của một đối tượng mà lượt KIỂM KÊ (<c>ux-inventory</c>) được đề xuất: tên, vòng đời và các cờ hình
+/// dạng. Không có trường dữ liệu — trường do lượt mô hình dữ liệu riêng soạn (<see cref="UxObject.Fields"/>),
+/// nên schema của lượt kiểm kê không chở chúng.
+/// </summary>
+public class UxObjectDraft
 {
     /// <summary>Tên đối tượng, tiếng Anh Title Case ("Locker", "Repair Ticket") — cùng luật tên với spec/POC.</summary>
     public string Name { get; set; } = "";
@@ -82,9 +86,6 @@ public class UxObject
 
     /// <summary>Các trạng thái theo thứ tự vòng đời (tiếng Anh Title Case). Rỗng với danh mục.</summary>
     public List<string> States { get; set; } = new();
-
-    /// <summary>Ước lượng số thông tin nhập tay của form tạo/sửa — quyết định modal hay trang riêng.</summary>
-    public int FieldCount { get; set; }
 
     /// <summary>Có danh sách con trong bản ghi (dòng chi tiết, các lớp của một kế hoạch…) — form lớn, không vừa modal.</summary>
     public bool HasLineItems { get; set; }
@@ -103,6 +104,120 @@ public class UxObject
     /// <see cref="UxPattern.Calendar"/> làm màn nhà thay cho một bảng có cột ngày.
     /// </summary>
     public bool IsScheduled { get; set; }
+}
+
+/// <summary>Một loại BẢN GHI ứng dụng quản lý (tủ, phiếu, JD…), kèm vòng đời và các trường dữ liệu của nó.</summary>
+public class UxObject : UxObjectDraft
+{
+    /// <summary>
+    /// Số thông tin NHẬP TAY của form tạo/sửa — quyết định modal hay trang riêng. Khi đã có <see cref="Fields"/>
+    /// thì đây là con số TÍNH RA (trường không phải hệ thống, không phải công thức — xem
+    /// <c>UxDataModelBuilder.InputCount</c>); dự án cũ chưa có trường thì còn giữ ước lượng cũ.
+    /// </summary>
+    public int FieldCount { get; set; }
+
+    /// <summary>
+    /// <see cref="FieldCount"/> lúc lượt thiết kế XẾP MÀN lần gần nhất — con số mà dạng form (modal hay trang riêng)
+    /// và dạng màn danh mục đang đứng trên. Người dùng sửa trường ở bảng dữ liệu thì <see cref="FieldCount"/> đổi
+    /// còn số này giữ nguyên; hai số nằm hai bên một ngưỡng của pattern library ⇒ bản thiết kế phải xếp lại
+    /// (<c>UxDataModelBuilder.LayoutShifted</c>). <c>0</c> = chưa biết (bản thiết kế cũ).
+    /// </summary>
+    public int DesignedFieldCount { get; set; }
+
+    /// <summary>
+    /// Các trường dữ liệu của bản ghi, theo thứ tự hiện trên form. Đây là "hợp đồng dữ liệu" mà spec (§6e),
+    /// POC và bước Architecture cùng dùng: tên trường ở đây là tên nhãn trên màn hình và tên cột trong bảng.
+    /// Lượt mô hình dữ liệu soạn, người dùng sửa được ở tab Trực quan của Product Brief.
+    /// </summary>
+    public List<UxField> Fields { get; set; } = new();
+
+    /// <summary>
+    /// Tên các trường người dùng đã XOÁ ở bảng dữ liệu. Lượt mô hình dữ liệu đọc lại cả hội thoại, nên không có
+    /// danh sách này thì một trường người dùng vừa xoá (mà hội thoại từng nhắc) sẽ quay lại ở lần soạn sau. Người
+    /// dùng thêm lại đúng tên đó thì tên rời danh sách.
+    /// </summary>
+    public List<string> RemovedFields { get; set; } = new();
+}
+
+/// <summary>
+/// Một trường dữ liệu như lượt mô hình dữ liệu đề xuất. Mọi ràng buộc đều là thứ NGƯỜI DÙNG ĐÃ NÓI hoặc hiển
+/// nhiên từ nghiệp vụ — không bịa độ dài hay khoảng giá trị cho đủ ô.
+/// </summary>
+public class UxFieldDraft
+{
+    /// <summary>Nhãn hiển thị, tiếng Anh Title Case ("Employee ID", "Return Date") — đúng chữ trên POC.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Kiểu trường — một giá trị của <see cref="UxFieldType"/>.</summary>
+    public string Type { get; set; } = UxFieldType.Text;
+
+    /// <summary>Bắt buộc nhập. Trường hệ thống và trường công thức không bao giờ bắt buộc.</summary>
+    public bool Required { get; set; }
+
+    /// <summary>Giá trị không được trùng giữa các bản ghi (mã, email…).</summary>
+    public bool Unique { get; set; }
+
+    /// <summary>Số ký tự tối đa — chỉ cho <see cref="UxFieldType.Text"/> / <see cref="UxFieldType.LongText"/>.</summary>
+    public int? MaxLength { get; set; }
+
+    /// <summary>Giá trị nhỏ nhất — chỉ cho <see cref="UxFieldType.Number"/> / <see cref="UxFieldType.Money"/>.</summary>
+    public decimal? Min { get; set; }
+
+    /// <summary>Giá trị lớn nhất — chỉ cho <see cref="UxFieldType.Number"/> / <see cref="UxFieldType.Money"/>.</summary>
+    public decimal? Max { get; set; }
+
+    /// <summary>Định dạng/mẫu nhập theo lời ("8 digits", "email", "VND"), rỗng nếu không có.</summary>
+    public string Format { get; set; } = "";
+
+    /// <summary>Các giá trị chọn của <see cref="UxFieldType.Enum"/>, tiếng Anh Title Case.</summary>
+    public List<string> Options { get; set; } = new();
+
+    /// <summary>Tên đối tượng được tham chiếu — chỉ cho <see cref="UxFieldType.Reference"/>.</summary>
+    public string Reference { get; set; } = "";
+
+    /// <summary>Cách tính, nếu đây là trường TÍNH RA (không nhập tay). Rỗng = trường nhập.</summary>
+    public string Formula { get; set; } = "";
+
+    /// <summary>Thông báo lỗi khi nhập sai, tiếng Anh — đúng câu POC hiện ra. Rỗng = dùng câu mặc định.</summary>
+    public string ErrorMessage { get; set; } = "";
+
+    /// <summary>Hệ thống tự điền (mã tự sinh, người tạo, ngày tạo…) — không phải ô nhập của người dùng.</summary>
+    public bool System { get; set; }
+}
+
+/// <summary>Một trường dữ liệu đã lưu trong <see cref="UxObject.Fields"/>.</summary>
+public class UxField : UxFieldDraft
+{
+    /// <summary>
+    /// Người dùng đã sửa trường này ở bảng dữ liệu — lượt mô hình dữ liệu sau KHÔNG được viết đè. Chỉ code đặt
+    /// cờ này (<c>ConfirmDataModelUseCase</c>); model không thấy nó trong schema.
+    /// </summary>
+    public bool EditedByUser { get; set; }
+}
+
+/// <summary>Các kiểu trường. Lưu dạng chuỗi trong JSON — KHÔNG đổi giá trị đã có.</summary>
+public static class UxFieldType
+{
+    public const string Text = "text";
+    public const string LongText = "longtext";
+    public const string Number = "number";
+    public const string Money = "money";
+    public const string Date = "date";
+    public const string DateTime = "datetime";
+    public const string Enum = "enum";
+    public const string Reference = "reference";
+    public const string User = "user";
+    public const string File = "file";
+    public const string Bool = "bool";
+
+    public static readonly string[] All =
+        { Text, LongText, Number, Money, Date, DateTime, Enum, Reference, User, File, Bool };
+
+    /// <summary>Kiểu có độ dài ký tự.</summary>
+    public static readonly string[] Textual = { Text, LongText };
+
+    /// <summary>Kiểu có khoảng giá trị.</summary>
+    public static readonly string[] Numeric = { Number, Money };
 }
 
 /// <summary>Các loại tác vụ. Lưu dạng chuỗi trong JSON — KHÔNG đổi giá trị đã có.</summary>

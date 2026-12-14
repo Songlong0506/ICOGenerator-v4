@@ -40,18 +40,22 @@ public record BriefVisualFlow(
     IReadOnlyList<BriefVisualStep> Steps,
     IReadOnlyList<int> Journey);
 
+/// <summary>Một đối tượng nghiệp vụ trên mục «Dữ liệu» của tab "Trực quan": các trường theo thứ tự form.</summary>
+public record BriefVisualObject(string Name, string Description, bool IsCatalog, IReadOnlyList<UxField> Fields);
+
 /// <summary>Dữ liệu của tab "Trực quan" trong popup Product Brief — xem <see cref="GetBriefVisualQuery"/>.</summary>
 public record BriefVisualVm(
     IReadOnlyList<BriefVisualRole> Roles,
     IReadOnlyList<BriefVisualScreen> Screens,
-    IReadOnlyList<BriefVisualFlow> Flows)
+    IReadOnlyList<BriefVisualFlow> Flows,
+    IReadOnlyList<BriefVisualObject> Objects)
 {
-    public bool IsEmpty => Screens.Count == 0 && Flows.Count == 0;
+    public bool IsEmpty => Screens.Count == 0 && Flows.Count == 0 && Objects.Count == 0;
 }
 
 /// <summary>
 /// Tab "Trực quan" của popup Product Brief: hai mục «Các màn hình chính» và «Luồng sử dụng điển hình» vẽ thành thẻ
-/// màn hình và timeline từng bước.
+/// màn hình và timeline từng bước, cùng mục «Dữ liệu» — các trường của từng đối tượng (<see cref="UxObject.Fields"/>).
 ///
 /// <para>
 /// <b>Chỉ là cách HIỂN THỊ, không phải tài liệu thứ hai.</b> Nội dung Brief (Markdown) giữ nguyên — đó là thứ AI
@@ -166,7 +170,13 @@ public class GetBriefVisualQuery
                 flowCounts[i]))
             .ToList();
 
-        return new BriefVisualVm(roles, screens, visualFlows);
+        // Mục «Dữ liệu»: chỉ đối tượng ĐÃ có trường (bản chụp trước khi có lượt mô hình dữ liệu thì mục này rỗng).
+        var objects = blueprint.Objects
+            .Where(o => o.Fields.Count > 0)
+            .Select(o => new BriefVisualObject(o.Name, OneLine(o.Description), o.IsCatalog, o.Fields))
+            .ToList();
+
+        return new BriefVisualVm(roles, screens, visualFlows, objects);
     }
 
     // Bước không ghi ai làm (luồng do hệ thống tự chạy): gọi bằng cách gọi đầu tiên của `Cues.SystemActor` theo

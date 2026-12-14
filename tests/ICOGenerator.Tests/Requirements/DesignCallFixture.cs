@@ -10,8 +10,8 @@ namespace ICOGenerator.Tests.Requirements;
 
 /// <summary>
 /// Lời đáp tối thiểu cho các lời gọi THIẾT KẾ mà bước "Write Requirement" chạy trước khi soạn Brief
-/// (<see cref="DesignPreparationService"/>): một luồng hai bước, một tác vụ, một màn hình đặt nó, không bảng phân
-/// quyền nào. Dùng cho
+/// (<see cref="DesignPreparationService"/>): một luồng hai bước, một tác vụ, một màn hình đặt nó, một trường dữ
+/// liệu, không bảng phân quyền nào. Dùng cho
 /// các test của vòng soạn Brief — chúng kiểm phần Brief, không kiểm thiết kế (xem
 /// <c>DesignPreparationServiceTests</c>), nhưng vòng soạn dừng hẳn khi không dựng được bản thiết kế.
 /// </summary>
@@ -54,6 +54,10 @@ internal static class DesignCallFixture
             case "BAUxInventoryOrphans":
                 value = new UxInventoryDraft();
                 return true;
+            case UxDataModelService.Purpose:
+            case UxDataModelService.RevisionPurpose:
+                value = DataModel("Request");
+                return true;
             case "UiUxBlueprint":
             case "UiUxBlueprintRevision":
                 value = new UxBlueprintDraft
@@ -82,6 +86,19 @@ internal static class DesignCallFixture
         }
     }
 
+    /// <summary>Lời đáp tối thiểu của lượt mô hình dữ liệu: mỗi đối tượng một trường nhập bắt buộc.</summary>
+    public static UxDataModelDraft DataModel(params string[] objects)
+    {
+        var draft = new UxDataModelDraft();
+        foreach (var name in objects)
+            draft.Objects.Add(new UxObjectFieldsDraft
+            {
+                Object = name,
+                Fields = { new UxFieldDraft { Name = "Title", Type = UxFieldType.Text, Required = true, MaxLength = 200 } }
+            });
+        return draft;
+    }
+
     public static DesignPreparationService NewService(AppDbContext db, ILlmClient llm, PromptTemplateService prompts)
-        => new(new FlowMapDraftService(db, llm, prompts), new ReportMapDraftService(db, llm, prompts), new UxDesignService(db, llm, prompts), new PermissionMatrixDraftService(db, llm, prompts));
+        => new(new FlowMapDraftService(db, llm, prompts), new ReportMapDraftService(db, llm, prompts), new UxDesignService(db, llm, prompts, new UxDataModelService(llm, prompts)), new PermissionMatrixDraftService(db, llm, prompts));
 }
