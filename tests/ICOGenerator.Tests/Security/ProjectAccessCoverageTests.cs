@@ -2,6 +2,7 @@ using System.Reflection;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Tests.Security;
 

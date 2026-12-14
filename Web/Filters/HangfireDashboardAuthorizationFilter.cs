@@ -1,7 +1,7 @@
 using Hangfire.Dashboard;
 using ICOGenerator.Domain.Security;
 
-namespace ICOGenerator.Services.Security;
+namespace ICOGenerator.Web.Filters;
 
 /// <summary>
 /// Dashboard Hangfire (<c>/hangfire</c>) chỉ mở cho Admin: từ đó bấm được "Trigger now"/xoá job, tức là

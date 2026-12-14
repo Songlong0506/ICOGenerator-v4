@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using ICOGenerator.Application.AgentDashboard;
 using ICOGenerator.Application.Documents;
 using ICOGenerator.Application.Workflows;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 

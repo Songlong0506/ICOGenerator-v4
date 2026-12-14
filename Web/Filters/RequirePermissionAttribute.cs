@@ -2,8 +2,9 @@ using ICOGenerator.Localization;
 using ICOGenerator.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using ICOGenerator.Services.Security;
 
-namespace ICOGenerator.Services.Security;
+namespace ICOGenerator.Web.Filters;
 
 /// <summary>
 /// Đặt trên controller (mức xem) hoặc action (mức thao tác) để yêu cầu một <see cref="AppPermission"/>.

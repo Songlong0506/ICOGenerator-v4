@@ -5,7 +5,7 @@ namespace ICOGenerator.Services.Security;
 
 /// <summary>
 /// Nguồn sự thật duy nhất cho việc kiểm tra quyền: dùng bởi cả authorization filter
-/// (<see cref="RequirePermissionAttribute"/>) lẫn _Layout/Views (lọc menu). Kết quả được cache
+/// (<c>[RequirePermission]</c>) lẫn _Layout/Views (lọc menu). Kết quả được cache
 /// trong bộ nhớ và làm mới khi admin lưu lại ma trận quyền, nên thay đổi có hiệu lực ngay mà
 /// không cần đăng nhập lại.
 /// </summary>

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Xunit;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Tests.Security;
 

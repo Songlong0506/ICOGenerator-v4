@@ -2,8 +2,8 @@ using System.Reflection;
 using ICOGenerator.Controllers;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Domain.Security;
-using ICOGenerator.Services.Security;
 using Xunit;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Tests.Security;
 
