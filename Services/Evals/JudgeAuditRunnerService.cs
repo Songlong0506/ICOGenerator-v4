@@ -9,6 +9,7 @@ using ICOGenerator.Services.Llm.Cost;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Evals;
 

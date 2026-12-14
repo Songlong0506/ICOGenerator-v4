@@ -3,6 +3,7 @@ using System.ClientModel.Primitives;
 using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 using OpenAI;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Llm.Providers;
 

@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Learning;
 using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Agents;
 

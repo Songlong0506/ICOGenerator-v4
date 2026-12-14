@@ -8,7 +8,7 @@ using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 
-// Các cổng TẤT ĐỊNH của phần thiết kế (DesignGates.cs): cổng ráp bảng luồng ở bước "Write Requirement", cổng
+// Các cổng TẤT ĐỊNH của phần thiết kế (FlowMapGate, UxDesignGate, ReportMapGate): cổng ráp bảng luồng ở bước "Write Requirement", cổng
 // của bảng báo cáo BA ráp ngầm giữa buổi phỏng vấn, và cổng "bản thiết kế còn đúng không". Ba điều phải giữ:
 //
 //  1. Bảng luồng là việc của BA: ráp khi chưa có, ráp lại khi hội thoại có lượt mới — và KHÔNG ráp lại khi

@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Services.Notifications;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Application.Notifications;
 
@@ -8,9 +9,9 @@ namespace ICOGenerator.Application.Notifications;
 public class GetNotificationPreferencesQuery
 {
     private readonly AppDbContext _db;
-    private readonly NotificationOptions _channelOptions;
+    private readonly NotificationSettings _channelOptions;
 
-    public GetNotificationPreferencesQuery(AppDbContext db, NotificationOptions channelOptions)
+    public GetNotificationPreferencesQuery(AppDbContext db, NotificationSettings channelOptions)
     {
         _db = db;
         _channelOptions = channelOptions;

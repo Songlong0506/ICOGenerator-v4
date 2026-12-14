@@ -7,6 +7,7 @@ using ICOGenerator.Services.Workflows;
 using Microsoft.AspNetCore.Mvc;
 using ICOGenerator.Application.Poc;
 using ICOGenerator.Application.Workflows;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 

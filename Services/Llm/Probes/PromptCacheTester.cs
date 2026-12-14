@@ -4,6 +4,7 @@ using System.Text;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Llm.Probes;
 

@@ -1,12 +1,14 @@
-@using ICOGenerator.Services.Requirements.Sources
-@model Project
+@model ICOGenerator.Application.Requirements.RequirementWorkspaceVm
 @using ScreenText = ICOGenerator.Contracts.Requirements.RequirementScreenText
 @using CoverageStatus = ICOGenerator.Contracts.Requirements.CoverageStatus
 @{
     ViewData["Title"] = "Requirements";
+    // Model là RequirementWorkspaceVm: các luật (cổng, tiến độ, câu hỏi gộp, bảng cột) đã tính sẵn ở
+    // GetRequirementWorkspaceQuery — view chỉ vẽ. `project` là dự án của trang.
+    var project = Model.Project;
     // Trang Requirements chỉ hiển thị tài liệu DỄ HIỂU cho user thường: Product Brief. Bản kỹ thuật
     // (AI Design Spec) và tài liệu kỹ thuật nặng (BRD/SRS/FSD/UserStories) sống ở Agent Dashboard.
-    var productBriefs = Model.Documents
+    var productBriefs = project.Documents
         .Where(x => x.FileName == "ProductBrief.docx")
         .ToList();
 
@@ -15,14 +17,14 @@
         .OrderByDescending(g => g.Key == "draft" ? int.MaxValue :
             int.TryParse(g.Key.Replace("V", ""), out var n) ? n : 0)
         .ToList();
-    var selectedVersion = ViewBag.SelectedVersion?.ToString() ?? "draft";
-    var briefsWithVisual = ViewBag.BriefsWithVisual as IReadOnlySet<Guid> ?? new HashSet<Guid>();
+    var selectedVersion = Model.SelectedVersion;
+    var briefsWithVisual = Model.BriefsWithVisual;
 
     // KHOÁ SAU NGHIỆM THU: người yêu cầu đã bấm "Approve POC" ở trang POC Review ⇒ hội thoại với BA đứng
     // yên (kể cả đính kèm, chat mới, và ghi chú trên bản mô tả — cả ba đều GHI vào chính transcript này)
     // cho tới khi họ bấm "Withdraw Approve". Server chặn thật ở PocAcceptanceGate; phần dưới đây chỉ để
     // người dùng thấy TẠI SAO ô nhập không gõ được, thay vì gõ xong mới nhận lỗi.
-    var pocLocked = Model.PocAcceptedAtUtc.HasValue;
+    var pocLocked = project.PocAcceptedAtUtc.HasValue;
     // Nút «Xem bảng phân quyền» + popup của nó: cần đủ hai quyền gác hai endpoint của popup (xem RequirementsController).
     var canViewPermissionMatrix =
         await Permissions.HasPermissionAsync(User, AppPermission.RequirementsManage)
@@ -30,14 +32,14 @@
     // CHỈ CHỦ PROJECT CHAT ĐƯỢC: người xem chéo (ProjectsViewAll — Admin/TeamDev…) chỉ đọc hội thoại, dù được
     // gán đủ quyền. Server chặn thật ở RequirementsController.IsChatOwnerAsync; ở đây chỉ để ô nhập và các nút
     // ghi vào hội thoại hiện rõ là không dùng được. chatLocked = mọi lý do khiến hội thoại không nhận thay đổi.
-    var readOnlyChat = !(ViewBag.CanChat as bool? ?? false);
+    var readOnlyChat = !Model.CanChat;
     var chatLocked = pocLocked || readOnlyChat;
-    var conversations = Model.Conversations
+    var conversations = project.Conversations
         .OrderBy(x => x.CreatedAt)
         .ToList();
     // Lượt user MỚI NHẤT — nút "✎ sửa" chỉ gắn ở đây (server cũng chỉ sửa được lượt user cuối cùng).
     var lastUserTurnId = conversations.LastOrDefault(x => x.Role == "user")?.Id;
-    var workflowRuns = Model.WorkflowRuns
+    var workflowRuns = project.WorkflowRuns
         .OrderBy(x => x.CreatedAt)
         .ToList();
     var workflowStarted = TempData["WorkflowStarted"] != null;
@@ -99,19 +101,14 @@
     // câu chưa trả lời, và Message của lượt gộp chỉ là câu dẫn nên màn hình còn lại đúng một câu vô nghĩa.
     var lastBaQuestions = (lastItem != null && lastItem.Kind == "conversation"
             && lastItem.Conversation != null && lastItem.Conversation.Role == "assistant")
-        ? ICOGenerator.Services.Requirements.Chat.ConversationTurnRenderer.ParseQuestions(lastItem.Conversation.Questions)
+        ? Model.QuestionsFor(lastItem.Conversation.Id)
         : new List<ICOGenerator.Contracts.Requirements.BAChatQuestion>();
 
     // BẢNG CỘT đã lưu của từng file bảng tính — BA chốt và hệ thống lưu ngay ở lượt đọc file, người dùng
     // không phải gửi gì. Bong bóng của lượt đọc file mở ra "Xem / sửa bảng cột" từ đây: lấy bản ĐÃ LƯU (có
     // thể người dùng đã sửa) chứ không lấy đề xuất gốc ghi trên lượt, nếu không sửa xong tải lại trang là
     // thấy bảng cũ.
-    var savedColumnMaps = Model.SourceFiles
-        .Where(s => s.Kind == SourceFileKind.Spreadsheet && !string.IsNullOrWhiteSpace(s.ColumnMap))
-        .GroupBy(s => (s.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
-        .ToDictionary(g => g.Key,
-            g => ICOGenerator.Services.Requirements.Maps.SourceColumnMapBuilder.Parse(g.Last().ColumnMap),
-            StringComparer.OrdinalIgnoreCase);
+    var savedColumnMaps = Model.SavedColumnMaps;
 
     // GỘP CÂU DẪN VÀO THẺ HỎI: ở lượt gộp, Message chỉ là câu dẫn ngắn ("mình hỏi nhanh mấy điểm sau")
     // — render nó thành bong bóng riêng phía trên thẻ là hai khung liền nhau nói cùng một ý, vì bản thân
@@ -133,8 +130,7 @@
     // tự ráp ở bước "Write Requirement" (FlowMapDraftService) — xem docs/requirement-flow.md.
     //
     // "Đã có bản Brief" tính CẢ bản đã duyệt (V{n}) — xem WriteRequirementGate.Resolve.
-    var writeReqGate = ICOGenerator.Services.Requirements.Gates.WriteRequirementGate.Resolve(
-        conversations, workflowRuns, briefExists: productBriefs.Count > 0);
+    var writeReqGate = Model.WriteGate;
     var writeReqState = writeReqGate.Value;
     var writeReqOpen = writeReqGate.IsOpen;
 
@@ -150,8 +146,7 @@
     // Lượt vẫn được LƯU nguyên văn: nó là tín hiệu mở cổng (writeReqGate.RequirementReady) và vẫn nằm trong
     // transcript; đây thuần là chuyện vẽ hay không vẽ. Luật nằm ở RequirementReadinessGate.InviteTurnToHide
     // để requirements.js (frame done) và đường tải lại trang này không có hai bản chép tay.
-    var hiddenInviteTurnId = ICOGenerator.Services.Requirements.Gates.RequirementReadinessGate
-        .InviteTurnToHide(conversations)?.Id;
+    var hiddenInviteTurnId = Model.HiddenInviteTurnId;
 
     // Nhãn KHÔNG còn là "✓ Đúng hết — tạo tài liệu": cụm "đúng hết" là lời gật đầu cho một bản tổng kết
     // ngay phía trên nút, mà bản đó đã gỡ (xem chú thích ở cổng #writeReqZone). Giữ lại thì nút hỏi người
@@ -167,13 +162,12 @@
     var writeReqTitle = "BA đã thu thập đủ thông tin — tạo bản mô tả sản phẩm.";
 
     // Tài liệu nguồn (ảnh/PDF) người dùng upload cho project + cờ vision của model BA (để cảnh báo).
-    var sourceFiles = Model.SourceFiles.OrderByDescending(x => x.CreatedAt).ToList();
-    var baSupportsVision = ViewBag.BaSupportsVision is bool bv && bv;
+    var sourceFiles = project.SourceFiles.OrderByDescending(x => x.CreatedAt).ToList();
+    var baSupportsVision = Model.BaModelSupportsVision;
 
     // Panel tiến độ khai thác (bản đồ bao phủ đã parse) — render lần đầu ở server, sau đó frame done của
     // ChatStream cập nhật live (markup phải khớp renderCoverage trong requirements.js).
-    var coverage = ViewBag.Coverage as IReadOnlyList<ICOGenerator.Contracts.Requirements.CoverageMapItem>
-        ?? new List<ICOGenerator.Contracts.Requirements.CoverageMapItem>();
+    var coverage = Model.Coverage;
     // Các danh sách chắt lọc KHÔNG có cái nào lên màn hình: OpenQuestions ra đời cùng bản đồ này
     // (RequirementCoverageService), phần phạm vi màn hình đi theo nhịp thưa của riêng nó — cả hai đi
     // thẳng vào đường tiêu thụ của máy: ngữ cảnh chat của BA và bảng màn hình ở trạng thái chờ duyệt.
@@ -184,7 +178,7 @@
     // Tiến độ panel: mẫu số là TỔNG số nhóm (không rút theo [KHÔNG ÁP DỤNG]) và nhóm không áp dụng tính
     // là đã xong cho thanh — xem CoverageProgress. Công thức nằm trong parser để bản server render đây và
     // bản JS cập nhật live (renderCoverage) không lệch nhau.
-    var coverageProgress = ICOGenerator.Services.Requirements.Coverage.CoverageMapParser.Progress(coverage);
+    var coverageProgress = Model.CoverageProgress;
 
     // "Chào lại" cho phỏng vấn dài (F): khi quay lại một dự án đang dở (đã có tiến độ nhưng chưa xong,
     // và requirement chưa được mời chốt), nói rõ còn bao nhiêu nhóm thông tin cần làm rõ.
@@ -284,7 +278,7 @@
 
                 <input type="hidden"
                        name="projectId"
-                       value="@Model.Id" />
+                       value="@project.Id" />
 
                 <button class="side-action" type="submit" disabled="@chatLocked"
                         title="@(readOnlyChat ? "Chỉ người tạo dự án mới được mở hội thoại mới" : pocLocked ? "Bản demo đã được nghiệm thu — rút nghiệm thu ở trang POC Review để chat lại" : null)">
@@ -615,8 +609,7 @@
                             // và khi BA lỡ hỏi lại, họ cũng không có bằng chứng nào để chỉ ra điều đó.
                             // Lượt đang giữ thẻ hỏi SỐNG không tới được đây: nó đã `continue` ở trên vì
                             // bong bóng của nó CHÍNH LÀ thẻ hỏi.
-                            var pastQuestions = ICOGenerator.Services.Requirements.Chat.ConversationTurnRenderer
-                                .ParseQuestions(group.Conversation.Questions);
+                            var pastQuestions = Model.QuestionsFor(group.Conversation.Id);
                         }
                         @if (pastQuestions.Any())
                         {
@@ -638,8 +631,7 @@
                             // đây không phải việc người dùng phải làm — chỉ là chỗ mở ra sửa khi họ muốn. Lưu
                             // xong KHÔNG gửi tin nhắn nào vào hội thoại: bảng đã lưu được đính vào mọi lượt sau
                             // (SourceContextBuilder), nên nói thêm một câu chỉ làm lạc nhịp phỏng vấn.
-                            var turnColumns = ICOGenerator.Services.Requirements.Maps.SourceColumnMapBuilder
-                                .Parse(group.Conversation.ColumnMap)
+                            var turnColumns = Model.ColumnMapFor(group.Conversation.Id)
                                 .GroupBy(c => (c.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
                                 .Select(g => (File: g.Key, Rows: savedColumnMaps.TryGetValue(g.Key, out var saved) && saved.Count > 0 ? saved : g.ToList()))
                                 .ToList();
@@ -845,7 +837,7 @@
                               class="write-req write-req-@writeReqState"
                               onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Đang tạo tài liệu…';">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="projectId" value="@Model.Id" />
+                            <input type="hidden" name="projectId" value="@project.Id" />
                             <button class="btn write-req-btn primary"
                                     type="submit"
                                     data-idle-label="@writeReqLabel"
@@ -893,7 +885,7 @@
                 <div class="composer-locked">
                     <i class="bi bi-eye" aria-hidden="true"></i>
                     <span>
-                        Bạn đang xem hội thoại ở chế độ chỉ đọc. Chỉ người tạo dự án@(string.IsNullOrWhiteSpace(Model.CreatedByUsername) ? "" : $" ({Model.CreatedByUsername})") mới được trao đổi với BA.
+                        Bạn đang xem hội thoại ở chế độ chỉ đọc. Chỉ người tạo dự án@(string.IsNullOrWhiteSpace(project.CreatedByUsername) ? "" : $" ({project.CreatedByUsername})") mới được trao đổi với BA.
                     </span>
                 </div>
             }
@@ -902,9 +894,9 @@
                 <div class="composer-locked">
                     <i class="bi bi-lock" aria-hidden="true"></i>
                     <span>
-                        Bản demo đã được nghiệm thu@(string.IsNullOrWhiteSpace(Model.PocAcceptedBy) ? "" : $" bởi {Model.PocAcceptedBy}") nên hội thoại đang khoá.
+                        Bản demo đã được nghiệm thu@(string.IsNullOrWhiteSpace(project.PocAcceptedBy) ? "" : $" bởi {project.PocAcceptedBy}") nên hội thoại đang khoá.
                         Muốn trao đổi tiếp, bấm <b>Withdraw Approve</b> ở
-                        <a asp-controller="Projects" asp-action="PocReview" asp-route-projectId="@Model.Id">trang POC Review</a>.
+                        <a asp-controller="Projects" asp-action="PocReview" asp-route-projectId="@project.Id">trang POC Review</a>.
                     </span>
                 </div>
             }
@@ -943,7 +935,7 @@
 
                 <input type="hidden"
                        name="projectId"
-                       value="@Model.Id" />
+                       value="@project.Id" />
 
               <textarea id="messageInput"
                           rows="1"
@@ -1029,7 +1021,7 @@
         <h2 id="sourceModalTitle">Context</h2>
 
         @Html.AntiForgeryToken()
-        <input type="hidden" id="sourceModalProjectId" value="@Model.Id" />
+        <input type="hidden" id="sourceModalProjectId" value="@project.Id" />
 
         @if (!baSupportsVision)
         {
@@ -1113,7 +1105,7 @@
 @if (canViewPermissionMatrix)
 {
 <div id="permissionModal" class="req-modal-overlay"
-     data-load-url="@Url.Action("PermissionMatrix", "Requirements", new { projectId = Model.Id })">
+     data-load-url="@Url.Action("PermissionMatrix", "Requirements", new { projectId = project.Id })">
     <div class="requirement-modal permission-modal">
 
         <div class="modal-header">
@@ -1259,7 +1251,7 @@
                 <form asp-action="Approve" method="post" id="briefApproveForm">
                     <input type="hidden"
                            name="projectId"
-                           value="@Model.Id" />
+                           value="@project.Id" />
 
                     <button class="btn approve">
                         Approve this requirement
@@ -1272,7 +1264,7 @@
 </div>
 
 @section Breadcrumb {
-    Projects <span class="sep">&rsaquo;</span> @Model.Name <span class="sep">&rsaquo;</span> <b>Requirements</b>
+    Projects <span class="sep">&rsaquo;</span> @project.Name <span class="sep">&rsaquo;</span> <b>Requirements</b>
 }
 
 @section Styles {
@@ -1293,7 +1285,7 @@
     <script src="~/js/requirements.js" asp-append-version="true"></script>
     <script src="~/js/doc-history.js" asp-append-version="true"></script>
     <script>
-        window.REQUIREMENTS_PROJECT_ID = '@Model.Id';
+        window.REQUIREMENTS_PROJECT_ID = '@project.Id';
         // Người có quyền DeliveryAdvance (TeamDev/Admin) được dẫn sang Agent Dashboard để duyệt/đẩy bước;
         // user thường chỉ thấy thông báo bàn giao "POC đã sẵn sàng".
         window.REQUIREMENTS_CAN_ADVANCE = @((await Permissions.HasPermissionAsync(User, AppPermission.DeliveryAdvance)) ? "true" : "false");

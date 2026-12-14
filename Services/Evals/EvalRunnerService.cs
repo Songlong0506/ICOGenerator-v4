@@ -12,6 +12,7 @@ using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Llm.Cost;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Evals;
 

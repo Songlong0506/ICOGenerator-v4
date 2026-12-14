@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Notifications.Channels;
 
@@ -26,10 +27,10 @@ public sealed class BoschEmailServerNotificationChannel : INotificationChannel
     };
 
     private readonly HttpClient _http;
-    private readonly NotificationOptions _options;
+    private readonly NotificationSettings _options;
     private readonly ILogger<BoschEmailServerNotificationChannel> _logger;
 
-    public BoschEmailServerNotificationChannel(HttpClient http, NotificationOptions options, ILogger<BoschEmailServerNotificationChannel> logger)
+    public BoschEmailServerNotificationChannel(HttpClient http, NotificationSettings options, ILogger<BoschEmailServerNotificationChannel> logger)
     {
         _http = http;
         _options = options;
@@ -80,7 +81,7 @@ public sealed class BoschEmailServerNotificationChannel : INotificationChannel
     }
 
     // Ghép URL tuyệt đối tới endpoint gửi mail; chuẩn hóa dấu '/' thừa ở hai đầu.
-    public static Uri BuildUri(EmailServerChannelOptions email)
+    public static Uri BuildUri(EmailServerChannelSettings email)
     {
         var baseUrl = (email.BaseUrl ?? string.Empty).Trim().TrimEnd('/');
         var path = (email.SendMailApi ?? string.Empty).Trim().TrimStart('/');
@@ -90,7 +91,7 @@ public sealed class BoschEmailServerNotificationChannel : INotificationChannel
     // Dựng request theo hợp đồng API (To/From/Subject/Body). Người nhận = hợp(To cố định, email opt-in), khử
     // trùng lặp không phân biệt hoa thường; nếu OnlySendToTesterEmail thì lọc về danh sách tester (CHỐT AN
     // TOÀN). Tách static để test được mà không cần mạng.
-    public static SendMailRequest BuildRequest(EmailServerChannelOptions email, NotificationMessage message)
+    public static SendMailRequest BuildRequest(EmailServerChannelSettings email, NotificationMessage message)
     {
         var recipients = MergeRecipients(email.To, message.EmailRecipients);
 

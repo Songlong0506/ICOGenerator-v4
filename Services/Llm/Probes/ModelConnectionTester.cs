@@ -6,6 +6,7 @@ using ICOGenerator.Domain;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm.Providers;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Llm.Probes;
 

@@ -56,7 +56,7 @@ Luật bất di bất dịch:
 
 > Đã kiểm chứng: không layer nào dưới `Application` `using` ngược lên `Application`/`Controllers`.
 > Ngoại lệ *có chủ đích* ở chiều `Controllers → Services`: service cắt ngang không thuộc về một use
-> case cụ thể — chủ yếu `Services.Security` (`IPermissionService`/`[RequirePermission]`, 16 controller), thêm vài chỗ lẻ
+> case cụ thể — chủ yếu `Services.Security` (`IPermissionService`/`IProjectAccessGuard`, 8 controller), thêm vài chỗ lẻ
 > (`Artifacts`, `Workflows`, `Identity`, `Feedback`, `Budget`, `Data`). Đây là nợ đã biết, không
 > phải mẫu để nhân rộng: logic nghiệp vụ mới vẫn phải đi qua `Application`.
 
@@ -72,13 +72,15 @@ Extensions/              # ApplicationServiceCollectionExtensions — NƠI DUY N
 Domain/                  # Entity nghiệp vụ + Enums/ + Security/PermissionCatalog. Không phụ thuộc gì.
 Contracts/               # DTO hợp đồng dữ liệu (BrdDto, FsdDto, ProductBriefDto...) — POCO thuần
 Configuration/           # POCO cấu hình bind từ appsettings (IdentityServerSettings — gồm cả công tắc đăng nhập cục bộ LocalRole;
-                         #   EmployeeApiSettings — đồng bộ dữ liệu tổ chức; DebugMcpSettings — endpoint MCP debug)
+                         #   EmployeeApiSettings — đồng bộ dữ liệu tổ chức; DebugMcpSettings — endpoint MCP debug;
+                         #   LlmSettings — section "Llm"; NotificationSettings — kênh Teams/email; DatabaseLogSettings)
 Localization/            # Loc (lấy câu chữ viết cho NGƯỜI theo ngôn ngữ) + Text.resx — mọi tầng đều dùng được
 Data/                    # AppDbContext, IApiKeyProtector (interface AppDbContext cần), UtcDateTimeConverter
 Migrations/              # EF migrations (SQL-Server-specific, tự sinh — không sửa tay)
 Application/             # Use case theo khu vực màn hình:
   Account/ Agents/ AgentDashboard/ Audit/ Documents/ Evals/ Feedback/ Models/ Notifications/
   Poc/ Projects/ Prompts/ Quality/ Requirements/ Roles/ Settings/ SystemLogs/ Usage/
+  UserRoles/             # Gán/thu hồi vai qua IdentityServer, tìm user LDAP (UserRolesController gọi các use case này)
   Workflows/             # Thao tác trên pipeline (duyệt/từ chối/yêu cầu sửa/chạy lại bước, trạng thái workflow)
   DebugInspection/       # Query chỉ đọc cho endpoint MCP debug
 Services/
@@ -104,7 +106,7 @@ Services/
                          #   OrganizationSyncJob (Hangfire), OrgUnitSyncService, AssociateSyncService, EmployeeApiClient
   Notifications/         # NotificationService + Channels/ (Teams webhook, SMTP email, Bosch Email Server API)
   Prompts/               # PromptTemplateService, DbPromptOverrideProvider, PromptFileCatalog
-  Poc/                   # Mọi thứ của POC: PocTemplate/PocAudit/PocSpec, tầng tự kiểm (PocRuntimeChecker, PocUatCoverage...),
+  Poc/                   # Mọi thứ của POC: PocTemplate/PocAudit/PocSpec, tầng tự kiểm (IPocRuntimeChecker/PlaywrightPocRuntimeChecker, PocUatCoverage...),
                          #   PlaywrightBrowserCache, PocUatGate, biến thể POC (PocVariantRunner + PocVariantWorker)
   Repositories/          # Repo git đích của dự án: GitCli, ProjectGitSettings, ProjectRepositoryLayout,
                          #   ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
@@ -112,7 +114,7 @@ Services/
     Chat/                #   BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
     Interview/           #   InterviewJudge, nhịp và luật câu hỏi
     Coverage/            #   bản đồ bao phủ và các guard của nó
-    Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, DesignGates
+    Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, FlowMapGate, UxDesignGate, ReportMapGate
     Maps/                #   FlowMap, ReportMap, PermissionMatrix, SourceColumnMap (builder + draft service)
     Ux/                  #   bản thiết kế UX (UxBlueprint*, UxDesignService, UxGoldenCases)
     Spec/                #   lắp và vá spec màn hình, AiDesignSpecFormat
@@ -120,7 +122,7 @@ Services/
     Documents/           #   ProductBriefDraftService, RequirementDocsService, prompt builder/parser/generator
     Templates/           # RequirementTemplateService, DocxTemplateWriter (điền template .docx),
                          #   MarkdownDocxWriter (Markdown -> .docx có bìa/mục lục/heading/bảng)
-  Security/              # PermissionService, RequirePermissionAttribute, AesApiKeyProtector, AuditLogger
+  Security/              # PermissionService, ProjectAccessGuard, AesApiKeyProtector, AuditLogger
   Settings/              # AppSettingsFileStore (đọc/ghi appsettings từ màn hình Settings)
   Tools/                 # Tool cho agent: WorkspaceTools, CommandTools, GitTools, ToolAllowlists
     Abstractions/        #   interface/record hợp đồng (IToolExecutionLogger)
@@ -129,6 +131,8 @@ Services/
     PullRequests/        #   GitHubPullRequestPublisher, PullRequestUrlBuilder, GitRemoteUrl
   Workflows/             # WorkflowOrchestrator, AgentTaskWorker (BackgroundService), DeliveryPipeline,
                          #   WorkflowTaskPromptBuilder, TestVerdictParser, WorkflowProgressReporter
+Web/Filters/             # Filter/attribute của MVC: [RequirePermission], [RequireProjectAccess], filter dashboard Hangfire.
+                         #   Ở tầng web chứ không ở Services/Security vì chúng phụ thuộc pipeline MVC (ActionFilter)
 Controllers/             # 19 MVC controller mỏng (xem docs/screens-and-permissions.md)
 Mcp/                     # Tầng vào thứ hai, mỏng như controller: tool MCP debug chỉ đọc (DebugMcpTools) + chốt
                          #   bearer token — gọi Application/DebugInspection (xem docs/operations.md)

@@ -5,6 +5,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Llm.Probes;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Llm;
 

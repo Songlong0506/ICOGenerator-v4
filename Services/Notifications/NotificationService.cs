@@ -4,6 +4,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Common;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Notifications;
 
@@ -35,13 +36,13 @@ public class NotificationService : INotificationService
 
     private readonly AppDbContext _db;
     private readonly IEnumerable<INotificationChannel> _channels;
-    private readonly NotificationOptions _options;
+    private readonly NotificationSettings _options;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
         AppDbContext db,
         IEnumerable<INotificationChannel> channels,
-        NotificationOptions options,
+        NotificationSettings options,
         ILogger<NotificationService> logger)
     {
         _db = db;

@@ -1,6 +1,6 @@
 using ICOGenerator.Application.Quality;
 using ICOGenerator.Domain.Enums;
-using ICOGenerator.Services.Security;
+using ICOGenerator.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ICOGenerator.Controllers;

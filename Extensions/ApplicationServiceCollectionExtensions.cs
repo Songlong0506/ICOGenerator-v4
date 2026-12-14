@@ -73,6 +73,7 @@ using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Llm.Probes;
 using ICOGenerator.Services.Llm.Providers;
+using ICOGenerator.Application.UserRoles;
 
 namespace ICOGenerator.Extensions;
 
@@ -426,6 +427,13 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetRolePermissionMatrixQuery>();
         services.AddScoped<SyncRolePermissionsWithIdentityServerUseCase>();
         services.AddScoped<UpdateRolePermissionsUseCase>();
+        // Màn User Roles: đọc role / user và gán / thu hồi role trên IdentityServer.
+        services.AddScoped<IsIdentityServerSessionExpiredQuery>();
+        services.AddScoped<GetIdentityServerRolesQuery>();
+        services.AddScoped<SearchLdapUsersQuery>();
+        services.AddScoped<GetUsersByRoleQuery>();
+        services.AddScoped<AssignUserRoleUseCase>();
+        services.AddScoped<WithdrawUserRoleUseCase>();
         return services;
     }
 
@@ -435,6 +443,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetDocumentDownloadQuery>();
         services.AddScoped<GenerateRequirementDraftUseCase>();
         services.AddScoped<ChatWithBAUseCase>();
+        services.AddScoped<RetryBAChatTurnUseCase>();
+        services.AddScoped<EditLastBAChatMessageUseCase>();
+        services.AddScoped<RegenerateBAChatReplyUseCase>();
+        services.AddScoped<GetBAChatReplyStateQuery>();
+        services.AddScoped<AcknowledgeSourcesUseCase>();
         services.AddScoped<ApproveRequirementUseCase>();
         services.AddScoped<ApproveStageUseCase>();
         services.AddScoped<RejectStageUseCase>();
@@ -454,6 +467,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<DispatchPocFeedbackUseCase>();
         services.AddScoped<GetLearnedChecklistQuery>();
         services.AddScoped<SaveLearnedChecklistUseCase>();
+        services.AddScoped<DisableLearnedChecklistBucketUseCase>();
+        services.AddScoped<BlockLearnedChecklistItemUseCase>();
+        services.AddScoped<DeleteLearnedChecklistItemUseCase>();
         services.AddScoped<ConfirmSourceColumnMapUseCase>();
         services.AddScoped<ConfirmPermissionMatrixUseCase>();
         services.AddScoped<GetPermissionMatrixQuery>();
@@ -466,6 +482,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetAgentStatsQuery>();
         services.AddScoped<GetWorkflowStatusQuery>();
         services.AddScoped<StreamWorkflowProgressQuery>();
+        services.AddScoped<GetActiveAgentsQuery>();
         services.AddScoped<GetAgentActivityQuery>();
         services.AddScoped<GetAgentCallLogsQuery>();
         services.AddScoped<GetCallLogDetailQuery>();
@@ -649,7 +666,7 @@ public static class ApplicationServiceCollectionExtensions
         // Kênh NGOÀI (Teams/email) — OPT-IN: bind section "Notifications" (mặc định TẮT nên không gửi gì và
         // không có overhead mạng). Teams cần HttpClient (typed client như GitHubPullRequestPublisher); Email
         // dùng SmtpClient của BCL nên chỉ cần singleton. Cả hai self-disable khi thiếu cấu hình.
-        var options = configuration.GetSection("Notifications").Get<NotificationOptions>() ?? new NotificationOptions();
+        var options = configuration.GetSection(NotificationSettings.SectionName).Get<NotificationSettings>() ?? new NotificationSettings();
         services.AddSingleton(options);
         services.AddHttpClient<INotificationChannel, TeamsNotificationChannel>();
         services.AddSingleton<INotificationChannel, EmailNotificationChannel>();

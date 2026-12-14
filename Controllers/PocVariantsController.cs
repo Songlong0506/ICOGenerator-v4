@@ -1,9 +1,9 @@
 using ICOGenerator.Localization;
 using ICOGenerator.Application.Projects;
 using ICOGenerator.Domain.Enums;
-using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Mvc;
 using ICOGenerator.Application.Poc;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 

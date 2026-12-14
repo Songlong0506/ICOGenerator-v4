@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Llm;
+namespace ICOGenerator.Configuration;
 
 /// <summary>
 /// Cấu hình chung của MỌI lời gọi LLM (section <c>"Llm"</c> trong appsettings.json), gom về một chỗ:
@@ -8,14 +8,14 @@ namespace ICOGenerator.Services.Llm;
 ///
 /// Trước đây mỗi nơi gọi model tự đọc <c>Llm:RequestTimeoutSeconds</c> kèm một hằng mặc định RIÊNG
 /// (<c>LlmClient</c>, <c>AgentRunService</c>, <c>EvalRunnerService</c>) — sửa mặc định ở một chỗ là lệch
-/// ngay với hai chỗ kia. Giờ chỉ còn một nguồn: cùng kiểu <see cref="Budget.BudgetPolicy"/>, POCO này có
+/// ngay với hai chỗ kia. Giờ chỉ còn một nguồn: cùng kiểu <c>Services.Budget.BudgetPolicy</c>, POCO này có
 /// ctor nhận <see cref="IConfiguration"/> cho DI và một ctor thuần cho test.
 /// </summary>
 public sealed class LlmSettings
 {
     public const string SectionName = "Llm";
 
-    /// <summary>Deadline TỔNG cho một lời gọi model (timeout mạng của SDK bị tắt trong <see cref="OpenAIChatClientFactory"/>).</summary>
+    /// <summary>Deadline TỔNG cho một lời gọi model (timeout mạng của SDK bị tắt trong <c>OpenAIChatClientFactory</c>).</summary>
     public int RequestTimeoutSeconds { get; }
 
     /// <summary>
@@ -48,7 +48,7 @@ public sealed class LlmSettings
 
     /// <summary>
     /// Đường dẫn lệnh <c>claude</c> (Claude Code CLI) cho các model có Endpoint <c>claude-code://…</c>. Trống ⇒
-    /// tự tìm trong PATH và các chỗ cài hay gặp, xem <see cref="ClaudeCodeCli.FindBinary"/>.
+    /// tự tìm trong PATH và các chỗ cài hay gặp, xem <c>ClaudeCodeCli.FindBinary</c>.
     /// </summary>
     public string ClaudeCodeBinaryPath { get; }
 
@@ -58,7 +58,7 @@ public sealed class LlmSettings
     /// <c>Llm:Proxy</c> chỉ áp cho HttpClient của app, còn biến <c>HTTPS_PROXY</c> của máy thường trỏ thẳng
     /// vào proxy công ty đòi NTLM/Kerberos mà CLI không trả lời được. Giá trị rỗng = gỡ biến đó khỏi môi trường
     /// của CLI. Khi <c>Llm:Proxy</c> bật và KHÔNG dùng credential Windows (tức trỏ vào relay), <c>HTTPS_PROXY</c>/
-    /// <c>HTTP_PROXY</c> mặc định lấy theo <c>Llm:Proxy:Address</c>. Xem <see cref="ClaudeCodeCli.ApplyEnvironment"/>.
+    /// <c>HTTP_PROXY</c> mặc định lấy theo <c>Llm:Proxy:Address</c>. Xem <c>ClaudeCodeCli.ApplyEnvironment</c>.
     /// </summary>
     public IReadOnlyDictionary<string, string> ClaudeCodeEnvironment { get; }
 

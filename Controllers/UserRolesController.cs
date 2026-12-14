@@ -1,9 +1,10 @@
 using ICOGenerator.Localization;
 using ICOGenerator.Application.Roles;
+using ICOGenerator.Application.UserRoles;
 using ICOGenerator.Domain.Enums;
-using ICOGenerator.Services.Identity;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Mvc;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 
@@ -22,24 +23,36 @@ namespace ICOGenerator.Controllers;
 [RequirePermission(AppPermission.UserRolesView, AppPermission.AdministrationManageRoles)]
 public class UserRolesController : Controller
 {
-    private readonly IdentityServerService _identityServer;
     private readonly IPermissionService _permissions;
+    private readonly IsIdentityServerSessionExpiredQuery _isSessionExpiredQuery;
     private readonly GetRolePermissionMatrixQuery _getRolePermissionMatrixQuery;
     private readonly SyncRolePermissionsWithIdentityServerUseCase _syncRolePermissionsUseCase;
-    private readonly ILogger<UserRolesController> _logger;
+    private readonly GetIdentityServerRolesQuery _getRolesQuery;
+    private readonly SearchLdapUsersQuery _searchUsersQuery;
+    private readonly GetUsersByRoleQuery _getUsersByRoleQuery;
+    private readonly AssignUserRoleUseCase _assignUseCase;
+    private readonly WithdrawUserRoleUseCase _withdrawUseCase;
 
     public UserRolesController(
-        IdentityServerService identityServer,
         IPermissionService permissions,
+        IsIdentityServerSessionExpiredQuery isSessionExpiredQuery,
         GetRolePermissionMatrixQuery getRolePermissionMatrixQuery,
         SyncRolePermissionsWithIdentityServerUseCase syncRolePermissionsUseCase,
-        ILogger<UserRolesController> logger)
+        GetIdentityServerRolesQuery getRolesQuery,
+        SearchLdapUsersQuery searchUsersQuery,
+        GetUsersByRoleQuery getUsersByRoleQuery,
+        AssignUserRoleUseCase assignUseCase,
+        WithdrawUserRoleUseCase withdrawUseCase)
     {
-        _identityServer = identityServer;
         _permissions = permissions;
+        _isSessionExpiredQuery = isSessionExpiredQuery;
         _getRolePermissionMatrixQuery = getRolePermissionMatrixQuery;
         _syncRolePermissionsUseCase = syncRolePermissionsUseCase;
-        _logger = logger;
+        _getRolesQuery = getRolesQuery;
+        _searchUsersQuery = searchUsersQuery;
+        _getUsersByRoleQuery = getUsersByRoleQuery;
+        _assignUseCase = assignUseCase;
+        _withdrawUseCase = withdrawUseCase;
     }
 
     public async Task<IActionResult> Index()
@@ -49,7 +62,7 @@ public class UserRolesController : Controller
         // SSO: access_token đã hết hạn ⇒ challenge lại OIDC NGAY khi vào trang (thường im lặng vì phiên IdP
         // còn sống) để lấy token mới, tránh vào trang rồi mới thấy mọi thứ rỗng. Ở chế độ cục bộ luôn false
         // ⇒ render bình thường. Người chỉ vào để cấu hình ma trận quyền thì không cần token IS4.
-        if (canViewUserRoles && await _identityServer.IsSessionExpiredAsync())
+        if (canViewUserRoles && await _isSessionExpiredQuery.ExecuteAsync())
             return RedirectToAction("ReAuth", "Account", new { returnUrl = Url.Action(nameof(Index)) });
 
         // Ma trận cho popup Permissions — chỉ nạp khi được cấu hình quyền; null ⇒ view ẩn nút Permissions.
@@ -80,132 +93,74 @@ public class UserRolesController : Controller
     [RequirePermission(AppPermission.UserRolesView)]
     public async Task<IActionResult> Roles()
     {
-        try
+        var result = await _getRolesQuery.ExecuteAsync();
+        return result.Status switch
         {
-            var roles = await _identityServer.GetAllRolesAsync();
-            return Json(new { ok = true, items = roles.Select(r => new { id = r.Id, name = r.Name }) });
-        }
-        catch (IdentityServerSessionExpiredException)
-        {
-            return SessionExpiredJson();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not fetch the role list from IdentityServer.");
-            return Json(new { ok = false, message = Loc.T("UserRolesController.Roles") });
-        }
+            IdentityServerCallStatus.Ok => Json(new { ok = true, items = result.Value!.Select(r => new { id = r.Id, name = r.Name }) }),
+            IdentityServerCallStatus.SessionExpired => SessionExpiredJson(),
+            _ => Json(new { ok = false, message = Loc.T("UserRolesController.Roles") })
+        };
     }
 
-    // Gợi ý người dùng LDAP cho ô autocomplete trong popup người dùng của role. Bỏ qua từ khóa quá ngắn để không spam IS4.
+    // Gợi ý người dùng LDAP cho ô autocomplete trong popup người dùng của role.
     [HttpGet]
     [RequirePermission(AppPermission.UserRolesView)]
-    public async Task<IActionResult> SearchUsers(string searchKey)
-    {
-        searchKey = searchKey?.Trim() ?? string.Empty;
-        if (searchKey.Length < 2)
-            return Json(new { ok = true, items = Array.Empty<object>() });
-
-        try
-        {
-            var users = await _identityServer.SearchLdapUserAsync(searchKey);
-            return Json(new { ok = true, items = users.Select(MapUser) });
-        }
-        catch (IdentityServerSessionExpiredException)
-        {
-            return SessionExpiredJson();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "LDAP user lookup failed for search key {SearchKey}.", searchKey);
-            return Json(new { ok = false, message = Loc.T("UserRolesController.SearchUsers") });
-        }
-    }
+    public async Task<IActionResult> SearchUsers(string searchKey) =>
+        UsersJson(await _searchUsersQuery.ExecuteAsync(searchKey), () => Loc.T("UserRolesController.SearchUsers"));
 
     // Người dùng đang có một role — đổ vào popup của role đó, mỗi hàng có icon xóa (Withdraw).
     [HttpGet]
     [RequirePermission(AppPermission.UserRolesView)]
-    public async Task<IActionResult> UsersByRole(string roleName)
-    {
-        roleName = roleName?.Trim() ?? string.Empty;
-        if (roleName.Length == 0)
-            return Json(new { ok = true, items = Array.Empty<object>() });
-
-        try
-        {
-            var users = await _identityServer.GetUsersByRoleAsync(new UserByRoleRequest { RoleKeys = new[] { roleName } });
-            return Json(new { ok = true, items = users.Select(MapUser) });
-        }
-        catch (IdentityServerSessionExpiredException)
-        {
-            return SessionExpiredJson();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not fetch the user list for role {RoleName}.", roleName);
-            return Json(new { ok = false, message = Loc.T("UserRolesController.UsersByRole") });
-        }
-    }
+    public async Task<IActionResult> UsersByRole(string roleName) =>
+        UsersJson(await _getUsersByRoleQuery.ExecuteAsync(roleName), () => Loc.T("UserRolesController.UsersByRole"));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.UserRolesManage)]
-    public Task<IActionResult> Assign(string roleName, string userName) =>
-        AssignOrWithdrawAsync(roleName, userName, assign: true);
+    public async Task<IActionResult> Assign(string roleName, string userName) =>
+        RoleChangeJson(await _assignUseCase.ExecuteAsync(roleName, userName), roleName, userName, assign: true);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.UserRolesManage)]
-    public Task<IActionResult> Withdraw(string roleName, string userName) =>
-        AssignOrWithdrawAsync(roleName, userName, assign: false);
+    public async Task<IActionResult> Withdraw(string roleName, string userName) =>
+        RoleChangeJson(await _withdrawUseCase.ExecuteAsync(roleName, userName), roleName, userName, assign: false);
 
-    private async Task<IActionResult> AssignOrWithdrawAsync(string roleName, string userName, bool assign)
+    private IActionResult UsersJson(IdentityServerCallResult<IReadOnlyList<LdapUserVm>> result, Func<string> failureMessage) =>
+        result.Status switch
+        {
+            IdentityServerCallStatus.Ok => Json(new
+            {
+                ok = true,
+                items = result.Value!.Select(u => new
+                {
+                    userName = u.UserName,
+                    displayName = u.DisplayName,
+                    email = u.Email,
+                    department = u.Department
+                })
+            }),
+            IdentityServerCallStatus.SessionExpired => SessionExpiredJson(),
+            _ => Json(new { ok = false, message = failureMessage() })
+        };
+
+    private IActionResult RoleChangeJson(IdentityServerCallResult<bool> result, string roleName, string userName, bool assign)
     {
         roleName = roleName?.Trim() ?? string.Empty;
         userName = userName?.Trim() ?? string.Empty;
-        if (roleName.Length == 0 || userName.Length == 0)
-            return Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync") });
-
-        var request = new AssignRoleRequest
+        return result.Status switch
         {
-            ApiResource = _identityServer.ApiName,
-            UserName = userName,
-            RoleNames = new[] { roleName }
-        };
-
-        try
-        {
-            var success = assign
-                ? await _identityServer.AssignRoleAsync(request)
-                : await _identityServer.WithdrawRoleAsync(request);
-
-            if (!success)
-                return Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync.2") });
-
-            return Json(new
+            IdentityServerCallStatus.Invalid => Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync") }),
+            IdentityServerCallStatus.SessionExpired => SessionExpiredJson(),
+            IdentityServerCallStatus.Failed => Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync.5") }),
+            _ when !result.Value => Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync.2") }),
+            _ => Json(new
             {
                 ok = true,
                 message = assign
                     ? Loc.T("UserRolesController.AssignOrWithdrawAsync.3", roleName, userName)
                     : Loc.T("UserRolesController.AssignOrWithdrawAsync.4", roleName, userName)
-            });
-        }
-        catch (IdentityServerSessionExpiredException)
-        {
-            return SessionExpiredJson();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Updating role {RoleName} for {UserName} failed (assign={Assign}).", roleName, userName, assign);
-            return Json(new { ok = false, message = Loc.T("UserRolesController.AssignOrWithdrawAsync.5") });
-        }
+            })
+        };
     }
-
-    // Chỉ trả về các trường cần cho UI (không đẩy toàn bộ thông tin LDAP xuống trình duyệt).
-    private static object MapUser(LdapUserResponse u) => new
-    {
-        userName = u.UserName,
-        displayName = string.IsNullOrWhiteSpace(u.DisplayName) ? u.UserName : u.DisplayName,
-        email = u.Email,
-        department = string.IsNullOrWhiteSpace(u.Department) ? u.OrganizationUnit : u.Department
-    };
 }

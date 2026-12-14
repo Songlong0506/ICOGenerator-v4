@@ -1,8 +1,9 @@
 using ICOGenerator.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using ICOGenerator.Services.Security;
 
-namespace ICOGenerator.Services.Security;
+namespace ICOGenerator.Web.Filters;
 
 /// <summary>Loại tài nguyên mà id trên action trỏ tới — quyết định overload nào của
 /// <see cref="IProjectAccessGuard"/> được gọi.</summary>

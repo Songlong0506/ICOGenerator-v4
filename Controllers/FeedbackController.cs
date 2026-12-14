@@ -4,6 +4,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Feedback;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Mvc;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 

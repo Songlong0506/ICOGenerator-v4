@@ -6,21 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.AgentDashboard;
 
-// One agent that currently has work in flight (its task is Running or Retrying). Drives the
-// "đang chạy" indicator on the Manage Agent dashboard.
-public record ActiveAgentVm(
-    Guid AgentId, string TaskTitle, string TaskType, string Status,
-    Guid WorkflowRunId, string? StartedAt, int Attempt);
-
-// The live operation feed for one agent's in-flight (or most recent) task. Powers the debug popup:
-// the progress events are the actual steps the agent is taking (thinking / tool / observation / …).
-public record AgentActivityVm(
-    bool HasActivity, bool IsRunning,
-    Guid AgentId, string? AgentName,
-    string? TaskTitle, string? TaskType, string? TaskStatus,
-    Guid? WorkflowRunId, string? StartedAt, string? FinishedAt, int Attempt, string? Error,
-    IReadOnlyList<WorkflowProgressEventVm> Events, long LastEventSeq);
-
+/// <summary>
+/// Dòng thao tác trực tiếp của task đang chạy (hoặc task gần nhất) của một agent — nguồn của popup debug
+/// trên dashboard Manage Agent.
+/// </summary>
 public class GetAgentActivityQuery
 {
     private readonly AppDbContext _db;
@@ -32,26 +21,7 @@ public class GetAgentActivityQuery
         _progress = progress;
     }
 
-    public async Task<IReadOnlyList<ActiveAgentVm>> GetActiveAgentsAsync(Guid projectId)
-    {
-        return await _db.AgentTasks
-            .AsNoTracking()
-            .Where(x => x.ProjectId == projectId
-                        && x.AgentId != null
-                        && (x.Status == AgentTaskStatus.Running || x.Status == AgentTaskStatus.Retrying))
-            .OrderByDescending(x => x.StartedAt)
-            .Select(x => new ActiveAgentVm(
-                x.AgentId!.Value,
-                x.Title,
-                x.Type.ToString(),
-                x.Status.ToString(),
-                x.WorkflowRunId,
-                x.StartedAt != null ? x.StartedAt.Value.ToString("o") : null,
-                x.Attempt))
-            .ToListAsync();
-    }
-
-    public async Task<AgentActivityVm> GetAgentActivityAsync(Guid projectId, Guid agentId, long afterSeq = 0)
+    public async Task<AgentActivityVm> ExecuteAsync(Guid projectId, Guid agentId, long afterSeq = 0)
     {
         var roleKey = await _db.Agents.AsNoTracking()
             .Where(x => x.Id == agentId)

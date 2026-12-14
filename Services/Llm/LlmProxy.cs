@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Llm;
 

@@ -33,7 +33,7 @@ public class BaseRoleTests
 
     [Theory]
     [InlineData("Prompts/Design/poc-template.html")]
-    [InlineData("Services/Poc/PocRuntimeChecker.cs")]
+    [InlineData("Services/Poc/PlaywrightPocRuntimeChecker.cs")]
     public void ShellAndRuntimeCheckerCarryTheSameBaseRoleList(string relativePath)
     {
         var source = File.ReadAllText(RepoFile(relativePath));

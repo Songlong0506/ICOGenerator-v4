@@ -6,6 +6,7 @@ using ICOGenerator.Services.Notifications.Channels;
 using MailKit.Security;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Tests.Notifications;
 
@@ -20,13 +21,13 @@ public class NotificationChannelsTests
     [Fact]
     public void Teams_IsEnabled_RequiresFlagAndWebhookUrl()
     {
-        var off = new TeamsNotificationChannel(new HttpClient(), new NotificationOptions(), NullLogger<TeamsNotificationChannel>.Instance);
+        var off = new TeamsNotificationChannel(new HttpClient(), new NotificationSettings(), NullLogger<TeamsNotificationChannel>.Instance);
         Assert.False(off.IsEnabled);
 
-        var noUrl = new TeamsNotificationChannel(new HttpClient(), new NotificationOptions { Teams = { Enabled = true } }, NullLogger<TeamsNotificationChannel>.Instance);
+        var noUrl = new TeamsNotificationChannel(new HttpClient(), new NotificationSettings { Teams = { Enabled = true } }, NullLogger<TeamsNotificationChannel>.Instance);
         Assert.False(noUrl.IsEnabled);
 
-        var on = new TeamsNotificationChannel(new HttpClient(), new NotificationOptions { Teams = { Enabled = true, WebhookUrl = "https://x/hook" } }, NullLogger<TeamsNotificationChannel>.Instance);
+        var on = new TeamsNotificationChannel(new HttpClient(), new NotificationSettings { Teams = { Enabled = true, WebhookUrl = "https://x/hook" } }, NullLogger<TeamsNotificationChannel>.Instance);
         Assert.True(on.IsEnabled);
     }
 
@@ -70,7 +71,7 @@ public class NotificationChannelsTests
     public async Task Teams_SendAsync_PostsPayloadToWebhook()
     {
         var handler = new CapturingHandler(HttpStatusCode.OK);
-        var options = new NotificationOptions { Teams = { Enabled = true, WebhookUrl = "https://teams.example/hook/abc" } };
+        var options = new NotificationSettings { Teams = { Enabled = true, WebhookUrl = "https://teams.example/hook/abc" } };
         var channel = new TeamsNotificationChannel(new HttpClient(handler), options, NullLogger<TeamsNotificationChannel>.Instance);
 
         await channel.SendAsync(Msg());
@@ -84,7 +85,7 @@ public class NotificationChannelsTests
     public async Task Teams_SendAsync_NoOp_WhenDisabled()
     {
         var handler = new CapturingHandler(HttpStatusCode.OK);
-        var channel = new TeamsNotificationChannel(new HttpClient(handler), new NotificationOptions(), NullLogger<TeamsNotificationChannel>.Instance);
+        var channel = new TeamsNotificationChannel(new HttpClient(handler), new NotificationSettings(), NullLogger<TeamsNotificationChannel>.Instance);
 
         await channel.SendAsync(Msg());
 
@@ -95,7 +96,7 @@ public class NotificationChannelsTests
     public async Task Teams_SendAsync_Swallows_HttpFailure()
     {
         var handler = new CapturingHandler(HttpStatusCode.InternalServerError);
-        var options = new NotificationOptions { Teams = { Enabled = true, WebhookUrl = "https://teams.example/hook" } };
+        var options = new NotificationSettings { Teams = { Enabled = true, WebhookUrl = "https://teams.example/hook" } };
         var channel = new TeamsNotificationChannel(new HttpClient(handler), options, NullLogger<TeamsNotificationChannel>.Instance);
 
         // Không ném dù webhook trả 500 (fail-open).
@@ -109,19 +110,19 @@ public class NotificationChannelsTests
     public void Email_IsEnabled_RequiresFlagHostAndFrom()
     {
         // Người nhận có thể đến per-message (opt-in cá nhân) nên IsEnabled KHÔNG còn đòi To.
-        Assert.False(new EmailNotificationChannel(new NotificationOptions(), NullLogger<EmailNotificationChannel>.Instance).IsEnabled);
+        Assert.False(new EmailNotificationChannel(new NotificationSettings(), NullLogger<EmailNotificationChannel>.Instance).IsEnabled);
 
-        var missingFrom = new NotificationOptions { Email = { Enabled = true, Host = "smtp" } };
+        var missingFrom = new NotificationSettings { Email = { Enabled = true, Host = "smtp" } };
         Assert.False(new EmailNotificationChannel(missingFrom, NullLogger<EmailNotificationChannel>.Instance).IsEnabled);
 
-        var ok = new NotificationOptions { Email = { Enabled = true, Host = "smtp", From = "a@b" } };
+        var ok = new NotificationSettings { Email = { Enabled = true, Host = "smtp", From = "a@b" } };
         Assert.True(new EmailNotificationChannel(ok, NullLogger<EmailNotificationChannel>.Instance).IsEnabled);
     }
 
     [Fact]
     public void Email_BuildMail_SetsFromRecipientsSubjectAndBody()
     {
-        var email = new EmailChannelOptions { Enabled = true, Host = "smtp", From = "noreply@bosch.com", To = new[] { "a@bosch.com", "b@bosch.com" } };
+        var email = new EmailChannelSettings { Enabled = true, Host = "smtp", From = "noreply@bosch.com", To = new[] { "a@bosch.com", "b@bosch.com" } };
         var mail = EmailNotificationChannel.BuildMail(email, Msg("https://app/x"));
 
         Assert.Equal("noreply@bosch.com", mail.From.Mailboxes.Single().Address);
@@ -135,7 +136,7 @@ public class NotificationChannelsTests
     [Fact]
     public void Email_BuildMail_MergesConfigToWithPerUserRecipients_Deduped()
     {
-        var email = new EmailChannelOptions { Enabled = true, Host = "smtp", From = "noreply@bosch.com", To = new[] { "team@bosch.com" } };
+        var email = new EmailChannelSettings { Enabled = true, Host = "smtp", From = "noreply@bosch.com", To = new[] { "team@bosch.com" } };
         var message = new NotificationMessage(NotificationType.WorkflowFailed, "T", "M", "P", null,
             new[] { "u1@bosch.com", "TEAM@bosch.com" }); // trùng To (khác hoa/thường) phải bị khử
 
@@ -159,14 +160,14 @@ public class NotificationChannelsTests
     [InlineData(465, false, SecureSocketOptions.None)]        // tắt tường minh thì tắt, kể cả ở cổng 465
     public void Email_SecurityMode_DistinguishesStartTlsFromImplicitTls(int port, bool useStartTls, SecureSocketOptions expected)
     {
-        var email = new EmailChannelOptions { Enabled = true, Host = "smtp", From = "a@b", Port = port, UseStartTls = useStartTls };
+        var email = new EmailChannelSettings { Enabled = true, Host = "smtp", From = "a@b", Port = port, UseStartTls = useStartTls };
 
         Assert.Equal(expected, EmailNotificationChannel.SecurityFor(email));
     }
 
     // ---------------- Bosch Email Server (HTTP API) ----------------
 
-    private static NotificationOptions BoschOk() => new()
+    private static NotificationSettings BoschOk() => new()
     {
         BoschEmail =
         {
@@ -180,9 +181,9 @@ public class NotificationChannelsTests
     [Fact]
     public void Bosch_IsEnabled_RequiresBaseUrlApiKeyAndFrom()
     {
-        Assert.False(new BoschEmailServerNotificationChannel(new HttpClient(), new NotificationOptions(), NullLogger<BoschEmailServerNotificationChannel>.Instance).IsEnabled);
+        Assert.False(new BoschEmailServerNotificationChannel(new HttpClient(), new NotificationSettings(), NullLogger<BoschEmailServerNotificationChannel>.Instance).IsEnabled);
 
-        var missingKey = new NotificationOptions { BoschEmail = { BaseUrl = "https://x", FromEmail = "a@b" } };
+        var missingKey = new NotificationSettings { BoschEmail = { BaseUrl = "https://x", FromEmail = "a@b" } };
         Assert.False(new BoschEmailServerNotificationChannel(new HttpClient(), missingKey, NullLogger<BoschEmailServerNotificationChannel>.Instance).IsEnabled);
 
         Assert.True(new BoschEmailServerNotificationChannel(new HttpClient(), BoschOk(), NullLogger<BoschEmailServerNotificationChannel>.Instance).IsEnabled);
@@ -191,7 +192,7 @@ public class NotificationChannelsTests
     [Fact]
     public void Bosch_BuildUri_JoinsBaseAndPath_NormalizingSlashes()
     {
-        var opts = new EmailServerChannelOptions { BaseUrl = "https://email.example/email-server-api/", SendMailApi = "/api/Email" };
+        var opts = new EmailServerChannelSettings { BaseUrl = "https://email.example/email-server-api/", SendMailApi = "/api/Email" };
         Assert.Equal("https://email.example/email-server-api/api/Email", BoschEmailServerNotificationChannel.BuildUri(opts).ToString());
     }
 
@@ -269,7 +270,7 @@ public class NotificationChannelsTests
     public async Task Bosch_SendAsync_NoOp_WhenDisabled()
     {
         var handler = new CapturingHandler(HttpStatusCode.OK);
-        var channel = new BoschEmailServerNotificationChannel(new HttpClient(handler), new NotificationOptions(), NullLogger<BoschEmailServerNotificationChannel>.Instance);
+        var channel = new BoschEmailServerNotificationChannel(new HttpClient(handler), new NotificationSettings(), NullLogger<BoschEmailServerNotificationChannel>.Instance);
 
         await channel.SendAsync(Msg());
 

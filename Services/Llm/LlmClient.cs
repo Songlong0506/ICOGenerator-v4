@@ -3,6 +3,7 @@ using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Llm.Providers;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Llm;
 

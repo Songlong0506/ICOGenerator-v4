@@ -1,6 +1,7 @@
 using ICOGenerator.Localization;
 using ICOGenerator.Application.Notifications;
 using Microsoft.AspNetCore.Mvc;
+using ICOGenerator.Web.Filters;
 
 namespace ICOGenerator.Controllers;
 
