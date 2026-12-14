@@ -4,6 +4,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Workflows;
 using Xunit;
+using ICOGenerator.Services.Requirements.Gates;
 
 namespace ICOGenerator.Tests.Requirements;
 

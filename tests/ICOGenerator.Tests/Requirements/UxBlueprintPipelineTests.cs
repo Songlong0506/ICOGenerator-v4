@@ -5,6 +5,8 @@ using ICOGenerator.Services.Evals;
 using ICOGenerator.Services.Requirements;
 using Xunit;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Requirements.Spec;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

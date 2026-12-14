@@ -8,6 +8,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Interview;
 
 namespace ICOGenerator.Tests.Requirements;
 

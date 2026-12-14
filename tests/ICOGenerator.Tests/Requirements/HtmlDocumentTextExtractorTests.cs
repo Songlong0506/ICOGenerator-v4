@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ICOGenerator.Services.Requirements;
 using Xunit;
+using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Tests.Requirements;
 

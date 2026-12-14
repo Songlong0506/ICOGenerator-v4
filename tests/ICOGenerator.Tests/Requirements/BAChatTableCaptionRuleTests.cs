@@ -43,7 +43,7 @@ public class BAChatTableCaptionRuleTests
     private const string ChatPromptKey = "BusinessAnalyst/requirement-chat.v4.md";
 
     // Luật của ô `purpose` đi cùng đặc tả màn hình, ở prompt thiết kế UX.
-    private const string BlueprintPromptKey = ICOGenerator.Services.Requirements.UxDesignService.BlueprintPromptKey;
+    private const string BlueprintPromptKey = ICOGenerator.Services.Requirements.Ux.UxDesignService.BlueprintPromptKey;
     private const string CoveragePromptKey = "BusinessAnalyst/requirement-coverage.v5.md";
 
     // Tầng 1: đừng viết ra câu đó. Ô "việc của màn" nói màn hình LÀ GÌ; ai làm gì thuộc bảng luồng.

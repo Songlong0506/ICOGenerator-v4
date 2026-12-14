@@ -3,6 +3,8 @@ using ICOGenerator.Data;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

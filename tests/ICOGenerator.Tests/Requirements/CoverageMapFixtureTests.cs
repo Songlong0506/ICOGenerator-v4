@@ -1,5 +1,6 @@
 using ICOGenerator.Services.Requirements;
 using Xunit;
+using ICOGenerator.Services.Requirements.Coverage;
 
 namespace ICOGenerator.Tests.Requirements;
 

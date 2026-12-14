@@ -15,6 +15,8 @@ using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Learning;
 using ICOGenerator.Services.Repositories;
+using ICOGenerator.Services.Requirements.Documents;
+using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Services.Workflows;
 

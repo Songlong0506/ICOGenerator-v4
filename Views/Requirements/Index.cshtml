@@ -1,3 +1,4 @@
+@using ICOGenerator.Services.Requirements.Sources
 @model Project
 @using ScreenText = ICOGenerator.Contracts.Requirements.RequirementScreenText
 @using CoverageStatus = ICOGenerator.Contracts.Requirements.CoverageStatus
@@ -98,7 +99,7 @@
     // câu chưa trả lời, và Message của lượt gộp chỉ là câu dẫn nên màn hình còn lại đúng một câu vô nghĩa.
     var lastBaQuestions = (lastItem != null && lastItem.Kind == "conversation"
             && lastItem.Conversation != null && lastItem.Conversation.Role == "assistant")
-        ? ICOGenerator.Services.Requirements.ConversationTurnRenderer.ParseQuestions(lastItem.Conversation.Questions)
+        ? ICOGenerator.Services.Requirements.Chat.ConversationTurnRenderer.ParseQuestions(lastItem.Conversation.Questions)
         : new List<ICOGenerator.Contracts.Requirements.BAChatQuestion>();
 
     // BẢNG CỘT đã lưu của từng file bảng tính — BA chốt và hệ thống lưu ngay ở lượt đọc file, người dùng
@@ -109,7 +110,7 @@
         .Where(s => s.Kind == SourceFileKind.Spreadsheet && !string.IsNullOrWhiteSpace(s.ColumnMap))
         .GroupBy(s => (s.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
         .ToDictionary(g => g.Key,
-            g => ICOGenerator.Services.Requirements.SourceColumnMapBuilder.Parse(g.Last().ColumnMap),
+            g => ICOGenerator.Services.Requirements.Maps.SourceColumnMapBuilder.Parse(g.Last().ColumnMap),
             StringComparer.OrdinalIgnoreCase);
 
     // GỘP CÂU DẪN VÀO THẺ HỎI: ở lượt gộp, Message chỉ là câu dẫn ngắn ("mình hỏi nhanh mấy điểm sau")
@@ -132,7 +133,7 @@
     // tự ráp ở bước "Write Requirement" (FlowMapDraftService) — xem docs/requirement-flow.md.
     //
     // "Đã có bản Brief" tính CẢ bản đã duyệt (V{n}) — xem WriteRequirementGate.Resolve.
-    var writeReqGate = ICOGenerator.Services.Requirements.WriteRequirementGate.Resolve(
+    var writeReqGate = ICOGenerator.Services.Requirements.Gates.WriteRequirementGate.Resolve(
         conversations, workflowRuns, briefExists: productBriefs.Count > 0);
     var writeReqState = writeReqGate.Value;
     var writeReqOpen = writeReqGate.IsOpen;
@@ -149,7 +150,7 @@
     // Lượt vẫn được LƯU nguyên văn: nó là tín hiệu mở cổng (writeReqGate.RequirementReady) và vẫn nằm trong
     // transcript; đây thuần là chuyện vẽ hay không vẽ. Luật nằm ở RequirementReadinessGate.InviteTurnToHide
     // để requirements.js (frame done) và đường tải lại trang này không có hai bản chép tay.
-    var hiddenInviteTurnId = ICOGenerator.Services.Requirements.RequirementReadinessGate
+    var hiddenInviteTurnId = ICOGenerator.Services.Requirements.Gates.RequirementReadinessGate
         .InviteTurnToHide(conversations)?.Id;
 
     // Nhãn KHÔNG còn là "✓ Đúng hết — tạo tài liệu": cụm "đúng hết" là lời gật đầu cho một bản tổng kết
@@ -183,7 +184,7 @@
     // Tiến độ panel: mẫu số là TỔNG số nhóm (không rút theo [KHÔNG ÁP DỤNG]) và nhóm không áp dụng tính
     // là đã xong cho thanh — xem CoverageProgress. Công thức nằm trong parser để bản server render đây và
     // bản JS cập nhật live (renderCoverage) không lệch nhau.
-    var coverageProgress = ICOGenerator.Services.Requirements.CoverageMapParser.Progress(coverage);
+    var coverageProgress = ICOGenerator.Services.Requirements.Coverage.CoverageMapParser.Progress(coverage);
 
     // "Chào lại" cho phỏng vấn dài (F): khi quay lại một dự án đang dở (đã có tiến độ nhưng chưa xong,
     // và requirement chưa được mời chốt), nói rõ còn bao nhiêu nhóm thông tin cần làm rõ.
@@ -614,7 +615,7 @@
                             // và khi BA lỡ hỏi lại, họ cũng không có bằng chứng nào để chỉ ra điều đó.
                             // Lượt đang giữ thẻ hỏi SỐNG không tới được đây: nó đã `continue` ở trên vì
                             // bong bóng của nó CHÍNH LÀ thẻ hỏi.
-                            var pastQuestions = ICOGenerator.Services.Requirements.ConversationTurnRenderer
+                            var pastQuestions = ICOGenerator.Services.Requirements.Chat.ConversationTurnRenderer
                                 .ParseQuestions(group.Conversation.Questions);
                         }
                         @if (pastQuestions.Any())
@@ -637,7 +638,7 @@
                             // đây không phải việc người dùng phải làm — chỉ là chỗ mở ra sửa khi họ muốn. Lưu
                             // xong KHÔNG gửi tin nhắn nào vào hội thoại: bảng đã lưu được đính vào mọi lượt sau
                             // (SourceContextBuilder), nên nói thêm một câu chỉ làm lạc nhịp phỏng vấn.
-                            var turnColumns = ICOGenerator.Services.Requirements.SourceColumnMapBuilder
+                            var turnColumns = ICOGenerator.Services.Requirements.Maps.SourceColumnMapBuilder
                                 .Parse(group.Conversation.ColumnMap)
                                 .GroupBy(c => (c.FileName ?? "").Trim(), StringComparer.OrdinalIgnoreCase)
                                 .Select(g => (File: g.Key, Rows: savedColumnMaps.TryGetValue(g.Key, out var saved) && saved.Count > 0 ? saved : g.ToList()))

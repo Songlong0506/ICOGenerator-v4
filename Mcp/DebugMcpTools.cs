@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using ICOGenerator.Application.DebugInspection;
 using ICOGenerator.Domain.Enums;
 using ModelContextProtocol.Server;
+using ICOGenerator.Services.Requirements.Coverage;
 
 namespace ICOGenerator.Mcp;
 

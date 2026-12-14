@@ -493,7 +493,7 @@ riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết kế**
 vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`).
 
 `DesignPreparationService.PrepareAsync` chạy bốn bước theo đúng thứ tự đó và trả câu lỗi (đã báo lên panel
-tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/DesignGates.cs`:
+tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/Gates/DesignGates.cs`:
 
 | Bước | Ở đâu | Cổng |
 |---|---|---|

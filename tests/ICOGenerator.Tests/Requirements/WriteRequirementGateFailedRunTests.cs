@@ -3,6 +3,8 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Workflows;
 using Xunit;
+using ICOGenerator.Services.Requirements.Gates;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

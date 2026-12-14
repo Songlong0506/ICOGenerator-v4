@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Interview;
 
 namespace ICOGenerator.Tests.Requirements;
 

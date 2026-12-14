@@ -9,6 +9,7 @@ using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Services.Evals;
 

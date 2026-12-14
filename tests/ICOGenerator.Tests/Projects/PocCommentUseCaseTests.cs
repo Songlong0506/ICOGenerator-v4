@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ICOGenerator.Application.Poc;
+using ICOGenerator.Services.Requirements.Documents;
 
 namespace ICOGenerator.Tests.Projects;
 

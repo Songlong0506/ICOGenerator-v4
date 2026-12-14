@@ -5,6 +5,7 @@ using ICOGenerator.Services.Requirements;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Tests.Requirements;
 

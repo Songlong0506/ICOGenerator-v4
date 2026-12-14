@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Tests.Requirements;
 

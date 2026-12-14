@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Application.Requirements;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Application.Poc;
 

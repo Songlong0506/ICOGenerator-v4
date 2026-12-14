@@ -4,6 +4,8 @@ using ICOGenerator.Localization;
 using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using static ICOGenerator.Services.Requirements.RequirementText;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Application.Requirements;
 

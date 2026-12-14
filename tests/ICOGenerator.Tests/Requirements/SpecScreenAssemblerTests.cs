@@ -2,6 +2,7 @@ using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements;
 using Xunit;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Requirements.Spec;
 
 namespace ICOGenerator.Tests.Requirements;
 

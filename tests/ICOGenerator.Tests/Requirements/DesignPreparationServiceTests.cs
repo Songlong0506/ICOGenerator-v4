@@ -14,6 +14,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ICOGenerator.Services.Learning;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Gates;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Sources;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

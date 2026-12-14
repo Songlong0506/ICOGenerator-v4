@@ -9,6 +9,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Requirements.Gates;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

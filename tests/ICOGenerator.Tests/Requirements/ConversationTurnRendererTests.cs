@@ -3,6 +3,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Requirements;
 using Xunit;
+using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Tests.Requirements;
 

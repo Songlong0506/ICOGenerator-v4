@@ -8,6 +8,11 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Xunit;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Requirements.Documents;
+using ICOGenerator.Services.Requirements.Gates;
+using ICOGenerator.Services.Requirements.Sources;
+using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Localization;
 

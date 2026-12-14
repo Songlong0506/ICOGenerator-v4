@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Context;
 using Xunit;
+using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Tests.Logging;
 

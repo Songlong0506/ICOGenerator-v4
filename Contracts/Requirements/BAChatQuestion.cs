@@ -19,7 +19,7 @@ public class BAChatQuestion
     /// <summary>
     /// Nhãn nhóm bản đồ bao phủ mà câu hỏi này nhắm tới (vd "Thông báo / nhắc nhở"). Chỉ để hiển thị
     /// như tiêu đề nhỏ trên thẻ hỏi — hệ thống KHÔNG ghép trạng thái bản đồ theo trường này (bản đồ vẫn
-    /// do <see cref="ICOGenerator.Services.Requirements.RequirementCoverageService"/> chắt lọc từ hội
+    /// do <see cref="ICOGenerator.Services.Requirements.Coverage.RequirementCoverageService"/> chắt lọc từ hội
     /// thoại). Rỗng thì thẻ chỉ hiện câu hỏi.
     /// </summary>
     public string Group { get; set; } = string.Empty;
