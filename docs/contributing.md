@@ -243,6 +243,7 @@ Không phải bởi "nó là DTO":
 | Đi qua ranh giới `Services ↔ Application` — schema LLM trả về, input dựng `.docx` | `Contracts/<Module>/` | thuần POCO, **0 `using` ngoài**, không logic |
 | Chỉ `Application`/`Controllers`/`Views` đọc — `XxxVm`, `XxxPage`, `XxxResult` | `Application/<Module>/`, cạnh use case sinh ra nó | có thể dùng `Domain`, được phép có property tính toán cho view (`TotalPages`, `HasNext`) |
 | POCO cấu hình bind từ `appsettings.json` | `Configuration/` | có `const string SectionName` |
+| Filter/attribute của MVC (`ActionFilter`, `IDashboardAuthorizationFilter`…) | `Web/Filters/` | phụ thuộc pipeline web — `Services` không được `using` nó |
 
 **Cấu hình mới** theo một khuôn: kiểu tên `…Settings` trong `Configuration/`, có `const string SectionName`,
 và chỉ được đọc ở `Extensions/ApplicationServiceCollectionExtensions.cs` bằng
