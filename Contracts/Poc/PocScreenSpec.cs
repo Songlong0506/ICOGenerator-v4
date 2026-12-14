@@ -112,6 +112,12 @@ public sealed class PocBlock
     /// <summary>Bề rộng trên lưới 12 cột (chart: 4/6/8/12). 0 ⇒ mặc định của loại khối.</summary>
     public int Width { get; set; }
 
+    /// <summary>
+    /// Khối table / list-detail: số dòng mỗi trang của bảng (5–100). 0 ⇒ mặc định (bảng 10, danh sách cạnh chi tiết 8).
+    /// Trên 15 dòng thì bảng cuộn trong khung của nó với tiêu đề cột luôn hiện.
+    /// </summary>
+    public int PageSize { get; set; }
+
     /// <summary>Khối custom: HTML tự viết — LỐI THOÁT có kiểm soát, bị đếm và báo trong audit.</summary>
     public string Html { get; set; } = "";
 

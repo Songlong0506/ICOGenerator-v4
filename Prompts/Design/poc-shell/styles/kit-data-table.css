@@ -1,0 +1,90 @@
+        /* ---------- Data-table kit (window.pocTable, scripts/table.js) ----------
+           A list table with data-page-size gets: sortable headers (th[aria-sort] > button.th-sort), a footer
+           .table-foot[data-pager-for] with the result count and the pager, removable chips of the active filters
+           (.filter-chips[data-chips-for]) and a "Clear filters" button in the toolbar. A long page of rows
+           (.table-responsive.table-scroll) scrolls inside its card with the header kept in view. */
+        .th-sort {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1);
+            border: 0;
+            background: transparent;
+            padding: 0;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            border-radius: var(--radius-xs);
+        }
+
+            .th-sort > .bi {
+                font-size: var(--font-size-2xs);
+                color: var(--color-text-disabled);
+            }
+
+            .th-sort:hover, .th-sort:hover > .bi,
+            th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort {
+                color: var(--color-text);
+            }
+
+            th[aria-sort="ascending"] .th-sort > .bi, th[aria-sort="descending"] .th-sort > .bi {
+                color: var(--color-primary);
+            }
+
+            th[aria-sort="ascending"] .th-sort > .bi::before { content: "\f148"; }   /* bi-arrow-up */
+            th[aria-sort="descending"] .th-sort > .bi::before { content: "\f128"; }  /* bi-arrow-down */
+
+        .text-end > .th-sort {
+            flex-direction: row-reverse;
+        }
+
+        .table-scroll {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+            .table-scroll > .table > thead > tr > th {
+                position: sticky;
+                top: 0;
+                z-index: var(--z-sticky);
+            }
+
+        .table-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-2) var(--space-4);
+            margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+            padding: 0 var(--space-1);
+            font-size: var(--font-size-sm);
+            color: var(--color-text-muted);
+        }
+
+            .table-foot .pagination {
+                --bs-pagination-color: var(--color-text-secondary);
+                --bs-pagination-hover-color: var(--color-primary-strong);
+                --bs-pagination-hover-bg: var(--color-primary-bg);
+                --bs-pagination-active-bg: var(--color-primary);
+                --bs-pagination-active-border-color: var(--color-primary);
+                --bs-pagination-border-color: var(--color-border);
+                --bs-pagination-disabled-color: var(--color-text-disabled);
+                --bs-pagination-focus-box-shadow: var(--focus-ring);
+                flex-wrap: wrap;
+            }
+
+            .table-foot .page-link {
+                min-width: 32px;
+                text-align: center;
+            }
+
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-1-5);
+            margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+        }
+
+            .filter-chips[hidden] {
+                display: none;
+            }

@@ -24,8 +24,8 @@ TRÌNH TỰ — mục tiêu xong trong KHOẢNG 5–7 LƯỢT TRẢ LỜI. Mỗi
 - Tên màn, tên đối tượng, tên trường viết ĐÚNG như bản thiết kế (tên tiếng Anh ở § 6 / § 6e) — không dịch, không rút gọn.
 - Màn không khai báo (hoặc `blocks` rỗng) được dựng theo bố cục mặc định của dạng màn — thường ĐÃ đúng. Chỉ khai báo màn khi cần: dashboard với KPI/biểu đồ đúng câu hỏi nghiệp vụ, chọn cột cho bảng, gom nhóm trường của trang chi tiết, chia bước wizard, `subtitle` nói rõ phạm vi dữ liệu.
 - Khối (`type`) — đây là danh mục ĐÓNG:
-  • `table` — `object`, `columns` (tên trường; trống ⇒ mặc định theo bảng trường), `filters` (trường enum/reference/user làm dropdown lọc). Có ô tìm kiếm, hành động dòng/hàng loạt theo § 6c.
-  • `list-detail` — `object`, `columns`: danh sách bên trái + khung chi tiết của dòng đang chọn bên phải.
+  • `table` — `object`, `columns` (tên trường; trống ⇒ mặc định theo bảng trường), `filters` (trường enum/reference/user làm dropdown lọc), `pageSize` (5–100 dòng mỗi trang; trống ⇒ 10). Có ô tìm kiếm, cột sắp xếp được, phân trang, số kết quả, chip bộ lọc, hành động dòng/hàng loạt theo § 6c.
+  • `list-detail` — `object`, `columns`, `pageSize` (trống ⇒ 8): danh sách bên trái + khung chi tiết của dòng đang chọn bên phải.
   • `detail` — `object`, `groups`: `[ { "title": "General", "fields": [ … ] } ]` (mỗi nhóm một thẻ); có thanh bước trạng thái và lịch sử.
   • `form` — `object`, `fields` (trống ⇒ mọi trường nhập được, đúng ràng buộc § 6e).
   • `wizard` — `object`, `steps`: `[ { "title", "hint", "fields": [ … ] } ]`; bước "Review & Submit" do code tự thêm.
@@ -59,8 +59,11 @@ SHELL ĐÃ CHẠY SẴN phần chung của một app nghiệp vụ, từ dữ li
 - Kho dữ liệu `pocStore` giữ mọi bản ghi (khởi tạo từ `data`), và MỌI nơi hiển thị bản ghi tự theo kho: dòng bảng (ô, badge, `data-state`, nút `data-when` ẩn/hiện), thẻ kanban (chuyển cột, đếm cột), màn chi tiết và khung chi tiết của `list-detail` (badge, stepper, trường, lịch sử), lịch, thẻ thư viện, KPI (`data-poc-metric`) và biểu đồ có nguồn dữ liệu — con số luôn khớp bản ghi.
 - Hành động của thiết kế: chuyển trạng thái (từ `data-from` sang `data-to`, cả trên thanh chọn nhiều dòng; trạng thái đích kiểu nguy hiểm — Reject, Cancel… — và Xoá hỏi xác nhận bằng hộp thoại của app, có ô lý do; nút OK của hộp thoại mang ĐÚNG nhãn hành động nên kịch bản UAT bấm nhãn đó lần nữa để xác nhận), xem (mở màn chi tiết đúng bản ghi, hoặc hộp thoại bản ghi khi thiết kế không có màn chi tiết), xuất (CSV).
 - Form `form[data-poc-form="<entity>"]` (modal hoặc màn `form`; ô nhập có `name` = khoá camelCase của trường): kiểm theo luật trường có sẵn trên ô (`required`, `min`/`max`, `pattern`…), rồi THÊM (mã sinh theo mẫu mã đang có, trạng thái đầu tiên, trường hệ thống ngày = hôm nay, người = vai đang xem) hoặc SỬA (nút sửa mở form điền sẵn bản ghi), nút submit là hành động chuyển trạng thái thì chuyển luôn; đóng modal / quay về màn danh sách, toast. Wizard không có `onFinish` thì tạo bản ghi từ mọi bước; bước "Review & Submit" tự liệt kê giá trị đã nhập.
-- Ô tìm kiếm, bộ lọc của bảng/thư viện, cây facet và chip lọc của thư viện, dòng "không có kết quả".
+- Ô tìm kiếm, cây facet và chip lọc của thư viện, dòng "không có kết quả".
 - Danh mục (CRUD đơn giản) do engine CRUD lo thêm/sửa/xoá/ngừng dùng; đọc bằng `pocCrud.records('<entity>')`, nghe `poc:crudchange`, chặn ngừng dùng khi đang được dùng bằng `pocCrud.guard`.
+- Bảng dữ liệu: tìm kiếm, bộ lọc, sắp xếp theo cột, phân trang, số kết quả, chip bộ lọc + "Clear filters" (`pocTable.refresh(table)` sau khi script tự vẽ lại dòng; `pocReveal(row)` lật tới trang có dòng đó).
+- Form: câu lỗi tại chỗ (`aria-invalid`), kiểm lại khi gõ sau lần lưu lỗi đầu, cảnh báo thay đổi chưa lưu (`pocFormDirty`/`pocFormClean` khi script tự lưu một form).
+- Trạng thái của màn (Loading / Empty / Error / No access) qua ô "Screen state" trên thanh đầu trang — KHÔNG tự dựng màn trống/lỗi/đang tải giả.
 
 SCRIPT CHỈ THÊM NGHIỆP VỤ RIÊNG của thiết kế, qua các điểm móc này:
 - `pocForm('<entity>', { validate(values) → 'câu lỗi' | { khoáTrường: 'câu lỗi' }, beforeSave(values, ctx) → values, afterSave(record, ctx) })` — rule chéo trường (ngày kết thúc sau ngày bắt đầu, vượt hạn mức…: trả câu lỗi tiếng Anh, shell hiện ngay dưới ô), trường `Computed` (tính trong `beforeSave`), việc kèm theo sau khi lưu. `ctx.editing` = id khi đang sửa.

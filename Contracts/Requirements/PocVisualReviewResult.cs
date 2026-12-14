@@ -10,6 +10,31 @@ public class PocVisualReviewResult
 
     // Điểm nên cải thiện nhưng không chặn (khoảng cách chưa cân, màu chưa nhất quán…).
     public List<PocVisualFinding> Warnings { get; set; } = new();
+
+    // Điểm thiết kế theo thang của một senior designer, mỗi màn một dòng (xem poc-visual-review.v1.md).
+    public List<PocVisualScore> Scores { get; set; } = new();
+}
+
+// Điểm 1–5 của một màn theo bốn tiêu chí của thang chấm. Điểm tổng do code tính (trung bình bốn tiêu chí),
+// không lấy số model tự cộng.
+public class PocVisualScore
+{
+    public string Screen { get; set; } = "";
+
+    // Thứ bậc thị giác: mắt đi đúng thứ tự (tiêu đề → số/hành động chính → nội dung), một hành động chính.
+    public int Hierarchy { get; set; }
+
+    // Căn lề và lưới: mép trái thẳng hàng, khoảng cách đều theo một nhịp.
+    public int Alignment { get; set; }
+
+    // Mật độ: đủ thông tin cho người dùng nghiệp vụ mà không chật, không loãng.
+    public int Density { get; set; }
+
+    // Nhất quán: cùng loại thành phần trông và hành xử như nhau giữa các màn.
+    public int Consistency { get; set; }
+
+    // Một câu: điều kéo điểm xuống nhiều nhất và cách sửa (rỗng nếu màn đạt chuẩn).
+    public string Note { get; set; } = "";
 }
 
 // Một phát hiện gắn với màn hình cụ thể để agent Developer biết sửa ở đâu.

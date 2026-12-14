@@ -84,6 +84,13 @@ public sealed class PocVerificationSummary
     public string? VisualContentHash { get; set; }
 
     /// <summary>
+    /// Điểm thiết kế từng màn của lượt Visual QA (thang senior designer: thứ bậc, căn lề, mật độ, nhất quán).
+    /// Màn dưới chuẩn đã nằm trong <see cref="VisualWarnings"/>; danh sách đầy đủ ở đây cho trang POC Review.
+    /// File của bản cũ không có trường này ⇒ rỗng.
+    /// </summary>
+    public List<PocDesignScore> DesignScores { get; set; } = new();
+
+    /// <summary>
     /// HỒI QUY so với vòng kiểm liền trước: những rule/kịch bản đã từng PASS mà vòng này FAIL (hoặc biến
     /// mất). Đây là lớp lỗi mà một bản chụp "chỉ vòng cuối" không thể thấy — agent sửa issue của vòng
     /// trước rồi vô tình làm gãy thứ đang chạy, và cả người review lẫn agent đều tưởng POC đang khá lên.

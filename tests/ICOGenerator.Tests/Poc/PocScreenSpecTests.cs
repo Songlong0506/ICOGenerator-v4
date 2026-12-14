@@ -336,6 +336,102 @@ public sealed class PocScreenSpecTests : IDisposable
         Assert.NotNull(Screen(doc, "Master Data").QuerySelector(".nav-tabs"));
     }
 
+    // ---------------------------------------------------------------- bảng dữ liệu (đợt 5)
+
+    // Dữ liệu mẫu của Data (hoặc dữ liệu thay thế) + một màn có đúng một khối.
+    internal static string WithScreen(string screen, string data = "")
+    {
+        var head = data.Length > 0 ? "{ \"data\": " + data + ", " : Data[..Data.IndexOf("\"screens\"", StringComparison.Ordinal)];
+        return head + "\"screens\": [ " + screen + " ] }";
+    }
+
+    internal static string TableSpec(int pageSize, string data = "") => WithScreen($$"""
+        { "screen": "My Requests", "blocks": [
+          { "type": "table", "id": "reqs", "object": "Leave Request", "columns": [ "Request ID", "Title", "Days", "Status" ], "filters": [ "Status" ], "pageSize": {{pageSize}} } ] }
+        """, data);
+
+    [Fact]
+    public void Render_Table_ColumnsOfAFieldAreSortButtons_WithAriaSort()
+    {
+        var doc = Render(out _, TableSpec(0));
+        var table = Screen(doc, "My Requests").QuerySelector("table#my-requests-reqs")!;
+
+        var title = table.QuerySelector("th[data-field='title']")!;
+        Assert.Equal("none", title.GetAttribute("aria-sort"));
+        var button = title.QuerySelector("button.th-sort[data-sort]")!;
+        Assert.Equal("button", button.GetAttribute("type"));
+        Assert.Equal("Title", button.TextContent.Trim());
+        // Cột thao tác không sắp xếp được.
+        Assert.Null(table.QuerySelector("th[data-actions] [data-sort]"));
+    }
+
+    [Fact]
+    public void Render_Table_DefaultPageSizeIsTen_AndTheFootCountsTheRows()
+    {
+        var doc = Render(out _, TableSpec(0));
+        var table = Screen(doc, "My Requests").QuerySelector("table#my-requests-reqs")!;
+
+        Assert.Equal("10", table.GetAttribute("data-page-size"));
+        var foot = Screen(doc, "My Requests").QuerySelector(".table-foot[data-pager-for='#my-requests-reqs']")!;
+        Assert.Equal("5 leave requests", foot.QuerySelector(".table-count")!.TextContent);
+        // Năm dòng vừa một trang: không có thanh phân trang.
+        Assert.True(foot.QuerySelector("nav")!.HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public void Render_Table_SmallPage_ShowsTheRangeAndThePager()
+    {
+        var doc = Render(out _, TableSpec(3));
+        var table = Screen(doc, "My Requests").QuerySelector("table#my-requests-reqs")!;
+
+        // Dưới mức tối thiểu thì kẹp lên 5 — và 5 dòng vẫn vừa một trang.
+        Assert.Equal("5", table.GetAttribute("data-page-size"));
+
+        doc = Render(out _, TableSpec(200));
+        table = Screen(doc, "My Requests").QuerySelector("table#my-requests-reqs")!;
+        Assert.Equal("100", table.GetAttribute("data-page-size"));
+        // Trang dài cuộn trong khung bảng, tiêu đề cột dính trên cùng.
+        Assert.Contains("table-scroll", table.ParentElement!.ClassList);
+    }
+
+    [Fact]
+    public void Render_Table_MoreRowsThanAPage_SaysShowingFirstPage()
+    {
+        var rows = string.Join(",", Enumerable.Range(1, 7).Select(i =>
+            $"{{ \"Request ID\": \"LR-{i:0000}\", \"Title\": \"R{i}\", \"Leave Type\": \"Annual\", \"Days\": 1, \"Start Date\": \"2026-10-0{i}\", \"Status\": \"Draft\" }}"));
+        var json = TableSpec(5, "{ \"Leave Type\": [ { \"Name\": \"Annual\", \"Status\": \"Active\" } ], \"Leave Request\": [" + rows + "] }");
+        var doc = Render(out _, json);
+        var foot = Screen(doc, "My Requests").QuerySelector(".table-foot[data-pager-for='#my-requests-reqs']")!;
+
+        Assert.Equal("Showing 1–5 of 7 leave requests", foot.QuerySelector(".table-count")!.TextContent);
+        Assert.False(foot.QuerySelector("nav")!.HasAttribute("hidden"));
+        Assert.Equal("polite", foot.QuerySelector(".table-count")!.GetAttribute("aria-live"));
+    }
+
+    [Fact]
+    public void Render_Table_ToolbarHasAClearButtonAndAChipRow_HiddenUntilAFilterIsOn()
+    {
+        var doc = Render(out _, TableSpec(0));
+        var screen = Screen(doc, "My Requests");
+
+        var clear = screen.QuerySelector(".toolbar [data-poc-clear='#my-requests-reqs']")!;
+        Assert.True(clear.HasAttribute("hidden"));
+        Assert.True(clear.HasAttribute("data-no-toast"));
+        Assert.Equal("Clear filters", clear.TextContent);
+        var chips = screen.QuerySelector(".filter-chips[data-chips-for='#my-requests-reqs']")!;
+        Assert.True(chips.HasAttribute("hidden"));
+        Assert.Equal("Active filters", chips.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void Render_ListDetail_UsesTheCompactPageOfEight()
+    {
+        var doc = Render(out _, WithScreen("""{ "screen": "My Requests", "blocks": [ { "type": "list-detail", "id": "split", "object": "Leave Request" } ] }"""));
+
+        var table = Screen(doc, "My Requests").QuerySelector("table[data-page-size]")!;
+        Assert.Equal("8", table.GetAttribute("data-page-size"));
+    }
+
     // ---------------------------------------------------------------- validator
 
     private static PocSpecValidation Validate(string json) => PocSpecValidator.Validate(Model(), Spec(json));
