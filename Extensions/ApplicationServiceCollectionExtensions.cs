@@ -73,6 +73,7 @@ using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Llm.Probes;
 using ICOGenerator.Services.Llm.Providers;
+using ICOGenerator.Application.UserRoles;
 
 namespace ICOGenerator.Extensions;
 
@@ -426,6 +427,13 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetRolePermissionMatrixQuery>();
         services.AddScoped<SyncRolePermissionsWithIdentityServerUseCase>();
         services.AddScoped<UpdateRolePermissionsUseCase>();
+        // Màn User Roles: đọc role / user và gán / thu hồi role trên IdentityServer.
+        services.AddScoped<IsIdentityServerSessionExpiredQuery>();
+        services.AddScoped<GetIdentityServerRolesQuery>();
+        services.AddScoped<SearchLdapUsersQuery>();
+        services.AddScoped<GetUsersByRoleQuery>();
+        services.AddScoped<AssignUserRoleUseCase>();
+        services.AddScoped<WithdrawUserRoleUseCase>();
         return services;
     }
 
