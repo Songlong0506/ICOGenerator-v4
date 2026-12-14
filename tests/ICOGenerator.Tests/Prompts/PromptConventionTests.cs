@@ -52,6 +52,7 @@ public class PromptConventionTests
         "{{previous_output}}",  // WorkflowTaskPromptBuilder (khối revision)
         "{{feedback}}",         // WorkflowTaskPromptBuilder (khối revision)
         "{{failures}}",         // WorkflowTaskPromptBuilder.BuildPocUatFix (cổng kịch bản nghiệm thu)
+        "{{block_catalog}}",    // WorkflowTaskPromptBuilder (danh mục khối POC sinh từ PocBlockCatalog)
         "{{DEPARTMENTS}}",      // OrganizationContextService
         "{{POSITIONS}}",        // OrganizationContextService
         "{{TOTALS}}",           // OrganizationContextService

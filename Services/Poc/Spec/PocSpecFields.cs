@@ -21,7 +21,7 @@ public static class PocSpecFields
         string idPrefix,
         Func<UxObject, List<IReadOnlyDictionary<string, JsonElement>>> records)
     {
-        var name = PocSpecRenderer.FieldKey(field);
+        var name = PocSpecNames.FieldKey(field);
         var id = idPrefix + "-" + name;
         var computed = field.Formula.Trim().Length > 0;
         var required = field.Required && !computed;
@@ -154,7 +154,7 @@ public static class PocSpecFields
             return string.Empty;
         var label = PocSpecModel.TitleField(target) ?? PocSpecModel.KeyField(target);
         return label == null ? string.Empty
-            : " data-crud-options=\"" + E(PocSpecRenderer.Entity(target) + ":" + PocSpecRenderer.FieldKey(label)) + "\"";
+            : " data-crud-options=\"" + E(PocSpecNames.Entity(target) + ":" + PocSpecNames.FieldKey(label)) + "\"";
     }
 
     private static IEnumerable<string> Options(

@@ -25,19 +25,7 @@ TRÌNH TỰ — mục tiêu xong trong KHOẢNG 5–7 LƯỢT TRẢ LỜI. Mỗi
 - Tên màn, tên đối tượng, tên trường viết ĐÚNG như bản thiết kế (tên tiếng Anh ở § 6 / § 6e) — không dịch, không rút gọn.
 - Màn không khai báo (hoặc `blocks` rỗng) được dựng theo bố cục mặc định của dạng màn — thường ĐÃ đúng. Chỉ khai báo màn khi cần: dashboard với KPI/biểu đồ đúng câu hỏi nghiệp vụ, chọn cột cho bảng, gom nhóm trường của trang chi tiết, chia bước wizard, `subtitle` nói rõ phạm vi dữ liệu.
 - Khối (`type`) — đây là danh mục ĐÓNG:
-  • `table` — `object`, `columns` (tên trường; trống ⇒ mặc định theo bảng trường), `filters` (trường enum/reference/user làm dropdown lọc), `pageSize` (5–100 dòng mỗi trang; trống ⇒ 10). Có ô tìm kiếm, cột sắp xếp được, phân trang, số kết quả, chip bộ lọc, hành động dòng/hàng loạt theo § 6c.
-  • `list-detail` — `object`, `columns`, `pageSize` (trống ⇒ 8): danh sách bên trái + khung chi tiết của dòng đang chọn bên phải.
-  • `detail` — `object`, `groups`: `[ { "title": "General", "fields": [ … ] } ]` (mỗi nhóm một thẻ); có thanh bước trạng thái và lịch sử.
-  • `form` — `object`, `fields` (trống ⇒ mọi trường nhập được, đúng ràng buộc § 6e).
-  • `wizard` — `object`, `steps`: `[ { "title", "hint", "fields": [ … ] } ]`; bước "Review & Submit" do code tự thêm.
-  • `board` — `object`, `columns` (thông tin trên thẻ): cột theo trạng thái.
-  • `calendar` — `object`: lịch tháng theo trường ngày của đối tượng.
-  • `library` — `object`, `columns`, `filters`: thư viện CHỈ ĐỌC (cây lọc + lưới thẻ).
-  • `tabs` — `objects`: các danh mục, mỗi danh mục một tab CRUD (Active/Inactive thay cho xoá).
-  • `kpis` — `items`: `[ { "label", "icon", "tone": "good|warn|bad", "object", "where": { "<Field>": "<giá trị>" }, "aggregate": "count|sum|avg", "field": "<trường số cho sum/avg>", "suffix": "%" } ]`. Con số do CODE tính từ `data` — không bao giờ tự ghi số.
-  • `chart` — `object`, `chart`: `line|area|bar|hbar|donut`, `groupBy` (trường gom nhóm), `aggregate`, `field`, `title`, `subtitle`, `width` (4/6/8/12). Chọn dạng theo câu hỏi của số liệu: xu hướng theo thời gian → line/area; so sánh vài nhóm → bar; xếp hạng/nhãn dài → hbar; tỷ trọng một tổng (≤ 6 phần) → donut.
-  • `alert` — `text`, `tone`: `info|success|warning|danger`: ghi chú nghiệp vụ trên màn.
-  • `custom` — `html` + `reason` (BẮT BUỘC: vì sao không khối nào ở trên diễn đạt được). Lối thoát cuối cùng: bị đếm, báo lại trong audit và người duyệt soát tay. Không script, không style tự tô, chỉ class Bootstrap/shell.
+{{block_catalog}}
   • Thuộc tính chung: `id` (LUÔN đặt: chữ thường, số, gạch nối, ngắn và ổn định như `requests`, `summary` — ghi chú review và đặc tả bàn giao cho dev neo vào `<màn>-<id>`; trống ⇒ code tự đặt theo thứ tự và bị cảnh báo), `title`, `subtitle`, `task` (mã T-n của một hành động `section` § 6c mà khối hiện thực — tiêu đề khối = nhãn hành động).
 - Ví dụ một màn dashboard: `{ "screen": "HR Dashboard", "subtitle": "All requests of the plant, this month", "blocks": [ { "type": "kpis", "items": [ { "label": "Pending approval", "icon": "hourglass-split", "tone": "warn", "object": "Leave Request", "where": { "Status": "Submitted" } }, { "label": "Approved days", "icon": "check2-circle", "tone": "good", "object": "Leave Request", "where": { "Status": "Approved" }, "aggregate": "sum", "field": "Days" } ] }, { "type": "chart", "object": "Leave Request", "chart": "donut", "groupBy": "Status", "title": "Requests by status", "width": 4 }, { "type": "table", "object": "Leave Request", "columns": ["Request ID", "Employee", "Status", "Submitted On"], "title": "Waiting for you" } ] }`
 
