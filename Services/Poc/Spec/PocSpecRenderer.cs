@@ -201,7 +201,7 @@ public sealed class PocSpecRenderer
         {
             var field = PocSpecModel.Field(obj, name)!;
             sb.Append("<select class=\"form-select\" data-poc-filter=\"#").Append(tableId).Append("\" data-field=\"")
-              .Append(E(field.Name)).Append("\" aria-label=\"").Append(E(field.Name)).Append("\"><option value=\"\">All ")
+              .Append(E(FieldKey(field))).Append("\" aria-label=\"").Append(E(field.Name)).Append("\"><option value=\"\">All ")
               .Append(E(Plural(field.Name).ToLowerInvariant())).Append("</option>");
             foreach (var option in OptionsOf(field))
                 sb.Append("<option>").Append(E(option)).Append("</option>");
@@ -249,7 +249,8 @@ public sealed class PocSpecRenderer
         var records = Records(obj);
 
         var sb = new StringBuilder("<div class=\"table-responsive\">");
-        sb.Append("<table class=\"table table-hover align-middle\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append('"');
+        sb.Append("<table class=\"table table-hover align-middle\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
         if (crud)
         {
             sb.Append(" data-crud-table=\"").Append(E(Entity(obj))).Append('"');
@@ -267,6 +268,7 @@ public sealed class PocSpecRenderer
         {
             var field = PocSpecModel.Field(obj, column);
             sb.Append("<th data-field=\"").Append(E(field != null ? FieldKey(field) : PocSpecModel.Camel(column))).Append('"')
+              .Append(field != null && field == key && mergeTitle ? $" data-merge-title=\"{E(FieldKey(title!))}\"" : string.Empty)
               .Append(IsNumeric(field) ? " class=\"text-end\"" : string.Empty).Append('>')
               .Append(E(field?.Name ?? column)).Append("</th>");
         }
@@ -279,6 +281,9 @@ public sealed class PocSpecRenderer
             sb.Append(">Actions");
             if (crud && ExtraRowActions(rowActions).Any())
                 sb.Append("<template data-crud-row-extra>").Append(ActionBar(ExtraRowActions(rowActions).ToList(), ctx, small: true)).Append("</template>");
+            // Bản mẫu nút của dòng cho runtime: dòng thêm lúc chạy (form tạo mới) mang đủ nút như dòng dựng sẵn.
+            if (!crud && rowActions.Count > 0)
+                sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowActions, ctx, small: true)).Append("</template>");
             sb.Append("</th>");
         }
         sb.Append("</tr></thead><tbody>");
@@ -388,9 +393,11 @@ public sealed class PocSpecRenderer
         sb.Append(Toolbar(block, obj, ctx, id));
         sb.Append(BulkBar(ctx, id));
         sb.Append(TableMarkup(block, obj, ctx, id, compact: true));
-        sb.Append("</div><aside class=\"split-detail\" id=\"").Append(detailId).Append("\" data-poc-detail-for=\"#").Append(id)
-          .Append("\" aria-label=\"").Append(E(obj.Name)).Append(" detail\">");
         var first = Records(obj).FirstOrDefault();
+        sb.Append("</div><aside class=\"split-detail\" id=\"").Append(detailId).Append("\" data-poc-detail-for=\"#").Append(id)
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"')
+          .Append(first != null ? $" data-id=\"{E(RowId(obj, first))}\"" : string.Empty)
+          .Append(" aria-label=\"").Append(E(obj.Name)).Append(" detail\" aria-live=\"polite\">");
         var status = PocSpecModel.StatusField(obj);
         var headActions = ctx.Take(UxPlacement.DetailHeader);
         if (first == null)
@@ -405,12 +412,12 @@ public sealed class PocSpecRenderer
             var key = PocSpecModel.KeyField(obj);
             var title = PocSpecModel.TitleField(obj);
             var state = status != null ? PocSpecModel.Raw(first, status.Name) : string.Empty;
-            sb.Append("<div class=\"split-detail-head\"><div><h3>").Append(E(key != null ? PocSpecModel.Raw(first, key.Name) : obj.Name));
-            if (state.Length > 0)
-                sb.Append(' ').Append(Badge(state));
+            sb.Append("<div class=\"split-detail-head\"><div><h3><span data-poc-key>").Append(E(key != null ? PocSpecModel.Raw(first, key.Name) : obj.Name)).Append("</span>");
+            if (status != null)
+                sb.Append(" <span data-poc-status>").Append(state.Length > 0 ? Badge(state) : string.Empty).Append("</span>");
             sb.Append("</h3>");
             if (title != null)
-                sb.Append("<div class=\"page-sub\">").Append(E(PocSpecModel.Raw(first, title.Name))).Append("</div>");
+                sb.Append("<div class=\"page-sub\" data-poc-title>").Append(E(PocSpecModel.Raw(first, title.Name))).Append("</div>");
             sb.Append("</div><div class=\"d-flex gap-2\">").Append(ActionBar(headActions, ctx, small: true, state: state)).Append("</div></div>");
             sb.Append("<div class=\"split-detail-body\"><h4>Details</h4>").Append(KeyValues(obj, DetailFields(block, obj), first)).Append("</div>");
         }
@@ -428,7 +435,8 @@ public sealed class PocSpecRenderer
         var status = PocSpecModel.StatusField(obj);
         var state = record != null && status != null ? PocSpecModel.Raw(record, status.Name) : string.Empty;
         var sb = new StringBuilder();
-        sb.Append("<div class=\"poc-detail\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append('"');
+        sb.Append("<div class=\"poc-detail\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+          .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
         if (record != null)
             sb.Append(" data-id=\"").Append(E(RowId(obj, record))).Append('"');
         sb.Append(">\n");
@@ -436,7 +444,7 @@ public sealed class PocSpecRenderer
         var headActions = ctx.Take(UxPlacement.DetailHeader);
         if (headActions.Count > 0 || state.Length > 0)
         {
-            sb.Append("<div class=\"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3\"><div>");
+            sb.Append("<div class=\"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3\"><div data-poc-status>");
             if (state.Length > 0)
                 sb.Append(Badge(state));
             sb.Append("</div><div class=\"d-flex gap-2\">").Append(ActionBar(headActions, ctx, small: false, state: state)).Append("</div></div>\n");
@@ -472,7 +480,7 @@ public sealed class PocSpecRenderer
     {
         var index = states.ToList().FindIndex(s => PocSpecModel.SameName(s, current));
         var rejected = PocStatusTone.Of(current) == PocStatusTone.Danger;
-        var sb = new StringBuilder("<ol class=\"steps\">");
+        var sb = new StringBuilder("<ol class=\"steps\" data-poc-steps>");
         for (var i = 0; i < states.Count; i++)
         {
             var cls = index < 0 ? string.Empty
@@ -585,7 +593,8 @@ public sealed class PocSpecRenderer
         var key = PocSpecModel.KeyField(obj);
         var title = PocSpecModel.TitleField(obj);
         var rowActions = ctx.Take(UxPlacement.Row);
-        var sb = new StringBuilder("<div class=\"board\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"board\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\">");
         foreach (var column in columns)
         {
             var inColumn = records.Where(r => status != null && PocSpecModel.SameName(PocSpecModel.Raw(r, status.Name), column)).ToList();
@@ -593,7 +602,7 @@ public sealed class PocSpecRenderer
               .Append(" <span class=\"badge\">").Append(inColumn.Count).Append("</span></div>");
             foreach (var record in inColumn)
             {
-                sb.Append("<div class=\"board-card\" data-id=\"").Append(E(RowId(obj, record))).Append("\">");
+                sb.Append("<div class=\"board-card\" data-id=\"").Append(E(RowId(obj, record))).Append("\" data-state=\"").Append(E(column)).Append("\">");
                 if (title != null) sb.Append("<div class=\"cell-main\">").Append(E(PocSpecModel.Raw(record, title.Name))).Append("</div>");
                 if (key != null) sb.Append("<div class=\"cell-sub\">").Append(E(PocSpecModel.Raw(record, key.Name))).Append("</div>");
                 foreach (var name in cardFields)
@@ -607,6 +616,8 @@ public sealed class PocSpecRenderer
             }
             sb.Append("</div>");
         }
+        if (rowActions.Count > 0)
+            sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowActions, ctx, small: true)).Append("</template>");
         sb.Append("</div>\n");
         if (rowActions.Count > 0 && records.Count == 0)
             sb.Append("<div hidden>").Append(ActionBar(rowActions, ctx, small: true)).Append("</div>");
@@ -632,7 +643,8 @@ public sealed class PocSpecRenderer
             .ToList();
         var json = JsonSerializer.Serialize(new { events });
         _hooks.Add($"'{ctx.Screen.Name}': calendar #{id} (redraw with pocCalendar('#{id}', {{ events, onEventClick }}))");
-        return "<div class=\"calendar\" id=\"" + id + "\" data-poc-object=\"" + E(obj.Name) + "\" data-calendar=\"" + E(json) + "\"></div>\n";
+        return "<div class=\"calendar\" id=\"" + id + "\" data-poc-object=\"" + E(obj.Name) + "\" data-poc-entity=\"" + E(Entity(obj))
+               + "\" data-poc-date=\"" + E(dateField == null ? string.Empty : FieldKey(dateField)) + "\" data-calendar=\"" + E(json) + "\"></div>\n";
     }
 
     private string Library(PocBlock block, UxObject obj, ScreenCtx ctx)
@@ -649,7 +661,9 @@ public sealed class PocSpecRenderer
         var facet = FilterFields(block, obj).FirstOrDefault() is { } facetName ? PocSpecModel.Field(obj, facetName) : null;
         var records = Records(obj);
 
-        var sb = new StringBuilder("<div class=\"library\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"library\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append('"')
+            .Append(facet != null ? $" data-poc-facet=\"{E(FieldKey(facet))}\"" : string.Empty).Append('>');
         if (facet != null)
         {
             var nodes = OptionsOf(facet).Select(o => new
@@ -670,6 +684,8 @@ public sealed class PocSpecRenderer
         foreach (var record in records)
         {
             sb.Append("<button type=\"button\" class=\"lib-card\" data-id=\"").Append(E(RowId(obj, record))).Append('"');
+            if (facet != null)
+                sb.Append(" data-facet=\"").Append(E(PocSpecModel.Raw(record, facet.Name))).Append('"');
             if (open != null)
                 sb.Append(" data-poc-action=\"").Append(E(open.Task)).Append('"');
             sb.Append("><span class=\"lib-card-title\">").Append(E(title != null ? PocSpecModel.Raw(record, title.Name) : RowId(obj, record))).Append("</span>");
@@ -706,7 +722,8 @@ public sealed class PocSpecRenderer
             if (all.Count > half)
                 steps.Add(("Details", "The remaining information.", all.Skip(half).ToList()));
         }
-        var sb = new StringBuilder("<div class=\"card\"><div class=\"card-body\"><div class=\"wizard\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name)).Append("\">");
+        var sb = new StringBuilder("<div class=\"card\"><div class=\"card-body\"><div class=\"wizard\" id=\"").Append(id).Append("\" data-poc-object=\"").Append(E(obj.Name))
+            .Append("\" data-poc-entity=\"").Append(E(Entity(obj))).Append("\">");
         sb.Append("<ol class=\"steps wizard-steps\">");
         foreach (var step in steps)
             sb.Append("<li>").Append(E(step.Title)).Append("</li>");
@@ -912,6 +929,8 @@ public sealed class PocSpecRenderer
         var sb = new StringBuilder("<button type=\"button\" class=\"").Append(cls).Append("\" data-poc-action=\"").Append(E(action.Task)).Append('"');
         if (kind.Length > 0)
             sb.Append(" data-poc-kind=\"").Append(kind).Append('"');
+        if (obj != null)
+            sb.Append(" data-poc-entity=\"").Append(E(Entity(obj))).Append('"');
         if (!string.IsNullOrWhiteSpace(action.WhenState))
         {
             sb.Append(" data-when=\"").Append(E(action.WhenState)).Append('"');
@@ -944,9 +963,16 @@ public sealed class PocSpecRenderer
         return sb.ToString();
     }
 
-    private string SubmitButton(UxAction action) =>
-        "<button type=\"submit\" class=\"btn " + (action.Prominence == UxProminence.Primary || IsKind(action, UxTaskKind.Create) ? "btn-primary" : "btn-outline-primary")
-        + "\" data-poc-action=\"" + E(action.Task) + "\">" + E(action.Label) + "</button>";
+    private string SubmitButton(UxAction action)
+    {
+        var task = _model.Task(action.Task);
+        var kind = task?.Kind ?? string.Empty;
+        return "<button type=\"submit\" class=\"btn " + (action.Prominence == UxProminence.Primary || IsKind(action, UxTaskKind.Create) ? "btn-primary" : "btn-outline-primary")
+               + "\" data-poc-action=\"" + E(action.Task) + "\""
+               + (kind.Length > 0 ? " data-poc-kind=\"" + kind + "\"" : string.Empty)
+               + (task is { Kind: UxTaskKind.Transition } ? " data-to=\"" + E(task.ToState) + "\"" : string.Empty)
+               + ">" + E(action.Label) + "</button>";
+    }
 
     private static string ActionIcon(string kind) => kind switch
     {
@@ -1025,9 +1051,12 @@ public sealed class PocSpecRenderer
         return hash.ToString("x8", CultureInfo.InvariantCulture);
     }
 
-    // Đảo dữ liệu mẫu cho script nghiệp vụ: <template id="pocData"> (trơ — không chạy, không hiện) chứa JSON
-    // { "<entity>": { name, key, status, records: [ { id, <fieldKey>: value } ] } }. Script đọc bằng pocData() của
-    // shell, nên nguồn dữ liệu của script và của bảng/KPI/biểu đồ là MỘT — không gõ lại số liệu trong JS.
+    // Đảo dữ liệu mẫu cho runtime của shell và script nghiệp vụ: <template id="pocData"> (trơ — không chạy, không hiện)
+    // chứa JSON { "<entity>": { name, key, title, status, states, tones, fields, records } }. Shell đọc bằng pocData()
+    // và giữ trong pocStore, nên bảng, KPI, biểu đồ, chi tiết và script là MỘT nguồn dữ liệu — không gõ lại số liệu
+    // trong JS. "fields" mang đủ siêu dữ liệu để runtime định dạng một ô hệt như bộ dựng (kiểu, đơn vị tiền, trường
+    // trạng thái) và tạo bản ghi mới (trường hệ thống, khoá); "tones" là màu badge của từng trạng thái theo
+    // PocStatusTone, để runtime không phải chép lại bảng từ khoá của nó.
     private string DataIsland()
     {
         var objects = new Dictionary<string, object>();
@@ -1035,12 +1064,32 @@ public sealed class PocSpecRenderer
         {
             var records = Records(obj);
             var key = PocSpecModel.KeyField(obj);
+            var title = PocSpecModel.TitleField(obj);
             var status = PocSpecModel.StatusField(obj);
+            var states = obj.States.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+            if (status != null)
+                foreach (var option in OptionsOf(status))
+                    if (!states.Any(x => PocSpecModel.SameName(x, option)))
+                        states.Add(option);
             objects[Entity(obj)] = new
             {
                 name = obj.Name,
+                plural = Plural(obj.Name),
                 key = key == null ? null : FieldKey(key),
+                title = title == null ? null : FieldKey(title),
                 status = status == null ? null : FieldKey(status),
+                states,
+                tones = states.ToDictionary(x => x, PocStatusTone.Of, StringComparer.OrdinalIgnoreCase),
+                fields = obj.Fields.Select(f => new
+                {
+                    key = FieldKey(f),
+                    name = f.Name,
+                    type = f.Type,
+                    system = f.System,
+                    required = f.Required,
+                    unit = f.Type == UxFieldType.Money && f.Format.Trim().Length is > 0 and <= 4 ? f.Format.Trim() : null,
+                    reference = f.Type == UxFieldType.Reference && _model.Object(f.Reference) is { } target ? Entity(target) : null
+                }).ToList(),
                 records = records.Select(r =>
                 {
                     var row = new Dictionary<string, JsonElement>

@@ -157,11 +157,34 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
 - **Kiểm trước khi ghi** (`PocSpecValidator`): màn/đối tượng/trường/tác vụ phải có trong bản thiết kế, khối
   phải đủ trường bắt buộc; lỗi thì tool không ghi gì và trả danh sách lỗi. Cảnh báo (trạng thái `when` không
   có bản ghi nào, đối tượng không có dữ liệu nên nút theo dòng không hiện…) đi kèm kết quả.
-- **Script dùng chung một nguồn dữ liệu với bảng**: renderer chèn dữ liệu mẫu vào
-  `<template id="pocData">` (template trơ, không chạy), shell expose `window.pocData(entity)` (bản sao các
-  bản ghi) và `window.pocAction(task, fn)` (bắt cú bấm `[data-poc-action]`, trao `{button, id, from, to}`;
-  nút đã có handler thì không bật toast chung). Form luồng nghiệp vụ là `form[data-poc-form="<entity>"]`
-  (tên camelCase). Script nghiệp vụ, `pocSelfTest`, `pocScenarios` vẫn viết bằng `SetPocScript` như trước.
+- **Dữ liệu cho runtime**: renderer chèn vào `<template id="pocData">` (template trơ, không chạy) mỗi
+  đối tượng một mục theo khoá camelCase: `name`, `plural`, khoá `key`/`title`/`status` của trường mã, tiêu đề,
+  trạng thái, `states` (thứ tự vòng đời), `tones` (màu badge của từng trạng thái theo `PocStatusTone`),
+  `fields` (`key`, `name`, `type`, `system`, `required`, `unit` tiền tệ, `reference`) và `records`. Mỗi khối
+  hiển thị bản ghi mang `data-poc-entity` cùng chỗ để runtime đổ lại: bảng (`data-field` trên `<th>`,
+  `data-merge-title` khi cột mã gộp tiêu đề, `<template data-poc-row-actions>` cho nút của dòng mới), thẻ
+  kanban/thư viện (`data-state`, `data-facet`), khung chi tiết (`data-poc-key`, `data-poc-title`,
+  `data-poc-status`, `data-poc-steps`, `dd[data-field]`), lịch (`data-poc-date`), nút submit (`data-poc-kind`,
+  `data-to`).
+- **Runtime sống của shell** (`Prompts/Design/poc-shell/scripts/runtime.js`, chỉ chạy khi trang có
+  `pocData`, tức POC định dạng spec): một kho `window.pocStore` giữ bản ghi trong bộ nhớ, và mọi nơi hiển thị
+  bản ghi tự theo kho — dòng bảng (ô hiển thị như renderer, badge, `data-state`, nút `data-when`), thẻ kanban
+  chuyển cột, màn chi tiết và khung chi tiết của list + detail (badge, stepper, trường, lịch sử), lịch, thẻ
+  thư viện, KPI `data-poc-metric` và biểu đồ có `source` tính lại từ kho. Hành vi mặc định không cần script:
+  nút chuyển trạng thái (cả thanh chọn nhiều dòng; trạng thái đích màu `danger` và Xoá hỏi lại bằng
+  `pocConfirm`, nút OK mang đúng nhãn hành động, có ô lý do ghi vào lịch sử), xem (mở màn chi tiết đúng bản
+  ghi qua `data-poc-open`, không có màn chi tiết thì hộp thoại bản ghi `pocShowRecord`), xuất CSV; form
+  `form[data-poc-form]` kiểm theo luật trên ô rồi thêm (mã theo mẫu mã đang có, trạng thái đầu, trường hệ
+  thống ngày = hôm nay, người = vai đang xem) hoặc sửa (nút sửa mở form điền sẵn), nút submit là hành động
+  chuyển trạng thái thì chuyển luôn; wizard không có `onFinish` tạo bản ghi và bước "Review & Submit" tự liệt
+  kê giá trị; ô tìm kiếm, bộ lọc, cây facet và chip lọc. Thay đổi phát `poc:storechange`. Danh mục vẫn do
+  engine CRUD lo; runtime nghe `poc:crudchange` để KPI/biểu đồ theo kịp. `feedback.js` không bật toast chung
+  cho nút runtime lo (`rtOwns`), `kit-wizard.js` gọi `rtWizardFinish` khi không có `onFinish`.
+- **Script nghiệp vụ chỉ thêm luật riêng** (`SetPocScript`, prompt `Developer/poc-preview-spec.v1.md`):
+  `pocForm(entity, { validate, beforeSave, afterSave })` cho rule chéo trường và trường tính toán,
+  `pocStore.on(fn)` cho luật chạy khi dữ liệu đổi, `pocAction(task, fn)` để thay hẳn hành vi mặc định của
+  một tác vụ (đăng ký là runtime đứng ngoài, kể cả toast), listener `submit` gọi `preventDefault()` để tự
+  lo một form. `window.pocData(entity)` vẫn trả bản sao dữ liệu mẫu. `pocSelfTest`, `pocScenarios` như trước.
 
 **Ai quyết định định dạng.** POC ở định dạng spec khi và chỉ khi workspace có `poc-screens.json`.
 `AgentRunTaskHandler.PreparePocFormatAsync` chạy trước khi dựng prompt: lượt **dựng mới** theo `Poc:Format`
@@ -176,9 +199,10 @@ key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế 
 check và cổng UAT chạy y như định dạng `html` vì đầu ra vẫn là `poc-demo.html`.
 [Thử model khác](#thử-model-khác-cho-developer-biến-thể-poc) theo `Poc:Format` của lúc bấm.
 
-Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool) và test Chromium
-`RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật, script đọc
-`pocData` và bắt `pocAction`).
+Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool, dữ liệu cho runtime) và các test
+Chromium `RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật,
+script đọc `pocData` và bắt `pocAction`), `RealShell_ScreenSpecRuntime_*` (runtime: thêm qua form, chuyển
+trạng thái, KPI, tìm kiếm — không cần script).
 
 ### Dựng POC bằng agent nhiều bước: gom việc vào ít lượt
 

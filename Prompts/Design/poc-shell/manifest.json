@@ -32,7 +32,8 @@
     "scripts/kit-wizard.js",
     "scripts/kit-calendar.js",
     "scripts/kit-queue.js",
-    "scripts/hooks.js"
+    "scripts/hooks.js",
+    "scripts/runtime.js"
   ],
   "vendor": {
     "styles": [

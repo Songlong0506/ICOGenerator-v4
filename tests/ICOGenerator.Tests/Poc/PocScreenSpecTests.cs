@@ -258,6 +258,50 @@ public sealed class PocScreenSpecTests : IDisposable
     }
 
     [Fact]
+    public void Render_DataIsland_DescribesEachObjectForTheShellRuntime()
+    {
+        var doc = Render(out _);
+        var island = doc.QuerySelector("template#pocData")!;
+        using var json = JsonDocument.Parse(((AngleSharp.Html.Dom.IHtmlTemplateElement)island).Content.TextContent);
+
+        var leave = json.RootElement.GetProperty("leaveRequest");
+        Assert.Equal("Leave Request", leave.GetProperty("name").GetString());
+        Assert.Equal("Leave Requests", leave.GetProperty("plural").GetString());
+        Assert.Equal("title", leave.GetProperty("title").GetString());
+        Assert.Equal(new[] { "Draft", "Submitted", "Approved", "Rejected" },
+            leave.GetProperty("states").EnumerateArray().Select(x => x.GetString()).ToArray());
+        // Màu badge của từng trạng thái đi cùng dữ liệu, để dòng runtime vẽ lại trông y như dòng renderer dựng.
+        Assert.Equal("danger", leave.GetProperty("tones").GetProperty("Rejected").GetString());
+        Assert.Equal("success", leave.GetProperty("tones").GetProperty("Approved").GetString());
+
+        var fields = leave.GetProperty("fields").EnumerateArray().ToDictionary(f => f.GetProperty("key").GetString()!);
+        Assert.True(fields["requestId"].GetProperty("system").GetBoolean());
+        Assert.Equal("number", fields["days"].GetProperty("type").GetString());
+        Assert.True(fields["days"].GetProperty("required").GetBoolean());
+        Assert.Equal("leaveType", fields["leaveType"].GetProperty("reference").GetString());
+    }
+
+    [Fact]
+    public void Render_ViewsOfARecord_MarkWhatTheShellRuntimeRedraws()
+    {
+        var doc = Render(out _);
+        var table = Screen(doc, "My Requests").QuerySelector("table[data-poc-entity='leaveRequest']");
+
+        Assert.NotNull(table);
+        // Cột mã gộp luôn tiêu đề: runtime biết dòng phụ của ô lấy trường nào.
+        Assert.Equal("title", table!.QuerySelector("th[data-field='requestId']")!.GetAttribute("data-merge-title"));
+        // Nút của dòng nằm sẵn trong một <template> ở cột thao tác: dòng runtime thêm vào có đủ nút như dòng renderer dựng.
+        var template = (AngleSharp.Html.Dom.IHtmlTemplateElement)table.QuerySelector("th[data-actions] template[data-poc-row-actions]")!;
+        var submit = template.Content.QuerySelector("[data-poc-action='T-2']")!;
+        Assert.Equal("transition", submit.GetAttribute("data-poc-kind"));
+        Assert.Equal("leaveRequest", submit.GetAttribute("data-poc-entity"));
+        Assert.Equal("Submitted", submit.GetAttribute("data-to"));
+        // Bộ lọc lọc theo khoá camelCase của trường, đúng khoá của bản ghi trong kho.
+        foreach (var filter in Screen(doc, "My Requests").QuerySelectorAll("select[data-poc-filter]"))
+            Assert.DoesNotContain(" ", filter.GetAttribute("data-field"));
+    }
+
+    [Fact]
     public void Render_IsDeterministic()
     {
         var first = PocSpecRenderer.Render(Model(), Spec(Data)).Content;
