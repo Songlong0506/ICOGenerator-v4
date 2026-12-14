@@ -13,7 +13,7 @@ namespace ICOGenerator.Services.Requirements.Sources;
 /// <para>
 /// Dùng ở HAI đầu của cùng một sợi dây, và phải là CÙNG một hàm để hai đầu không lệch nhau:
 /// <see cref="RequirementDocsService"/> nạp nó vào prompt sinh AI Design Spec (để POC demo bằng đúng
-/// danh mục của đơn vị yêu cầu), còn <c>WorkspaceTools.AuditPocContent</c> nạp nó làm CHUẨN ĐỐI CHIẾU
+/// danh mục của đơn vị yêu cầu), còn <c>PocTools.AuditPocContent</c> nạp nó làm CHUẨN ĐỐI CHIẾU
 /// (<see cref="Services.Poc.PocSampleDataCheck"/>) để biết POC có thật sự dùng dữ liệu đó không.
 /// </para>
 /// </summary>

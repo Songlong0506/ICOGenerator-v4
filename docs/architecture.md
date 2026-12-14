@@ -125,7 +125,7 @@ Services/
                          #   MarkdownDocxWriter (Markdown -> .docx có bìa/mục lục/heading/bảng)
   Security/              # PermissionService, ProjectAccessGuard, AesApiKeyProtector, AuditLogger
   Settings/              # AppSettingsFileStore (đọc/ghi appsettings từ màn hình Settings)
-  Tools/                 # Tool cho agent: WorkspaceTools, CommandTools, GitTools, ToolAllowlists
+  Tools/                 # Tool cho agent: WorkspaceTools, PocTools, CommandTools, GitTools, ToolAllowlists
     Abstractions/        #   interface/record hợp đồng (IToolExecutionLogger)
     Execution/           #   ToolPolicyService, ToolExecutionLogger
     Registry/            #   ToolDiscoveryService, ToolRegistry, ToolArgumentValidator

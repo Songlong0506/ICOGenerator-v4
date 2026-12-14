@@ -108,7 +108,7 @@ public class GitHandoffEndToEndTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(repoDir, "Program.cs"), "// code");
 
         var publisher = new RecordingPublisher();
-        var workspace = new WorkspaceTools(config, resolver, null!, null!);
+        var workspace = new WorkspaceTools(config, resolver);
         workspace.SetWorkspace("proj-key");
         var git = new GitTools(new CommandTools(config, workspace), publisher);
         git.SetProjectGit(gitSettings);
@@ -146,7 +146,7 @@ public class GitHandoffEndToEndTests : IDisposable
     private static GitTools NewGitTools(IConfiguration config, WorkspacePathResolver resolver)
     {
         // Hai dependency POC không nằm trên đường đi của các tool git (xem GitToolsRepoScopeTests).
-        var workspace = new WorkspaceTools(config, resolver, null!, null!);
+        var workspace = new WorkspaceTools(config, resolver);
         workspace.SetWorkspace("proj-key");
         return new GitTools(new CommandTools(config, workspace), new NoopPublisher());
     }

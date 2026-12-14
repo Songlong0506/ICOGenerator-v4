@@ -338,11 +338,11 @@ public class AgentTaskWorker : BackgroundService
                     await EnsureDesignAssetsAsync(scope, db, task.ProjectId);
                 }
 
-                // Đưa AI Design Spec của run này (task.Input) cho AuditPocContent qua WorkspaceTools
+                // Đưa AI Design Spec của run này (task.Input) cho AuditPocContent qua PocTools
                 // CÙNG SCOPE (agentRunService và tool registry cùng resolve instance scoped này), để
                 // audit đối chiếu ĐỘ PHỦ so với spec — màn hình thiếu, business rule chưa chạy —
                 // thay vì chỉ soát wiring nội bộ rồi "OK" trên một POC mới phủ nửa spec.
-                var pocTools = scope.ServiceProvider.GetRequiredService<WorkspaceTools>();
+                var pocTools = scope.ServiceProvider.GetRequiredService<PocTools>();
                 pocTools.SetPocSpec(task.Input);
                 // Bối cảnh cho tầng Visual QA (agent UI/UX vision chấm ảnh): spec gốc + project/run để log.
                 pocTools.SetPocReviewContext(task.Input, task.ProjectId, task.WorkflowRunId);
@@ -489,10 +489,10 @@ public class AgentTaskWorker : BackgroundService
                 onToken: token => _progress.ReportToken(task.WorkflowRunId, token),
                 workflowRunId: task.WorkflowRunId,
                 cancellationToken: cancellationToken,
-                // Vòng DỰNG MỚI của POC: chỉ bộ tool POC (xem WorkspaceTools.PocBuildToolNames). Vòng chỉnh sửa
+                // Vòng DỰNG MỚI của POC: chỉ bộ tool POC (xem PocTools.PocBuildToolNames). Vòng chỉnh sửa
                 // giữ đủ tool vì phải đọc được bản demo đang có.
                 overrides: task.Type == AgentTaskType.PocPreview && task.RevisionFeedback == null
-                    ? new AgentRunOverrides(AllowedTools: WorkspaceTools.PocBuildToolNames)
+                    ? new AgentRunOverrides(AllowedTools: PocTools.PocBuildToolNames)
                     : null,
                 // Checkpoint bền theo task: ghi quanh mỗi lời gọi model; có resumeFrom ⇒ chạy tiếp (prompt
                 // ở trên bị bỏ qua — hội thoại đã khôi phục mang sẵn prompt gốc của lần chạy đầu).
@@ -611,7 +611,7 @@ public class AgentTaskWorker : BackgroundService
         WorkflowTaskPromptBuilder promptBuilder, AgentTask task, string output, string acceptanceBlock,
         string conventionsBlock, CancellationToken cancellationToken)
     {
-        var pocTools = scope.ServiceProvider.GetRequiredService<WorkspaceTools>();
+        var pocTools = scope.ServiceProvider.GetRequiredService<PocTools>();
         var fixHandoffs = new List<string>();
         void Report(string kind, string message, string? detail) =>
             _progress.Report(task.WorkflowRunId, kind, message, detail);

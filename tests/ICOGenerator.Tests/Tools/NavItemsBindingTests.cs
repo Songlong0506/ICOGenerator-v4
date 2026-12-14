@@ -18,7 +18,7 @@ public class NavItemsBindingTests
     private JsonElement? _receivedNavItems;
     private bool _called;
 
-    // Same signature as WorkspaceTools.SetPocContent so the framework builds the same schema/binding.
+    // Same signature as PocTools.SetPocContent so the framework builds the same schema/binding.
     public Task<string> SetPocContent(string content, string? appName = null, string? breadcrumb = null, JsonElement? navItems = null)
     {
         _called = true;

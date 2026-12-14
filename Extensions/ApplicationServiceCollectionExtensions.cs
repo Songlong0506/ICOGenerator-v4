@@ -772,6 +772,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ToolPolicyService>();
         services.AddScoped<IToolExecutionLogger, ToolExecutionLogger>();
         services.AddScoped<WorkspaceTools>();
+        // Bộ tool POC — scoped, dùng CHUNG instance WorkspaceTools (gốc workspace, cancellation) của lượt chạy.
+        services.AddScoped<PocTools>();
         // Kiểm tra runtime POC (Chromium headless, Playwright). Singleton để giữ browser dùng chung
         // giữa các vòng audit; fail-open khi môi trường không có browser (xem PlaywrightPocRuntimeChecker).
         services.AddSingleton<PlaywrightPocRuntimeChecker>();

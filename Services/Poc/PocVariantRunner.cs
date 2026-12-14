@@ -44,7 +44,7 @@ public class PocVariantRunner
 
     private readonly AppDbContext _db;
     private readonly AgentRunService _agentRunService;
-    private readonly WorkspaceTools _workspaceTools;
+    private readonly PocTools _pocTools;
     private readonly WorkspacePathResolver _resolver;
     private readonly WorkflowTaskPromptBuilder _promptBuilder;
     private readonly UatScenarioService _uatScenarios;
@@ -52,13 +52,13 @@ public class PocVariantRunner
     private readonly PocVariantProgress _progress;
     private readonly IWebHostEnvironment _environment;
 
-    public PocVariantRunner(AppDbContext db, AgentRunService agentRunService, WorkspaceTools workspaceTools,
+    public PocVariantRunner(AppDbContext db, AgentRunService agentRunService, PocTools pocTools,
         WorkspacePathResolver resolver, WorkflowTaskPromptBuilder promptBuilder, UatScenarioService uatScenarios,
         PocUiConventionService uiConventions, PocVariantProgress progress, IWebHostEnvironment environment)
     {
         _db = db;
         _agentRunService = agentRunService;
-        _workspaceTools = workspaceTools;
+        _pocTools = pocTools;
         _resolver = resolver;
         _promptBuilder = promptBuilder;
         _uatScenarios = uatScenarios;
@@ -141,10 +141,10 @@ public class PocVariantRunner
         // ước trình bày chỉ ĐỌC từ workspace dự án; không sinh lại, không ghi.
         var uat = await _uatScenarios.LoadAsync(project.Id, project.Name, cancellationToken);
         var conventions = await _uiConventions.LoadAsync(project.Id, project.Name, cancellationToken);
-        _workspaceTools.SetPocSpec(spec);
-        _workspaceTools.SetPocReviewContext(spec, project.Id, null);
-        _workspaceTools.SetPocRealSampleData(await RealSampleDataReader.ReadAsync(_db, project.Id, cancellationToken));
-        _workspaceTools.SetPocUatScenarios(uat);
+        _pocTools.SetPocSpec(spec);
+        _pocTools.SetPocReviewContext(spec, project.Id, null);
+        _pocTools.SetPocRealSampleData(await RealSampleDataReader.ReadAsync(_db, project.Id, cancellationToken));
+        _pocTools.SetPocUatScenarios(uat);
 
         var prompt = _promptBuilder.Build(AgentTaskType.PocPreview, spec, project.IsUseBoschTemplate == true,
             acceptanceBlock: UatScenarioService.BuildPromptBlock(uat),
@@ -165,7 +165,7 @@ public class PocVariantRunner
                 Model: model,
                 WorkspacePath: sandbox,
                 Purpose: CallPurpose,
-                AllowedTools: WorkspaceTools.PocBuildToolNames));
+                AllowedTools: PocTools.PocBuildToolNames));
 
         if (string.Equals(output, AgentRunService.MaxStepsReachedResult, StringComparison.Ordinal))
             throw new InvalidOperationException(Loc.T("PocVariantRunner.BuildAsync.9"));
@@ -177,7 +177,7 @@ public class PocVariantRunner
         _progress.Report(variant.Id, Loc.T("PocVariantRunner.BuildAsync.10"));
         try
         {
-            await _workspaceTools.AuditPocContent();
+            await _pocTools.AuditPocContent();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

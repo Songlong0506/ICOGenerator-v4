@@ -19,7 +19,7 @@ namespace ICOGenerator.Services.Agents;
 /// Chỉ quảng bá cho model các tool có tên trong danh sách này (giao với tập tool đã gán cho agent). Null ⇒ mọi
 /// tool của agent. Dùng cho bước dựng POC mới: còn <c>ReadFile</c>/<c>SearchInFiles</c>/<c>RunCommand</c> thì
 /// model đi săn lỗi bằng các lượt lẻ thay vì sửa gộp bằng <c>FixPocAndAudit</c> — xem
-/// <see cref="Tools.WorkspaceTools.PocBuildToolNames"/>.
+/// <see cref="Tools.PocTools.PocBuildToolNames"/>.
 /// </param>
 /// <param name="AutoContinue">
 /// false ⇒ <c>maxSteps</c> là TRẦN CỨNG: cạn ngân sách thì sang thẳng lượt salvage, không có pha "làm tiếp" tới

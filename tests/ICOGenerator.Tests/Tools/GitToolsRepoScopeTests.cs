@@ -27,7 +27,7 @@ public class GitToolsRepoScopeTests : IDisposable
         var resolver = new WorkspacePathResolver(config);
         // IPocRuntimeChecker/PocVisualReviewer chỉ được dùng bởi các tool POC; đường đi trong test này
         // (CurrentWorkspacePath + GetSafeFullPath) không chạm tới chúng.
-        var workspace = new WorkspaceTools(config, resolver, null!, null!);
+        var workspace = new WorkspaceTools(config, resolver);
         workspace.SetWorkspace("proj-key");
         _workspacePath = workspace.CurrentWorkspacePath;
 
@@ -83,7 +83,7 @@ public class GitToolsRepoScopeTests : IDisposable
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["AgentWorkspace:RootPath"] = _root })
             .Build();
-        var workspace = new WorkspaceTools(config, new WorkspacePathResolver(config), null!, null!);
+        var workspace = new WorkspaceTools(config, new WorkspacePathResolver(config));
         workspace.SetWorkspace("proj-key");
         var git = new GitTools(new CommandTools(config, workspace), publisher);
 

@@ -86,7 +86,7 @@ public class PocOutlineTests : IDisposable
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["AgentWorkspace:RootPath"] = _root })
             .Build();
-        var tools = new WorkspaceTools(config, new WorkspacePathResolver(config), null!, null!);
+        var tools = new WorkspaceTools(config, new WorkspacePathResolver(config));
         tools.SetWorkspace("proj");
         var path = Path.Combine(tools.CurrentWorkspacePath, "notes.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

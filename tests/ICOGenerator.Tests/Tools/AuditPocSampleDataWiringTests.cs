@@ -18,7 +18,7 @@ using Xunit;
 namespace ICOGenerator.Tests.Tools;
 
 // Sợi dây "dữ liệu mẫu THẬT" chạy qua hai đầu: RealSampleDataReader đọc text đã bóc từ Excel/Word của
-// project (đầu nạp vào prompt sinh spec), rồi AgentTaskWorker đưa CHÍNH text đó cho WorkspaceTools làm
+// project (đầu nạp vào prompt sinh spec), rồi AgentTaskWorker đưa CHÍNH text đó cho PocTools làm
 // chuẩn đối chiếu của AuditPocContent. Test này giữ sợi dây: hai đầu lệch nhau thì cổng kiểm sẽ chấm POC
 // theo một tập dữ liệu khác với tập đã đưa cho model — tệ hơn là không kiểm.
 public class AuditPocSampleDataWiringTests : IDisposable
@@ -141,7 +141,7 @@ public class AuditPocSampleDataWiringTests : IDisposable
             + "</body></html>");
     }
 
-    private WorkspaceTools NewTools(AppDbContext db)
+    private PocTools NewTools(AppDbContext db)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -155,10 +155,10 @@ public class AuditPocSampleDataWiringTests : IDisposable
         var resolver = new WorkspacePathResolver(configuration);
         var visual = new PocVisualReviewer(db, new UnusedLlm(), new StubPrompts(), configuration,
             NullLogger<PocVisualReviewer>.Instance);
-        var tools = new WorkspaceTools(configuration, resolver,
+        var workspace = new WorkspaceTools(configuration, resolver);
+        workspace.SetWorkspace("p");
+        return new PocTools(workspace,
             new PlaywrightPocRuntimeChecker(configuration, NullLogger<PlaywrightPocRuntimeChecker>.Instance), visual);
-        tools.SetWorkspace("p");
-        return tools;
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

@@ -14,7 +14,7 @@ namespace ICOGenerator.Tests.Tools;
 public sealed class FixPocAndAuditTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "poc-fix-tests-" + Guid.NewGuid().ToString("N"));
-    private readonly WorkspaceTools _tools;
+    private readonly PocTools _tools;
     private readonly string _mockup;
 
     public FixPocAndAuditTests()
@@ -26,10 +26,11 @@ public sealed class FixPocAndAuditTests : IDisposable
                 ["Poc:VisualCheck:Enabled"] = "false"
             })
             .Build();
-        _tools = new WorkspaceTools(configuration, new WorkspacePathResolver(configuration), new SkippedRuntime(),
+        var workspace = new WorkspaceTools(configuration, new WorkspacePathResolver(configuration));
+        _tools = new PocTools(workspace, new SkippedRuntime(),
             new PocVisualReviewer(null!, null!, null!, configuration, NullLogger<PocVisualReviewer>.Instance));
-        _tools.SetWorkspacePath(Path.Combine(_root, "ws"));
-        _mockup = _tools.GetSafeFullPath(PocTemplate.MockupRelativePath);
+        workspace.SetWorkspacePath(Path.Combine(_root, "ws"));
+        _mockup = workspace.GetSafeFullPath(PocTemplate.MockupRelativePath);
         Assert.True(PocDemoSeeder.SeedAsync(PocDemoSeeder.TemplatePath(RepoRoot()), Path.GetDirectoryName(_mockup)!).GetAwaiter().GetResult());
     }
 

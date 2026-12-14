@@ -397,7 +397,7 @@ lượt agent POC xong ──► AUDIT CHỐT ──còn kịch bản UAT gãy�
   nó dừng khi "vòng cuối vẫn còn issue không xử lý được" — và câu trả lời cuối của agent từng là thứ duy nhất
   quyết định bản demo đi tiếp. Người dùng mở POC Review, bấm thử một kịch bản trong hướng dẫn sử dụng, thấy
   gãy, ghim ghi chú, chờ một vòng sửa — cho một lỗi máy đã biết từ trước khi họ mở trang.
-- **Audit chốt do cổng gọi** (`WorkspaceTools.AuditPocForGateAsync` — cùng lượt audit với tool
+- **Audit chốt do cổng gọi** (`PocTools.AuditPocForGateAsync` — cùng lượt audit với tool
   `AuditPocContent`, trả bản chụp có cấu trúc thay vì báo cáo chữ), không tin lần audit cuối của agent: agent
   có thể sửa tiếp sau lần đó, hoặc không audit.
 - **Thước là `PocVerificationSummary.UatIssues`** (`PocUatCoverage.CheckUat`) **cộng lỗi JS ngay lúc tải
