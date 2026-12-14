@@ -112,7 +112,7 @@ Services/
     Chat/                #   BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
     Interview/           #   InterviewJudge, nhịp và luật câu hỏi
     Coverage/            #   bản đồ bao phủ và các guard của nó
-    Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, DesignGates
+    Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, FlowMapGate, UxDesignGate, ReportMapGate
     Maps/                #   FlowMap, ReportMap, PermissionMatrix, SourceColumnMap (builder + draft service)
     Ux/                  #   bản thiết kế UX (UxBlueprint*, UxDesignService, UxGoldenCases)
     Spec/                #   lắp và vá spec màn hình, AiDesignSpecFormat

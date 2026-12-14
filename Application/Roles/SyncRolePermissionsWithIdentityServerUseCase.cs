@@ -60,9 +60,10 @@ public class SyncRolePermissionsWithIdentityServerUseCase
 
     /// <summary>
     /// Xoá quyền của mọi role không có trong <paramref name="identityServerRoles"/> (trừ Admin). Danh sách
-    /// rỗng ⇒ không làm gì. Tách riêng để test được mà không cần IS4.
+    /// rỗng ⇒ không làm gì. Để <c>internal</c> chỉ để test gọi thẳng mà không cần IS4; ngoài use case này
+    /// không ai gọi nó.
     /// </summary>
-    public async Task PruneAsync(IReadOnlyCollection<string> identityServerRoles, CancellationToken cancellationToken = default)
+    internal async Task PruneAsync(IReadOnlyCollection<string> identityServerRoles, CancellationToken cancellationToken = default)
     {
         var keep = identityServerRoles.Select(RoleNames.Normalize).Where(r => r.Length > 0)
             .Append(RoleNames.Admin)

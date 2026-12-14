@@ -493,7 +493,7 @@ riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết kế**
 vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`).
 
 `DesignPreparationService.PrepareAsync` chạy bốn bước theo đúng thứ tự đó và trả câu lỗi (đã báo lên panel
-tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/Gates/DesignGates.cs`:
+tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/Gates/` (mỗi cổng một file):
 
 | Bước | Ở đâu | Cổng |
 |---|---|---|
@@ -805,7 +805,7 @@ là baseline của Prompt Evals (xem [supporting-features.md](supporting-feature
 
 #### Cổng, chế độ, và bấm lại nút
 
-`UxDesignGate` (cạnh các cổng khác ở `DesignGates.cs`). Lượt thiết kế chạy SAU cổng readiness và SAU lượt ráp
+`UxDesignGate` (cạnh các cổng khác ở `Services/Requirements/Gates/`). Lượt thiết kế chạy SAU cổng readiness và SAU lượt ráp
 luồng — mọi nhóm áp dụng đã `[RÕ]`, bảng luồng đã ráp theo hội thoại mới nhất — nên cổng không còn hỏi "đã tới lúc chưa" mà chỉ hỏi "bản đang lưu
 còn đúng không" (`IsStale`):
 
