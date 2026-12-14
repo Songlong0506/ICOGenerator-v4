@@ -54,7 +54,11 @@ public class RequirementDocumentGenerator
 
     // Bước Approve: sinh AI Design Spec từ Product Brief đã duyệt. Ghi thẳng vào thư mục phiên bản đã
     // duyệt (V{n}) — không qua cổng draft — và lưu là tài liệu đã duyệt, giống luồng technical docs.
-    public async Task GenerateAiDesignSpecVersionFile(Project project, Guid baId, string versionName, BAAiDesignSpecResult result)
+    // blueprintJson: ĐÚNG bản thiết kế UX đã chèn vào §5/§6c/§6d/§6e của spec này. Bước POC dựng màn hình từ
+    // nó (PocBlueprintSource), nên POC luôn khớp chữ của spec nó đi kèm — kể cả khi thiết kế sống của project
+    // đã đổi sau đó.
+    public async Task GenerateAiDesignSpecVersionFile(Project project, Guid baId, string versionName, BAAiDesignSpecResult result,
+        string? blueprintJson = null)
     {
         var projectKey = WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name);
 
@@ -62,8 +66,9 @@ public class RequirementDocumentGenerator
 
         CreateMarkdownDocx(aiDesignSpecOutput, "AI Design Spec", project, versionName, result.AiDesignSpec.Content);
 
-        await UpsertDocument(project.Id, baId, _artifactCatalog.AiDesignSpec, aiDesignSpecOutput, result.AiDesignSpec.Content, versionName,
+        var doc = await UpsertDocument(project.Id, baId, _artifactCatalog.AiDesignSpec, aiDesignSpecOutput, result.AiDesignSpec.Content, versionName,
             changeNote: $"Sinh AI Design Spec cho phiên bản {versionName}");
+        doc.UxBlueprintSnapshot = blueprintJson;
     }
 
     // Lượt team dev trigger ở Agent Dashboard: sinh BRD/SRS/FSD/UserStories cho một phiên bản requirement

@@ -125,6 +125,20 @@ public class WorkflowTaskPromptBuilderTests
         Assert.Contains("workspace", prompt);
     }
 
+    // Định dạng spec của POC dạy agent viết ĐẶC TẢ MÀN HÌNH thay cho HTML — cả lượt dựng lẫn vòng tự sửa UAT phải
+    // nhận đúng prompt đó, nếu không agent được dạy gọi những tool HTML mà bản demo spec từ chối.
+    [Fact]
+    public void Build_PocScreenSpec_UsesTheSpecPrompt_ForTheBuildAndTheUatFix()
+    {
+        var builder = new WorkflowTaskPromptBuilder(new StubPrompts());
+
+        Assert.Equal("SPEC:the spec", builder.Build(AgentTaskType.PocPreview, "the spec", useBoschTemplate: false, pocScreenSpec: true));
+        Assert.Equal("BASE:the spec", builder.Build(AgentTaskType.PocPreview, "the spec", useBoschTemplate: false));
+        Assert.StartsWith("SPEC:the spec", builder.BuildPocUatFix("the spec", null, null, "v1", "- flow broke", pocScreenSpec: true));
+        // Cờ chỉ có nghĩa ở bước POC.
+        Assert.Equal("BASE:the spec", builder.Build(AgentTaskType.Testing, "the spec", useBoschTemplate: false, pocScreenSpec: true));
+    }
+
     private sealed class StubPrompts : PromptTemplateService
     {
         public StubPrompts() : base(null!) { }
@@ -133,6 +147,7 @@ public class WorkflowTaskPromptBuilderTests
         {
             "Shared/revision.v1.md" => "REVISION|prev={{previous_output}}|fb={{feedback}}",
             "Developer/poc-uat-fix.v1.md" => "UATFIX|prev={{previous_output}}|failures={{failures}}",
+            "Developer/poc-preview-spec.v1.md" => "SPEC:{{input}}",
             _ => "BASE:{{input}}"
         };
     }

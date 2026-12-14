@@ -399,6 +399,36 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
             i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag) || i.Contains("không mở được"));
     }
 
+    // Bản demo dựng từ ĐẶC TẢ MÀN HÌNH chạy trên vỏ thật: mọi màn mở được không lỗi JS, script nghiệp vụ đọc được dữ
+    // liệu mẫu bằng pocData() và nhận cú bấm của một hành động thiết kế bằng pocAction() — kể cả nút trên dòng bảng.
+    [Fact]
+    public async Task RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript()
+    {
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocScreenSpecTests.Blueprint());
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(ICOGenerator.Tests.Poc.PocScreenSpecTests.Data, out _)!;
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            var requests = pocData('leaveRequest');
+            var clicked = null;
+            pocAction('T-2', function (a) { clicked = a.id + ':' + a.from + '>' + a.to; });
+            function pocSelfTest() {
+                pocNavigate('My Requests');
+                document.querySelector('section[data-view="My Requests"] tr[data-id="LR-0001"] [data-poc-action="T-2"]').click();
+                return [{ rule: 'BR-1', pass: requests.length === 5 && requests[0].title === 'Nghỉ phép Tết' && clicked === 'LR-0001:Draft>Submitted',
+                          detail: requests.length + ' records, clicked ' + clicked }];
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i =>
+            i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag) || i.Contains("không mở được"));
+        Assert.StartsWith("PASS", Assert.Single(report.SelfTestResults));
+    }
+
     private static string Screen(string view, string? roles = null) =>
         $"<section class=\"page-view{(view == "Đơn của tôi" ? " active" : "")}\" data-view=\"{view}\""
         + (roles == null ? "" : $" data-roles=\"{roles}\"") + ">"

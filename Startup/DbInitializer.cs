@@ -145,6 +145,7 @@ public static class DbInitializer
             [
                 "ListFiles", "ReadFile", "WriteFile", "WriteFiles", "ReplaceInFile", "SearchFiles", "SearchInFiles",
                 "SetPocContent", "AppendPocContent", "SetPocScript", "AppendPocScript", "AuditPocContent", "FixPocAndAudit", "GetPocOutline",
+                "SetPocScreens", "PatchPocScreens", "GetPocScreens",
                 "RunCommand", "GitStatus", "GitCommit", "CreateBranch", "PushBranch", "OpenPullRequest"
             ],
             [AgentRoleKey.Tester] = ["ListFiles", "ReadFile", "WriteFile", "SearchFiles", "SearchInFiles", "RunCommand"],

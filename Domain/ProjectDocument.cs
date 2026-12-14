@@ -42,8 +42,10 @@ public class ProjectDocument
     public string? FlowMapSnapshot { get; set; }
 
     /// <summary>
-    /// Ảnh chụp <c>Project.UxBlueprint</c> (bản thiết kế UX) đúng lúc soạn bản Product Brief này — nguồn của mục
-    /// «Các màn hình chính» ở tab "Trực quan". Cùng lý do và vòng đời với <see cref="FlowMapSnapshot"/>.
+    /// Ảnh chụp <c>Project.UxBlueprint</c> (bản thiết kế UX) đúng lúc soạn tài liệu này. Với Product Brief: nguồn
+    /// của mục «Các màn hình chính» ở tab "Trực quan", cùng lý do và vòng đời với <see cref="FlowMapSnapshot"/>.
+    /// Với AI Design Spec: đúng bản thiết kế đã chèn vào §5/§6c/§6d/§6e của spec đó — bước POC dựng màn hình
+    /// từ nó (<c>PocBlueprintSource</c>), để bản demo khớp chữ của spec nó đi kèm.
     /// </summary>
     public string? UxBlueprintSnapshot { get; set; }
 

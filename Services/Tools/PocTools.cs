@@ -14,7 +14,7 @@ namespace ICOGenerator.Services.Tools;
 /// <see cref="WorkspaceTools"/> — thứ chỉ còn giữ các tool file chung của workspace. Mọi đường dẫn vẫn đi qua
 /// chốt chặn <see cref="WorkspaceTools.GetSafeFullPath"/> của CÙNG instance scoped của lượt chạy.
 /// </summary>
-public class PocTools
+public partial class PocTools
 {
     private readonly WorkspaceTools _workspace;
     private readonly IPocRuntimeChecker _pocRuntimeChecker;
@@ -115,6 +115,7 @@ public class PocTools
     public async Task<string> SetPocContent(string content, string? appName = null, string? breadcrumb = null, JsonElement? navItems = null, JsonElement? roles = null)
     {
         EnsureWorkspace();
+        if (IsScreenSpecMode) return SpecModeRefusal;
         var fullPath = GetSafeFullPath(PocTemplate.MockupRelativePath);
         if (!File.Exists(fullPath)) return $"File not found: {PocTemplate.MockupRelativePath}";
 
@@ -186,6 +187,7 @@ public class PocTools
     public async Task<string> AppendPocContent(string content)
     {
         EnsureWorkspace();
+        if (IsScreenSpecMode) return SpecModeRefusal;
         var fullPath = GetSafeFullPath(PocTemplate.MockupRelativePath);
         if (!File.Exists(fullPath)) return $"File not found: {PocTemplate.MockupRelativePath}";
         if (string.IsNullOrWhiteSpace(content)) return "No content to append.";
@@ -294,6 +296,8 @@ public class PocTools
         var applied = new List<string>();
         var failures = new List<string>();
 
+        // Định dạng spec: vùng nội dung là sản phẩm của bộ dựng — chỉ sửa được script ở đây.
+        var specMode = IsScreenSpecMode;
         var textEdits = (edits ?? [])
             .Where(e => e != null && !string.IsNullOrEmpty(e.Find))
             .Select(e => new PocTextEdit(e.Find, e.Replace ?? string.Empty))
@@ -302,7 +306,20 @@ public class PocTools
         {
             var content = PocTemplate.GetContentBody(updated);
             var script = PocTemplate.GetScriptBody(updated);
-            var (regions, editFailures) = PocTextEdits.Apply([content, script], textEdits);
+            string[] regions;
+            IReadOnlyList<string> editFailures;
+            if (specMode)
+            {
+                var (scriptOnly, scriptFailures) = PocTextEdits.Apply([script], textEdits);
+                regions = [content, scriptOnly[0]];
+                editFailures = scriptFailures
+                    .Select(f => f + " (screen-spec POC: only the SCRIPT region can be edited here — change screens with PatchPocScreens)")
+                    .ToList();
+            }
+            else
+            {
+                (regions, editFailures) = PocTextEdits.Apply([content, script], textEdits);
+            }
             failures.AddRange(editFailures);
             if (regions[0] != content)
                 updated = PocTemplate.ReplaceContent(updated, regions[0].Trim()) ?? updated;
@@ -313,7 +330,11 @@ public class PocTools
                 applied.Add($"{ok}/{textEdits.Count} edit(s) applied");
         }
 
-        if (!string.IsNullOrWhiteSpace(appendContent))
+        if (!string.IsNullOrWhiteSpace(appendContent) && specMode)
+        {
+            failures.Add("appendContent: " + SpecModeRefusal);
+        }
+        else if (!string.IsNullOrWhiteSpace(appendContent))
         {
             var next = PocTemplate.AppendContent(updated, appendContent);
             if (next == null)

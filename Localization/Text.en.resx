@@ -102,6 +102,12 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.19" xml:space="preserve">
     <value>Reusing the acceptance (UAT) scenarios generated earlier — the AI Design Spec has not changed since then.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.20" xml:space="preserve">
+    <value>Building the demo from its screen spec: the {0}-screen skeleton is rendered from the UX design — the agent only adds sample data and business logic.</value>
+  </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.21" xml:space="preserve">
+    <value>No UX design with screens for this spec — this run builds the demo as HTML, as before.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (attempt {0})</value>
   </data>

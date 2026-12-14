@@ -285,7 +285,8 @@ public class RequirementDocsService
 
         Report("tool", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.14"));
 
-        await _documentGenerator.GenerateAiDesignSpecVersionFile(project, ba.Id, versionName, result);
+        await _documentGenerator.GenerateAiDesignSpecVersionFile(project, ba.Id, versionName, result,
+            blueprint.Screens.Count > 0 ? UxBlueprintBuilder.Serialize(blueprint) : null);
         await _db.SaveChangesAsync(cancellationToken);
 
         Report("final", Loc.T("RequirementDocsService.GenerateAiDesignSpecAsync.15", versionName));
