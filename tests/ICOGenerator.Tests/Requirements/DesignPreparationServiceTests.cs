@@ -391,6 +391,39 @@ public class DesignPreparationServiceTests : IDisposable
         Assert.Equal((10, 10), (ticket.FieldCount, ticket.DesignedFieldCount));
     }
 
+    // Dạng màn người dùng đổi ở bước duyệt danh sách màn sống qua lần thiết kế lại: lượt UI/UX được báo lựa chọn
+    // đó, và dù model vẫn trả dạng cũ, code áp lại dạng người dùng đã chọn.
+    [Fact]
+    public async Task PatternChoice_SurvivesTheNextDesign()
+    {
+        SeedProject(RequestAndAssign());
+        await PrepareDesignAsync(new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(2) });
+
+        await using (var db = NewDb())
+        {
+            var project = await db.Projects.SingleAsync(p => p.Id == _projectId);
+            var draft = new ProjectDocument { ProjectId = _projectId, FileName = "ProductBrief.docx", UxBlueprintSnapshot = project.UxBlueprint };
+            db.ProjectDocuments.Add(draft);
+            await db.SaveChangesAsync();
+            var screenId = UxBlueprintBuilder.Parse(project.UxBlueprint).Screens.Single(s => s.Name == "Locker Tickets").Id;
+            var changed = await new ChangeScreenPatternUseCase(db).ExecuteAsync(_projectId, draft.Id, screenId, UxPattern.Board);
+            Assert.Equal(UxPattern.Board, changed.Pattern);
+
+            // Thêm trường tới mức form đổi dạng ⇒ lần bấm sau thiết kế lại màn.
+            var fields = string.Join(",", Enumerable.Range(1, 10).Select(i => $$"""{"name":"Field {{i}}"}"""));
+            await new ConfirmDataModelUseCase(db).ExecuteAsync(_projectId, $$"""[{"object":"Locker Ticket","fields":[{{fields}}]}]""");
+        }
+
+        var llm = new FakeLlm { Inventory = LockerInventory(), Design = GoodDesign(), DataModel = TicketFields(10) };
+        var (outcome, redesigned) = await PrepareDesignAsync(llm);
+
+        Assert.Equal(UxDesignOutcome.Designed, outcome);
+        Assert.Contains("Locker Tickets: board", llm.DesignInput);
+        var bp = UxBlueprintBuilder.Parse(redesigned.UxBlueprint);
+        Assert.Equal(UxPattern.Board, bp.Screens.Single(s => s.Name == "Locker Tickets").Pattern);
+        Assert.Equal(UxPattern.Board, Assert.Single(bp.PatternChoices).Pattern);
+    }
+
     // Lời gọi lỗi ⇒ không ghi gì và báo Failed — caller (DesignPreparationService) dừng vòng soạn Brief.
     [Theory]
     [InlineData(true, false)]

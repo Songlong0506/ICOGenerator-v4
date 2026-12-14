@@ -2696,9 +2696,16 @@ async function loadBriefVisual(previewEl) {
         if (resp.status === 204) { dropBriefVisual(previewEl); return; }
         if (!resp.ok) throw new Error("Brief visual request failed");
         pane.innerHTML = await resp.text();
-        // Bản đã duyệt V{n} hoặc hội thoại đang khoá: không ghi chú được ⇒ gỡ nút thay vì để nó bấm hụt.
+        // Bản đã duyệt V{n} hoặc hội thoại đang khoá: không ghi chú, không đổi dạng màn được ⇒ gỡ nút và thay ô
+        // chọn dạng màn bằng nhãn tĩnh, thay vì để chúng bấm hụt.
         if (previewEl.querySelector(".doc-render")?.dataset.annotatable !== "true") {
             pane.querySelectorAll(".bv-note-btn").forEach(b => b.remove());
+            pane.querySelectorAll(".bv-pattern-pick").forEach(pick => {
+                const label = document.createElement("span");
+                label.className = "bv-pattern";
+                label.textContent = pick.options[pick.selectedIndex]?.textContent || "";
+                pick.replaceWith(label);
+            });
         }
     } catch {
         pane.dataset.loaded = "false";
@@ -2783,6 +2790,54 @@ function showBriefView(previewEl, view) {
         if (noteBtn && window.openBriefNoteFor) {
             e.stopPropagation();
             window.openBriefNoteFor(noteBtn, noteBtn.dataset.noteQuote || "");
+        }
+    });
+
+    // DUYỆT DANH SÁCH MÀN trước khi dựng POC: đổi dạng một màn ngay trên thẻ. Server (ChangeScreenPatternUseCase)
+    // chỉ nhận dạng màn đó dựng được và lưu vào cả bản thiết kế lẫn ảnh chụp của bản Brief này — xong thì nạp lại
+    // tab để hình nhỏ, ô chọn và các màn liên quan vẽ theo bản vừa lưu. Lỗi thì trả ô về dạng cũ và in câu của server.
+    content.addEventListener("change", async function (e) {
+        const pick = e.target.closest(".bv-pattern-pick");
+        if (!pick) return;
+        const previewEl = pick.closest(".doc-preview");
+        const pane = pick.closest(".brief-visual");
+        const card = pick.closest(".bv-card");
+        if (!previewEl || !pane || !card) return;
+
+        const previous = pick.querySelector("option[selected]")?.value || pick.options[0]?.value || "";
+        card.querySelector(".bv-pattern-msg")?.remove();
+        const say = text => {
+            const p = document.createElement("p");
+            p.className = "bv-pattern-msg";
+            p.setAttribute("role", "alert");
+            p.textContent = text;
+            card.querySelector(".bv-card-body")?.appendChild(p);
+        };
+
+        pick.disabled = true;
+        try {
+            const fd = new FormData();
+            fd.append("projectId", window.REQUIREMENTS_PROJECT_ID || "");
+            fd.append("documentId", pane.dataset.docId || "");
+            fd.append("screenId", pick.dataset.screenId || "");
+            fd.append("pattern", pick.value);
+            fd.append("__RequestVerificationToken", antiForgeryToken());
+            const resp = await fetch(appUrl("/Requirements/ChangeScreenPattern"), { method: "POST", body: fd });
+            const data = await resp.json();
+            if (!data.ok) {
+                pick.value = previous;
+                say(data.error || "Chưa đổi được dạng màn — anh/chị thử lại giúp mình nhé.");
+                return;
+            }
+            const screen = card.dataset.screen;
+            pane.dataset.loaded = "false";
+            await loadBriefVisual(previewEl);
+            pane.querySelector(`.bv-card[data-screen="${screen}"] .bv-pattern-pick`)?.focus();
+        } catch {
+            pick.value = previous;
+            say("Chưa đổi được dạng màn — anh/chị thử lại giúp mình nhé.");
+        } finally {
+            pick.disabled = false;
         }
     });
 })();

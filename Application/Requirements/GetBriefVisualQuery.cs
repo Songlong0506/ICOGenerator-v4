@@ -15,13 +15,18 @@ public record BriefVisualRole(string Name, string Initials, int ColorIndex);
 
 public record BriefVisualAction(string Label, bool Primary);
 
+/// <param name="Id">ID màn trong ảnh chụp — khoá mà ô «Dạng màn» gửi về khi người dùng đổi dạng.</param>
+/// <param name="PatternOptions">Các dạng màn này đổi sang được, dạng hiện tại đứng đầu
+/// (<see cref="UxScreenPatterns.Options"/>); một phần tử ⇒ không có ô chọn.</param>
 public record BriefVisualScreen(
+    string Id,
     string Name,
     string Pattern,
     string Purpose,
     IReadOnlyList<BriefVisualRole> Audience,
     IReadOnlyList<BriefVisualAction> Actions,
-    int FlowCount);
+    int FlowCount,
+    IReadOnlyList<string> PatternOptions);
 
 /// <summary><paramref name="ScreenIndex"/> = vị trí màn (trong <see cref="BriefVisualVm.Screens"/>) nơi bước được
 /// làm; <c>-1</c> khi bước làm ngoài phần mềm, do hệ thống tự làm mà không có màn, hoặc chưa tác vụ nào nhận.</summary>
@@ -156,6 +161,7 @@ public class GetBriefVisualQuery
         }
 
         var screens = blueprint.Screens.Select((s, i) => new BriefVisualScreen(
+                s.Id,
                 s.Name,
                 UxBlueprintBuilder.NormalizePattern(s.Pattern),
                 OneLine(s.Purpose),
@@ -167,7 +173,8 @@ public class GetBriefVisualQuery
                     .DistinctBy(a => Normalize(a.Label))
                     .Take(MaxActionsPerScreen)
                     .ToList(),
-                flowCounts[i]))
+                flowCounts[i],
+                s.Id.Length > 0 ? UxScreenPatterns.Options(blueprint, s) : new[] { UxBlueprintBuilder.NormalizePattern(s.Pattern) }))
             .ToList();
 
         // Mục «Dữ liệu»: chỉ đối tượng ĐÃ có trường (bản chụp trước khi có lượt mô hình dữ liệu thì mục này rỗng).

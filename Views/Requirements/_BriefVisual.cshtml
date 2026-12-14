@@ -7,6 +7,8 @@
     chữ được duyệt vẫn là tab Văn bản, và đó là thứ các bước sau đọc. requirements.js (initBriefVisual) nạp partial
     này lúc mở popup và nối lọc theo vai, đổi luồng, nhảy tới màn và nút "＋ Ghi chú" vào khay ghi chú chung.
     Nút ghi chú luôn được dựng; JS gỡ chúng khi bản đang xem không ghi chú được (bản đã duyệt / hội thoại khoá).
+    Ô «Dạng màn» (bước duyệt danh sách màn trước khi dựng POC — ChangeScreenPatternUseCase) chỉ liệt kê các dạng
+    màn đó dựng được (UxScreenPatterns.Options); cũng như nút ghi chú, JS thay nó bằng nhãn tĩnh khi bản không sửa được.
 *@
 @{
     static string PatternLabel(string pattern) => pattern switch
@@ -23,6 +25,9 @@
         UxPattern.MasterData => "Danh mục",
         UxPattern.Report => "Báo cáo",
         UxPattern.Library => "Thư viện tra cứu",
+        UxPattern.Tree => "Cây phân cấp",
+        UxPattern.Timeline => "Dòng thời gian",
+        UxPattern.Graph => "Sơ đồ quan hệ",
         _ => "Màn hình"
     };
     static string TypeLabel(string type) => type switch
@@ -91,7 +96,7 @@
             <div class="bv-section-head">
                 <div>
                     <h3 id="bvScreensTitle">Các màn hình chính</h3>
-                    <p>Mỗi thẻ là một màn của ứng dụng; hình nhỏ cho biết dạng màn. Màn nào chưa đúng ý thì bấm <b>＋ Ghi chú</b>.</p>
+                    <p>Mỗi thẻ là một màn của ứng dụng; hình nhỏ cho biết dạng màn. Duyệt bản này là ứng dụng bắt đầu dựng bản demo theo đúng danh sách này — dạng màn nào chưa hợp thì đổi ngay ở ô dạng màn, còn chưa đúng ý ở chỗ khác thì bấm <b>＋ Ghi chú</b>.</p>
                 </div>
                 @if (people.Count > 1)
                 {
@@ -153,6 +158,15 @@
                                         <div class="w-toolbar"><i class="w-search short"></i><i class="w-search short"></i><i class="w-btn ghost"></i></div>
                                         <i class="w-row head"></i><i class="w-row"></i><i class="w-row"></i><i class="w-row"></i>
                                         break;
+                                    case UxPattern.Tree:
+                                        <div class="w-tree"><i class="root"></i><div><i></i><i></i><i></i></div><div><i></i><i></i></div></div>
+                                        break;
+                                    case UxPattern.Timeline:
+                                        <div class="w-gantt"><i style="margin-left:0;width:45%"></i><i style="margin-left:20%;width:50%"></i><i style="margin-left:40%;width:35%"></i><i style="margin-left:10%;width:30%"></i></div>
+                                        break;
+                                    case UxPattern.Graph:
+                                        <div class="w-graph"><i style="left:8%;top:18%"></i><i style="left:45%;top:8%"></i><i style="left:78%;top:30%"></i><i style="left:30%;top:62%"></i><i style="left:66%;top:68%"></i></div>
+                                        break;
                                     case UxPattern.Library:
                                         <div class="w-toolbar"><i class="w-search"></i></div>
                                         <div class="w-cards"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -167,7 +181,19 @@
                         <div class="bv-card-body">
                             <div class="bv-card-title">
                                 <h4>@s.Name</h4>
-                                <span class="bv-pattern">@PatternLabel(s.Pattern)</span>
+                                @if (s.PatternOptions.Count > 1)
+                                {
+                                    <select class="bv-pattern-pick" data-screen-id="@s.Id" aria-label="Dạng màn của @s.Name">
+                                        @foreach (var p in s.PatternOptions)
+                                        {
+                                            <option value="@p" selected="@(p == s.Pattern)">@PatternLabel(p)</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <span class="bv-pattern">@PatternLabel(s.Pattern)</span>
+                                }
                             </div>
                             @if (s.Purpose.Length > 0)
                             {

@@ -2238,6 +2238,24 @@ Cần làm rõ</value>
   <data name="ConfirmDataModelUseCase.Relayout" xml:space="preserve">
     <value>Đã lưu. Số ô nhập của {0} đã đổi tới mức form phải đổi dạng (cửa sổ nhỏ ↔ trang riêng) — anh/chị bấm "Write Requirement" để BA xếp lại màn hình.</value>
   </data>
+  <data name="ChangeScreenPatternUseCase.Invalid" xml:space="preserve">
+    <value>Không đọc được dạng màn vừa chọn — anh/chị tải lại trang rồi thử lại nhé.</value>
+  </data>
+  <data name="ChangeScreenPatternUseCase.Stale" xml:space="preserve">
+    <value>Danh sách màn đã đổi kể từ khi soạn bản này — anh/chị đóng rồi mở lại bản Brief mới nhất để chọn lại nhé.</value>
+  </data>
+  <data name="ChangeScreenPatternUseCase.Approved" xml:space="preserve">
+    <value>Bản này đã được duyệt nên không đổi dạng màn được nữa — góp ý thiết kế ở bước POC Review nhé.</value>
+  </data>
+  <data name="ChangeScreenPatternUseCase.NotAllowed" xml:space="preserve">
+    <value>Màn «{0}» không dựng được ở dạng này với dữ liệu hiện có — anh/chị chọn một dạng khác trong danh sách nhé.</value>
+  </data>
+  <data name="ChangeScreenPatternUseCase.Lint" xml:space="preserve">
+    <value>Chưa đổi — {0}</value>
+  </data>
+  <data name="RequirementsController.ChangeScreenPattern" xml:space="preserve">
+    <value>Không đổi được dạng màn — tải lại trang rồi thử lại nhé.</value>
+  </data>
   <data name="RequirementsController.ConfirmDataModel" xml:space="preserve">
     <value>Không lưu được bảng dữ liệu — tải lại trang rồi thử lại nhé.</value>
   </data>

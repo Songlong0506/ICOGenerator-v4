@@ -43,6 +43,7 @@ public class UiLanguageTests
         "BAAgentResolver",
         "BAChatReplyParser",
         "BAChatService",
+        "ChangeScreenPatternUseCase",
         "ConfirmDataModelUseCase",
         "ConfirmPermissionMatrixUseCase",
         "CoverageGroup",

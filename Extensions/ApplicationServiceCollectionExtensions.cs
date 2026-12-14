@@ -477,6 +477,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ConfirmPermissionMatrixUseCase>();
         services.AddScoped<GetPermissionMatrixQuery>();
         services.AddScoped<ConfirmDataModelUseCase>();
+        services.AddScoped<ChangeScreenPatternUseCase>();
         services.AddScoped<GetDataModelQuery>();
         return services;
     }

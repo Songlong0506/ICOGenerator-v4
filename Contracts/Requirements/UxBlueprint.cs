@@ -63,6 +63,14 @@ public class UxBlueprint
     /// người dùng vừa chê.
     /// </summary>
     public List<UxDesignNote> DesignNotes { get; set; } = new();
+
+    /// <summary>
+    /// Dạng màn người dùng TỰ CHỌN ở bước duyệt danh sách màn (tab "Trực quan" của Brief, trước khi duyệt và dựng
+    /// POC). Cũng sống qua mọi lần thiết kế lại như <see cref="DesignNotes"/>: code áp lại lựa chọn sau mỗi lượt
+    /// thiết kế (<c>UxScreenPatterns.ApplyChoices</c>) — không có danh sách này thì lần bấm "Write Requirement" sau
+    /// đưa màn về đúng dạng người dùng vừa đổi đi.
+    /// </summary>
+    public List<UxPatternChoice> PatternChoices { get; set; } = new();
 }
 
 /// <summary>
@@ -548,6 +556,21 @@ public static class UxSeverity
 }
 
 /// <summary>Một góp ý THIẾT KẾ người dùng gửi — xem <see cref="UxBlueprint.DesignNotes"/>.</summary>
+/// <summary>Một lựa chọn dạng màn của người dùng — xem <see cref="UxBlueprint.PatternChoices"/>.</summary>
+public class UxPatternChoice
+{
+    /// <summary>ID màn lúc chọn — ID màn ổn định qua các lần thiết kế lại (giữ theo tên).</summary>
+    public string ScreenId { get; set; } = "";
+
+    /// <summary>Tên màn lúc chọn — khoá dự phòng khi ID không còn khớp.</summary>
+    public string Screen { get; set; } = "";
+
+    /// <summary>Một giá trị của <see cref="UxPattern"/>.</summary>
+    public string Pattern { get; set; } = "";
+
+    public DateTime ChosenAt { get; set; } = DateTime.UtcNow;
+}
+
 public class UxDesignNote
 {
     public string Text { get; set; } = "";

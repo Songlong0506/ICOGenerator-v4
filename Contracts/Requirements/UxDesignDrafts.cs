@@ -94,6 +94,12 @@ public class UxDesignInput
 
     /// <summary>Góp ý thiết kế người dùng đã gửi — phải được tôn trọng ở mọi lần thiết kế.</summary>
     public List<string> DesignNotes { get; set; } = new();
+
+    /// <summary>
+    /// Dạng màn người dùng đã tự chọn ở bước duyệt danh sách màn ("Org Chart: tree") — giữ đúng dạng đó cho màn
+    /// cùng tên; code áp lại lựa chọn sau lượt thiết kế nên đổi đi cũng không có tác dụng.
+    /// </summary>
+    public List<string> PatternChoices { get; set; } = new();
 }
 
 /// <summary>
