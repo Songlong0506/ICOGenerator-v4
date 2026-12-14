@@ -126,7 +126,7 @@ public static class UxBlueprintLint
 
             // Màn mỏng: một màn trên menu chỉ để làm đúng một việc.
             if (screen.Entry == UxEntry.Nav && screen.Actions.Count == 1
-                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail or UxPattern.Library))
+                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail or UxPattern.Library or UxPattern.Graph))
                 Warning(findings, UxLintCode.ThinScreen, screen.Name,
                     $"Màn «{screen.Name}» chỉ có một hành động — cân nhắc gộp vào màn của cùng đối tượng/cùng vai, hoặc biến thành modal.");
 

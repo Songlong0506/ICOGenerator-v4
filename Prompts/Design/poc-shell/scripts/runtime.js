@@ -15,14 +15,18 @@
       //   - every view of a record follows the store: table rows (cells, badge, data-state, which data-when
       //     buttons show), kanban cards (move to the new column), the detail screen and the list + detail panel
       //     (badge, stepper, fields, history), the calendar, the KPIs (data-poc-metric) and the charts whose spec
-      //     has a source — the numbers always agree with the records.
+      //     has a source — the numbers always agree with the records. The tree, timeline, graph and comparison
+      //     views (kit-hierarchy.js, kit-timeline.js, kit-graph.js, kit-compare.js) redraw themselves on
+      //     'poc:storechange'.
       // The page script stays in charge wherever it wants to be: a task registered with pocAction(task, fn) is the
       // script's (no default behaviour), a submit listener that calls preventDefault() takes the form over, and
       // pocForm(entity, { validate?(values) → message | { fieldKey: message }, beforeSave?(values, ctx) → values,
       // afterSave?(record, ctx) }) adds business rules to the default save. The store itself:
       //   pocStore.records(entity, filter?) / get(entity, id) / add(entity, values) / update(entity, id, patch) /
       //   remove(entity, id) / transition(entity, id, toState, { note }) / history(entity, id) / meta(entity) /
-      //   on(fn({ entity, id, action, record })) → unsubscribe. Every change also fires 'poc:storechange'.
+      //   text(entity, record, fieldKey) — a value as the renderer shows it (number format, money unit, Yes/No) /
+      //   on(fn({ entity, id, action, record })) → unsubscribe. Every change also fires 'poc:storechange' (a reload
+      //   of the CRUD engine too, with action 'reload' and no id).
       //   pocConfirm({ title, text, confirm, danger, reason }) → Promise<{ ok, reason }> — the app's own dialog.
       //   pocShowRecord(entity, id) — the read-only record dialog.
       // A POC written as HTML has no #pocData: nothing here runs.
@@ -215,6 +219,7 @@
           return rtClone(rec);
         },
         history: function (e, id) { return rtClone(((rtHistory[e] || {})[id]) || []); },
+        text: function (e, rec, key) { return rtDisplay(rtField(e, key), rtRaw(rec ? rec[key] : '')); },
         on: function (fn) {
           if (typeof fn !== 'function') return function () {};
           rtListeners.push(fn);
@@ -831,7 +836,9 @@
           return o;
         });
         rtLive();
-        rtListeners.slice().forEach(function (fn) { try { fn({ entity: e, id: null, action: 'reload', record: null }); } catch (err) { console.error(err); } });
+        var change = { entity: e, id: null, action: 'reload', record: null };
+        rtListeners.slice().forEach(function (fn) { try { fn(change); } catch (err) { console.error(err); } });
+        document.dispatchEvent(new CustomEvent('poc:storechange', { detail: change }));
       });
       if (rtOn) {
         rtAll$(document, '.calendar[data-poc-entity]').forEach(function (cal) { rtCalendar(cal, cal.getAttribute('data-poc-entity')); });

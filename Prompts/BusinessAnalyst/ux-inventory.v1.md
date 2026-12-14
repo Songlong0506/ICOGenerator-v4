@@ -6,7 +6,7 @@ Bạn nhận (1) các **bước của bảng luồng** (BA ráp từ hội tho�
 
 ## `objects` — các loại bản ghi ứng dụng quản lý
 
-Mỗi phần tử: `{ "name", "description", "isCatalog", "isDocument", "isScheduled", "states", "hasLineItems" }`.
+Mỗi phần tử: `{ "name", "description", "isCatalog", "isDocument", "isScheduled", "shape", "states", "hasLineItems" }`.
 
 KHÔNG liệt kê các trường dữ liệu (ô nhập, kiểu, bắt buộc…) của đối tượng — bước mô hình dữ liệu ngay sau làm việc đó.
 
@@ -17,6 +17,11 @@ KHÔNG liệt kê các trường dữ liệu (ô nhập, kiểu, bắt buộc…
 - `hasLineItems`: `true` khi bản ghi chứa một DANH SÁCH CON (các dòng chi tiết của một phiếu, các lớp của một kế hoạch đào tạo).
 - `isDocument`: `true` khi bản ghi là một TÀI LIỆU để ĐỌC — giá trị của nó nằm ở NỘI DUNG (mô tả công việc, quy trình, chính sách, hướng dẫn, khoá học, hồ sơ sản phẩm), và có người mở nó ra chỉ để tìm và đọc. `false` với GIAO DỊCH để xử lý (phiếu, đơn, yêu cầu, tủ, ca làm việc): người ta nhìn chúng để làm việc tiếp, không để đọc. Bước thiết kế dựa vào cờ này để dựng cho người chỉ đọc một màn tra cứu riêng (tìm + lọc theo nhóm + lưới thẻ, mở nội dung như một trang tài liệu) thay vì đưa họ vào bảng quản trị của người soạn/duyệt. Danh mục (`isCatalog`) thì luôn `false`.
 - `isScheduled`: `true` khi mỗi bản ghi gắn với một NGÀY hoặc KHUNG GIỜ cụ thể và người dùng xếp/tra nó theo lịch — đặt phòng họp, lớp đào tạo, ca làm việc, ngày nghỉ phép, lịch bảo trì: câu hỏi chính của họ là "ngày nào có gì, còn trống không, trùng không". `false` khi ngày chỉ là một thông tin của bản ghi (ngày tạo đơn, hạn xử lý phiếu). Bước thiết kế dựa vào cờ này để chọn màn lịch thay cho một bảng có cột ngày. Danh mục thì luôn `false`.
+- `shape`: HÌNH DẠNG của tập bản ghi khi nó KHÔNG phải một danh sách phẳng — để bước thiết kế dựng đúng dạng màn thay vì ép mọi thứ thành bảng. Đúng một trong:
+  - `"tree"` — mỗi bản ghi có một bản ghi CHA cùng loại và người dùng nhìn nó như một cây: sơ đồ tổ chức, cây đơn vị/phòng ban, vị trí báo cáo cho vị trí, cây danh mục nhiều cấp, cấu trúc sản phẩm (BOM).
+  - `"timeline"` — mỗi bản ghi trải trên một KHOẢNG thời gian (từ ngày → đến ngày, thường nhiều tuần/tháng) và câu hỏi là "cái gì diễn ra lúc nào, nối tiếp/chồng lên nhau ra sao": dự án và giai đoạn, lộ trình sản phẩm, kế hoạch chiến dịch. Khác `isScheduled` (một ngày/khung giờ, xếp trên lưới lịch tháng).
+  - `"network"` — bản ghi NỐI với nhau tuỳ ý, không theo một cha duy nhất, và người dùng cần thấy các mối nối: phụ thuộc giữa các việc, quan hệ giữa các bên liên quan, liên kết giữa hệ thống.
+  - `""` — mọi trường hợp còn lại (danh sách bản ghi thường). Phân vân thì để rỗng: hình dạng sai đổi cả màn nhà của đối tượng.
 
 ## `tasks` — các việc người dùng làm
 
@@ -49,15 +54,15 @@ Một bước là ngoài phần mềm khi con người làm nó mà không mở 
 
 Danh mục đã được dựng ở lượt trước và bảng phân quyền đứng trên các tác vụ đó: **chỉ BỔ SUNG** đối tượng/tác vụ còn thiếu (và trạng thái mới của đối tượng đã có). Không nêu lại, không diễn đạt lại, không đổi tên thứ đã có — mỗi bản diễn đạt lại là một tác vụ thứ hai cho cùng một việc.
 
-Ngoại lệ duy nhất: một đối tượng đang có là TÀI LIỆU để đọc (xem `isDocument`) mà chưa mang dấu `[tài liệu]`, hoặc là bản ghi THEO LỊCH (xem `isScheduled`) mà chưa mang dấu `[lịch]` ⇒ nêu lại nó trong `objects` với ĐÚNG tên cũ và cờ đó bằng `true` (các trường khác để như cũ). Hệ thống chỉ cộng thêm cờ, không đổi gì khác.
+Ngoại lệ duy nhất: một đối tượng đang có là TÀI LIỆU để đọc (xem `isDocument`) mà chưa mang dấu `[tài liệu]`, là bản ghi THEO LỊCH (xem `isScheduled`) mà chưa mang dấu `[lịch]`, hoặc có HÌNH DẠNG (xem `shape`) mà chưa mang dấu `[cây]` / `[dòng thời gian]` / `[mạng quan hệ]` ⇒ nêu lại nó trong `objects` với ĐÚNG tên cũ và cờ/hình dạng đó (các trường khác để như cũ). Hệ thống chỉ cộng thêm cờ/hình dạng, không đổi gì khác.
 
 ## ĐỊNH DẠNG TRẢ LỜI (BẮT BUỘC)
 CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ nào ngoài JSON:
 ```json
 {
   "objects": [
-    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "isDocument": false, "isScheduled": false, "states": ["Available", "Assigned", "Need Clean", "Damaged"], "hasLineItems": false },
-    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "isDocument": false, "isScheduled": false, "states": [], "hasLineItems": false }
+    { "name": "Locker", "description": "Tủ cá nhân trong phòng thay đồ", "isCatalog": false, "isDocument": false, "isScheduled": false, "shape": "", "states": ["Available", "Assigned", "Need Clean", "Damaged"], "hasLineItems": false },
+    { "name": "Area", "description": "Khu vực đặt tủ", "isCatalog": true, "isDocument": false, "isScheduled": false, "shape": "", "states": [], "hasLineItems": false }
   ],
   "tasks": [
     { "name": "Thu hồi tủ khi nhân viên trả", "object": "Locker", "kind": "transition", "actors": ["FCM"], "flowSteps": ["FCM thu hồi tủ"], "fromState": "Assigned", "toState": "Need Clean", "source": "flow" },

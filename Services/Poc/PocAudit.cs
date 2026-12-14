@@ -146,7 +146,13 @@ public static partial class PocAudit
         ("master-data", ".nav-tabs, .nav-pills, [role=tablist]",
             "a static tab row: <ul class=\"nav nav-tabs\" role=\"tablist\"> with one tab per catalog and one .tab-pane each holding a search box (data-crud-search) and a data-crud-table with data-crud-status (POC prompt, \"MÀN DANH MỤC\")"),
         ("calendar", ".calendar",
-            "a static <div class=\"calendar\" id=\"…\"> drawn by window.pocCalendar(target, { events, onEventClick }) (POC prompt, \"MÀN LỊCH\")")
+            "a static <div class=\"calendar\" id=\"…\"> drawn by window.pocCalendar(target, { events, onEventClick }) (POC prompt, \"MÀN LỊCH\")"),
+        ("tree", ".org-chart",
+            "the shell's hierarchy block: a `tree` block in poc-screens.json — a static <div class=\"org-chart\" id=\"…\"> drawn by window.pocOrgChart(target, { nodes }) with each node's parent, never a flat table (POC prompt, khối `tree`)"),
+        ("timeline", ".gantt",
+            "the shell's timeline block: a `timeline` block in poc-screens.json — a static <div class=\"gantt\" id=\"…\"> drawn by window.pocTimeline(target, { items }) with each record's start and end (POC prompt, khối `timeline`)"),
+        ("graph", ".rel-graph",
+            "the shell's relationship graph block: a `graph` block in poc-screens.json — a static <div class=\"rel-graph\" id=\"…\"> drawn by window.pocGraph(target, { nodes, edges }) from the reference fields (POC prompt, khối `graph`)")
     ];
 
     // Số trên dashboard là TỔNG HỢP (đếm theo khách, cộng tiền theo tháng) nên PocCrossScreenConsistency — vốn

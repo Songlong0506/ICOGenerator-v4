@@ -230,6 +230,9 @@ public static class UxBlueprintRenderer
         UxPattern.MasterData => "danh mục gom tab",
         UxPattern.Report => "báo cáo riêng",
         UxPattern.Library => "thư viện tra cứu chỉ đọc (tìm + lọc theo nhóm + lưới thẻ, bấm thẻ mở nội dung dạng tài liệu)",
+        UxPattern.Tree => "cây phân cấp / sơ đồ tổ chức (mỗi nút là một bản ghi dưới bản ghi cha của nó)",
+        UxPattern.Timeline => "dòng thời gian (mỗi bản ghi là một thanh từ ngày bắt đầu đến ngày kết thúc)",
+        UxPattern.Graph => "sơ đồ quan hệ (các bản ghi là nút, các tham chiếu là đường nối)",
         _ => pattern
     };
 

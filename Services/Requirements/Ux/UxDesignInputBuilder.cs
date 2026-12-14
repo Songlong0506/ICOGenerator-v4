@@ -46,6 +46,7 @@ public static partial class UxDesignInputBuilder
                 HasLineItems = o.HasLineItems,
                 IsDocument = o.IsDocument,
                 IsScheduled = o.IsScheduled,
+                Shape = UxDataShapes.Of(o),
                 FieldCount = o.FieldCount
             }).ToList(),
             Tasks = inventory.Tasks.Select(t => new UxDesignInputTask
@@ -203,6 +204,7 @@ public static partial class UxDesignInputBuilder
             HasLineItems = o.HasLineItems,
             IsDocument = o.IsDocument,
             IsScheduled = o.IsScheduled,
+            Shape = UxDataShapes.Normalize(o.Shape),
             FieldCount = o.FieldCount
         }).ToList();
 

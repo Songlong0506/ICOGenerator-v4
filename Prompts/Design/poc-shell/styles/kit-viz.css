@@ -1,0 +1,88 @@
+        /* ---------- Record views drawn as a picture — shared parts (kit-viz.js) ----------
+           .viz-toolbar (view switches, zoom, count) at the top of a tree / timeline / graph / comparison;
+           .viz-selection — the bar under the view that shows the selected record with its row actions and Open;
+           .is-selected on the selected item. Also the screen's two-column layout: blocks placed in the "side"
+           region sit in .page-side next to .page-main (a narrow column of KPIs, a chart, an alert, a detail
+           panel), stacked under it below 992px. */
+        .viz-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2) var(--space-3);
+            margin-bottom: var(--space-2-5);
+        }
+
+        .viz-count {
+            margin-left: auto;
+            font-size: var(--font-size-sm);
+            color: var(--color-text-muted);
+        }
+
+        .viz-selection {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-top: var(--space-2-5);
+            padding: var(--space-2-5) var(--space-3);
+            background: var(--color-surface);
+            border: 1px solid var(--color-primary-border);
+            border-left: 3px solid var(--color-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs);
+        }
+
+            .viz-selection[hidden] {
+                display: none;
+            }
+
+        .viz-sel-main {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .viz-sel-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text);
+        }
+
+        .viz-sel-sub {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-muted);
+        }
+
+            .viz-sel-sub:empty {
+                display: none;
+            }
+
+        .viz-sel-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-1-5);
+        }
+
+        .page-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+            gap: var(--space-4);
+            align-items: start;
+        }
+
+        .page-main, .page-side {
+            min-width: 0;
+        }
+
+        /* Blocks written for the full width (a KPI row of col-lg-3 cards) take the whole side column. */
+        .page-side .row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        @media (max-width: 991.98px) {
+            .page-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }

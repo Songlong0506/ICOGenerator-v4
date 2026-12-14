@@ -126,9 +126,11 @@ public class UxDesignService
         if (inventory.Tasks.Any(t => !t.Placed) || inventory.Tasks.Count != current.Tasks.Count)
             return false;
 
-        // Một đối tượng vừa được nhận ra là TÀI LIỆU để đọc (màn thư viện cho người chỉ đọc) hay bản ghi THEO LỊCH
-        // (màn lịch) — cùng bộ tác vụ mà khác thiết kế, nên không được coi là "danh mục không đổi".
-        if (inventory.Objects.Any(o => GainedFlag(current, o, x => x.IsDocument) || GainedFlag(current, o, x => x.IsScheduled)))
+        // Một đối tượng vừa được nhận ra là TÀI LIỆU để đọc (màn thư viện cho người chỉ đọc), bản ghi THEO LỊCH
+        // (màn lịch) hay có HÌNH DẠNG khác (cây, dòng thời gian, mạng quan hệ — kể cả hình dạng vừa suy ra từ một
+        // trường cha mới) — cùng bộ tác vụ mà khác thiết kế, nên không được coi là "danh mục không đổi".
+        if (inventory.Objects.Any(o => GainedFlag(current, o, x => x.IsDocument) || GainedFlag(current, o, x => x.IsScheduled)
+                                       || ChangedShape(current, o)))
             return false;
 
         // Số ô nhập vượt qua một ngưỡng của pattern library (modal ↔ trang riêng, danh mục đơn giản ↔ màn riêng)
@@ -150,6 +152,12 @@ public class UxDesignService
     private static bool GainedFlag(UxBlueprint current, UxObject proposed, Func<UxObject, bool> flag)
         => flag(proposed) && !current.Objects.Any(c => flag(c)
             && RequirementText.Normalize(c.Name) == RequirementText.Normalize(proposed.Name));
+
+    private static bool ChangedShape(UxBlueprint current, UxObject proposed)
+    {
+        var old = current.Objects.FirstOrDefault(c => RequirementText.Normalize(c.Name) == RequirementText.Normalize(proposed.Name));
+        return old != null && UxDataShapes.Of(old) != UxDataShapes.Of(proposed);
+    }
 
     private static bool CrossedFieldLimit(UxBlueprint current, UxObject proposed)
     {
@@ -361,6 +369,7 @@ public class UxDesignService
                 sb.AppendLine($"* đối tượng: {obj.Name}" + (obj.IsCatalog ? " [danh mục]" : string.Empty)
                     + (obj.IsDocument ? " [tài liệu]" : string.Empty)
                     + (obj.IsScheduled ? " [lịch]" : string.Empty)
+                    + UxDataShapes.Tag(UxDataShapes.Of(obj))
                     + (obj.States.Count > 0 ? $" · trạng thái: {string.Join(" → ", obj.States)}" : string.Empty));
             foreach (var task in current.Tasks.Where(t => t.Kind != UxTaskKind.Report))
                 sb.AppendLine($"* tác vụ: {task.Name} · đối tượng: {task.Object} · loại: {task.Kind}" + (task.Actors.Count > 0 ? $" · người làm: {string.Join(", ", task.Actors)}" : string.Empty));

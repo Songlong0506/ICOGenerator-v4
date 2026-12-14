@@ -1,0 +1,68 @@
+        /* ---------- Comparison kit (block `compare`) ----------
+           A .compare-card holding <div class="compare"> drawn by window.pocCompare: a .viz-toolbar (Only
+           differences switch, Add column, how many fields differ), then table.compare-table — one column per
+           record with a picker (.compare-pick, Open / Remove), one row per field; rows whose values differ are
+           .is-diff and marked on their left edge. */
+        .compare-head {
+            margin-bottom: var(--space-2-5);
+        }
+
+        .compare-title {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+            margin: 0;
+        }
+
+        .compare-sub {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-muted);
+            margin: var(--space-0-5) 0 0;
+        }
+
+        .compare-table {
+            table-layout: fixed;
+            margin-bottom: 0;
+        }
+
+            .compare-table th.compare-field {
+                width: 180px;
+                color: var(--color-text-muted);
+                font-size: var(--font-size-xs);
+                font-weight: var(--font-weight-bold);
+                text-transform: uppercase;
+                vertical-align: bottom;
+            }
+
+            .compare-table thead th {
+                min-width: 180px;
+                background: var(--color-surface-sunken);
+            }
+
+            .compare-table tbody th {
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-semibold);
+                color: var(--color-text-secondary);
+            }
+
+            .compare-table td {
+                overflow-wrap: anywhere;
+            }
+
+            .compare-table tr.is-diff > th {
+                box-shadow: inset 3px 0 0 var(--color-warning);
+            }
+
+            .compare-table tr.is-diff > td {
+                background: var(--color-warning-tint);
+            }
+
+        .compare-col-actions {
+            display: flex;
+            gap: var(--space-1);
+            margin-top: var(--space-1);
+        }
+
+            .compare-col-actions .btn {
+                padding: 0;
+                font-size: var(--font-size-xs);
+            }

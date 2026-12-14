@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using ICOGenerator.Contracts.Poc;
+using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Poc.Handoff;
 using ICOGenerator.Services.Poc.Spec;
@@ -34,6 +35,10 @@ public sealed class PocBlockCatalogTests
         [PocBlockType.Wizard] = """{ "type": "wizard", "id": "s", "object": "Leave Request" }""",
         [PocBlockType.Tabs] = """{ "type": "tabs", "id": "s", "objects": ["Leave Type"] }""",
         [PocBlockType.Alert] = """{ "type": "alert", "id": "s", "text": "Requests close on Friday." }""",
+        [PocBlockType.Tree] = """{ "type": "tree", "id": "s", "object": "Leave Type" }""",
+        [PocBlockType.Timeline] = """{ "type": "timeline", "id": "s", "object": "Leave Request", "groupBy": "Leave Type" }""",
+        [PocBlockType.Graph] = """{ "type": "graph", "id": "s", "object": "Leave Request" }""",
+        [PocBlockType.Compare] = """{ "type": "compare", "id": "s", "object": "Leave Request", "fields": ["Leave Type", "Days", "Status"] }""",
         [PocBlockType.Custom] = """{ "type": "custom", "id": "s", "html": "<div class=\"card\">Map</div>", "reason": "No block draws a floor plan." }"""
     };
 
@@ -107,7 +112,11 @@ public sealed class PocBlockCatalogTests
     public void EveryModule_HasASample_ThatValidates_Renders_IsAnchored_AndIsInTheHandoff()
     {
         Assert.Equal(PocBlockCatalog.Types.OrderBy(t => t, StringComparer.Ordinal), Samples.Keys.OrderBy(t => t, StringComparer.Ordinal));
-        var model = new PocSpecModel(PocScreenSpecTests.Blueprint());
+        // Khối cây cần một trường cha cùng loại — thêm vào loại nghỉ (nhóm loại nghỉ) chỉ cho mẫu ở đây.
+        var blueprint = PocScreenSpecTests.Blueprint();
+        blueprint.Objects.Single(o => o.Name == "Leave Type").Fields
+            .Add(new UxField { Name = "Parent Type", Type = UxFieldType.Reference, Reference = "Leave Type" });
+        var model = new PocSpecModel(blueprint);
         foreach (var module in PocBlockCatalog.Modules)
         {
             var type = module.Info.Type;

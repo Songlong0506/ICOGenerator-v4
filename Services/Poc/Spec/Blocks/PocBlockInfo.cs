@@ -33,6 +33,12 @@ internal sealed record PocBlockInfo(string Type, string Title)
     /// <summary>Dạng màn (<c>UxPattern</c>) mà bố cục mặc định là MỘT khối loại này trên đối tượng của màn.</summary>
     public IReadOnlyList<string> Patterns { get; init; } = Array.Empty<string>();
 
+    /// <summary>
+    /// Khối gọn, đặt được ở cột phụ (<c>region: "side"</c>) mà vẫn đọc được: thẻ số, biểu đồ, ghi chú, chi tiết ngắn.
+    /// Khối cần bề ngang (bảng, cây, dòng thời gian…) đặt ở cột phụ thì validator cảnh báo.
+    /// </summary>
+    public bool FitsSide { get; init; }
+
     /// <summary>File của shell (đường dẫn trong <c>manifest.json</c>) mà runtime của khối cần.</summary>
     public IReadOnlyList<string> Assets { get; init; } = Array.Empty<string>();
 

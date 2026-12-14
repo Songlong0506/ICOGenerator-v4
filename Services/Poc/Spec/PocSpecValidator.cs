@@ -221,6 +221,12 @@ public static class PocSpecValidator
                 Where = where, Errors = errors, Warnings = warnings
             });
 
+            var region = block.Region.Trim().ToLowerInvariant();
+            if (region.Length > 0 && !PocBlockRegion.All.Contains(region))
+                errors.Add($"{where}: region '{block.Region}' is unknown. Regions: {string.Join(", ", PocBlockRegion.All)}.");
+            else if (region == PocBlockRegion.Side && !module.Info.FitsSide)
+                warnings.Add($"{where}: a {block.Type} block needs the full width — put it in region 'main' and keep 'side' for kpis, charts, alerts or a short detail.");
+
             if (block.Task.Trim().Length > 0
                 && !screen.Actions.Any(a => PocSpecModel.SameName(a.Task, block.Task) && a.Placement == UxPlacement.Section))
                 warnings.Add($"{where}: task '{block.Task}' is not a section action of this screen.");

@@ -10,6 +10,7 @@ internal sealed class PocCustomBlock : PocBlockModule
 {
     public override PocBlockInfo Info { get; } = new(PocBlockType.Custom, "Custom block")
     {
+        FitsSide = true,
         Prompt = "`html` + `reason` (BẮT BUỘC: vì sao không khối nào ở trên diễn đạt được). Lối thoát cuối cùng: bị đếm, báo lại trong audit và người duyệt soát tay. Không script, không style tự tô, chỉ class Bootstrap/shell."
     };
 
