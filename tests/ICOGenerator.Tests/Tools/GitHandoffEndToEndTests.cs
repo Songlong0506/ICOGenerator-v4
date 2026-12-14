@@ -3,6 +3,7 @@ using ICOGenerator.Services.Tools;
 using ICOGenerator.Services.Tools.PullRequests;
 using Microsoft.Extensions.Configuration;
 using Xunit;
+using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Tests.Tools;
 

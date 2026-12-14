@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace ICOGenerator.Services.Settings;
+namespace ICOGenerator.Services.Tools;
 
 /// <summary>
 /// Nguồn DUY NHẤT của vị trí hai allowlist của tool agent trong appsettings:

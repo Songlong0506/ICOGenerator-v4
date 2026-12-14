@@ -7,7 +7,7 @@ using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// Đóng vòng học cho các VAI KỸ THUẬT (Technical Lead / Developer / Tester) từ NHẬN XÉT người duyệt gõ ở

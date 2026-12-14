@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace ICOGenerator.Services.Artifacts;
+namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Một REPO ĐÍCH của dự án: thư mục trong workspace mà code được sinh vào, và remote mà nhánh feature

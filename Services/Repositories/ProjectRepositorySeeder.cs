@@ -1,4 +1,6 @@
-namespace ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Artifacts;
+
+namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Đảm bảo MỖI repo đích của dự án (<see cref="ProjectRepositoryLayout"/>) là một git repo thật, trỏ

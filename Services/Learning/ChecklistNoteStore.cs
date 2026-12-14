@@ -6,7 +6,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Organization;
 using Microsoft.EntityFrameworkCore;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// Kho "checklist học được" của BA — mỗi bài học là MỘT dòng <see cref="AgentChecklistItem"/>, gom theo

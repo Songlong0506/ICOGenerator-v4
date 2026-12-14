@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// CỬA DUY NHẤT chạy các vòng "học vào checklist agent" (<see cref="ICOGenerator.Domain.AgentChecklistItem"/>).

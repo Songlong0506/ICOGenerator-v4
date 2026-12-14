@@ -8,7 +8,7 @@ using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// Vòng GỘP checklist học được: một lời gọi LLM đọc cả một bucket và chỉ ra các mục trùng ý nhau, rồi gộp

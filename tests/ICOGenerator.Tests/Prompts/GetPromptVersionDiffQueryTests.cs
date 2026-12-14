@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Xunit;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Tests.Prompts;
 

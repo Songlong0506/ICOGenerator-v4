@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ICOGenerator.Services.Artifacts;
+namespace ICOGenerator.Services.Common;
 
 /// <summary>
 /// So khớp "hai câu này có phải cùng một điều không" cho các cổng đối chiếu chạy trên văn bản do LLM

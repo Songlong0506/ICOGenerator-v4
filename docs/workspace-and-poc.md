@@ -154,7 +154,7 @@ reset ở giây ~305), và model ra ~135 token/giây — nên mỗi lượt gi�
 ### Repo đích của dự án
 
 Thư mục gốc workspace **không phải** git repo. Các repo nằm dưới `04_Implementation/src`, và
-`Services/Artifacts/ProjectRepositoryLayout.cs` là **nơi duy nhất** khai báo dự án có mấy repo, ở đâu,
+`Services/Repositories/ProjectRepositoryLayout.cs` là **nơi duy nhất** khai báo dự án có mấy repo, ở đâu,
 đẩy lên remote nào:
 
 | Generation Mode | Repo đích | Remote |

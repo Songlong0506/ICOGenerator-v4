@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Xunit;
+using ICOGenerator.Services.Tools;
 
 namespace ICOGenerator.Tests.Settings;
 

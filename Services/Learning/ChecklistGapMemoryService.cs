@@ -7,8 +7,9 @@ using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Requirements;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// Bộ nhớ CẤP TOÀN HỆ THỐNG cho BA — khác <see cref="UserMemoryService"/> (gắn theo TỪNG người dùng) và

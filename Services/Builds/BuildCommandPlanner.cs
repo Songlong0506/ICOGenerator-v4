@@ -1,4 +1,5 @@
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Services.Builds;
 

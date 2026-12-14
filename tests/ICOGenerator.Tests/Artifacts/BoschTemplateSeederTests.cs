@@ -1,6 +1,7 @@
 using ICOGenerator.Services.Artifacts;
 using Microsoft.Extensions.Configuration;
 using Xunit;
+using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Tests.Artifacts;
 

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Domain;
 
-namespace ICOGenerator.Services.Artifacts;
+namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Cấu hình Git CỦA MỘT DỰ ÁN cho bước bàn giao: nhánh đích của PR và tài khoản Git (username + token)

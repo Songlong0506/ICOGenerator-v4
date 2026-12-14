@@ -1,6 +1,7 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 using static ICOGenerator.Services.Requirements.RequirementText;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 

@@ -1,7 +1,7 @@
 using DiffPlex.DiffBuilder;
 using DiffPlex.DiffBuilder.Model;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Common;
 
 public enum DiffLineKind
 {

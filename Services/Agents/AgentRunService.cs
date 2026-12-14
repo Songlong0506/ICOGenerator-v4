@@ -12,6 +12,7 @@ using ICOGenerator.Services.Tools;
 using Microsoft.Agents.AI;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Learning;
 
 namespace ICOGenerator.Services.Agents;
 

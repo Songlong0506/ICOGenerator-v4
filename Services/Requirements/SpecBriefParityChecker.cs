@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements;
 

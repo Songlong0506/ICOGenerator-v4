@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace ICOGenerator.Services.Artifacts;
+namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Chạy một lệnh <c>git</c> ở TẦNG HẠ TẦNG — tức các lệnh do CHÍNH hệ thống phát ra khi chuẩn bị

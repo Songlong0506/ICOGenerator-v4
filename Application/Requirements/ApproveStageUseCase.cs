@@ -4,6 +4,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Application.Requirements;
 

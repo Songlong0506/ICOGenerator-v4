@@ -1,5 +1,6 @@
 using ICOGenerator.Services.Common;
-namespace ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Artifacts;
+namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Đổ NỘI DUNG bộ khung chuẩn Bosch (cấu hình ở section <c>BoschTemplate</c>) vào các repo đích của

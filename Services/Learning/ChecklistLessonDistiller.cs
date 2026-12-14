@@ -4,7 +4,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
 using Microsoft.Extensions.AI;
 
-namespace ICOGenerator.Services.Requirements;
+namespace ICOGenerator.Services.Learning;
 
 /// <summary>
 /// Lời gọi LLM chung của ba vòng học (<see cref="ChecklistGapMemoryService"/>, <see cref="PocFeedbackMemoryService"/>,

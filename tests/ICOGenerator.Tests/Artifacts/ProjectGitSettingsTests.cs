@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Artifacts;
 using Xunit;
+using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Tests.Artifacts;
 
