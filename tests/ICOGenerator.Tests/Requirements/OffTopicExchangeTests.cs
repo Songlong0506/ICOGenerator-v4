@@ -23,6 +23,7 @@ using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Sources;
 using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Evals;
 
 namespace ICOGenerator.Tests.Requirements;
 

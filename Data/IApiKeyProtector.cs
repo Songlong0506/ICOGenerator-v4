@@ -1,4 +1,4 @@
-namespace ICOGenerator.Services.Security;
+namespace ICOGenerator.Data;
 
 /// <summary>
 /// Mã hóa/giải mã các giá trị nhạy cảm (ví dụ ApiKey của AiModel) trước khi lưu xuống database.

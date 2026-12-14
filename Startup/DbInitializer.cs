@@ -3,8 +3,10 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Domain.Security;
 using ICOGenerator.Services.Tools.Registry;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Data;
+using ICOGenerator.Services.Evals;
 
-namespace ICOGenerator.Data;
+namespace ICOGenerator.Startup;
 
 public static class DbInitializer
 {

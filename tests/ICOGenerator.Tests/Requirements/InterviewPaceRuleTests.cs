@@ -3,6 +3,7 @@ using ICOGenerator.Services.Requirements;
 using Xunit;
 using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Interview;
+using ICOGenerator.Services.Evals;
 
 namespace ICOGenerator.Tests.Requirements;
 

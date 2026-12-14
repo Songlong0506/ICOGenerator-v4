@@ -2,7 +2,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Ux;
 
-namespace ICOGenerator.Data;
+namespace ICOGenerator.Services.Evals;
 
 // Golden set mặc định cho trang Prompt Evals — tách riêng khỏi DbInitializer cho gọn.
 // Mỗi prompt template "đánh giá được bằng text" (system + 1 user message → text) có các scenario phủ những quy tắc

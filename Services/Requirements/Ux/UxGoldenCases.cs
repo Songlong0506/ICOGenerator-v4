@@ -2,7 +2,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Ux;
 
-namespace ICOGenerator.Data;
+namespace ICOGenerator.Services.Requirements.Ux;
 
 /// <summary>
 /// GOLDEN SET của lượt thiết kế UX: đầu vào thiết kế của ba ca thật (rút gọn) đã từng làm bảng màn hình cũ
