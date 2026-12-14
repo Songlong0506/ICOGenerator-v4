@@ -467,6 +467,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<DispatchPocFeedbackUseCase>();
         services.AddScoped<GetLearnedChecklistQuery>();
         services.AddScoped<SaveLearnedChecklistUseCase>();
+        services.AddScoped<DisableLearnedChecklistBucketUseCase>();
+        services.AddScoped<BlockLearnedChecklistItemUseCase>();
+        services.AddScoped<DeleteLearnedChecklistItemUseCase>();
         services.AddScoped<ConfirmSourceColumnMapUseCase>();
         services.AddScoped<ConfirmPermissionMatrixUseCase>();
         services.AddScoped<GetPermissionMatrixQuery>();

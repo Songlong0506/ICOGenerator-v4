@@ -14,6 +14,9 @@ public class AgentsController : Controller
     private readonly UpdateAgentUseCase _updateAgentUseCase;
     private readonly GetLearnedChecklistQuery _getLearnedChecklistQuery;
     private readonly SaveLearnedChecklistUseCase _saveLearnedChecklistUseCase;
+    private readonly DisableLearnedChecklistBucketUseCase _disableLearnedChecklistBucketUseCase;
+    private readonly BlockLearnedChecklistItemUseCase _blockLearnedChecklistItemUseCase;
+    private readonly DeleteLearnedChecklistItemUseCase _deleteLearnedChecklistItemUseCase;
     private readonly IPermissionService _permissions;
 
     public AgentsController(
@@ -21,12 +24,18 @@ public class AgentsController : Controller
         UpdateAgentUseCase updateAgentUseCase,
         GetLearnedChecklistQuery getLearnedChecklistQuery,
         SaveLearnedChecklistUseCase saveLearnedChecklistUseCase,
+        DisableLearnedChecklistBucketUseCase disableLearnedChecklistBucketUseCase,
+        BlockLearnedChecklistItemUseCase blockLearnedChecklistItemUseCase,
+        DeleteLearnedChecklistItemUseCase deleteLearnedChecklistItemUseCase,
         IPermissionService permissions)
     {
         _getAgentManagementPageQuery = getAgentManagementPageQuery;
         _updateAgentUseCase = updateAgentUseCase;
         _getLearnedChecklistQuery = getLearnedChecklistQuery;
         _saveLearnedChecklistUseCase = saveLearnedChecklistUseCase;
+        _disableLearnedChecklistBucketUseCase = disableLearnedChecklistBucketUseCase;
+        _blockLearnedChecklistItemUseCase = blockLearnedChecklistItemUseCase;
+        _deleteLearnedChecklistItemUseCase = deleteLearnedChecklistItemUseCase;
         _permissions = permissions;
     }
 
@@ -115,12 +124,12 @@ public class AgentsController : Controller
             return RedirectToAction(nameof(Index));
 
         var (result, message) = deleteId.HasValue
-            ? (await _saveLearnedChecklistUseCase.DeleteAsync(role, deleteId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist"))
+            ? (await _deleteLearnedChecklistItemUseCase.ExecuteAsync(role, deleteId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist"))
             : blockId.HasValue
-            ? (await _saveLearnedChecklistUseCase.BlockAsync(role, blockId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.5"))
+            ? (await _blockLearnedChecklistItemUseCase.ExecuteAsync(role, blockId.Value, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.5"))
             : bucketAction == "disableAll"
-                ? (await _saveLearnedChecklistUseCase.DisableBucketAsync(role, departmentCode, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.2"))
-                : (await _saveLearnedChecklistUseCase.SaveAsync(role, departmentCode, items ?? new List<ChecklistItemInput>(), HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.3"));
+                ? (await _disableLearnedChecklistBucketUseCase.ExecuteAsync(role, departmentCode, HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.2"))
+                : (await _saveLearnedChecklistUseCase.ExecuteAsync(role, departmentCode, items ?? new List<ChecklistItemInput>(), HttpContext.RequestAborted), Loc.T("AgentsController.SaveChecklist.3"));
 
         if (result == SaveLearnedChecklistResult.AgentNotConfigured)
             TempData["Error"] = Loc.T("AgentsController.SaveChecklist.4", role.GetTitle());
