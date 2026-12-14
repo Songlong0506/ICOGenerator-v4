@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Repositories;
 
@@ -15,28 +16,24 @@ namespace ICOGenerator.Services.Repositories;
 /// </summary>
 internal static class GitCli
 {
+    /// <summary>
+    /// Trần thời gian mặc định cho MỘT lệnh git hạ tầng. Clone repo dự án/template qua mạng nội bộ chậm vẫn dư
+    /// sức; quá mức này gần như chắc chắn là treo (proxy, remote không trả lời) — kill để task seed báo lỗi thay
+    /// vì đứng im mãi.
+    /// </summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(10);
+
     public static async Task<(int ExitCode, string Output)> RunAsync(
         IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null, TimeSpan? timeout = null)
     {
-        var psi = new ProcessStartInfo
-        {
-            FileName = "git",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        var psi = new ProcessStartInfo { FileName = "git" };
 
         if (!string.IsNullOrWhiteSpace(workingDirectory))
             psi.WorkingDirectory = workingDirectory;
 
-        // Không có TTY: remote HTTPS thiếu credential sẽ làm git NGỒI CHỜ nhập user/mật khẩu và treo
-        // luôn cả task nền. Tắt prompt để nó fail ngay với đúng lý do (xem CommandTools, cùng lý lẽ).
-        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
-
         // Tài khoản Git của dự án (ProjectGitSettings.CredentialEnvironment) — đi qua môi trường, không
-        // bao giờ qua đối số.
+        // bao giờ qua đối số. ProcessRunner tự tắt prompt nhập mật khẩu (GIT_TERMINAL_PROMPT=0).
         if (environment is not null)
             foreach (var (key, value) in environment)
                 psi.Environment[key] = value;
@@ -44,13 +41,15 @@ internal static class GitCli
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 
-        using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("Không khởi chạy được 'git'. Máy chủ đã cài git chưa?");
+        var limit = timeout ?? DefaultTimeout;
+        var result = await ProcessRunner.RunAsync(psi, limit, cancellationToken);
+        if (!result.Started)
+            throw new InvalidOperationException("Không khởi chạy được 'git'. Máy chủ đã cài git chưa?");
 
-        var stdout = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderr = await process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
+        // Chỉ nêu lệnh con (clone, init…), không in đối số: URL remote có thể mang thông tin không nên vào log.
+        if (result.TimedOut)
+            return (-1, $"git {args.FirstOrDefault()} quá {limit.TotalMinutes:0.#} phút, đã dừng.");
 
-        return (process.ExitCode, string.IsNullOrWhiteSpace(stderr) ? stdout : stderr);
+        return (result.ExitCode, result.ErrorOrOutput);
     }
 }
