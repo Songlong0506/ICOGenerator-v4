@@ -49,15 +49,57 @@ public partial class PocTools
     /// chạy — model mở đầu từ một bản demo đã đủ menu/màn/nút, chỉ còn thêm dữ liệu và tinh chỉnh khối.
     /// Trả <c>false</c> khi không có bản thiết kế dựng được (lượt này lùi về định dạng html).
     /// </summary>
-    public async Task<bool> SeedPocScreensAsync(string appName)
+    public async Task<bool> SeedPocScreensAsync(string appName, bool carryOver = false)
     {
+        CarriedPocScreens = 0;
+        CarriedPocObjects = 0;
         if (_blueprint is not { CanRender: true })
             return false;
         EnsureWorkspace();
-        var spec = new PocScreenSpec { AppName = appName.Trim() };
-        await PocSpecStore.WriteAsync(GetSafeFullPath(PocSpecStore.RelativePath), spec, RunCancellationToken);
+        var path = GetSafeFullPath(PocSpecStore.RelativePath);
+        var spec = (carryOver ? await CarryOverAsync(path, _blueprint) : null)
+                   ?? new PocScreenSpec { AppName = appName.Trim() };
+        await PocSpecStore.WriteAsync(path, spec, RunCancellationToken);
         await RenderSpecAsync(spec);
         return true;
+    }
+
+    /// <summary>Số màn có khối riêng được giữ lại từ đặc tả trước ở lần gieo gần nhất (0 = gieo khung trống).</summary>
+    public int CarriedPocScreens { get; private set; }
+
+    /// <summary>Số đối tượng dữ liệu mẫu được giữ lại từ đặc tả trước ở lần gieo gần nhất.</summary>
+    public int CarriedPocObjects { get; private set; }
+
+    // Giữ phần đặc tả cũ còn hợp lệ với bản thiết kế MỚI: từng đối tượng dữ liệu, rồi từng màn (kiểm cùng dữ liệu đã
+    // giữ), mỗi phần qua đúng bộ kiểm của SetPocScreens — phần nào lỗi (màn/trường đã bị bỏ, giá trị ra khỏi lựa chọn)
+    // thì bỏ riêng phần đó, phần còn lại giữ nguyên kể cả id khối mà ghi chú review đang neo vào.
+    private async Task<PocScreenSpec?> CarryOverAsync(string path, PocSpecModel model)
+    {
+        if (!File.Exists(path))
+            return null;
+        var previous = await PocSpecStore.ReadAsync(path, RunCancellationToken);
+        if (previous == null)
+            return null;
+
+        var carried = new PocScreenSpec { AppName = previous.AppName };
+        foreach (var (name, records) in previous.Data)
+        {
+            var probe = new PocScreenSpec { Data = { [name] = records } };
+            if (PocSpecValidator.Validate(model, probe).Ok)
+                carried.Data[name] = records;
+        }
+        foreach (var screen in previous.Screens)
+        {
+            var probe = new PocScreenSpec { Data = carried.Data, Screens = { screen } };
+            if (PocSpecValidator.Validate(model, probe).Ok)
+                carried.Screens.Add(screen);
+        }
+        if (carried.Data.Count == 0 && carried.Screens.Count == 0)
+            return null;
+
+        CarriedPocScreens = carried.Screens.Count;
+        CarriedPocObjects = carried.Data.Count;
+        return carried;
     }
 
     /// <summary>Lượt dựng mới ở định dạng html: bỏ đặc tả cũ, kẻo vòng sau nhận nhầm bản demo là định dạng spec.</summary>

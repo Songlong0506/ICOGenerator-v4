@@ -9,7 +9,7 @@ Mỗi project một thư mục dưới `AgentWorkspace:RootPath`, tên = `{tên-
   01_Requirement/     # Product Brief (draft/ + V1, V2...), BRD/SRS/FSD/UserStories
   02_Design/          # AI Design Spec theo V{n}
   03_Architecture/    # Đề xuất kiến trúc của Tech Lead
-  04_Implementation/  # poc-demo.html (POC) + poc-ui-conventions.json + src/ (code đa file, LÀ GIT REPO — xem "Repo đích của dự án") + code-review.md + build-report.md (kết quả cổng biên dịch)
+  04_Implementation/  # poc-demo.html (POC) + poc-screens.json (định dạng spec) + handoff/ (gói bàn giao) + poc-ui-conventions.json + src/ (code đa file, LÀ GIT REPO — xem "Repo đích của dự án") + code-review.md + build-report.md (kết quả cổng biên dịch)
   05_Test/            # Test cases + báo cáo test
 ```
 
@@ -218,7 +218,11 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
 `AgentRunTaskHandler.PreparePocFormatAsync` chạy trước khi dựng prompt: lượt **dựng mới** theo `Poc:Format`
 — `spec` thì nạp bản thiết kế (`PocBlueprintSource`: ảnh chụp trên AI Design Spec, không có thì bản hiện
 hành), gieo đặc tả mặc định theo dạng màn (`PocSpecDefaults`, `SeedPocScreensAsync`) và dựng ngay bộ khung,
-báo tiến độ số màn; bản thiết kế không có màn nào thì lượt đó lùi về `html`. `html` thì xoá
+báo tiến độ số màn; bản thiết kế không có màn nào thì lượt đó lùi về `html`. Lượt dựng mới khi đã có
+`poc-screens.json` (spec đổi sau một bản demo) **giữ lại** phần đặc tả cũ còn khớp bản thiết kế mới
+(`SeedPocScreensAsync(carryOver: true)`): từng đối tượng dữ liệu mẫu, rồi từng màn (kiểm cùng dữ liệu đã giữ),
+mỗi phần qua `PocSpecValidator` — phần lỗi bỏ riêng, phần còn lại giữ nguyên cả `id` khối; prompt bảo agent đọc
+`GetPocScreens` trước và chỉ vá phần đã đổi. Biến thể POC không giữ (mỗi model dựng từ khung trống). `html` thì xoá
 `poc-screens.json` cũ. Vòng **chỉnh sửa / chạy tiếp / tự sửa UAT** theo file đang có, không theo key — đổi
 key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế không dựng được nữa thì bỏ spec và coi POC là
 `html`. Ở định dạng spec, prompt là `Developer/poc-preview-spec.v1.md`, lượt dựng mới chỉ mở
@@ -226,6 +230,35 @@ key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế 
 `FixPocAndAudit` từ chối với lời chỉ sang `PatchPocScreens` — để HTML không lệch khỏi đặc tả. Audit, runtime
 check và cổng UAT chạy y như định dạng `html` vì đầu ra vẫn là `poc-demo.html`.
 [Thử model khác](#thử-model-khác-cho-developer-biến-thể-poc) theo `Poc:Format` của lúc bấm.
+
+### Gói bàn giao cho dev và BA (`04_Implementation/handoff/`)
+
+Bản demo dựng từ đặc tả màn hình là thứ dev và BA làm theo, nên ngoài chính bản demo còn cần những gì không
+nhìn được trên màn: luật nhập, câu lỗi, ai thấy nút nào khi nào, trạng thái rỗng/lỗi, token thiết kế.
+`Services/Poc/Handoff/PocHandoffService` dựng một thư mục từ **bản thiết kế UX + `poc-screens.json` + kết quả
+dựng** (tất định, không gọi LLM):
+
+| File | Nội dung |
+|---|---|
+| `README.md` | Gói là gì, bản đã duyệt hay nháp, cách đọc |
+| `ui-spec.md` / `.html` / `.docx` | Đặc tả UI (`PocUiSpecWriter`, tiếng Anh): vai và menu; mỗi đối tượng một bảng trường (kiểu, bắt buộc, luật, câu lỗi đúng như form của bản demo) và trạng thái (màu badge); mỗi màn: route, dạng màn, mục đích, các trạng thái Loading/Empty/Error/No access, các khối từ trên xuống kèm khoá khối, bảng hành động (ai, ở đâu, độ nổi, hiện khi nào, làm gì) |
+| `poc-screens.json` | Đặc tả màn hình (bản đã duyệt) |
+| `design-tokens.css` / `_design-tokens.scss` / `.json` | Token của `poc-shell/styles/tokens.css` (`PocDesignTokens`), `var()` đã giải, bỏ `--bs-*` |
+| `component-map.json` | Mỗi khối/thành phần của shell ứng với gì ở Angular Material / PrimeNG / ng-bootstrap (`Prompts/Design/poc-shell/handoff/component-map.json`) — agent chọn theo `package.json` của repo |
+| `poc-demo.html` | Bản demo |
+
+**Khoá khối.** Mỗi khối renderer dựng được bọc `<div class="poc-block" data-poc-block="{màn}-{id}"
+data-poc-block-type="…">` (`display: contents` — không đổi bố cục); id tự đặt giữ nguyên cách đánh số cũ.
+Annotator ghi selector neo vào khối (`[data-poc-block="k"] > …`), nên ghi chú review và đặc tả UI nói cùng một
+khoá: digest ghi chú và khối nhận xét gửi Developer thêm ``[Khối `k`]``. Validator cảnh báo khối không có `id`.
+
+**Khi nào dựng.** Duyệt cổng POC (`ApproveStageUseCase`, sau khi lưu thành công, lỗi chỉ log) chép
+`poc-screens.json` thành `poc-screens.approved.json` và dựng gói từ bản đó; lượt dựng **mới** bản demo xoá cả
+hai (`ClearApproval`). Bước Architecture và Implementation dựng lại gói (từ bản đã duyệt nếu có) và nhận khối
+prompt `PocHandoffService.BuildPromptBlock`: danh sách file, luật làm theo (route, khối, trường, câu lỗi, token,
+component), danh sách màn. Màn POC Review có nút **UI spec** (Word) và **Hand-off package** (zip) khi bản demo
+có đặc tả (`GetPocHandoffQuery`, `ProjectsController.DownloadPocHandoff`, dựng lại khi đặc tả mới hơn gói).
+Bản demo viết HTML không có gói.
 
 Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool, dữ liệu cho runtime) và các test
 Chromium `RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật,

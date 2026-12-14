@@ -2,9 +2,12 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc.Handoff;
 using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ICOGenerator.Application.Workflows;
 
@@ -26,11 +29,20 @@ public class ApproveStageUseCase
 {
     private readonly AppDbContext _db;
     private readonly IProjectArtifactCatalog _artifactCatalog;
+    private readonly PocHandoffService? _handoff;
+    private readonly ILogger<ApproveStageUseCase> _logger;
 
-    public ApproveStageUseCase(AppDbContext db, IProjectArtifactCatalog artifactCatalog)
+    // handoff/logger tuỳ chọn: test dựng use case không cần workspace; DI luôn truyền đủ.
+    public ApproveStageUseCase(
+        AppDbContext db,
+        IProjectArtifactCatalog artifactCatalog,
+        PocHandoffService? handoff = null,
+        ILogger<ApproveStageUseCase>? logger = null)
     {
         _db = db;
         _artifactCatalog = artifactCatalog;
+        _handoff = handoff;
+        _logger = logger ?? NullLogger<ApproveStageUseCase>.Instance;
     }
 
     public async Task<ApproveStageResult> ExecuteAsync(Guid projectId, Guid? runId = null)
@@ -75,7 +87,8 @@ public class ApproveStageUseCase
         // Trước đây rút ngay sau mỗi vòng chỉnh sửa: tốn một lời gọi LLM cho MỖI vòng và học từ bản vá chưa
         // ai xác nhận. Ở đây chỉ bật cờ (một UPDATE) — cổng duyệt chạy đồng bộ trong request nên không được
         // gọi LLM; RequirementMemoryHarvester chắt lọc nền trong task kế. Xem PocFeedbackMemoryService.
-        if (run.CurrentStage == WorkflowStageKey.PocPreview)
+        var leavingPoc = run.CurrentStage == WorkflowStageKey.PocPreview;
+        if (leavingPoc)
             await MarkPocFeedbackHarvestPendingAsync(projectId);
 
         _db.AgentTasks.Add(new AgentTask
@@ -104,7 +117,30 @@ public class ApproveStageUseCase
             return ApproveStageResult.NoPendingStage;
         }
 
+        if (leavingPoc)
+            await LockApprovedPocAsync(projectId);
+
         return ApproveStageResult.Advanced;
+    }
+
+    // Duyệt cổng POC = chốt bản demo: đóng băng đặc tả màn hình đang có làm bản ĐÃ DUYỆT và dựng gói bàn giao
+    // (đặc tả UI, token, bản đồ component) mà bước Architecture/Implementation đọc. Chạy SAU khi lưu thành công
+    // (bên thua tranh chấp không chốt gì) và không làm hỏng cổng duyệt: lỗi ghi workspace chỉ được log — bước kế
+    // vẫn dựng lại gói từ bản hiện tại khi cần.
+    private async Task LockApprovedPocAsync(Guid projectId)
+    {
+        if (_handoff == null)
+            return;
+        try
+        {
+            var name = await _db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).FirstOrDefaultAsync();
+            if (name != null)
+                await _handoff.LockApprovedAsync(projectId, name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not lock the approved POC hand-off for project {ProjectId}.", projectId);
+        }
     }
 
     // Bật cờ hàng đợi học cho các task CHỈNH SỬA của bước vừa được duyệt. AgentTask không lưu stage, nên

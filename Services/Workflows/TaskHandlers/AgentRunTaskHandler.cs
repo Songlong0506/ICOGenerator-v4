@@ -14,6 +14,7 @@ using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Requirements.Sources;
 using ICOGenerator.Configuration;
 using ICOGenerator.Services.Poc.Spec;
+using ICOGenerator.Services.Poc.Handoff;
 using Microsoft.Extensions.Options;
 
 namespace ICOGenerator.Services.Workflows.TaskHandlers;
@@ -100,6 +101,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             {
                 _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.6"));
                 await EnsureDesignAssetsAsync(scope, db, task.ProjectId);
+                ClearPocApproval(scope, project);
             }
 
             // Đưa AI Design Spec của run này (task.Input) cho AuditPocContent qua PocTools
@@ -222,13 +224,20 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
                 .Select(t => t.Output)
                 .FirstOrDefaultAsync(cancellationToken);
 
+        // Gói bàn giao của bản demo đã duyệt (đặc tả UI, token, bản đồ component) — chỉ hai bước biến bản demo
+        // thành code thật đọc nó. Dựng lại mỗi lượt để luôn khớp bản thiết kế UX hiện tại.
+        var handoffBlock = task.Type is AgentTaskType.ArchitectureDesign or AgentTaskType.Implementation
+            ? PocHandoffService.BuildPromptBlock(await BuildPocHandoffAsync(scope, project, cancellationToken), task.Type)
+            : string.Empty;
+
         var promptBuilder = scope.ServiceProvider.GetRequiredService<WorkflowTaskPromptBuilder>();
         var prompt = promptBuilder.Build(task.Type, task.Input, useBoschTemplate, task.RevisionFeedback, previousOutput,
             UatScenarioService.BuildPromptBlock(uatScenarios),
             PocUiConventionService.BuildPromptBlock(uiConventions),
             repositoriesBlock,
             PocDeferredFeedbackService.BuildPromptBlock(deferredPocComments),
-            pocScreenSpec);
+            pocScreenSpec,
+            handoffBlock);
         var maxSteps = DeliveryPipeline.Find(task.WorkflowRun.CurrentStage)?.MaxSteps ?? 6;
 
         // Bước POC: ngân sách suy theo SỐ MÀN HÌNH của spec (task.Input) thay vì một con số cứng —
@@ -438,15 +447,49 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             return false;
         }
 
-        if (await pocTools.SeedPocScreensAsync(project.Name))
+        // Dựng lại (spec đổi sau khi đã có bản demo) GIỮ phần đặc tả cũ còn hợp lệ: dữ liệu mẫu, khối đã chọn và id
+        // khối mà ghi chú review neo vào — model chỉ vá phần thiết kế đã đổi thay vì viết lại từ đầu.
+        if (await pocTools.SeedPocScreensAsync(project.Name, carryOver: true))
         {
             _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.20", blueprint.Screens.Count));
+            if (pocTools.CarriedPocScreens + pocTools.CarriedPocObjects > 0)
+                _progress.Report(task.WorkflowRunId, "setup",
+                    Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.22", pocTools.CarriedPocScreens, pocTools.CarriedPocObjects));
             return true;
         }
 
         pocTools.DropPocScreens();
         _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.21"));
         return false;
+    }
+
+    // Lượt dựng MỚI bản demo làm bản đã duyệt hết hiệu lực: gói bàn giao cũ mô tả một bản demo không còn nữa.
+    // Fail-open — gói cũ sót lại chỉ bị dựng đè ở lần duyệt kế.
+    private void ClearPocApproval(IServiceScope scope, Project project)
+    {
+        try
+        {
+            scope.ServiceProvider.GetRequiredService<PocHandoffService>().ClearApproval(project.Id, project.Name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not clear the approved POC hand-off for project {ProjectId}.", project.Id);
+        }
+    }
+
+    // Fail-open: không dựng được gói thì bước kế vẫn chạy như trước (đọc bản demo trực tiếp).
+    private async Task<PocHandoffPackage?> BuildPocHandoffAsync(IServiceScope scope, Project project, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await scope.ServiceProvider.GetRequiredService<PocHandoffService>()
+                .BuildAsync(project.Id, project.Name, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not build the POC hand-off package for project {ProjectId}.", project.Id);
+            return null;
+        }
     }
 
     // Dọn checkpoint là việc phụ trợ: lỗi ở đây không được biến một task đã xong thành Failed. Dòng mồ côi

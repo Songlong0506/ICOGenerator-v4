@@ -1,0 +1,225 @@
+{
+  "about": "Maps every component of the POC design system to the component the real app builds it with. The POC is plain HTML + Bootstrap 5; the real app uses its own UI library. Read the app's package.json first, then use the column of that library. 'behaviour' lists what the real component must keep: the POC already demonstrates each item and the hand-off spec relies on it.",
+  "libraries": ["Angular Material", "PrimeNG", "ng-bootstrap / Bootstrap 5"],
+  "components": [
+    {
+      "poc": "table",
+      "selector": ".page-view [data-poc-block-type=\"table\"] table[data-page-size]",
+      "what": "Data table of one object with toolbar (search, dropdown filters, Clear filters, filter chips), bulk bar and pager.",
+      "behaviour": [
+        "Sort on every column header (aria-sort ascending/descending/none); numbers and money right-aligned.",
+        "Client or server paging with the page size of the spec; 'Showing 1–10 of 42 <items>' count text.",
+        "Search box plus one dropdown per filter field; active filters show as removable chips and a 'Clear filters' button.",
+        "Two-line cell (code + title) for the key column; status as a badge coloured by meaning (status tones).",
+        "Row actions as small link buttons; actions with a 'shown when' status hidden on rows in another status.",
+        "Selecting rows opens the bulk bar with the bulk actions and a Clear button.",
+        "No rows: empty row 'No <items> match' with a Clear filters link."
+      ],
+      "map": {
+        "Angular Material": "mat-table + MatSort + mat-paginator; mat-form-field (search, mat-select filters); mat-chip-set for active filters; SelectionModel for bulk.",
+        "PrimeNG": "p-table with sortable columns, paginator, globalFilter; p-dropdown filters; p-chip for active filters; selection for bulk.",
+        "ng-bootstrap / Bootstrap 5": "table.table + ngb-pagination; sortable header directive; form-select filters; badge chips."
+      }
+    },
+    {
+      "poc": "list-detail",
+      "selector": "[data-poc-block-type=\"list-detail\"] .split",
+      "what": "Compact list on the left, detail of the selected record on the right (master–detail).",
+      "behaviour": [
+        "Same table behaviour as 'table' with the smaller page size of the spec.",
+        "Selecting a row (click or Enter) fills the detail panel; the detail header carries the detail-header actions for that record's status.",
+        "Nothing selected: empty state 'Nothing selected'."
+      ],
+      "map": {
+        "Angular Material": "mat-sidenav-container or a CSS grid with mat-table (left) and mat-card (right).",
+        "PrimeNG": "p-splitter with p-table (selectionMode=single) and a p-card panel.",
+        "ng-bootstrap / Bootstrap 5": "row/col grid with table.table and a card."
+      }
+    },
+    {
+      "poc": "form",
+      "selector": "[data-poc-block-type=\"form\"] form[data-poc-form]",
+      "what": "Data-entry form on its own page (fields of the field table, Cancel + Save or the action's submit).",
+      "behaviour": [
+        "One control per field type: text, textarea (longtext), number/money (right-aligned, min/max), date, datetime, select (enum/reference/user), file, checkbox (bool).",
+        "Required marker on the label; inline error message under the field, exactly the text of the field table; aria-invalid on invalid fields.",
+        "Validation on submit and on blur after the first submit; focus moves to the first invalid field.",
+        "Leaving the page with unsaved changes asks for confirmation (dirty guard)."
+      ],
+      "map": {
+        "Angular Material": "Reactive Forms + mat-form-field/matInput, mat-select, mat-datepicker, mat-checkbox, mat-error; CanDeactivate guard for unsaved changes.",
+        "PrimeNG": "Reactive Forms + pInputText, p-inputNumber, p-calendar, p-dropdown, p-checkbox, p-fileUpload; small.p-error for messages.",
+        "ng-bootstrap / Bootstrap 5": "Reactive Forms + form-control/form-select, ngbDatepicker, invalid-feedback."
+      }
+    },
+    {
+      "poc": "modal-form",
+      "selector": ".modal [data-crud-form], .modal [data-poc-form]",
+      "what": "Create/edit form in a dialog (actions whose form mode is 'modal').",
+      "behaviour": ["Same field and validation rules as 'form'; title 'New <object>' / 'Edit <object>'; Save closes the dialog and shows a success toast."],
+      "map": {
+        "Angular Material": "MatDialog with the shared form component.",
+        "PrimeNG": "p-dialog or DynamicDialog with the shared form component.",
+        "ng-bootstrap / Bootstrap 5": "NgbModal with the shared form component."
+      }
+    },
+    {
+      "poc": "detail",
+      "selector": "[data-poc-block-type=\"detail\"] .poc-detail",
+      "what": "Detail page of one record: status badge + header actions, status steps, field groups as cards, history timeline.",
+      "behaviour": [
+        "Header actions follow the record's status (shown-when rule).",
+        "Status steps show done / current / rejected; the history lists every status change with who, when and the reason.",
+        "Field groups in the order and titles of the spec."
+      ],
+      "map": {
+        "Angular Material": "mat-card per group, mat-stepper (linear, read-only) or a custom steps component, mat-list for history.",
+        "PrimeNG": "p-card per group, p-steps (readonly), p-timeline for history.",
+        "ng-bootstrap / Bootstrap 5": "card per group, a custom steps component, list-group timeline."
+      }
+    },
+    {
+      "poc": "kpis",
+      "selector": "[data-poc-block-type=\"kpis\"] .kpi-grid",
+      "what": "Row of KPI cards; each value is computed from the records (count / sum / average with a filter).",
+      "behaviour": ["Values come from the API with the same filter and aggregate as the spec; icon colour by meaning (good / warn / bad)."],
+      "map": {
+        "Angular Material": "mat-card grid.",
+        "PrimeNG": "p-card grid.",
+        "ng-bootstrap / Bootstrap 5": "card grid."
+      }
+    },
+    {
+      "poc": "chart",
+      "selector": "[data-poc-block-type=\"chart\"] [data-chart]",
+      "what": "One chart (bar, horizontal bar, line, area, donut) grouped by one field.",
+      "behaviour": ["Series colours from the data-visualisation tokens; title and subtitle as in the spec; tooltip with the exact value."],
+      "map": {
+        "Angular Material": "ngx-charts or Chart.js (ng2-charts) inside a mat-card.",
+        "PrimeNG": "p-chart (Chart.js) inside a p-card.",
+        "ng-bootstrap / Bootstrap 5": "Chart.js (ng2-charts) inside a card."
+      }
+    },
+    {
+      "poc": "board",
+      "selector": "[data-poc-block-type=\"board\"] .board",
+      "what": "Kanban: one column per status, one card per record.",
+      "behaviour": ["Column order = status order; moving a card runs the matching transition action (same confirmation rules)."],
+      "map": {
+        "Angular Material": "CDK drag-drop lists inside mat-card columns.",
+        "PrimeNG": "pDraggable/pDroppable with p-card columns.",
+        "ng-bootstrap / Bootstrap 5": "CDK drag-drop with card columns."
+      }
+    },
+    {
+      "poc": "calendar",
+      "selector": "[data-poc-block-type=\"calendar\"]",
+      "what": "Month calendar of records with a date field.",
+      "behaviour": ["Month navigation; a day shows its records; clicking one opens its detail."],
+      "map": {
+        "Angular Material": "FullCalendar (@fullcalendar/angular) or mat-calendar with a custom cell template.",
+        "PrimeNG": "FullCalendar (@fullcalendar/angular).",
+        "ng-bootstrap / Bootstrap 5": "FullCalendar (@fullcalendar/angular)."
+      }
+    },
+    {
+      "poc": "library",
+      "selector": "[data-poc-block-type=\"library\"]",
+      "what": "Read-only library: search, facet tree, grid of cards; opens a record as a document.",
+      "behaviour": ["Read-only: no create/edit/approve actions here; facet filters combine with search."],
+      "map": {
+        "Angular Material": "mat-tree facets + mat-card grid.",
+        "PrimeNG": "p-tree (checkbox) facets + p-dataView grid.",
+        "ng-bootstrap / Bootstrap 5": "custom facet tree + card grid."
+      }
+    },
+    {
+      "poc": "wizard",
+      "selector": "[data-poc-block-type=\"wizard\"]",
+      "what": "Multi-step data entry; the last step is a read-only review before submit.",
+      "behaviour": ["A step validates its own fields before Next; Back keeps values; the review step lists every value."],
+      "map": {
+        "Angular Material": "mat-stepper (linear) with one form group per step.",
+        "PrimeNG": "p-steps + one form group per step.",
+        "ng-bootstrap / Bootstrap 5": "custom stepper (nav-pills) with one form group per step."
+      }
+    },
+    {
+      "poc": "tabs",
+      "selector": "[data-poc-block-type=\"tabs\"] .nav-tabs",
+      "what": "Master data: one tab per simple catalog, each tab a CRUD table with its count.",
+      "behaviour": ["Each tab behaves like 'table' with an Add button and edit/delete row actions."],
+      "map": {
+        "Angular Material": "mat-tab-group with a table per tab.",
+        "PrimeNG": "p-tabView with a p-table per tab.",
+        "ng-bootstrap / Bootstrap 5": "ngbNav tabs with a table per tab."
+      }
+    },
+    {
+      "poc": "alert",
+      "selector": "[data-poc-block-type=\"alert\"] .alert",
+      "what": "Business note on the screen (info / success / warning / danger).",
+      "behaviour": ["Same text and tone; role=alert only for warning/danger."],
+      "map": {
+        "Angular Material": "a small banner component styled with the intent tokens.",
+        "PrimeNG": "p-message / p-messages.",
+        "ng-bootstrap / Bootstrap 5": "ngb-alert."
+      }
+    },
+    {
+      "poc": "status-badge",
+      "selector": ".badge[class*=\"bg-\"], [data-poc-status] .badge",
+      "what": "Record status coloured by meaning: success (approved/done), warning (pending), danger (rejected/cancelled), info (in progress), secondary (draft/closed).",
+      "behaviour": ["The colour comes from the meaning of the status, not from its position in the list (see the status tones in the hand-off spec)."],
+      "map": {
+        "Angular Material": "a status-chip component using the intent tokens.",
+        "PrimeNG": "p-tag with severity.",
+        "ng-bootstrap / Bootstrap 5": "badge text-bg-*."
+      }
+    },
+    {
+      "poc": "confirm-dialog",
+      "selector": "#pocConfirm",
+      "what": "The app's own confirmation dialog for delete and for moves to a rejected/cancelled status (with an optional reason).",
+      "behaviour": ["Title '<Action> <record>?', the consequence in one sentence, the action label on the danger button; the reason is stored in the history."],
+      "map": {
+        "Angular Material": "MatDialog confirm component.",
+        "PrimeNG": "p-confirmDialog (ConfirmationService).",
+        "ng-bootstrap / Bootstrap 5": "NgbModal confirm component."
+      }
+    },
+    {
+      "poc": "toast",
+      "selector": "#toastHost",
+      "what": "Short confirmation after an action ('Leave request LR-12 is now Approved').",
+      "behaviour": ["Bottom corner, auto-hides, announced to screen readers (aria-live)."],
+      "map": {
+        "Angular Material": "MatSnackBar.",
+        "PrimeNG": "p-toast (MessageService).",
+        "ng-bootstrap / Bootstrap 5": "ngb-toast."
+      }
+    },
+    {
+      "poc": "view-states",
+      "selector": ".view-state-panel",
+      "what": "Loading (skeleton), Empty (with the screen's primary action), Error (with Try again) and No access states of every screen.",
+      "behaviour": ["Every screen implements all five states with the texts of the hand-off spec."],
+      "map": {
+        "Angular Material": "mat-progress-bar or skeleton (ngx-skeleton-loader) + a shared empty-state component.",
+        "PrimeNG": "p-skeleton + a shared empty-state component.",
+        "ng-bootstrap / Bootstrap 5": "placeholder-glow skeleton + a shared empty-state component."
+      }
+    },
+    {
+      "poc": "shell",
+      "selector": ".sidebar, .topbar",
+      "what": "App frame: sidebar menu per role (groups, badges with queue counts), top bar with breadcrumb and user menu.",
+      "behaviour": ["Menu items and landing screen per role as in the navigation table; keyboard navigation in the menu; the active item follows the route."],
+      "map": {
+        "Angular Material": "mat-sidenav + mat-nav-list + mat-toolbar.",
+        "PrimeNG": "p-panelMenu or p-menu in a layout + p-toolbar + p-breadcrumb.",
+        "ng-bootstrap / Bootstrap 5": "offcanvas/nav sidebar + navbar + breadcrumb."
+      }
+    }
+  ]
+}

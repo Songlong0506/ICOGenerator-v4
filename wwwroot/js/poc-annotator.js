@@ -64,15 +64,27 @@
     }
 
     // CSS selector "đủ tìm lại" cho pin và cho agent tìm phần tử trong poc-demo.html: đi từ phần tử
-    // lên tới body, dừng sớm ở phần tử có id; mỗi nấc là tag:nth-of-type để bền với class động.
+    // lên tới body, dừng sớm ở phần tử có id hoặc ở KHỐI của đặc tả màn hình ([data-poc-block]); mỗi nấc
+    // là tag:nth-of-type để bền với class động. Phần tử nằm trong một khối luôn mang khoá khối ở đầu
+    // selector — khoá đó đến từ poc-screens.json nên ghi chú còn neo đúng khối sau khi bản demo dựng lại.
+    function blockSelector(key) {
+        return '[data-poc-block="' + String(key).replace(/["\\]/g, "") + '"]';
+    }
+
     function cssPath(el) {
         var parts = [];
         var node = el;
+        var block = el.closest ? el.closest("[data-poc-block]") : null;
+        var blockKey = block ? block.getAttribute("data-poc-block") : "";
 
         while (node && node.nodeType === 1 && node !== document.body && parts.length < 8) {
             if (node.id) {
                 parts.unshift("#" + node.id);
                 break;
+            }
+            if (node === block) {
+                parts.unshift(blockSelector(blockKey));
+                return parts.join(" > ");
             }
 
             var tag = node.tagName.toLowerCase();
@@ -86,7 +98,8 @@
             node = node.parentElement;
         }
 
-        return parts.join(" > ");
+        var path = parts.join(" > ");
+        return blockKey ? blockSelector(blockKey) + " " + path : path;
     }
 
     // ===== Chế độ ghim: chặn click, gửi mô tả phần tử lên trang cha =====

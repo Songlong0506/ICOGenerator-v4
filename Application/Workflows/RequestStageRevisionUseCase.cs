@@ -219,6 +219,8 @@ public class RequestStageRevisionUseCase
 
             if (!string.IsNullOrWhiteSpace(c.PageView))
                 sb.Append("[Màn hình \"").Append(c.PageView).Append("\"] ");
+            if (ICOGenerator.Services.Poc.Spec.PocBlockAnchor.FromSelector(c.ElementPath) is { } block)
+                sb.Append("[Khối `").Append(block).Append("` của poc-screens.json] ");
             if (!string.IsNullOrWhiteSpace(c.ElementLabel))
                 sb.Append("Phần tử: ").Append(c.ElementLabel).Append(" — ");
 
