@@ -93,7 +93,7 @@ từng file.
 Những thứ **cố ý không** bị xoá:
 
 - `//` nằm **trong chuỗi**. Ví dụ đoạn JavaScript nhúng trong raw string C# ở
-  `Services/Artifacts/PocRuntimeChecker.cs`: đó là dữ liệu gửi cho trình duyệt, không phải comment C#.
+  `Services/Poc/PocRuntimeChecker.cs`: đó là dữ liệu gửi cho trình duyệt, không phải comment C#.
 - `Prompts/**` (`.md`, `.html`): đây là nội dung prompt gửi cho LLM. Đổi chúng là đổi hành vi agent.
 - Nếu một `<script>` inline có cấu trúc Razor phức tạp (`@if` lồng trong script) mà parser JS không đọc
   được, tool giữ nguyên comment của riêng khối đó và in cảnh báo.

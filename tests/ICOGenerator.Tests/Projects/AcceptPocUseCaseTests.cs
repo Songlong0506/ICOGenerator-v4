@@ -6,6 +6,7 @@ using ICOGenerator.Services.Notifications;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ICOGenerator.Application.Poc;
 
 namespace ICOGenerator.Tests.Projects;
 

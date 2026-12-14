@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Application.Poc;
 
 namespace ICOGenerator.Tests.Requirements;
 
@@ -334,7 +335,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
         var design = new RoutePocFeedbackToDesignUseCase(
             db, new BAAgentResolver(db), new UxDesignService(db, llm, new StubPrompts()), draft);
         return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db),
-            new ICOGenerator.Application.Projects.PocAcceptanceGate(db), design, draft);
+            new ICOGenerator.Application.Poc.PocAcceptanceGate(db), design, draft);
     }
 
     // Đủ cho cả ba lời gọi của đường thiết kế (danh mục rỗng ⇒ giữ tác vụ cũ; bản thiết kế mới gộp màn) và lời
@@ -391,7 +392,7 @@ public class DispatchPocFeedbackUseCaseTests : IDisposable
             new BAConversationLog(db),
             new GenerateRequirementDraftUseCase(orchestrator ?? new FakeOrchestrator()));
 
-        return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db), new ICOGenerator.Application.Projects.PocAcceptanceGate(db));
+        return new DispatchPocFeedbackUseCase(db, route, new RequestStageRevisionUseCase(db), new ICOGenerator.Application.Poc.PocAcceptanceGate(db));
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

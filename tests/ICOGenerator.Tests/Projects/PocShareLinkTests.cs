@@ -4,6 +4,7 @@ using ICOGenerator.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using ICOGenerator.Application.Poc;
 
 namespace ICOGenerator.Tests.Projects;
 

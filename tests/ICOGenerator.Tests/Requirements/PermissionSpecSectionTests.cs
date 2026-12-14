@@ -3,6 +3,7 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements;
 using Xunit;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Requirements;
 

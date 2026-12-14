@@ -1,4 +1,6 @@
-@model ICOGenerator.Application.Projects.PocReviewPage
+@using ICOGenerator.Application.Poc
+@using ICOGenerator.Services.Poc
+@model ICOGenerator.Application.Poc.PocReviewPage
 @using ICOGenerator.Application.Projects
 @using ICOGenerator.Services.Artifacts
 @{
@@ -165,7 +167,7 @@
         quyết, như cổng UAT không hủy run khi hết ngạch tự sửa. Visual/lệch số không vào PocUatGate (cổng đó
         chỉ chặn trên kịch bản), nhưng người nghiệm thu thì phải biết: đó chính là thứ khách thấy khi demo. *@
      data-check-failing="@(Model.Verification is { RuntimeRan: true } v
-         ? v.UatIssues.Count + v.OpenIssues.Count(ICOGenerator.Services.Artifacts.PocJsErrors.IsPageLoadError)
+         ? v.UatIssues.Count + v.OpenIssues.Count(ICOGenerator.Services.Poc.PocJsErrors.IsPageLoadError)
            + v.VisualIssues.Count + v.CrossScreenIssues.Count : 0)"
      data-withdraw-accept-url="@Url.Action("WithdrawPocAcceptance", "Projects")"
      data-comments-url="@Url.Action("PocComments", "Projects", new { projectId = Model.ProjectId })"

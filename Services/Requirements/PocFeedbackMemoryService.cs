@@ -6,6 +6,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Services.Requirements;
 

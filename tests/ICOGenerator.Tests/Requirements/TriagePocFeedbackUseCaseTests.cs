@@ -10,6 +10,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Application.Poc;
 
 namespace ICOGenerator.Tests.Requirements;
 

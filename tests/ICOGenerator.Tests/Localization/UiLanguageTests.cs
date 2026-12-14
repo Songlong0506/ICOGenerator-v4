@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Xunit;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Localization;
 

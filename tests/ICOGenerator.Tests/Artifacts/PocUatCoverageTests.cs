@@ -1,6 +1,7 @@
 using ICOGenerator.Contracts.Requirements;
 using Xunit;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Artifacts;
 

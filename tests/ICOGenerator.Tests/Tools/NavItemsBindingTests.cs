@@ -2,6 +2,7 @@ using System.Text.Json;
 using ICOGenerator.Services.Artifacts;
 using Microsoft.Extensions.AI;
 using Xunit;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Tools;
 

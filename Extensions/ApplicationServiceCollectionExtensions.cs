@@ -55,6 +55,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.Security.Claims;
+using ICOGenerator.Application.Poc;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Extensions;
 
