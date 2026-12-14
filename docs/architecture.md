@@ -66,51 +66,69 @@ Luật bất di bất dịch:
 
 ```
 Program.cs               # Điểm vào: Serilog bootstrap, middleware pipeline, gọi DbInitializer
+Startup/                 # DbInitializer: bước khởi động app (migrate, seed, đồng bộ tool, dọn task mồ côi).
+                         #   Ở đây chứ không ở Data/ vì nó dùng Services (ToolDiscoveryService, seed eval)
 Extensions/              # ApplicationServiceCollectionExtensions — NƠI DUY NHẤT đăng ký DI
 Domain/                  # Entity nghiệp vụ + Enums/ + Security/PermissionCatalog. Không phụ thuộc gì.
 Contracts/               # DTO hợp đồng dữ liệu (BrdDto, FsdDto, ProductBriefDto...) — POCO thuần
 Configuration/           # POCO cấu hình bind từ appsettings (IdentityServerSettings — gồm cả công tắc đăng nhập cục bộ LocalRole;
                          #   EmployeeApiSettings — đồng bộ dữ liệu tổ chức; DebugMcpSettings — endpoint MCP debug)
 Localization/            # Loc (lấy câu chữ viết cho NGƯỜI theo ngôn ngữ) + Text.resx — mọi tầng đều dùng được
-Data/                    # AppDbContext, DbInitializer (migrate+seed), UtcDateTimeConverter, seed data
+Data/                    # AppDbContext, IApiKeyProtector (interface AppDbContext cần), UtcDateTimeConverter
 Migrations/              # EF migrations (SQL-Server-specific, tự sinh — không sửa tay)
 Application/             # Use case theo khu vực màn hình:
-  Account/ Agents/ Audit/ Evals/ Feedback/ Models/ Notifications/
-  Projects/ Prompts/ Quality/ Requirements/ Roles/ Settings/ SystemLogs/ Usage/
+  Account/ Agents/ AgentDashboard/ Audit/ Documents/ Evals/ Feedback/ Models/ Notifications/
+  Poc/ Projects/ Prompts/ Quality/ Requirements/ Roles/ Settings/ SystemLogs/ Usage/
+  Workflows/             # Thao tác trên pipeline (duyệt/từ chối/yêu cầu sửa/chạy lại bước, trạng thái workflow)
   DebugInspection/       # Query chỉ đọc cho endpoint MCP debug
 Services/
   Agents/                # Vòng lặp agent: AgentRunService, AgentPromptBuilder,
                          #   InvokerBackedAIFunction (middleware bọc tool)
   Artifacts/             # Workspace & sản phẩm: WorkspacePathResolver, LocalArtifactStorage,
-                         #   PocTemplate/PocAudit/PocSpec, ImplementationSourcePackager,
-                         #   ProjectRepositoryLayout/ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
+                         #   ProjectArtifactCatalog, ImplementationSourcePackager
   Budget/                # BudgetGuard/BudgetPolicy — trần chi phí LLM theo USD
-  Common/                # Helper không thuộc nghiệp vụ nào: TextClip (cắt chuỗi), SafeFile (dọn file tạm)
+  Common/                # Helper không thuộc nghiệp vụ nào: TextClip (cắt chuỗi), TextSimilarity, SafeFile (dọn file tạm),
+                         #   DocumentDiffService, ProcessRunner (chỗ duy nhất tự chạy tiến trình ngoài: timeout, kill, trần output)
   Diagnostics/           # Nút Test Environment: EnvironmentDiagnostics + Checks/ (mỗi nhóm một IEnvironmentCheck)
-  Evals/                 # Prompt eval harness: EvalRunnerService, EvalRunWorker, EvalJudgeParser
+  Evals/                 # Prompt eval harness: EvalRunnerService, EvalRunWorker, EvalJudgeParser, EvalScenariosSeedData
   Feedback/              # FeedbackAttachmentStore (lưu file đính kèm)
   Logging/               # DatabaseLogSink (sink Serilog → hàng đợi) + DatabaseLogWriter (ghi lô vào SystemLogs)
-  Llm/                   # LlmClient, OpenAIChatClientFactory (+ AnthropicVertexChatClient, ClaudeCodeChatClient), ModelCallLoggingChatClient,
-                         #   TokenEstimator + ImageDimensions, MaxOutputTokenResolver,
-                         #   LlmCost/ModelPriceBook, JsonExtractor...
+  Llm/                   # Lõi gọi model + interface: LlmClient, ILlmClient, IModelCallLogger, MaxOutputTokenResolver...
+    Providers/           #   OpenAIChatClientFactory, AnthropicVertexChatClient, ClaudeCodeChatClient/ClaudeCodeCli, EndpointQuirks
+    CallLogs/            #   ModelCallLogger, ModelCallLoggingChatClient, ảnh/markdown của log gọi model, NullModelCallLogger
+    Cost/                #   LlmCost, ModelPriceBook, TokenEstimator, PromptBudget, ImageDimensions
+    Probes/              #   ModelConnectionTester, PromptCacheTester (nút Test trên màn AI Models)
+  Learning/              # Vòng học checklist cho mọi vai: ChecklistNoteStore, ChecklistLessonDistiller,
+                         #   ChecklistConsolidationService, *MemoryService, RequirementMemoryHarvester
   Organization/          # OrgChart (cây orgUnit, department = TypeOrganize A/L) + đồng bộ từ employee-api:
                          #   OrganizationSyncJob (Hangfire), OrgUnitSyncService, AssociateSyncService, EmployeeApiClient
   Notifications/         # NotificationService + Channels/ (Teams webhook, SMTP email, Bosch Email Server API)
   Prompts/               # PromptTemplateService, DbPromptOverrideProvider, PromptFileCatalog
-  Requirements/          # BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt),
-                         #   ProductBriefDraftService, RequirementDocsService + trí nhớ/parser/generator của luồng BA
+  Poc/                   # Mọi thứ của POC: PocTemplate/PocAudit/PocSpec, tầng tự kiểm (PocRuntimeChecker, PocUatCoverage...),
+                         #   PlaywrightBrowserCache, PocUatGate, biến thể POC (PocVariantRunner + PocVariantWorker)
+  Repositories/          # Repo git đích của dự án: GitCli, ProjectGitSettings, ProjectRepositoryLayout,
+                         #   ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
+  Requirements/          # Luồng BA, chia theo mảng:
+    Chat/                #   BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
+    Interview/           #   InterviewJudge, nhịp và luật câu hỏi
+    Coverage/            #   bản đồ bao phủ và các guard của nó
+    Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, DesignGates
+    Maps/                #   FlowMap, ReportMap, PermissionMatrix, SourceColumnMap (builder + draft service)
+    Ux/                  #   bản thiết kế UX (UxBlueprint*, UxDesignService, UxGoldenCases)
+    Spec/                #   lắp và vá spec màn hình, AiDesignSpecFormat
+    Sources/             #   đọc tài liệu nguồn (Word, PDF, HTML, bảng tính, script)
+    Documents/           #   ProductBriefDraftService, RequirementDocsService, prompt builder/parser/generator
     Templates/           # RequirementTemplateService, DocxTemplateWriter (điền template .docx),
                          #   MarkdownDocxWriter (Markdown -> .docx có bìa/mục lục/heading/bảng)
   Security/              # PermissionService, RequirePermissionAttribute, AesApiKeyProtector, AuditLogger
   Settings/              # AppSettingsFileStore (đọc/ghi appsettings từ màn hình Settings)
-  Tools/                 # Tool cho agent: WorkspaceTools, CommandTools, GitTools
+  Tools/                 # Tool cho agent: WorkspaceTools, CommandTools, GitTools, ToolAllowlists
     Abstractions/        #   interface/record hợp đồng (IToolExecutionLogger)
     Execution/           #   ToolPolicyService, ToolExecutionLogger
     Registry/            #   ToolDiscoveryService, ToolRegistry, ToolArgumentValidator
     PullRequests/        #   GitHubPullRequestPublisher, PullRequestUrlBuilder, GitRemoteUrl
   Workflows/             # WorkflowOrchestrator, AgentTaskWorker (BackgroundService), DeliveryPipeline,
-                         #   WorkflowTaskPromptBuilder, TestVerdictParser, WorkflowProgressReporter,
-                         #   PocVariantRunner + PocVariantWorker (biến thể POC thử model, ngoài pipeline)
+                         #   WorkflowTaskPromptBuilder, TestVerdictParser, WorkflowProgressReporter
 Controllers/             # 19 MVC controller mỏng (xem docs/screens-and-permissions.md)
 Mcp/                     # Tầng vào thứ hai, mỏng như controller: tool MCP debug chỉ đọc (DebugMcpTools) + chốt
                          #   bearer token — gọi Application/DebugInspection (xem docs/operations.md)
@@ -132,7 +150,7 @@ tools/TeamExport/        # Công cụ xuất bản cho repo team (không biên d
 Browser
   └► RequirementsController.WriteRequirement(projectId)     [Controllers] - mỏng
        └► GenerateRequirementDraftUseCase.ExecuteAsync(...)  [Application] - điều phối
-            ├► ProductBriefDraftService                      [Services/Requirements]
+            ├► ProductBriefDraftService                      [Services/Requirements/Documents]
             │     ├► RequirementPromptBuilder  (dựng prompt)
             │     ├► ILlmClient                 (gọi LLM)      [Services/Llm]
             │     ├► RequirementResponseParser  (parse JSON)

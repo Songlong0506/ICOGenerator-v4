@@ -76,13 +76,14 @@ Nếu một class không rơi gọn vào bước nào ở trên thì nhiều kh�
 |---|---|---|
 | `ModelPriceBook` | `Services/Llm/` | tra đơn giá lệch ⇒ số ở trang Usage và trần `BudgetGuard` khác nhau |
 | `TextClip` (`Clip`, `Ellipsize`, `Excerpt`, `Shorten`, `CollapseWhitespace`, `FirstLine`), `SafeFile` | `Services/Common/` | cắt chuỗi/dọn file tạm ở khắp app — trước đây ~15 bản `private` `Truncate/Clip/Shorten/TryDelete` lệch nhau chỗ có/không "…", có/không trim |
-| `AiDesignSpecFormat.IsLevel2Heading/Level2HeadingText/NextLevel2Heading` | `Services/Artifacts/` | luật DUY NHẤT nhận tiêu đề mục `## …` của spec/Brief — từng có bốn regex khác nhau, cùng một dòng thụt lề là ranh giới mục ở parser này mà là dòng thân ở parser kia |
+| `AiDesignSpecFormat.IsLevel2Heading/Level2HeadingText/NextLevel2Heading` | `Services/Requirements/Spec/` | luật DUY NHẤT nhận tiêu đề mục `## …` của spec/Brief — từng có bốn regex khác nhau, cùng một dòng thụt lề là ranh giới mục ở parser này mà là dòng thân ở parser kia |
 | `BAAgentResolver` | `Services/Requirements/` | mọi chỗ cần agent BA (kể cả `WorkflowOrchestrator`, các vòng học) — cùng thứ tự, cùng định nghĩa "đã cấu hình model" |
-| `ChecklistLessonDistiller` | `Services/Requirements/` | lời gọi LLM + đường lùi parse chung của ba vòng học (`ChecklistGap`/`PocFeedback`/`StageRevision`MemoryService) |
-| `DocumentFigures` | `Services/Requirements/` | trần số hình, luật chọn hình lớn nhất, tên file `figure-{n}` và mốc `[Hình n]` chung cho Word/HTML/PDF |
+| `ChecklistLessonDistiller` | `Services/Learning/` | lời gọi LLM + đường lùi parse chung của ba vòng học (`ChecklistGap`/`PocFeedback`/`StageRevision`MemoryService) |
+| `DocumentFigures` | `Services/Requirements/Sources/` | trần số hình, luật chọn hình lớn nhất, tên file `figure-{n}` và mốc `[Hình n]` chung cho Word/HTML/PDF |
 | `site.js`: `escapeHtml`, `antiForgeryToken`, `formatLocalTime` | `wwwroot/js/` | nạp ở mọi trang qua layout — đừng định nghĩa lại `esc`/`escapeHtml` cục bộ |
 | `RequirementText.Normalize/OneLine` | `Services/Requirements/` | `Normalize` là phép SO KHỚP của mọi bảng chốt — hai bản khác nhau ⇒ cùng dữ liệu vào hai bảng lại khớp/không khớp khác nhau (đã từng: ba bản có chốt null, ba bản không) |
-| `PocCommentDigest` | `Services/Requirements/` | định dạng dòng ghi chú POC là hợp đồng với bốn prompt |
+| `PocCommentDigest` | `Services/Poc/` | định dạng dòng ghi chú POC là hợp đồng với bốn prompt |
+| `ProcessRunner` | `Services/Common/` | chạy tiến trình ngoài có timeout, kill cả cây và trần output — tự dựng `Process` lại là quay về lỗi `GitCli` treo khi seed repo |
 | `EmailNotificationText` | `Services/Notifications/Channels/` | hai kênh mail phải gửi cùng một lá thư |
 | `PocDemoResponse` | `Controllers/` | header CSP `sandbox` là rào chắn bảo mật, không phải tiện ích |
 | `CoverageStatus` | `Contracts/Requirements/` | bốn tên trạng thái của bản đồ bao phủ nằm trong JSON đã lưu và là điều kiện của mọi cổng — một chỗ chép sót thì cổng đọc sai trạng thái, im lặng |

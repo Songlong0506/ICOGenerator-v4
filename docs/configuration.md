@@ -39,6 +39,6 @@ Mọi key, ý nghĩa và mặc định. Override bằng biến môi trường th
 > Màn hình **Settings** trong app sửa được một phần cấu hình này lúc runtime (qua `AppSettingsFileStore` ghi ngược vào file) — vì vậy trang Settings được bảo vệ chặt (`SettingsManage`, mặc định chỉ Admin).
 
 > **Allowlist tool.** Vị trí hai allowlist (`Commands:Allowed`, `AgentWorkspace:AllowedFileExtensions`) chỉ khai ở
-> một chỗ — `ToolAllowlists` trong `Services/Settings/`, dùng chung cho tool và trang Settings. Thiếu key thì hậu quả
+> một chỗ — `ToolAllowlists` trong `Services/Tools/`, dùng chung cho tool và trang Settings. Thiếu key thì hậu quả
 > không đối xứng: allowlist lệnh rỗng chặn mọi lệnh, còn allowlist đuôi file rỗng cho qua **mọi** đuôi. Biến môi
 > trường: `Commands__Allowed__0`, `AgentWorkspace__AllowedFileExtensions__0`.
