@@ -41,9 +41,9 @@ public class ProjectSourceFile
     /// Null = chưa chốt (nguồn không phải bảng tính, hoặc BA không dựng được bảng dùng được).
     ///
     /// <para>
-    /// Đây là thứ biến bảng cột từ một màn bấm đẹp thành dữ liệu thật: <see cref="Services.Requirements.SourceContextBuilder"/>
+    /// Đây là thứ biến bảng cột từ một màn bấm đẹp thành dữ liệu thật: <see cref="Services.Requirements.Sources.SourceContextBuilder"/>
     /// gắn nó vào ngữ cảnh mọi lượt chat sau (BA thôi hỏi lại nghĩa các cột đã chốt), còn
-    /// <see cref="Services.Requirements.RealSampleDataReader"/> LỌC các dòng dữ liệu mẫu theo đúng tập cột
+    /// <see cref="Services.Requirements.Sources.RealSampleDataReader"/> LỌC các dòng dữ liệu mẫu theo đúng tập cột
     /// này trước khi chúng đi vào prompt AI Design Spec và POC seed — không có bước lọc đó thì người dùng
     /// mở demo ra vẫn thấy <c>Revision Number</c> nằm như một trường của app mới.
     /// </para>
@@ -63,11 +63,11 @@ public class ProjectSourceFile
 
     /// <summary>
     /// TỔNG số ảnh PNG đã lấy ra từ nguồn, nằm cạnh file gốc: trang SCAN của PDF (tên <c>page-{n}.png</c> —
-    /// xem <see cref="Services.Requirements.PdfScanPageRenderer"/>), hình nhúng trong trang PDF CÓ chữ (tên
-    /// <c>figure-{n}.png</c> — xem <see cref="Services.Requirements.PdfFigureExtractor"/>), hoặc hình nhúng
-    /// trong Word (cũng <c>figure-{n}.png</c> — xem <see cref="Services.Requirements.WordDocumentTextExtractor"/>).
+    /// xem <see cref="Services.Requirements.Sources.PdfScanPageRenderer"/>), hình nhúng trong trang PDF CÓ chữ (tên
+    /// <c>figure-{n}.png</c> — xem <see cref="Services.Requirements.Sources.PdfFigureExtractor"/>), hoặc hình nhúng
+    /// trong Word (cũng <c>figure-{n}.png</c> — xem <see cref="Services.Requirements.Sources.WordDocumentTextExtractor"/>).
     /// Tên cột giữ nguyên vì đã có dữ liệu trong DB, và một PDF có thể góp cả hai loại vào cùng con số này —
-    /// <see cref="Services.Requirements.SourceContextBuilder"/> chỉ cần biết TỔNG để nói đúng số ảnh gửi kèm.
+    /// <see cref="Services.Requirements.Sources.SourceContextBuilder"/> chỉ cần biết TỔNG để nói đúng số ảnh gửi kèm.
     /// 0 = không có ảnh nào lấy được — với PDF scan khi đó nội dung thực sự bị bỏ qua và người dùng được cảnh báo.
     /// </summary>
     public int ScannedPageImageCount { get; set; }
@@ -79,7 +79,7 @@ public class ProjectSourceFile
     ///
     /// Đây là thứ cắt chi phí vision của cả hội thoại: ảnh vốn được đính vào MỖI lượt chat (mỗi request là
     /// một lần upload lại), nên một cuộc chat 20 lượt trả tiền 20 lần cho cùng bộ ảnh. Có bản mô tả rồi thì
-    /// ảnh đi đúng một lần, các lượt sau chỉ mang phần chữ này — xem <see cref="Services.Requirements.SourceContextBuilder"/>.
+    /// ảnh đi đúng một lần, các lượt sau chỉ mang phần chữ này — xem <see cref="Services.Requirements.Sources.SourceContextBuilder"/>.
     /// Chỉ được ghi khi TOÀN BỘ hình của nguồn thực sự đã đi kèm lượt đó; mô tả dựa trên nửa số hình rồi
     /// khóa lại là mất trắng phần còn lại.
     /// </summary>

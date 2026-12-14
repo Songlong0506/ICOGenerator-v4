@@ -57,7 +57,7 @@ public static class PocUatCoverage
     /// <summary>
     /// CHỈ các issue của bộ kịch bản nghiệm thu (UAT) — phần của <see cref="Check"/> trừ đi các luồng
     /// end-to-end agent tự đặt thêm. Đây là thước của cổng kịch bản nghiệm thu ở worker
-    /// (<see cref="Services.Workflows.PocUatGate"/>): bộ UAT là thứ người dùng sẽ bấm thử, còn luồng
+    /// (<see cref="Services.Poc.PocUatGate"/>): bộ UAT là thứ người dùng sẽ bấm thử, còn luồng
     /// ngoài UAT do chính agent đặt ra và người dùng không bao giờ thấy.
     /// </summary>
     public static IReadOnlyList<string> CheckUat(

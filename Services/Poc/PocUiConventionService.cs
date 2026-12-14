@@ -17,7 +17,7 @@ namespace ICOGenerator.Services.Poc;
 /// <summary>
 /// Giữ các góp ý GIAO DIỆN đã được chấp nhận sống sót qua một vòng dựng lại POC.
 ///
-/// Bài toán: đường "Nhờ đội Dev chỉnh bản demo" (<see cref="Application.Requirements.DispatchPocFeedbackUseCase"/>)
+/// Bài toán: đường "Nhờ đội Dev chỉnh bản demo" (<see cref="Application.Poc.DispatchPocFeedbackUseCase"/>)
 /// chạy một task <c>PocPreview</c> có <c>RevisionFeedback</c>, và agent vá thẳng vào
 /// <c>04_Implementation/poc-demo.html</c> — kết quả CHỈ nằm trong HTML, không đụng Brief/Spec. Nhưng khi
 /// tài liệu được sửa (đường "Gửi về Requirement") và người dùng duyệt lại, một WorkflowRun MỚI dựng POC

@@ -48,7 +48,7 @@ public sealed record PocRuntimeReport(
 /// </summary>
 /// <summary>
 /// Dòng lỗi JS của tầng runtime: <c>[màn hình] Lỗi JS: …</c> / <c>[màn hình] console.error: …</c>. Một chỗ cho
-/// cả chỗ ghi (<see cref="PlaywrightPocRuntimeChecker"/>) lẫn chỗ đọc (<see cref="Workflows.PocUatGate"/>).
+/// cả chỗ ghi (<see cref="PlaywrightPocRuntimeChecker"/>) lẫn chỗ đọc (<see cref="Poc.PocUatGate"/>).
 /// </summary>
 public static class PocJsErrors
 {

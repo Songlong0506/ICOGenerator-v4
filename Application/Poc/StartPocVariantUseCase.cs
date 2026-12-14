@@ -9,7 +9,7 @@ public enum StartPocVariantResult { Ok, ProjectNotFound, ModelNotFound, NoDevelo
 
 /// <summary>
 /// "Thử model khác" trên trang POC Review: xếp hàng một biến thể dựng lại bản demo bằng model được chọn
-/// (xem <see cref="PocVariant"/>). Chỉ ghi một dòng Queued — <see cref="Services.Workflows.PocVariantWorker"/>
+/// (xem <see cref="PocVariant"/>). Chỉ ghi một dòng Queued — <see cref="Services.Poc.PocVariantWorker"/>
 /// chạy nền, vì một lượt dựng POC kéo dài nhiều phút.
 ///
 /// <para>

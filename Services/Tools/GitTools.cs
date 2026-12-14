@@ -8,7 +8,7 @@ namespace ICOGenerator.Services.Tools;
 
 /// <summary>
 /// Các thao tác git của agent. MỌI method nhận <c>repoPath</c> — đường dẫn TƯƠNG ĐỐI tới thư mục gốc
-/// của một repo trong workspace (xem <see cref="Artifacts.ProjectRepositoryLayout"/>).
+/// của một repo trong workspace (xem <see cref="Repositories.ProjectRepositoryLayout"/>).
 /// <para>
 /// Vì sao <c>repoPath</c> là tham số BẮT BUỘC chứ không có mặc định: trước đây mọi lệnh git chạy ở GỐC
 /// workspace, mà gốc workspace không bao giờ là một git repo (các repo nằm ở

@@ -8,7 +8,7 @@ namespace ICOGenerator.Services.Poc;
 ///
 /// <para>
 /// Dùng chung cho bước PocPreview của pipeline (<see cref="Workflows.AgentTaskWorker"/>) và cho biến thể
-/// thử model (<see cref="Workflows.PocVariantRunner"/>) — hai đường phải seed y hệt nhau, nếu không bảng so
+/// thử model (<see cref="Poc.PocVariantRunner"/>) — hai đường phải seed y hệt nhau, nếu không bảng so
 /// sánh model đang so hai điểm xuất phát khác nhau.
 /// </para>
 ///

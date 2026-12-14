@@ -23,7 +23,7 @@ public enum PocFeedbackDispatchStatus
     /// <summary>Đường chỉnh bản demo hỏng — KHÔNG ghi chú nào đổi trạng thái (xem <see cref="PocFeedbackDispatchReport.FixError"/>).</summary>
     FixFailed,
 
-    /// <summary>Bản demo đã được nghiệm thu ⇒ nội dung đang khoá (xem <see cref="Projects.PocAcceptanceGate"/>).</summary>
+    /// <summary>Bản demo đã được nghiệm thu ⇒ nội dung đang khoá (xem <see cref="PocAcceptanceGate"/>).</summary>
     PocAccepted
 }
 
@@ -54,7 +54,7 @@ public record PocFeedbackDispatchReport(
 /// demo (<see cref="PocCommentStatus.Deferred"/>). Lý do: sửa tài liệu sẽ soạn lại Brief/Spec rồi dựng POC
 /// MỚI từ đầu, nên một vòng vá HTML lên bản demo sắp bị thay là vừa phí một lượt trong trần
 /// <see cref="DeliveryPipeline.MaxRevisionRounds"/>, vừa cho ra bản vá bị bỏ đi ngay sau đó. Ghi chú hoãn
-/// được chính vòng DỰNG MỚI ấy đọc vào prompt (<see cref="Services.Requirements.PocDeferredFeedbackService"/>)
+/// được chính vòng DỰNG MỚI ấy đọc vào prompt (<see cref="Services.Poc.PocDeferredFeedbackService"/>)
 /// — người dùng không phải nhớ gửi lại sau khi duyệt lại requirement, và không tốn vòng chỉnh sửa nào.
 /// Không giữ Open: Open nghĩa là "chờ người dùng gửi", nên chúng sẽ lại hiện trong hộp phân loại của lượt
 /// gửi kế tiếp như thể chưa ai quyết gì.
@@ -70,13 +70,13 @@ public class DispatchPocFeedbackUseCase
     private readonly RoutePocFeedbackToDesignUseCase? _design;
     private readonly GenerateRequirementDraftUseCase? _generateDraft;
     private readonly RequestStageRevisionUseCase _revision;
-    private readonly Projects.PocAcceptanceGate _acceptanceGate;
+    private readonly PocAcceptanceGate _acceptanceGate;
 
     public DispatchPocFeedbackUseCase(
         AppDbContext db,
         RoutePocFeedbackToRequirementUseCase route,
         RequestStageRevisionUseCase revision,
-        Projects.PocAcceptanceGate acceptanceGate,
+        PocAcceptanceGate acceptanceGate,
         RoutePocFeedbackToDesignUseCase? design = null,
         GenerateRequirementDraftUseCase? generateDraft = null)
     {

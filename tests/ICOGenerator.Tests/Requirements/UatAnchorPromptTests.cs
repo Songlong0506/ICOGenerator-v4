@@ -50,7 +50,7 @@ public class UatAnchorPromptTests
         var html = string.Join("", set.Scenarios
             .SelectMany((s, i) => s.Steps.Select((_, j) => $"<button {UatAnchor.Markup(i, j)}>x</button>")));
 
-        Assert.Empty(Services.Artifacts.PocUatAnchors.Check(set, html));
+        Assert.Empty(Services.Poc.PocUatAnchors.Check(set, html));
     }
 
     // Bước ngoài phần mềm không in mã neo (cổng không đòi), nhưng các bước còn lại GIỮ đúng mã theo chỉ số gốc —

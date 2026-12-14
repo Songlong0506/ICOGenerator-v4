@@ -9,7 +9,7 @@ namespace ICOGenerator.Services.Agents;
 /// Tồn tại vì model gán cho agent (<see cref="Agent.AiModelId"/>) là cấu hình TOÀN CỤC, dùng chung mọi
 /// dự án: muốn thử một model khác mà đi đổi agent thì mọi task của agent đó ở các dự án khác chạy trong
 /// lúc ấy cũng đổi model theo. Người dùng đầu tiên là biến thể POC thử model (xem
-/// <see cref="Workflows.PocVariantRunner"/>).
+/// <see cref="Poc.PocVariantRunner"/>).
 /// </para>
 /// </summary>
 /// <param name="Model">Model dùng thay cho model của agent. Null ⇒ model của agent.</param>
@@ -24,7 +24,7 @@ namespace ICOGenerator.Services.Agents;
 /// <param name="AutoContinue">
 /// false ⇒ <c>maxSteps</c> là TRẦN CỨNG: cạn ngân sách thì sang thẳng lượt salvage, không có pha "làm tiếp" tới
 /// gấp ba số bước. Dành cho caller tự có vòng lặp ngoài chấm lại sau mỗi lượt (vòng tự sửa của cổng UAT —
-/// <see cref="Workflows.PocUatGate"/>): ở đó vòng kế được mở với báo cáo audit MỚI, nên kéo dài một vòng đang
+/// <see cref="Poc.PocUatGate"/>): ở đó vòng kế được mở với báo cáo audit MỚI, nên kéo dài một vòng đang
 /// lạc hướng chỉ tốn token mà không thêm thông tin.
 /// </param>
 public sealed record AgentRunOverrides(

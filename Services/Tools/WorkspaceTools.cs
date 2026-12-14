@@ -707,7 +707,7 @@ public class WorkspaceTools
     /// Vòng tự kiểm CHỐT do code gọi chứ không phải agent — cùng một lượt audit với tool
     /// <see cref="AuditPocContent"/> (và cũng ghi <c>poc-verification.json</c>), nhưng trả bản chụp kết quả có
     /// cấu trúc thay vì báo cáo chữ cho model. Người gọi là cổng kịch bản nghiệm thu ở worker
-    /// (<see cref="Workflows.PocUatGate"/>): nó cần biết CHÍNH XÁC kịch bản nào còn gãy, và không được đọc lại
+    /// (<see cref="Poc.PocUatGate"/>): nó cần biết CHÍNH XÁC kịch bản nào còn gãy, và không được đọc lại
     /// file JSON vì lần ghi file là fail-open — ghi hỏng thì file còn là kết quả của vòng TRƯỚC.
     /// <c>null</c> khi chưa có bản demo. Không có <c>[Description]</c> ⇒ không phải tool của agent.
     /// </summary>

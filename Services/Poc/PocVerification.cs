@@ -38,7 +38,7 @@ public sealed class PocVerificationSummary
     /// Các kịch bản UAT CHƯA ĐẠT ở vòng kiểm này — mỗi kịch bản gãy một dòng, gộp mọi tầng gãy của nó (không có
     /// mục / mục FAIL trong <c>pocScenarios()</c>, bấm thử không được), xem <see cref="PocUatCoverage.CheckUat"/>.
     /// Cũng đã nằm trong <see cref="OpenIssues"/>; tách riêng vì cổng kịch bản nghiệm thu ở worker
-    /// (<see cref="Workflows.PocUatGate"/>) chỉ chặn trên đúng tập này, và <see cref="OpenIssues"/> đã trộn
+    /// (<see cref="Poc.PocUatGate"/>) chỉ chặn trên đúng tập này, và <see cref="OpenIssues"/> đã trộn
     /// mọi tầng nên không tách ngược lại được. Rỗng ở file ghi trước khi có trường này.
     /// </summary>
     public List<string> UatIssues { get; set; } = new();
