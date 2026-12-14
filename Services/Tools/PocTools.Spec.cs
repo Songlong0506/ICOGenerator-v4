@@ -190,7 +190,7 @@ public partial class PocTools
             sb.AppendLine(validation.ToText());
         if (rendering.CustomBlocks.Count > 0)
         {
-            sb.AppendLine("Custom blocks (reviewed by hand — keep them few):");
+            sb.AppendLine("Hand-built parts (custom blocks and widgets — run by the browser check, listed for the dev team, reviewed by hand; keep them few):");
             foreach (var custom in rendering.CustomBlocks) sb.AppendLine("- " + custom);
         }
         sb.AppendLine("Hooks for the logic script (ids are stable while the spec keeps the same screens/blocks; every action button carries data-poc-action=\"T-n\"):");

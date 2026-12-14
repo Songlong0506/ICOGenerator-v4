@@ -140,8 +140,21 @@ public sealed class PocBlock
     /// <summary>Khối custom: HTML tự viết — LỐI THOÁT có kiểm soát, bị đếm và báo trong audit.</summary>
     public string Html { get; set; } = "";
 
-    /// <summary>Khối custom: vì sao danh mục khối không diễn đạt được (bắt buộc — báo cáo nêu lại).</summary>
+    /// <summary>Khối custom/widget: vì sao danh mục khối không diễn đạt được (bắt buộc — báo cáo và gói bàn giao nêu lại).</summary>
     public string Reason { get; set; } = "";
+
+    /// <summary>
+    /// Khối widget: THÂN hàm vẽ <c>function (root, api) { … }</c> (JavaScript). Chạy trong khung cô lập không có mạng,
+    /// chỉ thấy <c>root</c> và API hẹp <c>api</c> (dữ liệu mẫu của các đối tượng khai báo, token, chọn/mở bản ghi) —
+    /// xem <c>PocWidgetCode</c> cho luật và prompt <c>poc-preview-spec</c> cho API.
+    /// </summary>
+    public string Script { get; set; } = "";
+
+    /// <summary>Khối widget: CSS riêng của widget (chỉ token qua <c>var(--…)</c>, không giá trị màu/cỡ thô, không <c>url()</c>).</summary>
+    public string Style { get; set; } = "";
+
+    /// <summary>Khối widget: chiều cao khung tính bằng px (160–800). 0 ⇒ 360.</summary>
+    public int Height { get; set; }
 }
 
 /// <summary>Một nhóm trường có tiêu đề (nhóm của trang chi tiết, bước của wizard).</summary>
@@ -208,6 +221,7 @@ public static class PocBlockType
     public const string Timeline = "timeline";    // dòng thời gian / Gantt: mỗi bản ghi một thanh từ ngày → đến ngày
     public const string Graph = "graph";          // sơ đồ quan hệ: bản ghi là nút, trường tham chiếu là đường nối
     public const string Compare = "compare";      // so sánh vài bản ghi cạnh nhau theo từng trường
+    public const string Widget = "widget";        // widget tương tác tự viết, chạy cô lập: chỉ dữ liệu mẫu + token, không mạng
 }
 
 /// <summary>Vùng của màn hình mà một khối đứng (<see cref="PocBlock.Region"/>). Lưu trong <c>poc-screens.json</c> — không đổi tên.</summary>

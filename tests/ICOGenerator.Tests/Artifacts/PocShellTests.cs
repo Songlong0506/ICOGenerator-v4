@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Poc.Spec;
 using Xunit;
 
 namespace ICOGenerator.Tests.Artifacts;
@@ -110,42 +111,31 @@ public class PocShellTests : IDisposable
     [Fact]
     public void Tokens_AreTheOnlyPlaceWithRawColours()
     {
-        var rawColour = new Regex(@"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(", RegexOptions.Compiled);
         var offenders = StyleFiles()
             .Where(f => Path.GetFileName(f) != "tokens.css")
             .SelectMany(f => File.ReadAllLines(f).Select((line, i) => (file: Path.GetFileName(f), line, no: i + 1)))
-            .Where(x => rawColour.IsMatch(StripComments(x.line)))
+            .Where(x => PocStyleRules.RawColour.IsMatch(PocStyleRules.StripComments(x.line)))
             .Select(x => $"{x.file}:{x.no}: {x.line.Trim()}")
             .ToList();
 
         Assert.True(offenders.Count == 0, "Use a colour token from tokens.css instead of:\n" + string.Join("\n", offenders));
     }
 
+    // Cùng danh sách thuộc tính với CSS riêng của khối widget (PocWidgetCode) — một luật, hai nơi kiểm.
+    public static IEnumerable<object[]> TokenProperties() => PocStyleRules.TokenProperties.Select(p => new object[] { p });
+
     [Theory]
-    [InlineData("font-size")]
-    [InlineData("font-weight")]
-    [InlineData("border-radius")]
-    [InlineData("line-height")]
-    [InlineData("z-index")]
-    [InlineData("box-shadow")]
-    [InlineData("transition")]
+    [MemberData(nameof(TokenProperties))]
     public void Tokens_CarryEveryTypographyShapeAndLayerValue(string property)
     {
-        // Giá trị phải đi qua var(--…); ngoại lệ hợp lệ: 0/none/inherit (không phải một quyết định thiết kế).
-        var declaration = new Regex($@"(?<![\w-]){Regex.Escape(property)}\s*:\s*(?<value>[^;}}]+)", RegexOptions.Compiled);
+        // Giá trị phải đi qua var(--…); ngoại lệ hợp lệ: 0/none/inherit/unset (không phải một quyết định thiết kế).
         var offenders = new List<string>();
         foreach (var file in StyleFiles().Where(f => Path.GetFileName(f) != "tokens.css"))
         {
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
-            foreach (Match m in declaration.Matches(StripComments(lines[i])))
-            {
-                var value = m.Groups["value"].Value.Trim().Replace("!important", string.Empty).Trim();
-                if (value is "0" or "none" or "inherit" or "unset")
-                    continue;
-                if (!value.Contains("var(--", StringComparison.Ordinal))
+                if (PocStyleRules.UntokenizedValues(PocStyleRules.StripComments(lines[i]), property).Any())
                     offenders.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
-            }
         }
 
         Assert.True(offenders.Count == 0, $"Use a token for {property}:\n" + string.Join("\n", offenders));
@@ -256,11 +246,9 @@ public class PocShellTests : IDisposable
     {
         var gallery = Source("gallery.html");
 
-        Assert.DoesNotMatch(@"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(", gallery);
+        Assert.DoesNotMatch(PocStyleRules.RawColour, gallery);
         Assert.DoesNotContain(PocTemplate.StartMarker, gallery);
     }
-
-    private static string StripComments(string line) => Regex.Replace(line, @"/\*.*?\*/", string.Empty);
 
     // ---------- Gallery ----------
 

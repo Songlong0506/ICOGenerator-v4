@@ -35,7 +35,12 @@ File đính kèm của tab Feedback cũng nằm dưới thư mục gốc, ở `{
   - **`graph`** — `<div class="rel-graph" data-graph>` do `window.pocGraph(target, { nodes, edges })` vẽ SVG: bản ghi là nút, trường tham chiếu là mũi tên có nhãn, bản ghi của đối tượng KHÁC được trỏ tới cũng hiện (viền đứt, màu theo đối tượng — có chú thích). Bố cục lực chạy một số bước cố định từ vị trí đầu cố định nên cùng dữ liệu luôn ra cùng hình. Chọn một nút làm nổi các nút kề và nhãn cạnh của nó; phóng to/thu nhỏ/vừa khung. Chỉ để XEM — tạo/sửa quan hệ ở form của màn nhà.
   - **`compare`** — `<div class="compare" data-compare>` do `window.pocCompare(target, { records, fields, picked })` vẽ: 2–4 bản ghi thành cột, mỗi trường một dòng; đầu cột chọn lại bản ghi (Open/Remove, Add column), dòng có giá trị khác nhau được đánh dấu và công tắc "Only differences" ẩn phần còn lại.
   - **Thanh chọn** (`scripts/kit-viz.js`, phần chung của cây/dòng thời gian/sơ đồ): các khối này không có dòng bảng để mang nút của dòng, nên bấm một nút/thanh là CHỌN bản ghi, và thanh tĩnh `.viz-selection[data-viz-for]` mà renderer đặt ngay dưới khối hiện bản ghi đó cùng các nút hành động dòng của màn (chỉ nút `data-when` đúng trạng thái) và Open; Enter hoặc nhấp đúp mở bản ghi. Thanh mang `data-id` của bản ghi đang chọn nên runtime xử lý nút như trên một dòng bảng. Nút nằm sẵn trong HTML tĩnh (ẩn) nên audit và đặc tả bàn giao thấy nhãn hành động. Cả bốn khối tự vẽ lại từ `pocStore` khi bản ghi đổi (`vizLive`, theo các khoá trường trong `source` của JSON).
-  - Hình dạng cần bản đồ, canvas hay mô phỏng (sơ đồ mặt bằng, bản đồ tuyến…) KHÔNG thuộc bốn khối này — đó là phần của widget tuỳ biến có kiểm soát.
+  - Hình dạng cần bản đồ, canvas hay mô phỏng (sơ đồ mặt bằng, bản đồ tuyến…) KHÔNG thuộc bốn khối này — đó là phần của khối `widget` (mục kế).
+- **Widget tương tác tự viết có kiểm soát** (khối `widget`, chỉ ở [định dạng spec](#định-dạng-spec-đặc-tả-màn-hình-ir)) cho thứ không khối nào vẽ được — sơ đồ chỗ ngồi, mặt bằng, bản đồ tuyến, mô phỏng. Agent viết THÂN hàm vẽ `function (root, api)` (`script`) và CSS riêng (`style`), kèm `reason` bắt buộc; renderer ghi đặc tả widget (tiêu đề, chiều cao, đối tượng đọc và khoá trường mã/tiêu đề/trạng thái, script, style) vào `data-widget` của `<div class="poc-widget">`. Rào gồm ba lớp:
+  - **Cô lập thật trong trình duyệt** (`scripts/kit-widget.js`): mỗi widget chạy trong `<iframe sandbox="allow-scripts">` (gốc ẩn danh — không đọc được trang chủ, cookie, lưu trữ) với `srcdoc` mang CSP `default-src 'none'` (chỉ cho script/style nội tuyến, ảnh/font `data:`), nên dù code viết gì cũng không gọi được mạng. Khung chỉ nhận qua `postMessage`: token của hệ thiết kế (custom property của `:root` đã giải giá trị) và bản ghi mẫu của các đối tượng khai báo (`object` + `objects`), gửi lại mỗi khi `pocStore` đổi. API hẹp trong khung: `api.records/get/meta/text/tone/token`, `api.el`/`api.svg` để dựng phần tử, `api.size`, `api.select/selected/open` (chọn bản ghi của đối tượng chính hiện nó ở **thanh chọn** của `kit-viz.js` với các nút hành động dòng của màn — chuyển trạng thái, sửa, xoá đi qua đúng runtime như khối khác), `api.state`, `api.onCleanup`, `api.empty`. Thông điệp lạ nguồn bị bỏ qua.
+  - **Kiểm sớm lúc ghi đặc tả** (`PocWidgetCode`, gọi từ `PocWidgetBlock.Validate`): code dùng thứ khung sẽ chặn — mạng (`fetch`, `XMLHttpRequest`, `WebSocket`, `import`…), dựng code từ chuỗi (`eval`, `Function`), với ra ngoài (`window`, `document`, `localStorage`…), chèn HTML thô (`innerHTML`…), màu thô hay địa chỉ web trong chuỗi — là LỖI kèm câu nói dùng gì thay; CSS riêng chịu đúng luật của shell (`PocStyleRules`, cùng luật mà `PocShellTests` áp cho CSS của shell: màu chỉ từ token, cỡ chữ/độ đậm/bo góc/giãn dòng/lớp/bóng/chuyển động qua `var(--…)`) và không được tải gì (`url()`, `@import`). Bộ tách chú thích/chuỗi/template/regex nên chữ "window" trong một nhãn hay `rec.location` (trường dữ liệu) không bị bắt nhầm. Quá 3 widget trong một bản demo là cảnh báo.
+  - **Chạy thử trên Chromium** (`PlaywrightPocRuntimeChecker.CheckWidgetsAsync`, sau lượt đi các màn): widget lỗi khi chạy, không bao giờ chạy, hoặc chạy mà không vẽ gì là ISSUE. Lỗi cũng hiện ngay trên bản demo (`.widget-error`).
+  Gói bàn giao nêu riêng phần tự viết: mục "Hand-built parts" ở đầu `ui-spec` (màn, khoá khối, loại, lý do), đoạn của khối ghi "HAND-BUILT WIDGET" kèm nguyên mã `js`/`css`, README và khối prompt cho Architecture/Implementation dặn dựng nó thành component riêng và review với designer. `component-map.json` có mục `widget` cùng ý đó.
 - **Danh mục và hàng chờ** — hai dạng màn có mặt trong gần như mọi dự án:
   - **`master-data` chạy hoàn toàn trên engine CRUD của shell** (khai báo `data-crud-*`, không JS): tab Bootstrap tĩnh, mỗi tab một bảng danh mục. Engine có bốn khai báo dành cho danh mục: `data-crud-status="FIELD"` trên bảng (cột đó thành badge Active/Inactive, dòng có Deactivate/Activate thay cho Delete, dòng ngừng dùng làm mờ, bản ghi mới tự `Active` — giá trị danh mục đang được bản ghi khác dùng bị NGỪNG DÙNG chứ không xoá); `data-crud-search="ENTITY"` trên ô tìm; `data-crud-unique="FIELD"` trên form (trùng tên ⇒ chặn Save bằng thông báo gốc trên ô); và `data-crud-options="ENTITY:FIELD"` trên một `<select>` bất kỳ — engine đổ các giá trị ĐANG DÙNG của danh mục vào và làm mới mỗi khi danh mục đổi, nên danh mục ở Master Data thật sự nối với các form nghiệp vụ (trước đây mỗi bản demo tự chép danh sách giá trị cứng vào dropdown). `window.pocCrud.records(entity, { activeOnly })` cho script đọc danh mục dạng chữ thuần, `pocCrud.guard(entity, fn)` chặn ngừng dùng/xoá giá trị đang được dùng (trả chuỗi ⇒ toast và dừng), mọi thay đổi dữ liệu bắn `poc:crudchange`. Ô `<th data-actions>` đặt được nút của dòng: `data-crud-actions="edit,delete"` (dòng có nút nào, mặc định cả hai), `data-crud-edit-label`/`data-crud-delete-label` (chữ trên nút, theo nhãn hành động của bản thiết kế) và `<template data-crud-row-extra>` chứa các nút hành động khác chép vào mỗi dòng — [định dạng spec](#định-dạng-spec-đặc-tả-màn-hình-ir) dùng ba khai báo này. Bản demo cũ không khai báo gì mới vẫn chạy y như trước. Lý do: POC JD từng tự dựng tab bằng JS, tự chế khung từng tab và để lọt tiêu đề tiếng Việt — mỗi dự án viết lại cùng một thứ.
   - **`queue`**: `window.pocAge(date, { warn, overdue })` trả chip "đã chờ bao lâu" (`.age-chip`, `.is-warn`/`.is-bad` theo ngưỡng SLA), `pocDaysAgo(n)` để seed ngày gửi TƯƠNG ĐỐI với hôm nay (bản demo mở tháng nào cũng có tuổi hợp lý, thay vì một ngày cứng đã qua nhiều tháng). Chọn hàng loạt khai báo bằng `table[data-bulk]` + ô `data-bulk-all`/`data-bulk-row` + thanh tĩnh `.bulk-bar[data-bulk-for]`: shell giữ "chọn tất cả"/chọn một phần, hiện thanh "n selected", và ẩn thanh khi script vẽ lại dòng (`MutationObserver` trên bảng); `pocBulk.selected/clear`. `window.pocNavBadge(label, count)` gắn số việc đang chờ lên mục menu (và tổng lên tiêu đề nhóm, để nhóm đang đóng không giấu nó). Số đếm nằm NGOÀI `.nav-label`; bộ lái UAT đọc nhãn mục menu từ `.nav-label` (`PocUatDriver.js`) vì `innerText` của cả mục giờ là "Approval Queue 3".
@@ -153,8 +158,8 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
 
 - **Agent chỉ viết đặc tả màn hình** — `04_Implementation/poc-screens.json` (`Contracts/Poc/PocScreenSpec.cs`):
   danh sách màn, mỗi màn là các khối (`table`, `form`, `detail`, `list-detail`, `kpis`, `chart`, `board`,
-  `calendar`, `library`, `wizard`, `tabs`, `alert`, `tree`, `timeline`, `graph`, `compare`, và `custom` cho
-  phần không khối nào tả được) trỏ tới
+  `calendar`, `library`, `wizard`, `tabs`, `alert`, `tree`, `timeline`, `graph`, `compare`, `widget` cho
+  phần cần tương tác mà không khối nào vẽ được, và `custom` cho HTML tĩnh không khối nào tả được) trỏ tới
   đối tượng/trường/tác vụ của bản thiết kế UX, cộng **dữ liệu mẫu** theo tên đối tượng → tên trường. Không
   viết lại tên trường, kiểu điều khiển, nhãn nút, vai, menu: những thứ đó lấy từ bản thiết kế.
 - **Code dựng HTML tất định** (`Services/Poc/Spec/PocSpecRenderer`): cùng spec + cùng bản thiết kế ⇒ cùng
@@ -162,7 +167,8 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
   bảng trường (bắt buộc/min/max/câu lỗi, trường `System` không có ô nhập, `reference` chọn từ bản ghi đối
   tượng được trỏ), nút theo đúng nhãn hành động với `data-poc-action` (mã tác vụ), `data-when`/`data-from`/
   `data-to` theo trạng thái, danh mục tự quản đi engine CRUD của shell, menu và VIEW AS từ bản thiết kế
-  (`PocSpecNavigation`). Khối `custom` qua `PocSpecHtml.Sanitize` (bỏ script, handler `on*`, `javascript:`).
+  (`PocSpecNavigation`). Khối `custom` qua `PocSpecHtml.Sanitize` (bỏ script, handler `on*`, `javascript:`); code của khối `widget`
+  chạy cô lập trong khung riêng (xem mục widget ở trên).
 - **Mỗi loại khối là một module** (`Services/Poc/Spec/Blocks/`): lớp con của `PocBlockModule` mang trọn mọi
   thứ về loại khối đó — `Info` (`PocBlockInfo`: giá trị `type`, tên trong đặc tả bàn giao, có cần đối tượng
   không, hậu tố id tự đặt, khoá thành phần trong `component-map.json`, dạng màn mà bố cục mặc định là khối này,
@@ -183,7 +189,7 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
 - **Bố cục hai cột** (`PocBlock.Region`, `PocBlockRegions`): mỗi khối nằm ở vùng `main` (mặc định), `top` hoặc
   `side`. Màn không có khối `side` nào dựng một cột như trước (HTML không đổi từng byte); có thì khối `top` đứng
   trên cùng, phần còn lại vào `.page-grid` > `.page-main` + `aside.page-side` (cột hẹp 280–360px, xếp xuống dưới
-  khi màn hẹp hơn 992px). Chỉ module khai `FitsSide` (kpis, chart, alert, detail, custom) hợp cột hẹp; khối khác
+  khi màn hẹp hơn 992px). Chỉ module khai `FitsSide` (kpis, chart, alert, detail, widget, custom) hợp cột hẹp; khối khác
   đặt `side` là cảnh báo, vùng lạ là lỗi.
 - **Kiểm trước khi ghi** (`PocSpecValidator`): màn/đối tượng/trường/tác vụ phải có trong bản thiết kế, khối
   phải đủ trường bắt buộc; lỗi thì tool không ghi gì và trả danh sách lỗi. Cảnh báo (trạng thái `when` không
@@ -274,7 +280,7 @@ dựng** (tất định, không gọi LLM):
 | File | Nội dung |
 |---|---|
 | `README.md` | Gói là gì, bản đã duyệt hay nháp, cách đọc |
-| `ui-spec.md` / `.html` / `.docx` | Đặc tả UI (`PocUiSpecWriter`, tiếng Anh): vai và menu; mỗi đối tượng một bảng trường (kiểu, bắt buộc, luật, câu lỗi đúng như form của bản demo) và trạng thái (màu badge); mỗi màn: route, dạng màn, mục đích, các trạng thái Loading/Empty/Error/No access, các khối từ trên xuống kèm khoá khối, bảng hành động (ai, ở đâu, độ nổi, hiện khi nào, làm gì) |
+| `ui-spec.md` / `.html` / `.docx` | Đặc tả UI (`PocUiSpecWriter`, tiếng Anh): vai và menu; mỗi đối tượng một bảng trường (kiểu, bắt buộc, luật, câu lỗi đúng như form của bản demo) và trạng thái (màu badge); mỗi màn: route, dạng màn, mục đích, các trạng thái Loading/Empty/Error/No access, các khối từ trên xuống kèm khoá khối, bảng hành động (ai, ở đâu, độ nổi, hiện khi nào, làm gì). Có khối `widget`/`custom` thì mục "Hand-built parts" đứng đầu tài liệu, mã của widget trích nguyên văn dưới khối |
 | `poc-screens.json` | Đặc tả màn hình (bản đã duyệt) |
 | `design-tokens.css` / `_design-tokens.scss` / `.json` | Token của `poc-shell/styles/tokens.css` (`PocDesignTokens`), `var()` đã giải, bỏ `--bs-*` |
 | `component-map.json` | Mỗi khối/thành phần của shell ứng với gì ở Angular Material / PrimeNG / ng-bootstrap (`Prompts/Design/poc-shell/handoff/component-map.json`) — agent chọn theo `package.json` của repo |
@@ -297,7 +303,7 @@ Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool, dữ liệu ch
 Chromium `RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật,
 script đọc `pocData` và bắt `pocAction`), `RealShell_ScreenSpecRuntime_*` (runtime: thêm qua form, chuyển
 trạng thái, KPI, tìm kiếm — không cần script), `RealShell_ScreenSpecTable_*` (sắp xếp, phân trang, chip lọc,
-trạng thái màn).
+trạng thái màn), `Poc/PocWidgetBlockTests` (luật code/CSS của widget, dựng, cảnh báo, bàn giao).
 
 ### Dựng POC bằng agent nhiều bước: gom việc vào ít lượt
 

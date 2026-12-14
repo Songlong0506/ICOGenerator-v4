@@ -211,7 +211,8 @@ public class PocHandoffService
             [TokensCssFile] = PocDesignTokens.ToCss(tokens, version),
             [TokensScssFile] = PocDesignTokens.ToScss(tokens, version),
             [TokensJsonFile] = PocDesignTokens.ToJson(tokens, version),
-            [ReadmeFile] = Readme(projectName, approvedAtUtc, PocDesignTokens.ExportedCount(tokens))
+            [ReadmeFile] = Readme(projectName, approvedAtUtc, PocDesignTokens.ExportedCount(tokens),
+                rendering.Blocks.Count(b => b.Type is PocBlockType.Widget or PocBlockType.Custom))
         };
         if (File.Exists(mapPath))
             text[ComponentMapFile] = File.ReadAllText(mapPath);
@@ -236,7 +237,7 @@ public class PocHandoffService
                + "</style>\n</head>\n<body>\n" + body + "</body>\n</html>\n";
     }
 
-    private static string Readme(string projectName, DateTime? approvedAtUtc, int tokenCount)
+    private static string Readme(string projectName, DateTime? approvedAtUtc, int tokenCount, int handBuilt)
     {
         var sb = new StringBuilder();
         sb.Append("# UI hand-off — ").AppendLine(projectName).AppendLine();
@@ -251,6 +252,9 @@ public class PocHandoffService
         sb.AppendLine("3. `component-map.json` — which component of your UI library builds each POC component, and the behaviour it must keep.");
         sb.Append("4. `design-tokens.css` / `_design-tokens.scss` / `design-tokens.json` — the ").Append(tokenCount).AppendLine(" design tokens (colour, type, spacing, radius, shadow, motion). Use them instead of raw values.");
         sb.AppendLine("5. `poc-screens.json` — the machine-readable screen spec the POC is generated from. Block keys in the UI spec are `<screen route>-<block id>`.");
+        if (handBuilt > 0)
+            sb.AppendLine().Append("The UI spec lists ").Append(handBuilt).Append(handBuilt == 1 ? " hand-built part" : " hand-built parts")
+              .AppendLine(" (section \"Hand-built parts\"): they are not components of your UI library. Build them as components of their own and review them with the designer before estimating.");
         sb.AppendLine();
         sb.AppendLine("This folder is generated. Do not edit it: change the POC and export again.");
         return sb.ToString();
@@ -287,11 +291,12 @@ public class PocHandoffService
         sb.AppendLine("3. Màu, cỡ chữ, khoảng cách, bo góc, bóng chỉ lấy từ design token (nạp một lần ở gốc ứng dụng) — không viết giá trị thô.");
         sb.AppendLine($"4. Đọc `package.json` để biết thư viện UI của ứng dụng, rồi dùng đúng cột đó trong `{ComponentMapFile}`; giữ mọi hành vi trong `behaviour` (sắp xếp, phân trang, chip bộ lọc, hộp xác nhận, toast, trạng thái màn…).");
         sb.AppendLine("5. Quyền xem màn và quyền bấm từng hành động theo cột Audience / Who; hành động có điều kiện trạng thái chỉ hiện ở bản ghi đúng trạng thái đó.");
+        sb.AppendLine($"6. Khối ghi \"HAND-BUILT WIDGET\" hoặc \"Hand-made part\" (liệt kê ở mục \"Hand-built parts\" của `{UiSpecMarkdownFile}`) không có component thư viện tương ứng: dựng thành component riêng theo mã nguồn trích dưới khối, dữ liệu lấy từ API của ứng dụng thay cho dữ liệu mẫu, màu/cỡ chỉ từ design token.");
         sb.AppendLine(taskType switch
         {
-            AgentTaskType.ArchitectureDesign => "6. Trong thiết kế kiến trúc, nêu rõ cách frontend hiện thực gói này: cây route theo danh sách màn dưới đây, bộ component dùng chung theo loại khối, cách nạp design token, chỗ đặt kiểm tra quyền theo vai.",
-            AgentTaskType.Implementation => "6. Trong bàn giao cuối, liệt kê màn nào đã hiện thực đủ theo đặc tả giao diện và chỗ nào còn lệch (kèm lý do).",
-            _ => "6. Khi đối chiếu với đặc tả giao diện, nêu rõ màn/khối nào lệch."
+            AgentTaskType.ArchitectureDesign => "7. Trong thiết kế kiến trúc, nêu rõ cách frontend hiện thực gói này: cây route theo danh sách màn dưới đây, bộ component dùng chung theo loại khối, cách nạp design token, chỗ đặt kiểm tra quyền theo vai.",
+            AgentTaskType.Implementation => "7. Trong bàn giao cuối, liệt kê màn nào đã hiện thực đủ theo đặc tả giao diện và chỗ nào còn lệch (kèm lý do).",
+            _ => "7. Khi đối chiếu với đặc tả giao diện, nêu rõ màn/khối nào lệch."
         });
         sb.AppendLine();
         sb.AppendLine("Các màn (tên → route gợi ý):");
