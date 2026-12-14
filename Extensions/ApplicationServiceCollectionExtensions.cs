@@ -136,7 +136,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddToolServices();
         services.AddRequirementServices();
         services.AddAgentRuntime();
-        services.AddWorkflowServices();
+        services.AddWorkflowServices(configuration);
         services.AddTemplateServices();
         services.AddOrganizationSyncServices(configuration, connectionString);
 
@@ -940,8 +940,11 @@ public static class ApplicationServiceCollectionExtensions
         return services;
     }
 
-    private static IServiceCollection AddWorkflowServices(this IServiceCollection services)
+    private static IServiceCollection AddWorkflowServices(this IServiceCollection services, IConfiguration configuration)
     {
+        // Định dạng dựng POC (html | spec) và nguồn bản thiết kế UX của bước POC — xem PocSettings, PocBlueprintSource.
+        services.Configure<PocSettings>(configuration.GetSection(PocSettings.SectionName));
+        services.AddScoped<ICOGenerator.Services.Poc.Spec.PocBlueprintSource>();
         services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
         services.AddScoped<WorkflowTaskPromptBuilder>();
         services.AddSingleton<IWorkflowProgressReporter, WorkflowProgressReporter>();

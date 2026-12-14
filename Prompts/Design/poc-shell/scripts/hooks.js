@@ -16,6 +16,38 @@
       //                        event; the shell already hides the menu items that role cannot open.
       // Buttons the POC script fully handles should carry data-no-toast so the generic click-toast
       // above doesn't double up on the script's own feedback.
+      //   pocData(entity)  — the sample records of a POC built from its screen spec (the inert
+      //                        <template id="pocData"> the renderer writes): with an entity (camelCase
+      //                        object name) a fresh copy of its records [{ id, <fieldKey>: value }], without
+      //                        one the whole map { entity: { name, key, status, records } }. Keep the
+      //                        script's state seeded from this so tables, KPIs and logic share one source.
+      //                        Empty ({} / []) on a POC written as HTML.
+      //   pocAction(task, fn) — run fn({ button, id, from, to, event }) when any button of a design
+      //                        action (data-poc-action="T-n", as the screen-spec renderer writes them) is
+      //                        clicked, on every screen and on rows drawn later; id = the data-id of the
+      //                        row/card/detail holding the button. Such buttons skip the generic toast.
+      var pocActionHandlers = {};
+      window.pocAction = function (task, fn) {
+        if (task && typeof fn === 'function') pocActionHandlers[task] = fn;
+      };
+      document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-poc-action]') : null;
+        if (!b || b.disabled) return;
+        var fn = pocActionHandlers[b.getAttribute('data-poc-action')];
+        if (!fn) return;
+        var host = b.closest('[data-id]');
+        fn({ button: b, id: host ? host.getAttribute('data-id') : null,
+             from: b.getAttribute('data-from'), to: b.getAttribute('data-to'), event: e });
+      });
+      window.pocData = function (entity) {
+        var tpl = document.getElementById('pocData'), all = {};
+        if (tpl && tpl.content) {
+          try { all = JSON.parse(tpl.content.textContent || '{}'); } catch (e) { all = {}; }
+        }
+        if (entity === undefined) return all;
+        var hit = all[entity];
+        return hit && hit.records ? JSON.parse(JSON.stringify(hit.records)) : [];
+      };
       window.pocToast = toast;
       window.pocRole = function () { return currentRole; };
       window.pocRoles = function () { return roleItems().map(roleLabelOf); };

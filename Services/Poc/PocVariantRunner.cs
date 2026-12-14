@@ -12,6 +12,9 @@ using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Workflows;
 using ICOGenerator.Services.Requirements.Sources;
 using ICOGenerator.Services.Llm.Cost;
+using ICOGenerator.Configuration;
+using ICOGenerator.Services.Poc.Spec;
+using Microsoft.Extensions.Options;
 
 namespace ICOGenerator.Services.Poc;
 
@@ -51,11 +54,19 @@ public class PocVariantRunner
     private readonly PocUiConventionService _uiConventions;
     private readonly PocVariantProgress _progress;
     private readonly IWebHostEnvironment _environment;
+    // Định dạng spec (xem PocSettings): null ⇒ lượt thử luôn dựng theo cách viết HTML.
+    private readonly PocBlueprintSource? _blueprints;
+    private readonly PocSettings _pocSettings;
+    private readonly WorkspaceTools? _workspaceTools;
 
     public PocVariantRunner(AppDbContext db, AgentRunService agentRunService, PocTools pocTools,
         WorkspacePathResolver resolver, WorkflowTaskPromptBuilder promptBuilder, UatScenarioService uatScenarios,
-        PocUiConventionService uiConventions, PocVariantProgress progress, IWebHostEnvironment environment)
+        PocUiConventionService uiConventions, PocVariantProgress progress, IWebHostEnvironment environment,
+        PocBlueprintSource? blueprints = null, IOptions<PocSettings>? pocSettings = null, WorkspaceTools? workspaceTools = null)
     {
+        _blueprints = blueprints;
+        _pocSettings = pocSettings?.Value ?? new PocSettings();
+        _workspaceTools = workspaceTools;
         _db = db;
         _agentRunService = agentRunService;
         _pocTools = pocTools;
@@ -146,9 +157,21 @@ public class PocVariantRunner
         _pocTools.SetPocRealSampleData(await RealSampleDataReader.ReadAsync(_db, project.Id, cancellationToken));
         _pocTools.SetPocUatScenarios(uat);
 
+        // Cùng định dạng với bước POC của pipeline: ở định dạng spec, gieo đặc tả mặc định và dựng khung trong
+        // thư mục của lượt thử trước khi model chạy (RunAsync đặt lại đúng thư mục đó).
+        var screenSpec = false;
+        if (_pocSettings.UsesScreenSpec && _blueprints != null && _workspaceTools != null)
+        {
+            _workspaceTools.SetWorkspacePath(sandbox);
+            _workspaceTools.SetRunCancellation(cancellationToken);
+            _pocTools.SetPocBlueprint(await _blueprints.LoadAsync(project.Id, spec, cancellationToken));
+            screenSpec = await _pocTools.SeedPocScreensAsync(project.Name);
+        }
+
         var prompt = _promptBuilder.Build(AgentTaskType.PocPreview, spec, project.IsUseBoschTemplate == true,
             acceptanceBlock: UatScenarioService.BuildPromptBlock(uat),
-            conventionsBlock: PocUiConventionService.BuildPromptBlock(conventions));
+            conventionsBlock: PocUiConventionService.BuildPromptBlock(conventions),
+            pocScreenSpec: screenSpec);
         var maxSteps = DeliveryPipeline.PocStepBudget(PocSpec.Parse(spec).Screens.Count);
 
         // Cùng đường dựng với bước POC của pipeline (xem AgentRunTaskHandler) — để bảng so sánh đo đúng cách bản
@@ -165,7 +188,7 @@ public class PocVariantRunner
                 Model: model,
                 WorkspacePath: sandbox,
                 Purpose: CallPurpose,
-                AllowedTools: PocTools.PocBuildToolNames));
+                AllowedTools: screenSpec ? PocTools.PocSpecBuildToolNames : PocTools.PocBuildToolNames));
 
         if (string.Equals(output, AgentRunService.MaxStepsReachedResult, StringComparison.Ordinal))
             throw new InvalidOperationException(Loc.T("PocVariantRunner.BuildAsync.9"));

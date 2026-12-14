@@ -30,7 +30,7 @@ File đính kèm của tab Feedback cũng nằm dưới thư mục gốc, ở `{
   - **`wizard`** — `.wizard` > `ol.steps.wizard-steps` (tái dùng thanh bước duyệt) + một `.wizard-panel` mỗi bước + `.wizard-foot` với nút `data-wizard="back|next|finish"`. Mọi `.wizard` được khởi tạo khi tải: hiện một bước một lúc, thanh bước done/current, ẩn Back ở bước đầu, đổi Next thành nút gửi ở bước cuối, bước đã qua bấm để quay lại. Next/Finish kiểm các trường của BƯỚC hiện tại bằng ràng buộc HTML (`checkValidity`, thông báo gốc của trình duyệt) rồi `validate(index)` của trang (trả `false`/chuỗi ⇒ đứng lại, chuỗi hiện thành `.wizard-error`). `window.pocWizard(target, { validate, onStep, onFinish })` gắn nghiệp vụ; `go`/`current`/`reset`. Nút trong `.wizard-foot` được loại khỏi toast tự động của shell.
   - **`calendar`** — `<div class="calendar">` do `window.pocCalendar(target, { events, month?, onEventClick?, onDayClick? })` vẽ: lưới tháng bắt đầu thứ Hai, mỗi bản ghi một `button.cal-event` tô theo `tone` (cùng nghĩa màu badge trạng thái), bản ghi `date`→`end` hiện trên mọi ngày giữa, quá 3 mục một ngày ⇒ "+n more", hôm nay được đánh dấu, điều hướng tháng. Không truyền `month` ⇒ mở tháng hiện tại nếu có bản ghi, không thì tháng của bản ghi đầu tiên; gọi lại để vẽ lại giữ tháng người xem đang mở. Khung hẹp hơn 640px (điện thoại) vẽ danh sách theo ngày thay cho lưới — đổi chế độ theo `ResizeObserver`, vẽ lại dời sang khung hình kế (cùng lý do với `pocChart`). `data-calendar` khai báo được vẽ khi tải.
 - **Danh mục và hàng chờ** — hai dạng màn có mặt trong gần như mọi dự án:
-  - **`master-data` chạy hoàn toàn trên engine CRUD của shell** (khai báo `data-crud-*`, không JS): tab Bootstrap tĩnh, mỗi tab một bảng danh mục. Engine có bốn khai báo dành cho danh mục: `data-crud-status="FIELD"` trên bảng (cột đó thành badge Active/Inactive, dòng có Deactivate/Activate thay cho Delete, dòng ngừng dùng làm mờ, bản ghi mới tự `Active` — giá trị danh mục đang được bản ghi khác dùng bị NGỪNG DÙNG chứ không xoá); `data-crud-search="ENTITY"` trên ô tìm; `data-crud-unique="FIELD"` trên form (trùng tên ⇒ chặn Save bằng thông báo gốc trên ô); và `data-crud-options="ENTITY:FIELD"` trên một `<select>` bất kỳ — engine đổ các giá trị ĐANG DÙNG của danh mục vào và làm mới mỗi khi danh mục đổi, nên danh mục ở Master Data thật sự nối với các form nghiệp vụ (trước đây mỗi bản demo tự chép danh sách giá trị cứng vào dropdown). `window.pocCrud.records(entity, { activeOnly })` cho script đọc danh mục dạng chữ thuần, `pocCrud.guard(entity, fn)` chặn ngừng dùng/xoá giá trị đang được dùng (trả chuỗi ⇒ toast và dừng), mọi thay đổi dữ liệu bắn `poc:crudchange`. Bản demo cũ không khai báo gì mới vẫn chạy y như trước. Lý do: POC JD từng tự dựng tab bằng JS, tự chế khung từng tab và để lọt tiêu đề tiếng Việt — mỗi dự án viết lại cùng một thứ.
+  - **`master-data` chạy hoàn toàn trên engine CRUD của shell** (khai báo `data-crud-*`, không JS): tab Bootstrap tĩnh, mỗi tab một bảng danh mục. Engine có bốn khai báo dành cho danh mục: `data-crud-status="FIELD"` trên bảng (cột đó thành badge Active/Inactive, dòng có Deactivate/Activate thay cho Delete, dòng ngừng dùng làm mờ, bản ghi mới tự `Active` — giá trị danh mục đang được bản ghi khác dùng bị NGỪNG DÙNG chứ không xoá); `data-crud-search="ENTITY"` trên ô tìm; `data-crud-unique="FIELD"` trên form (trùng tên ⇒ chặn Save bằng thông báo gốc trên ô); và `data-crud-options="ENTITY:FIELD"` trên một `<select>` bất kỳ — engine đổ các giá trị ĐANG DÙNG của danh mục vào và làm mới mỗi khi danh mục đổi, nên danh mục ở Master Data thật sự nối với các form nghiệp vụ (trước đây mỗi bản demo tự chép danh sách giá trị cứng vào dropdown). `window.pocCrud.records(entity, { activeOnly })` cho script đọc danh mục dạng chữ thuần, `pocCrud.guard(entity, fn)` chặn ngừng dùng/xoá giá trị đang được dùng (trả chuỗi ⇒ toast và dừng), mọi thay đổi dữ liệu bắn `poc:crudchange`. Ô `<th data-actions>` đặt được nút của dòng: `data-crud-actions="edit,delete"` (dòng có nút nào, mặc định cả hai), `data-crud-edit-label`/`data-crud-delete-label` (chữ trên nút, theo nhãn hành động của bản thiết kế) và `<template data-crud-row-extra>` chứa các nút hành động khác chép vào mỗi dòng — [định dạng spec](#định-dạng-spec-đặc-tả-màn-hình-ir) dùng ba khai báo này. Bản demo cũ không khai báo gì mới vẫn chạy y như trước. Lý do: POC JD từng tự dựng tab bằng JS, tự chế khung từng tab và để lọt tiêu đề tiếng Việt — mỗi dự án viết lại cùng một thứ.
   - **`queue`**: `window.pocAge(date, { warn, overdue })` trả chip "đã chờ bao lâu" (`.age-chip`, `.is-warn`/`.is-bad` theo ngưỡng SLA), `pocDaysAgo(n)` để seed ngày gửi TƯƠNG ĐỐI với hôm nay (bản demo mở tháng nào cũng có tuổi hợp lý, thay vì một ngày cứng đã qua nhiều tháng). Chọn hàng loạt khai báo bằng `table[data-bulk]` + ô `data-bulk-all`/`data-bulk-row` + thanh tĩnh `.bulk-bar[data-bulk-for]`: shell giữ "chọn tất cả"/chọn một phần, hiện thanh "n selected", và ẩn thanh khi script vẽ lại dòng (`MutationObserver` trên bảng); `pocBulk.selected/clear`. `window.pocNavBadge(label, count)` gắn số việc đang chờ lên mục menu (và tổng lên tiêu đề nhóm, để nhóm đang đóng không giấu nó). Số đếm nằm NGOÀI `.nav-label`; bộ lái UAT đọc nhãn mục menu từ `.nav-label` (`PocUatDriver.js`) vì `innerText` của cả mục giờ là "Approval Queue 3".
   - Test Chromium: `RealShell_CatalogEngine_…`, `RealShell_QueueKit_…`, `UatDrive_OpensScreen_WhoseMenuItemCarriesACount`.
 - Yêu cầu của bước POC: hiện thực **Business Rules của spec thành hành vi thật** (tính toán, validate, chuyển trạng thái, dữ liệu đổi theo vai) chứ không chỉ màn hình tĩnh; agent tự soát bằng `AuditPocContent` (`PocAudit.cs` đối chiếu cả độ phủ với "Screens To Generate" + "BR-n" của spec, do `PocSpec.cs` parse).
@@ -135,6 +135,50 @@ còn lại của app (`PocTemplate`, audit, runtime check, tool của agent) kh�
 - Khi agent đọc/tìm trong POC, các khối vendor nhúng và `<style>`/`<script>` của shell được gập (nhãn
   `embedded <file>` / `shell <style>` / `shell <script>`) — xem
   [agents-and-tools.md](agents-and-tools.md#file-poc-gập-cssscript-của-shell-khi-đọctìm).
+
+### Định dạng spec: đặc tả màn hình (IR)
+
+Ở định dạng `html` (mặc định), agent viết HTML của từng màn; shell và prompt nâng trình bày lên, nhưng bố cục,
+tên cột, vị trí nút và trạng thái vẫn do model tự quyết ở mỗi lần dựng, nên hai lần dựng cùng một spec ra hai
+giao diện khác nhau và dev/BA không có gì ổn định để làm theo. Định dạng `spec` (`Poc:Format` = `spec`, xem
+[configuration.md](configuration.md)) tách hai việc đó:
+
+- **Agent chỉ viết đặc tả màn hình** — `04_Implementation/poc-screens.json` (`Contracts/Poc/PocScreenSpec.cs`):
+  danh sách màn, mỗi màn là các khối (`table`, `form`, `detail`, `list-detail`, `kpis`, `chart`, `board`,
+  `calendar`, `library`, `wizard`, `tabs`, `alert`, và `custom` cho phần không khối nào tả được) trỏ tới
+  đối tượng/trường/tác vụ của bản thiết kế UX, cộng **dữ liệu mẫu** theo tên đối tượng → tên trường. Không
+  viết lại tên trường, kiểu điều khiển, nhãn nút, vai, menu: những thứ đó lấy từ bản thiết kế.
+- **Code dựng HTML tất định** (`Services/Poc/Spec/PocSpecRenderer`): cùng spec + cùng bản thiết kế ⇒ cùng
+  HTML từng byte (id dòng băm FNV-1a, không dùng `GetHashCode` vốn ngẫu nhiên theo tiến trình). Form theo
+  bảng trường (bắt buộc/min/max/câu lỗi, trường `System` không có ô nhập, `reference` chọn từ bản ghi đối
+  tượng được trỏ), nút theo đúng nhãn hành động với `data-poc-action` (mã tác vụ), `data-when`/`data-from`/
+  `data-to` theo trạng thái, danh mục tự quản đi engine CRUD của shell, menu và VIEW AS từ bản thiết kế
+  (`PocSpecNavigation`). Khối `custom` qua `PocSpecHtml.Sanitize` (bỏ script, handler `on*`, `javascript:`).
+- **Kiểm trước khi ghi** (`PocSpecValidator`): màn/đối tượng/trường/tác vụ phải có trong bản thiết kế, khối
+  phải đủ trường bắt buộc; lỗi thì tool không ghi gì và trả danh sách lỗi. Cảnh báo (trạng thái `when` không
+  có bản ghi nào, đối tượng không có dữ liệu nên nút theo dòng không hiện…) đi kèm kết quả.
+- **Script dùng chung một nguồn dữ liệu với bảng**: renderer chèn dữ liệu mẫu vào
+  `<template id="pocData">` (template trơ, không chạy), shell expose `window.pocData(entity)` (bản sao các
+  bản ghi) và `window.pocAction(task, fn)` (bắt cú bấm `[data-poc-action]`, trao `{button, id, from, to}`;
+  nút đã có handler thì không bật toast chung). Form luồng nghiệp vụ là `form[data-poc-form="<entity>"]`
+  (tên camelCase). Script nghiệp vụ, `pocSelfTest`, `pocScenarios` vẫn viết bằng `SetPocScript` như trước.
+
+**Ai quyết định định dạng.** POC ở định dạng spec khi và chỉ khi workspace có `poc-screens.json`.
+`AgentRunTaskHandler.PreparePocFormatAsync` chạy trước khi dựng prompt: lượt **dựng mới** theo `Poc:Format`
+— `spec` thì nạp bản thiết kế (`PocBlueprintSource`: ảnh chụp trên AI Design Spec, không có thì bản hiện
+hành), gieo đặc tả mặc định theo dạng màn (`PocSpecDefaults`, `SeedPocScreensAsync`) và dựng ngay bộ khung,
+báo tiến độ số màn; bản thiết kế không có màn nào thì lượt đó lùi về `html`. `html` thì xoá
+`poc-screens.json` cũ. Vòng **chỉnh sửa / chạy tiếp / tự sửa UAT** theo file đang có, không theo key — đổi
+key giữa chừng không làm hỏng bản demo đang dở; bản thiết kế không dựng được nữa thì bỏ spec và coi POC là
+`html`. Ở định dạng spec, prompt là `Developer/poc-preview-spec.v1.md`, lượt dựng mới chỉ mở
+`PocTools.PocSpecBuildToolNames`, và `SetPocContent`/`AppendPocContent`/phần sửa nội dung của
+`FixPocAndAudit` từ chối với lời chỉ sang `PatchPocScreens` — để HTML không lệch khỏi đặc tả. Audit, runtime
+check và cổng UAT chạy y như định dạng `html` vì đầu ra vẫn là `poc-demo.html`.
+[Thử model khác](#thử-model-khác-cho-developer-biến-thể-poc) theo `Poc:Format` của lúc bấm.
+
+Test: `Poc/PocScreenSpecTests` (renderer, validator, store, tool) và test Chromium
+`RealShell_ScreenSpecDemo_RunsAndHandsDataAndActionsToTheScript` (bộ khung chạy trong shell thật, script đọc
+`pocData` và bắt `pocAction`).
 
 ### Dựng POC bằng agent nhiều bước: gom việc vào ít lượt
 

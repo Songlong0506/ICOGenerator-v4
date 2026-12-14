@@ -59,11 +59,16 @@ public class WorkflowTaskPromptBuilder
     /// Khối ghi chú chỉnh trình bày đã hoãn — chỉ vòng dựng MỚI bản demo dùng, xem
     /// <see cref="Poc.PocDeferredFeedbackService.BuildPromptBlock"/>. Rỗng ⇒ prompt y như trước.
     /// </param>
+    /// <param name="pocScreenSpec">
+    /// Bước POC dựng theo ĐẶC TẢ MÀN HÌNH (định dạng <c>spec</c>, xem <see cref="Configuration.PocSettings"/>):
+    /// dùng <c>Developer/poc-preview-spec.v1.md</c> thay cho prompt viết HTML. Các bước khác bỏ qua cờ này.
+    /// </param>
     public string Build(AgentTaskType taskType, string input, bool useBoschTemplate,
         string? revisionFeedback = null, string? previousOutput = null, string? acceptanceBlock = null,
-        string? conventionsBlock = null, string? repositoriesBlock = null, string? deferredFeedbackBlock = null)
+        string? conventionsBlock = null, string? repositoriesBlock = null, string? deferredFeedbackBlock = null,
+        bool pocScreenSpec = false)
     {
-        var prompt = _promptTemplateService.Get(TemplatePath(taskType, useBoschTemplate))
+        var prompt = _promptTemplateService.Get(TemplatePath(taskType, useBoschTemplate, pocScreenSpec))
             .Replace("{{input}}", input ?? string.Empty);
 
         if (!string.IsNullOrWhiteSpace(acceptanceBlock))
@@ -94,18 +99,18 @@ public class WorkflowTaskPromptBuilder
     /// tồn tại.
     /// </summary>
     public string BuildPocUatFix(string input, string? acceptanceBlock, string? conventionsBlock,
-        string? previousOutput, string failures)
+        string? previousOutput, string failures, bool pocScreenSpec = false)
     {
         return Build(AgentTaskType.PocPreview, input, useBoschTemplate: false,
-                   acceptanceBlock: acceptanceBlock, conventionsBlock: conventionsBlock)
+                   acceptanceBlock: acceptanceBlock, conventionsBlock: conventionsBlock, pocScreenSpec: pocScreenSpec)
                + _promptTemplateService.Get("Developer/poc-uat-fix.v1.md")
                    .Replace("{{previous_output}}", string.IsNullOrWhiteSpace(previousOutput) ? "(không có bàn giao lần trước — đọc trực tiếp sản phẩm trong workspace)" : previousOutput)
                    .Replace("{{failures}}", failures);
     }
 
-    private static string TemplatePath(AgentTaskType taskType, bool useBoschTemplate) => taskType switch
+    private static string TemplatePath(AgentTaskType taskType, bool useBoschTemplate, bool pocScreenSpec) => taskType switch
     {
-        AgentTaskType.PocPreview         => "Developer/poc-preview.v1.md",
+        AgentTaskType.PocPreview         => pocScreenSpec ? "Developer/poc-preview-spec.v1.md" : "Developer/poc-preview.v1.md",
         AgentTaskType.ArchitectureDesign => useBoschTemplate ? "TechLead/architecture-design-bosch.v1.md" : "TechLead/architecture-design.v1.md",
         AgentTaskType.Implementation     => useBoschTemplate ? "Developer/implementation-bosch.v1.md" : "Developer/implementation.v1.md",
         AgentTaskType.CodeReview         => "TechLead/code-review.v1.md",

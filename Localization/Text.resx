@@ -102,6 +102,12 @@
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.19" xml:space="preserve">
     <value>Dùng lại bộ kịch bản nghiệm thu (UAT) đã sinh — AI Design Spec không đổi kể từ lần sinh trước.</value>
   </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.20" xml:space="preserve">
+    <value>Dựng bản demo theo đặc tả màn hình: đã dựng khung {0} màn từ bản thiết kế UX — agent chỉ còn thêm dữ liệu mẫu và nghiệp vụ.</value>
+  </data>
+  <data name="AgentTaskWorker.ProcessClaimedTaskAsync.21" xml:space="preserve">
+    <value>Chưa có bản thiết kế UX có màn hình cho spec này — lượt này dựng bản demo theo cách viết HTML như trước.</value>
+  </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.2" xml:space="preserve">
     <value> (lần thử {0})</value>
   </data>

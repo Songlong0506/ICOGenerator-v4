@@ -12,6 +12,9 @@ using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Requirements.Sources;
+using ICOGenerator.Configuration;
+using ICOGenerator.Services.Poc.Spec;
+using Microsoft.Extensions.Options;
 
 namespace ICOGenerator.Services.Workflows.TaskHandlers;
 
@@ -82,6 +85,11 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
         // của riêng nó và đang vá đúng bản demo người dùng vừa xem. Xem PocDeferredFeedbackService.
         IReadOnlyList<PocComment> deferredPocComments = Array.Empty<PocComment>();
 
+        // Bản demo của lượt này dựng theo ĐẶC TẢ MÀN HÌNH (định dạng spec) hay viết HTML. Lượt dựng mới theo cấu
+        // hình Poc:Format; lượt sửa / chạy tiếp theo đúng định dạng của bản demo đang có trên đĩa — đổi định dạng
+        // giữa chừng là đổi cả cách agent được dạy sửa nó.
+        var pocScreenSpec = false;
+
         // POC template chỉ cần cho bước POC preview.
         if (task.Type == AgentTaskType.PocPreview)
         {
@@ -107,6 +115,8 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             // đơn vị yêu cầu không — thay vì chỉ hy vọng prompt được nghe lời.
             pocTools.SetPocRealSampleData(
                 await RealSampleDataReader.ReadAsync(db, task.ProjectId, cancellationToken));
+
+            pocScreenSpec = await PreparePocFormatAsync(scope, project, task, pocTools, freshPocBuild, cancellationToken);
 
             // Vòng CHỈNH SỬA dùng lại bộ kịch bản đã sinh (spec không đổi) — sinh lại chỉ tốn một lời
             // gọi LLM và làm lệch đích giữa hai vòng. Fail-open: sinh lỗi ⇒ bộ rỗng, mọi tầng UAT tự bỏ qua.
@@ -217,7 +227,8 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             UatScenarioService.BuildPromptBlock(uatScenarios),
             PocUiConventionService.BuildPromptBlock(uiConventions),
             repositoriesBlock,
-            PocDeferredFeedbackService.BuildPromptBlock(deferredPocComments));
+            PocDeferredFeedbackService.BuildPromptBlock(deferredPocComments),
+            pocScreenSpec);
         var maxSteps = DeliveryPipeline.Find(task.WorkflowRun.CurrentStage)?.MaxSteps ?? 6;
 
         // Bước POC: ngân sách suy theo SỐ MÀN HÌNH của spec (task.Input) thay vì một con số cứng —
@@ -248,7 +259,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             // Vòng DỰNG MỚI của POC: chỉ bộ tool POC (xem PocTools.PocBuildToolNames). Vòng chỉnh sửa
             // giữ đủ tool vì phải đọc được bản demo đang có.
             overrides: task.Type == AgentTaskType.PocPreview && task.RevisionFeedback == null
-                ? new AgentRunOverrides(AllowedTools: PocTools.PocBuildToolNames)
+                ? new AgentRunOverrides(AllowedTools: pocScreenSpec ? PocTools.PocSpecBuildToolNames : PocTools.PocBuildToolNames)
                 : null,
             // Checkpoint bền theo task: ghi quanh mỗi lời gọi model; có resumeFrom ⇒ chạy tiếp (prompt
             // ở trên bị bỏ qua — hội thoại đã khôi phục mang sẵn prompt gốc của lần chạy đầu).
@@ -275,6 +286,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             output = await EnforcePocUatGateAsync(scope, agentRunService, promptBuilder, task, output,
                 UatScenarioService.BuildPromptBlock(uatScenarios),
                 PocUiConventionService.BuildPromptBlock(uiConventions),
+                pocScreenSpec,
                 cancellationToken);
 
         task.Status = AgentTaskStatus.Completed;
@@ -349,7 +361,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
     // phẩm nằm trên đĩa, lượt chạy tiếp sau một lần hỏng giữa chừng sẽ chấm lại đúng bản demo đó.
     private async Task<string> EnforcePocUatGateAsync(IServiceScope scope, AgentRunService agentRunService,
         WorkflowTaskPromptBuilder promptBuilder, AgentTask task, string output, string acceptanceBlock,
-        string conventionsBlock, CancellationToken cancellationToken)
+        string conventionsBlock, bool pocScreenSpec, CancellationToken cancellationToken)
     {
         var pocTools = scope.ServiceProvider.GetRequiredService<PocTools>();
         var fixHandoffs = new List<string>();
@@ -364,7 +376,7 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
                 var previous = string.Join(Environment.NewLine + Environment.NewLine,
                     new[] { output }.Concat(fixHandoffs).Where(x => !string.IsNullOrWhiteSpace(x)));
                 var prompt = promptBuilder.BuildPocUatFix(task.Input, acceptanceBlock, conventionsBlock, previous,
-                    PocUatGate.FormatFailures(failures));
+                    PocUatGate.FormatFailures(failures), pocScreenSpec);
                 var fixOutput = await agentRunService.RunAsync(
                     task.ProjectId,
                     task.AgentId!.Value,
@@ -388,6 +400,53 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
 
         var section = PocUatGate.BuildHandoffSection(outcome, fixHandoffs);
         return section == null ? output : output.TrimEnd() + Environment.NewLine + Environment.NewLine + section;
+    }
+
+    // Chọn định dạng bản demo cho lượt POC này và chuẩn bị PocTools theo nó (xem PocSettings):
+    // - Dựng MỚI + Poc:Format=spec + có bản thiết kế UX dựng được ⇒ gieo đặc tả mặc định và dựng khung TRƯỚC khi
+    //   model chạy (model mở đầu từ bản demo đã đủ menu/màn/nút). Không có bản thiết kế ⇒ lùi về html, có báo.
+    // - Dựng MỚI ở html ⇒ xoá đặc tả cũ, kẻo vòng sửa sau nhận nhầm bản demo là định dạng spec.
+    // - Sửa / chạy tiếp ⇒ đúng định dạng của bản demo đang có (có poc-screens.json ⇔ spec).
+    // PocTools chưa gắn workspace trước RunAsync nên đặt ở đây — RunAsync đặt lại đúng giá trị đó.
+    private async Task<bool> PreparePocFormatAsync(IServiceScope scope, Project project, AgentTask task, PocTools pocTools,
+        bool freshPocBuild, CancellationToken cancellationToken)
+    {
+        var workspace = scope.ServiceProvider.GetRequiredService<WorkspaceTools>();
+        workspace.SetWorkspace(WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name));
+        workspace.SetRunCancellation(cancellationToken);
+
+        var wantsSpec = freshPocBuild
+            ? scope.ServiceProvider.GetRequiredService<IOptions<PocSettings>>().Value.UsesScreenSpec
+            : pocTools.IsScreenSpecMode;
+        if (!wantsSpec)
+        {
+            if (freshPocBuild)
+                pocTools.DropPocScreens();
+            return false;
+        }
+
+        var blueprint = await scope.ServiceProvider.GetRequiredService<PocBlueprintSource>()
+            .LoadAsync(task.ProjectId, task.Input, cancellationToken);
+        pocTools.SetPocBlueprint(blueprint);
+        if (!freshPocBuild)
+        {
+            if (pocTools.CanRenderScreenSpec)
+                return true;
+            // Bản thiết kế không còn dựng được (bị xoá/đổi rỗng): bản demo đang có vẫn sửa được dưới dạng HTML —
+            // giữ poc-screens.json thì mọi tool HTML từ chối còn tool spec không dựng được, agent kẹt cả hai đường.
+            pocTools.DropPocScreens();
+            return false;
+        }
+
+        if (await pocTools.SeedPocScreensAsync(project.Name))
+        {
+            _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.20", blueprint.Screens.Count));
+            return true;
+        }
+
+        pocTools.DropPocScreens();
+        _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.21"));
+        return false;
     }
 
     // Dọn checkpoint là việc phụ trợ: lỗi ở đây không được biến một task đã xong thành Failed. Dòng mồ côi
