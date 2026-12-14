@@ -2,9 +2,9 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Services.Repositories;
 
 namespace ICOGenerator.Application.Workflows;
 

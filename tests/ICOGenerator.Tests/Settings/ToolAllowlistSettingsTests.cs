@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
 using ICOGenerator.Application.Settings;
 using ICOGenerator.Services.Settings;
+using ICOGenerator.Services.Tools;
 using ICOGenerator.Tests.Prompts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Xunit;
-using ICOGenerator.Services.Tools;
 
 namespace ICOGenerator.Tests.Settings;
 

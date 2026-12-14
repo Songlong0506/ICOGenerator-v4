@@ -2,9 +2,9 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using ICOGenerator.Services.Requirements;
-using Xunit;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Sources;
+using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 

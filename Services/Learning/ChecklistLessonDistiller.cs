@@ -2,8 +2,8 @@ using System.Text;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
-using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Llm.CallLogs;
+using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Learning;
 

@@ -1,14 +1,14 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
-using ICOGenerator.Services.Requirements.Chat;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

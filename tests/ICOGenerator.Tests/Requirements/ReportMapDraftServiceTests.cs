@@ -3,16 +3,16 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Gates;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Ux;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Xunit;
-using ICOGenerator.Services.Requirements.Gates;
-using ICOGenerator.Services.Requirements.Maps;
-using ICOGenerator.Services.Requirements.Ux;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

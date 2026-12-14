@@ -2,9 +2,9 @@ using System.ClientModel;
 using System.Runtime.CompilerServices;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.Probes;
 using Microsoft.Extensions.AI;
 using Xunit;
-using ICOGenerator.Services.Llm.Probes;
 
 namespace ICOGenerator.Tests.Llm;
 

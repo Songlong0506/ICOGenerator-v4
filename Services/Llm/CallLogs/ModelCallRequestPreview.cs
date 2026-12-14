@@ -2,8 +2,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ICOGenerator.Domain;
-using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Llm.Providers;
+using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Llm.CallLogs;
 

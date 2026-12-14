@@ -1,7 +1,7 @@
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Requirements;
-using Xunit;
 using ICOGenerator.Services.Requirements.Documents;
+using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 

@@ -1,10 +1,10 @@
+using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Domain.Security;
+using ICOGenerator.Services.Evals;
 using ICOGenerator.Services.Tools.Registry;
 using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Data;
-using ICOGenerator.Services.Evals;
 
 namespace ICOGenerator.Startup;
 

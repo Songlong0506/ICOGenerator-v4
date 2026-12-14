@@ -4,10 +4,10 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Coverage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
-using ICOGenerator.Services.Requirements.Coverage;
 
 namespace ICOGenerator.Tests.Requirements;
 

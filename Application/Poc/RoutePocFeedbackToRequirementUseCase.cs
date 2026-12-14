@@ -1,16 +1,16 @@
 using System.Text;
+using ICOGenerator.Application.Requirements;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Chat;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using ICOGenerator.Application.Requirements;
-using ICOGenerator.Services.Poc;
-using ICOGenerator.Services.Requirements.Chat;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Application.Poc;
 

@@ -2,8 +2,8 @@ using System.ClientModel;
 using System.Diagnostics;
 using System.Text;
 using ICOGenerator.Domain;
-using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Llm.Providers;
+using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Llm.Probes;
 

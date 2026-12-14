@@ -1,6 +1,7 @@
 using ICOGenerator.Application.Prompts;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
 using Microsoft.AspNetCore.Hosting;
@@ -8,7 +9,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Xunit;
-using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Tests.Prompts;
 

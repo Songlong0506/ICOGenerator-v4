@@ -1,8 +1,8 @@
 using System.Text;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Requirements.Maps;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Services.Requirements.Sources;
 

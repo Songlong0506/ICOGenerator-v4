@@ -2,8 +2,8 @@ using System.Text.Json;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Requirements.Maps;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Requirements;
 

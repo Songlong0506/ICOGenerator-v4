@@ -3,14 +3,14 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Sources;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.Standard14Fonts;
 using UglyToad.PdfPig.Writer;
 using Xunit;
-using ICOGenerator.Services.Requirements.Maps;
-using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Tests.Requirements;
 

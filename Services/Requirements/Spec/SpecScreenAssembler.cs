@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Services.Artifacts;
-using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Common;
+using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Services.Requirements.Spec;
 

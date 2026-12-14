@@ -1,5 +1,5 @@
-using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Repositories;
 
 /// <summary>

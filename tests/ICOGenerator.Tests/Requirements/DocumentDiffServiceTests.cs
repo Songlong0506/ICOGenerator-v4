@@ -1,6 +1,6 @@
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Requirements;
 using Xunit;
-using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Tests.Requirements;
 

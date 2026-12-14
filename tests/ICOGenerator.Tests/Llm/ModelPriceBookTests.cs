@@ -1,10 +1,10 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.Cost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
-using ICOGenerator.Services.Llm.Cost;
 
 namespace ICOGenerator.Tests.Llm;
 

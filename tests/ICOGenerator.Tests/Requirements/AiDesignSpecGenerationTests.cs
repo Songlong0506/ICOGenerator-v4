@@ -4,10 +4,13 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Organization;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Documents;
 using ICOGenerator.Services.Requirements.Templates;
+using ICOGenerator.Services.Requirements.Ux;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -18,9 +21,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using ICOGenerator.Services.Requirements.Documents;
-using ICOGenerator.Services.Requirements.Ux;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Requirements;
 

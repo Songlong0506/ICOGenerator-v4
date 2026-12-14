@@ -3,8 +3,8 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Requirements.Sources;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Requirements;
 

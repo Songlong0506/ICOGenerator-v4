@@ -4,11 +4,11 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Localization;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Maps;
+using ICOGenerator.Services.Requirements.Ux;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
-using ICOGenerator.Services.Requirements.Maps;
-using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Tests.Requirements;
 

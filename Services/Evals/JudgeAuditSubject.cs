@@ -3,10 +3,10 @@ using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
-using ICOGenerator.Services.Requirements;
-using Microsoft.Extensions.AI;
-using ICOGenerator.Services.Requirements.Interview;
 using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Interview;
+using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Evals;
 

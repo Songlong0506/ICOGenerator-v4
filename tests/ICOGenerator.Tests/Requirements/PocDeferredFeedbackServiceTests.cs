@@ -1,15 +1,15 @@
+using ICOGenerator.Application.Poc;
 using ICOGenerator.Application.Projects;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Requirements;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using ICOGenerator.Application.Poc;
-using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Requirements;
 

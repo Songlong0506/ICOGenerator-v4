@@ -1,8 +1,8 @@
 using ICOGenerator.Data;
+using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Application.Prompts;
 

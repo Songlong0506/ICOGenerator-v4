@@ -1,10 +1,10 @@
+using ICOGenerator.Application.Requirements;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
-using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Application.Requirements;
 using ICOGenerator.Services.Requirements.Ux;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Poc;
 

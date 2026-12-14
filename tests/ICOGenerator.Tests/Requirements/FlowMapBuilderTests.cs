@@ -1,9 +1,9 @@
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements;
-using Xunit;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Ux;
+using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 

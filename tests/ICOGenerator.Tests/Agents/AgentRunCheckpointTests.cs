@@ -6,7 +6,9 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Agents;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Budget;
+using ICOGenerator.Services.Learning;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Tools;
@@ -22,8 +24,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using ICOGenerator.Services.Learning;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Agents;
 

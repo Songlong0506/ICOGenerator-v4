@@ -1,10 +1,10 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Tools;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Tools;
 

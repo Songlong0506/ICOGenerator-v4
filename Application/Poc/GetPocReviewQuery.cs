@@ -3,11 +3,11 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Common;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Services.Poc;
-using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Application.Poc;
 

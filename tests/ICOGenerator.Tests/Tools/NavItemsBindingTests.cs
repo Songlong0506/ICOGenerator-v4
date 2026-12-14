@@ -1,8 +1,8 @@
 using System.Text.Json;
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using Microsoft.Extensions.AI;
 using Xunit;
-using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Tools;
 

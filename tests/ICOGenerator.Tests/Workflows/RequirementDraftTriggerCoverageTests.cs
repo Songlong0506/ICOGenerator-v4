@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Xunit;
 using ICOGenerator.Application.Poc;
+using Xunit;
 
 namespace ICOGenerator.Tests.Workflows;
 

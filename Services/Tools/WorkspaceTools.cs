@@ -3,8 +3,8 @@ using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Common;
-using ICOGenerator.Services.Settings;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Settings;
 
 namespace ICOGenerator.Services.Tools;
 

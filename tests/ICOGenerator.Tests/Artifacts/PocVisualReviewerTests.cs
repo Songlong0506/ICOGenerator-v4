@@ -4,6 +4,8 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Prompts;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +13,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using ICOGenerator.Services.Poc;
-using ICOGenerator.Services.Llm.CallLogs;
 
 namespace ICOGenerator.Tests.Artifacts;
 

@@ -1,4 +1,5 @@
 using ICOGenerator.Application.Requirements;
+using ICOGenerator.Application.Workflows;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
@@ -7,7 +8,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
-using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Tests.Requirements;
 

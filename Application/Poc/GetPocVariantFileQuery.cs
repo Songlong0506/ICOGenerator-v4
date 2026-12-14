@@ -1,8 +1,8 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Poc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Poc;
 

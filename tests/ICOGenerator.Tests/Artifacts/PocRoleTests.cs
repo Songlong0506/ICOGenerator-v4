@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ICOGenerator.Services.Artifacts;
-using Xunit;
 using ICOGenerator.Services.Poc;
+using Xunit;
 
 namespace ICOGenerator.Tests.Artifacts;
 

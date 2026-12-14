@@ -4,6 +4,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Logging;
+using ICOGenerator.Services.Requirements.Sources;
 using ICOGenerator.Services.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,6 @@ using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Context;
 using Xunit;
-using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Tests.Logging;
 

@@ -1,8 +1,8 @@
+using ICOGenerator.Application.Workflows;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
-using ICOGenerator.Application.Workflows;
 
 namespace ICOGenerator.Application.AgentDashboard;
 

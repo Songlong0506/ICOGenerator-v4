@@ -1,8 +1,8 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Services.Requirements;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Requirements.Maps;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Requirements;
 

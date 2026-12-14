@@ -1,8 +1,8 @@
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Tools;
 using Microsoft.Extensions.Configuration;
 using Xunit;
-using ICOGenerator.Services.Poc;
 
 namespace ICOGenerator.Tests.Artifacts;
 

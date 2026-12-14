@@ -1,7 +1,7 @@
 using System.Text;
 using ICOGenerator.Services.Requirements;
-using Xunit;
 using ICOGenerator.Services.Requirements.Chat;
+using Xunit;
 
 namespace ICOGenerator.Tests.Requirements;
 

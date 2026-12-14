@@ -5,14 +5,14 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
+using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Prompts;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Coverage;
 using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Requirements.Maps;
-using ICOGenerator.Services.Llm.CallLogs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 
 namespace ICOGenerator.Services.Requirements.Ux;
 

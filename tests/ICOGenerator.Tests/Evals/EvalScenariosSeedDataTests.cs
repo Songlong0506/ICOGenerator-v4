@@ -1,6 +1,6 @@
 using ICOGenerator.Data;
-using Xunit;
 using ICOGenerator.Services.Evals;
+using Xunit;
 
 namespace ICOGenerator.Tests.Evals;
 

@@ -1,7 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Services.Llm;
-using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Llm.CallLogs;
+using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.AgentDashboard;
 
