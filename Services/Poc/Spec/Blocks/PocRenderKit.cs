@@ -508,11 +508,88 @@ internal sealed class PocRenderKit
         };
     }
 
+    // ---------------------------------------------------------------- khối vẽ bản ghi thành hình
+
+    /// <summary>
+    /// THANH CHỌN dưới một khối vẽ bản ghi thành hình (cây, dòng thời gian, sơ đồ quan hệ): ở đó không có dòng nào
+    /// để mang nút trên dòng, nên bấm một nút/thanh là CHỌN bản ghi, và thanh này hiện bản ghi đang chọn kèm các
+    /// hành động <c>row</c> của § 6c (nút <c>when</c> theo trạng thái của bản ghi) và nút Open (khi thiết kế không
+    /// có hành động xem). Thanh là một <c>[data-id]</c> nên runtime chạy các nút đó trên đúng bản ghi đang chọn như
+    /// trên một dòng của bảng; ẩn cho tới khi có bản ghi được chọn (<c>scripts/kit-viz.js</c>).
+    /// </summary>
+    internal string SelectionBar(string forId, List<UxAction> rowActions, PocScreenContext ctx)
+    {
+        var sb = new StringBuilder("<div class=\"viz-selection\" data-viz-for=\"").Append(E(forId)).Append("\" hidden>")
+            .Append("<div class=\"viz-sel-main\"><div class=\"viz-sel-title\"></div><div class=\"viz-sel-sub\"></div></div>")
+            .Append("<div class=\"viz-sel-actions\">");
+        if (rowActions.Count > 0)
+            sb.Append(ActionBar(rowActions, ctx, small: true));
+        if (!rowActions.Any(a => IsKind(a, UxTaskKind.View)))
+            sb.Append("<button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-viz-open data-no-toast><i class=\"bi bi-box-arrow-up-right\" aria-hidden=\"true\"></i> Open</button>");
+        sb.Append("</div><button type=\"button\" class=\"btn-close\" data-viz-clear data-no-toast aria-label=\"Clear selection\"></button></div>\n");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Id (<see cref="RowId"/>) của bản ghi mà một giá trị tham chiếu trỏ tới — dữ liệu mẫu ghi tham chiếu bằng tên
+    /// hoặc mã của bản ghi đích (như ô chọn trên form). <c>null</c> ⇒ giá trị trống hoặc không khớp bản ghi nào.
+    /// </summary>
+    internal string? ReferencedId(UxObject target, string raw) => ReferencedId(RecordsOf(Spec, target), target, raw);
+
+    internal static string? ReferencedId(IEnumerable<IReadOnlyDictionary<string, JsonElement>> records, UxObject target, string raw)
+    {
+        if (raw.Trim().Length == 0)
+            return null;
+        var title = PocSpecModel.TitleField(target);
+        var key = PocSpecModel.KeyField(target);
+        var hit = records.FirstOrDefault(r =>
+            (title != null && PocSpecModel.SameName(PocSpecModel.Raw(r, title.Name), raw))
+            || (key != null && PocSpecModel.SameName(PocSpecModel.Raw(r, key.Name), raw)));
+        return hit == null ? null : RowId(target, hit);
+    }
+
+    /// <summary>Chữ chính của một bản ghi trên hình (tên, không có thì mã).</summary>
+    internal static string Label(UxObject obj, IReadOnlyDictionary<string, JsonElement> record)
+    {
+        var title = PocSpecModel.TitleField(obj);
+        var text = title != null ? PocSpecModel.Raw(record, title.Name) : string.Empty;
+        return text.Length > 0 ? text : RowId(obj, record);
+    }
+
+    /// <summary>
+    /// Trường hiện thành dòng phụ trên một nút/thanh: các cột khối khai báo (đúng tên trường), không thì tối đa
+    /// <paramref name="max"/> trường ngắn đáng nhìn — người, lựa chọn, chữ ngắn — trừ khoá, tên, trạng thái và các
+    /// trường hình đã thể hiện (<paramref name="shown"/>: trường cha, ngày của thanh…).
+    /// </summary>
+    internal static List<string> CardFields(UxObject obj, IReadOnlyList<string> declared, IEnumerable<UxField?> shown, int max = 2)
+    {
+        if (declared.Count > 0)
+            return declared.Select(c => PocSpecModel.Field(obj, c)?.Name).Where(n => n != null).Select(n => n!).ToList();
+        var skip = new HashSet<UxField?>(shown) { PocSpecModel.KeyField(obj), PocSpecModel.TitleField(obj), PocSpecModel.StatusField(obj) };
+        return obj.Fields
+            .Where(f => !skip.Contains(f) && f.Type is UxFieldType.User or UxFieldType.Enum or UxFieldType.Text or UxFieldType.Reference)
+            .OrderBy(f => f.Type == UxFieldType.Text ? 1 : 0)
+            .Take(max)
+            .Select(f => f.Name)
+            .ToList();
+    }
+
+    /// <summary>Các dòng phụ (chữ thường, chưa encode) của một bản ghi trên hình: giá trị đã định dạng của các trường.</summary>
+    internal static List<string> SubLines(UxObject obj, IReadOnlyDictionary<string, JsonElement> record, IEnumerable<string> fields) =>
+        fields.Select(name => PocSpecModel.Field(obj, name))
+            .Where(f => f != null)
+            .Select(f => PocSpecModel.Display(f, PocSpecModel.Raw(record, f!.Name)))
+            .Where(v => v.Length > 0)
+            .ToList();
+
     // ---------------------------------------------------------------- dữ liệu mẫu
 
-    internal List<IReadOnlyDictionary<string, JsonElement>> Records(UxObject obj)
+    internal List<IReadOnlyDictionary<string, JsonElement>> Records(UxObject obj) => RecordsOf(Spec, obj);
+
+    /// <summary>Bản ghi mẫu của một đối tượng trong đặc tả (validator dùng chung, không cần bộ dựng).</summary>
+    internal static List<IReadOnlyDictionary<string, JsonElement>> RecordsOf(PocScreenSpec spec, UxObject obj)
     {
-        foreach (var (name, records) in Spec.Data)
+        foreach (var (name, records) in spec.Data)
             if (PocSpecModel.SameName(name, obj.Name))
                 return records.Select(r => (IReadOnlyDictionary<string, JsonElement>)r).ToList();
         return new List<IReadOnlyDictionary<string, JsonElement>>();

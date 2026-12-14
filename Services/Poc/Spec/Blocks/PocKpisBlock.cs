@@ -11,6 +11,7 @@ internal sealed class PocKpisBlock : PocBlockModule
 {
     public override PocBlockInfo Info { get; } = new(PocBlockType.Kpis, "KPI cards")
     {
+        FitsSide = true,
         Component = "kpis",
         HandoffNamesObject = false,
         Assets = new[] { "scripts/kit-dashboard.js", "styles/kit-dashboard.css" },

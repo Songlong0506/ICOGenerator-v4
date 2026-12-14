@@ -1,0 +1,134 @@
+        /* ---------- Relationship graph kit (screen pattern / block `graph`) ----------
+           <div class="rel-graph"> drawn by window.pocGraph: a .viz-toolbar (zoom out / fit / in, .gr-legend of the
+           objects shown), then .gr-canvas holding an svg.gr-svg — g.gr-edge arrows (line + .gr-edge-label) and
+           g.gr-node boxes coloured by object (.gr-group-1…8 → --chart-1…8; .is-foreign for a record of another
+           object) with a status dot (.gr-dot.tone-*). While a node is selected the svg is .is-focused: the node,
+           its neighbours and its edges are .is-hot, the rest fade. --gr-zoom scales the picture. */
+        .rel-graph {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            padding: var(--space-3) var(--space-3-5) var(--space-3-5);
+            min-width: 0;
+        }
+
+        .gr-canvas {
+            overflow: auto;
+            max-height: 70vh;
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-lg);
+            background: var(--color-surface-subtle);
+        }
+
+        .gr-stage {
+            width: calc(100% * var(--gr-zoom, 1));
+        }
+
+        .gr-svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-height: 320px;
+        }
+
+        .gr-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-1) var(--space-3);
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .gr-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1-5);
+        }
+
+        .gr-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: var(--radius-xs);
+            background: var(--gr-colour, var(--chart-1));
+        }
+
+        .gr-group-1 { --gr-colour: var(--chart-1); }
+        .gr-group-2 { --gr-colour: var(--chart-2); }
+        .gr-group-3 { --gr-colour: var(--chart-3); }
+        .gr-group-4 { --gr-colour: var(--chart-4); }
+        .gr-group-5 { --gr-colour: var(--chart-5); }
+        .gr-group-6 { --gr-colour: var(--chart-6); }
+        .gr-group-7 { --gr-colour: var(--chart-7); }
+        .gr-group-8 { --gr-colour: var(--chart-8); }
+
+        .gr-edge line {
+            stroke: var(--color-border-strong);
+            stroke-width: 1.5;
+        }
+
+        .gr-arrow-head {
+            fill: var(--color-border-strong);
+        }
+
+        .gr-edge-label {
+            font-size: var(--font-size-2xs);
+            fill: var(--color-text-muted);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .gr-node {
+            cursor: pointer;
+            outline: none;
+        }
+
+            .gr-box {
+                fill: var(--color-surface);
+                stroke: var(--gr-colour, var(--chart-1));
+                stroke-width: 1.5;
+            }
+
+            .gr-node.is-foreign .gr-box {
+                stroke-dasharray: 4 3;
+            }
+
+            .gr-node:hover .gr-box {
+                stroke-width: 2.5;
+            }
+
+            .gr-node:focus-visible .gr-box, .gr-node.is-selected .gr-box {
+                stroke: var(--color-primary);
+                stroke-width: 3;
+                fill: var(--color-primary-tint);
+            }
+
+        .gr-label {
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+            fill: var(--color-text);
+        }
+
+        .gr-dot { fill: var(--color-neutral); }
+        .gr-dot.tone-primary { fill: var(--color-primary); }
+        .gr-dot.tone-success { fill: var(--color-success); }
+        .gr-dot.tone-warning { fill: var(--color-warning); }
+        .gr-dot.tone-danger { fill: var(--color-danger); }
+        .gr-dot.tone-info { fill: var(--color-info); }
+
+        .gr-svg.is-focused .gr-node:not(.is-hot), .gr-svg.is-focused .gr-edge:not(.is-hot) {
+            opacity: .25;
+        }
+
+        .gr-svg.is-focused .gr-edge.is-hot line {
+            stroke: var(--color-primary);
+            stroke-width: 2;
+        }
+
+        .gr-svg.is-focused .gr-edge.is-hot .gr-edge-label {
+            opacity: 1;
+        }
+
+        .gr-node, .gr-edge {
+            transition: opacity var(--duration-fast) var(--easing-standard);
+        }

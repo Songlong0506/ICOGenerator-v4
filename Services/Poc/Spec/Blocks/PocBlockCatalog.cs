@@ -23,6 +23,10 @@ internal static class PocBlockCatalog
         new PocWizardBlock(),
         new PocTabsBlock(),
         new PocAlertBlock(),
+        new PocTreeBlock(),
+        new PocTimelineBlock(),
+        new PocGraphBlock(),
+        new PocCompareBlock(),
         new PocCustomBlock()
     };
 

@@ -11,6 +11,7 @@ internal sealed class PocChartBlock : PocBlockModule
 {
     public override PocBlockInfo Info { get; } = new(PocBlockType.Chart, "Chart")
     {
+        FitsSide = true,
         Component = "chart",
         HandoffNamesObject = false,
         Assets = new[] { "scripts/kit-dashboard.js", "styles/kit-dashboard.css" },

@@ -246,7 +246,8 @@ public static partial class UxInventoryBuilder
                     RemovedFields = saved?.RemovedFields.ToList() ?? new List<string>(),
                     HasLineItems = source.HasLineItems,
                     IsDocument = source.IsDocument,
-                    IsScheduled = source.IsScheduled
+                    IsScheduled = source.IsScheduled,
+                    Shape = UxDataShapes.Normalize(source.Shape)
                 });
                 continue;
             }
@@ -263,6 +264,10 @@ public static partial class UxInventoryBuilder
             found.HasLineItems |= source.HasLineItems;
             found.IsDocument |= source.IsDocument;
             found.IsScheduled |= source.IsScheduled;
+            // Hình dạng cũng chỉ BỒI thêm: đã có thì đề xuất sau không đổi được (đổi hình dạng là đổi thiết kế,
+            // người dùng nói lại trong hội thoại thì lượt kiểm kê nêu lại đúng hình dạng mới khi đối tượng chưa có).
+            if (found.Shape.Length == 0)
+                found.Shape = UxDataShapes.Normalize(source.Shape);
         }
         return result;
     }

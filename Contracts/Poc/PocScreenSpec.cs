@@ -118,6 +118,25 @@ public sealed class PocBlock
     /// </summary>
     public int PageSize { get; set; }
 
+    /// <summary>
+    /// VÙNG của màn mà khối đứng (<see cref="PocBlockRegion"/>): <c>top</c> trải hết bề ngang trên cùng, <c>main</c>
+    /// (mặc định) cột chính, <c>side</c> cột phụ bên phải. Màn có ít nhất một khối <c>side</c> mới chia hai cột;
+    /// không thì mọi khối xếp dọc theo thứ tự như trước.
+    /// </summary>
+    public string Region { get; set; } = "";
+
+    /// <summary>Khối tree: trường CHA (tham chiếu về chính đối tượng). Trống ⇒ trường cha của bảng trường.</summary>
+    public string Parent { get; set; } = "";
+
+    /// <summary>Khối timeline: trường ngày BẮT ĐẦU của thanh. Trống ⇒ trường ngày bắt đầu của bảng trường.</summary>
+    public string Start { get; set; } = "";
+
+    /// <summary>Khối timeline: trường ngày KẾT THÚC của thanh. Trống ⇒ trường ngày kết thúc của bảng trường.</summary>
+    public string End { get; set; } = "";
+
+    /// <summary>Khối graph: các trường tham chiếu làm ĐƯỜNG NỐI. Rỗng ⇒ mọi trường tham chiếu của đối tượng.</summary>
+    public List<string> Links { get; set; } = new();
+
     /// <summary>Khối custom: HTML tự viết — LỐI THOÁT có kiểm soát, bị đếm và báo trong audit.</summary>
     public string Html { get; set; } = "";
 
@@ -185,4 +204,18 @@ public static class PocBlockType
     public const string Tabs = "tabs";            // danh mục gom tab (master-data)
     public const string Alert = "alert";          // ghi chú nghiệp vụ trên màn
     public const string Custom = "custom";        // lối thoát: HTML tự viết, có lý do
+    public const string Tree = "tree";            // cây phân cấp / sơ đồ tổ chức theo trường cha
+    public const string Timeline = "timeline";    // dòng thời gian / Gantt: mỗi bản ghi một thanh từ ngày → đến ngày
+    public const string Graph = "graph";          // sơ đồ quan hệ: bản ghi là nút, trường tham chiếu là đường nối
+    public const string Compare = "compare";      // so sánh vài bản ghi cạnh nhau theo từng trường
+}
+
+/// <summary>Vùng của màn hình mà một khối đứng (<see cref="PocBlock.Region"/>). Lưu trong <c>poc-screens.json</c> — không đổi tên.</summary>
+public static class PocBlockRegion
+{
+    public const string Top = "top";      // trải hết bề ngang, trên hai cột (thẻ số, ghi chú)
+    public const string Main = "main";    // cột chính (mặc định)
+    public const string Side = "side";    // cột phụ bên phải (thẻ số, biểu đồ nhỏ, ghi chú, chi tiết ngắn)
+
+    public static readonly string[] All = { Top, Main, Side };
 }

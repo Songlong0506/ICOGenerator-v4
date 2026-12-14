@@ -10,6 +10,7 @@ internal sealed class PocAlertBlock : PocBlockModule
 {
     public override PocBlockInfo Info { get; } = new(PocBlockType.Alert, "Note")
     {
+        FitsSide = true,
         Component = "alert",
         Prompt = "`text`, `tone`: `info|success|warning|danger`: ghi chú nghiệp vụ trên màn."
     };

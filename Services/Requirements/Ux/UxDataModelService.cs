@@ -121,6 +121,7 @@ public class UxDataModelService
             HasLineItems = o.HasLineItems,
             IsDocument = o.IsDocument,
             IsScheduled = o.IsScheduled,
+            Shape = o.Shape,
             FieldCount = o.FieldCount,
             DesignedFieldCount = o.DesignedFieldCount,
             Fields = UxDataModelBuilder.Clone(o.Fields),
@@ -144,6 +145,7 @@ public class UxDataModelService
             sb.AppendLine($"* {obj.Name}" + (obj.IsCatalog ? " [danh mục]" : string.Empty)
                 + (obj.IsDocument ? " [tài liệu]" : string.Empty)
                 + (obj.IsScheduled ? " [lịch]" : string.Empty)
+                + UxDataShapes.Tag(UxDataShapes.Of(obj))
                 + (obj.HasLineItems ? " [có dòng chi tiết]" : string.Empty)
                 + (obj.Description.Length > 0 ? $" — {obj.Description}" : string.Empty)
                 + (obj.States.Count > 0 ? $" · trạng thái: {string.Join(" → ", obj.States)}" : string.Empty));

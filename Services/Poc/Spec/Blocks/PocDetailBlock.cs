@@ -11,6 +11,7 @@ internal sealed class PocDetailBlock : PocObjectBlockModule
 {
     public override PocBlockInfo Info { get; } = new(PocBlockType.Detail, "Record detail")
     {
+        FitsSide = true,
         ObjectBound = true,
         Component = "detail",
         Patterns = new[] { UxPattern.Detail },

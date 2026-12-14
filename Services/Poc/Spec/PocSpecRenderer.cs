@@ -31,7 +31,8 @@ public sealed record PocRenderedBlock(
     IReadOnlyList<string> Filters,
     int PageSize,
     IReadOnlyList<PocRenderedGroup> Groups,
-    PocBlock Source);
+    PocBlock Source,
+    string Region = PocBlockRegion.Main);
 
 /// <summary>Một nhóm trường có tiêu đề của khối đã dựng (nhóm của chi tiết, bước của wizard).</summary>
 public sealed record PocRenderedGroup(string Title, IReadOnlyList<string> Fields);
@@ -113,9 +114,7 @@ public sealed class PocSpecRenderer
         };
 
         var blocks = ir?.Blocks.Count > 0 ? ir.Blocks : PocSpecDefaults.BlocksFor(_model, screen);
-        var body = new StringBuilder();
-        foreach (var block in blocks)
-            body.Append(RenderBlock(block, ctx));
+        var body = RenderBody(blocks, ctx);
 
         // Đầu màn đi SAU thân: các khối nhận hành động của mình trước, phần còn lại của § 6c lên page-actions.
         var headActions = ctx.Take(UxPlacement.Toolbar, UxPlacement.Inline);
@@ -132,6 +131,31 @@ public sealed class PocSpecRenderer
         sb.Append(PageHead(screen.Name, subtitle, headActions, ctx));
         sb.Append(body);
         sb.Append("</section>\n");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Thân màn theo VÙNG của các khối (<see cref="PocBlockRegion"/>). Không khối nào ở cột phụ ⇒ các khối xếp dọc
+    /// đúng thứ tự khai báo (bố cục một cột như mọi màn trước đây). Có ⇒ khối <c>top</c> trải ngang trên cùng, rồi
+    /// lưới hai cột: <c>main</c> bên trái, <c>side</c> bên phải; trong mỗi vùng giữ thứ tự khai báo. Khối vẫn dựng
+    /// theo thứ tự khai báo — hành động của § 6c chia cho khối nào nhận trước không đổi theo bố cục.
+    /// </summary>
+    private string RenderBody(IReadOnlyList<PocBlock> blocks, PocScreenContext ctx)
+    {
+        var rendered = blocks.Select(b => (Region: PocBlockRegions.Of(b), Html: RenderBlock(b, ctx))).ToList();
+        if (!rendered.Any(r => r.Region == PocBlockRegion.Side && r.Html.Length > 0))
+            return string.Concat(rendered.Select(r => r.Html));
+
+        var sb = new StringBuilder();
+        foreach (var top in rendered.Where(r => r.Region == PocBlockRegion.Top))
+            sb.Append(top.Html);
+        sb.Append("<div class=\"page-grid\">\n<div class=\"page-main\">\n");
+        foreach (var main in rendered.Where(r => r.Region == PocBlockRegion.Main))
+            sb.Append(main.Html);
+        sb.Append("</div>\n<aside class=\"page-side\">\n");
+        foreach (var side in rendered.Where(r => r.Region == PocBlockRegion.Side))
+            sb.Append(side.Html);
+        sb.Append("</aside>\n</div>\n");
         return sb.ToString();
     }
 
@@ -165,7 +189,7 @@ public sealed class PocSpecRenderer
         // Mô tả khối ĐÚNG như module đã dựng (cột/trường/bộ lọc/cỡ trang đã giải mặc định) — nguồn của đặc tả bàn giao.
         var shape = module.Shape(_kit, block, obj);
         _blocks.Add(new PocRenderedBlock(ctx.Screen.Name, id, block.Type, obj?.Name ?? string.Empty,
-            shape.Fields, shape.Filters, shape.PageSize, shape.Groups, block));
+            shape.Fields, shape.Filters, shape.PageSize, shape.Groups, block, PocBlockRegions.Of(block)));
         // NEO của khối: ghi chú review (poc-annotator) và bản bàn giao gọi khối bằng đúng khoá này. Lớp
         // poc-block là display: contents — không tạo hộp bố cục, nên bọc thêm không đổi giao diện.
         return "<div class=\"poc-block\" data-poc-block=\"" + E(id) + "\" data-poc-block-type=\"" + E(block.Type) + "\">\n" + html + "</div>\n";

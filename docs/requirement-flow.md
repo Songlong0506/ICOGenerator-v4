@@ -701,7 +701,7 @@ khi soi vì sao bản demo được tổ chức như vậy.
 
 | Tầng | Trường | Trả lời | Ai quyết |
 |---|---|---|---|
-| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), tài liệu để đọc hay giao dịch để xử lý (`IsDocument`), xếp theo lịch hay không (`IsScheduled`), có dòng chi tiết hay không (`HasLineItems`); **trường dữ liệu** (`Fields`, `UxField`) và số ô nhập tính từ chúng (`FieldCount`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md`; trường do lượt riêng `BusinessAnalyst/ux-data-model.v1.md` |
+| Đối tượng | `Objects` (`UxObject`) | ứng dụng quản lý những bản ghi nào, vòng đời của chúng (`States`), danh mục hay bản ghi nghiệp vụ (`IsCatalog`), tài liệu để đọc hay giao dịch để xử lý (`IsDocument`), xếp theo lịch hay không (`IsScheduled`), hình dạng dữ liệu (`Shape`: cây, dòng thời gian, mạng quan hệ — xem [Hình dạng dữ liệu](#hình-dạng-dữ-liệu-cây-dòng-thời-gian-mạng-quan-hệ)), có dòng chi tiết hay không (`HasLineItems`); **trường dữ liệu** (`Fields`, `UxField`) và số ô nhập tính từ chúng (`FieldCount`) | BA — prompt `BusinessAnalyst/ux-inventory.v1.md`; trường do lượt riêng `BusinessAnalyst/ux-data-model.v1.md` |
 | Tác vụ | `Tasks` (`UxTask`) | ai làm VIỆC gì trên bản ghi nào (`Kind`: xem/tạo/sửa/chuyển trạng thái/nhập/xuất/báo cáo/cấu hình…), phục vụ bước luồng nào (`FlowSteps`), từ trạng thái nào sang trạng thái nào | BA — cùng lời gọi; tác vụ báo cáo gieo TẤT ĐỊNH từ bảng báo cáo |
 | Tổ chức | `Screens` (`UxScreen` + `UxAction`), `Navigation` | màn hình theo **pattern library**, mỗi hành động đặt ở đâu (`Placement`), nổi bật tới đâu (`Prominence`), hiện theo trạng thái nào (`WhenState`), mở form kiểu gì (`Form`); menu + trang đích theo vai | agent **UiUx** — prompt `UiUx/ux-blueprint.v1.md` (không cấu hình model UiUx thì dùng model của BA) |
 
@@ -800,6 +800,33 @@ trên đối tượng giao dịch (kiểm toán viên xem phiếu) vẫn dùng c
 thư viện của shell — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 **Lịch là màn nhà của bản ghi xếp theo ngày.** `UxObject.IsScheduled` (lượt danh mục đặt: mỗi bản ghi gắn một ngày/khung giờ và người dùng hỏi "ngày nào có gì, còn trống không" — đặt phòng, lớp học, ca làm; KHÔNG phải khi ngày chỉ là một thông tin như ngày tạo đơn) là căn cứ để lượt thiết kế chọn `calendar` thay cho `list`. Chỉ là tín hiệu cho prompt, không có luật lint: người dùng chủ yếu XỬ LÝ từng đơn (duyệt nghỉ phép) thì danh sách vẫn đúng hơn, và một lint không phân biệt được hai ca đó. Cờ cộng bằng `|=` và làm `SameInventory` trả false như `IsDocument`. Prompt cũng nêu điều kiện cho `list-detail` (xử lý lần lượt từng bản ghi, phải đọc chi tiết để quyết) và `wizard` (việc nhập chia được thành các bước có thứ tự tự nhiên, thường từ ~12 thông tin) — POC dựng cả ba bằng khối của shell, xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
+
+#### Hình dạng dữ liệu: cây, dòng thời gian, mạng quan hệ
+
+Bộ luật ở trên hợp với ứng dụng quản lý bản ghi (CRUD). Dữ liệu có HÌNH DẠNG khác thì một bảng giấu mất điều người
+xem cần thấy: sơ đồ tổ chức bị ép thành bảng có cột "Parent Unit", lộ trình dự án thành bảng có hai cột ngày. Nên
+lượt danh mục nêu thêm `UxObjectDraft.Shape` cho mỗi đối tượng (`UxDataShape`): `tree` (bản ghi treo dưới một bản
+ghi cha CÙNG loại — đơn vị tổ chức, vị trí báo cáo cho ai, danh mục nhiều cấp), `timeline` (bản ghi chạy trong một
+khoảng thời gian — dự án, giai đoạn, chiến dịch, hợp đồng), `network` (bản ghi trỏ tới nhau thành mạng — việc phụ
+thuộc việc, dịch vụ gọi dịch vụ), hoặc rỗng (danh sách thường). Hình dạng độc lập với `IsDocument`/`IsScheduled`.
+`UxDataShapes` là nơi DUY NHẤT đọc nó: `Normalize` nhận cả các chữ quen ("org chart", "hierarchy", "gantt",
+"roadmap", "relations"…), `Of` trả hình dạng nêu rõ, không thì SUY RA từ trường — một trường tham chiếu (không phải
+hệ thống) trỏ về chính đối tượng là quan hệ cha–con, tức cây —, `ParentField`/`Period`/`Links` chỉ ra trường cha,
+hai trường ngày của khoảng (theo chữ start/from/begin… và end/to/due/finish…, không bao giờ là ngày hệ thống) và các
+trường nối. Như hai cờ kia, hình dạng chỉ được BỒI thêm khi gộp danh mục (`MergeObjects` điền khi đối tượng chưa
+có), và `SameInventory` trả false khi hình dạng của một đối tượng đổi — kể cả khi nó vừa suy ra được từ một trường
+cha mới mà lượt mô hình dữ liệu thêm vào.
+
+Lượt mô hình dữ liệu thấy dấu hình dạng trong danh sách đối tượng (" [cây]", " [dòng thời gian]", " [mạng quan
+hệ]") và được dặn đặt đúng trường mà hình dạng đó cần: cây cần trường tự tham chiếu (`Parent Unit`, `Reports To`,
+không bắt buộc vì gốc không có cha), dòng thời gian cần `Start Date`/`End Date`, mạng cần trường tham chiếu
+(`Depends On`). Lượt thiết kế nhận `shape` trong đầu vào và có ba dạng màn mới trong pattern library: `tree` và
+`timeline` là MÀN NHÀ của đối tượng có hình dạng đó (`UxPattern.Home`), còn `graph` chỉ để XEM quan hệ — nó không
+phải màn nhà (`UxPattern.Home` không chứa nó), nên đối tượng vẫn cần một màn nhà để tạo/sửa bản ghi, và lint màn
+mỏng bỏ qua nó như `report`. So sánh 2–4 bản ghi cạnh nhau là một KHỐI (`compare`) đặt trên màn nào cũng được,
+không phải một dạng màn. POC dựng bốn khối tương ứng — xem
+[workspace-and-poc.md](workspace-and-poc.md#poc-demo); spec mô tả chúng ở các mục `## tree`, `## timeline`,
+`## graph` của `ai-design-spec-patterns.v1.md`.
 
 **Đổi màn được ĐẾM**, không chỉ được dặn (`UxJourneyAnalyzer`): với mỗi luồng, chuỗi bước → tác vụ → màn đặt nó
 (ưu tiên màn mà người làm vào được). Chọn tác vụ cho một bước (`TaskFor`): tác vụ có người làm bước đó là actor →

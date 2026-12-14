@@ -43,6 +43,10 @@ Danh sách trường này là hợp đồng dữ liệu của cả dự án: tà
 
 - **Đủ cho một form thật.** Mỗi đối tượng có các trường người dùng phải nhập để tạo bản ghi, các trường hệ thống mà trang chi tiết và bảng danh sách cần hiện (`Status` với đối tượng có vòng đời, `Created By`/`Created At` với bản ghi nghiệp vụ), và trường ghi lại kết quả của từng bước chuyển trạng thái khi hội thoại kể (lý do từ chối, ngày trả). Danh mục đơn giản thường chỉ 1–3 trường (`Name`, `Code`, `Description`).
 - **Không bịa luật.** Ràng buộc (`required`, `unique`, `maxLength`, `min`/`max`, `format`) phải truy được về lời người dùng hoặc là điều hiển nhiên của nghiệp vụ. Không đặt `maxLength: 255` cho đủ ô.
+- **Trường mà HÌNH DẠNG của đối tượng cần** (dấu ở danh mục đầu vào) — thiếu thì bước thiết kế không dựng được dạng màn tương ứng:
+  - `[cây]`: một trường `reference` trỏ về CHÍNH đối tượng đó, tên theo nghĩa nghiệp vụ (`Parent Unit`, `Reports To`, `Parent Category`), không bắt buộc (nút gốc không có cha).
+  - `[dòng thời gian]`: hai trường `date` (hoặc `datetime`) cho đầu và cuối khoảng, tên có `Start` và `End` (`Start Date`, `End Date`) — ngày tạo/sửa của hệ thống không thay được.
+  - `[mạng quan hệ]`: các trường `reference` nối bản ghi với bản ghi nó liên quan (`Depends On`, `Related To`), trỏ về chính đối tượng hoặc đối tượng khác trong danh mục.
 - **Danh sách con** (đối tượng có dòng chi tiết): chỉ liệt kê trường của bản ghi CHA. Dòng con là một đối tượng riêng nếu danh mục có — trường của nó nằm ở phần tử của đối tượng đó.
 - **Khi đầu vào có "Trường ĐANG CÓ"**: giữ ĐÚNG tên các trường đó (đổi tên là mất trường người dùng đã sửa), cập nhật ràng buộc theo hội thoại mới nhất, thêm trường còn thiếu. Trường đánh dấu `[người dùng đã sửa]` được giữ nguyên dù bạn trả gì — chỉ cần chép lại. Trường ghi ở dòng "Người dùng đã XOÁ" thì KHÔNG đề xuất lại, kể cả khi hội thoại từng nhắc tới.
 - **Lấy trạng thái MỚI NHẤT của hội thoại.** Người dùng đổi ý ở lượt sau (*"bỏ số điện thoại, thêm email công ty"*) ⇒ thêm trường mới, nêu trường cũ trong `removed`.

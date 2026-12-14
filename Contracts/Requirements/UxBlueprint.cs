@@ -104,6 +104,15 @@ public class UxObjectDraft
     /// <see cref="UxPattern.Calendar"/> làm màn nhà thay cho một bảng có cột ngày.
     /// </summary>
     public bool IsScheduled { get; set; }
+
+    /// <summary>
+    /// HÌNH DẠNG của tập bản ghi khi nó không phải một danh sách phẳng (<see cref="UxDataShape"/>): cây phân cấp,
+    /// mạng quan hệ, dòng thời gian. Rỗng = danh sách bản ghi thường. Lượt kiểm kê đặt; lượt mô hình dữ liệu dựng
+    /// trường mà hình dạng cần (trường cha, ngày bắt đầu/kết thúc…); lượt thiết kế chọn dạng màn theo nó — một sơ
+    /// đồ tổ chức không bị ép thành bảng. Đọc qua <c>UxDataShapes.Of</c>: hình dạng còn được SUY RA từ trường (một
+    /// trường tham chiếu tới chính đối tượng ⇒ cây) khi lượt kiểm kê không nêu.
+    /// </summary>
+    public string Shape { get; set; } = "";
 }
 
 /// <summary>Một loại BẢN GHI ứng dụng quản lý (tủ, phiếu, JD…), kèm vòng đời và các trường dữ liệu của nó.</summary>
@@ -308,19 +317,43 @@ public static class UxPattern
     public const string MasterData = "master-data";  // nhiều danh mục đơn giản gom thành tab
     public const string Report = "report";           // báo cáo riêng có bộ lọc + xuất
     public const string Library = "library";         // thư viện tra cứu CHỈ ĐỌC: tìm + lọc theo nhóm + lưới thẻ, mở nội dung dạng tài liệu
+    public const string Tree = "tree";               // cây phân cấp / sơ đồ tổ chức (đối tượng có hình dạng cây)
+    public const string Timeline = "timeline";       // dòng thời gian / Gantt (bản ghi trải từ ngày → đến ngày)
+    public const string Graph = "graph";             // sơ đồ quan hệ: các nút nối nhau (đối tượng có hình dạng mạng)
 
     public static readonly string[] All =
-        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report, Library };
+        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report, Library, Tree, Timeline, Graph };
 
     /// <summary>
     /// Dạng màn đóng vai "NHÀ" của một đối tượng — nơi người dùng tìm thấy bản ghi đó và LÀM VIỆC trên nó.
     /// <see cref="Library"/> cố ý không nằm đây: nó là chỗ ĐỌC của những vai không làm việc trên bản ghi, nên
     /// không tính là màn danh sách thứ hai (<c>duplicate-home</c>) và không bao giờ là chỗ đặt nút tạo/sửa/duyệt.
+    /// <see cref="Graph"/> cũng không: sơ đồ quan hệ là chỗ NHÌN các bản ghi nối nhau, bản ghi vẫn được tìm và sửa ở
+    /// màn nhà của đối tượng.
     /// </summary>
-    public static readonly string[] Home = { List, ListDetail, Board, Calendar, MasterData };
+    public static readonly string[] Home = { List, ListDetail, Board, Calendar, MasterData, Tree, Timeline };
 
     /// <summary>Dạng màn mở được trang chi tiết / trang nhập liệu (<c>drilldown</c>) của đối tượng.</summary>
-    public static readonly string[] Opener = { List, ListDetail, Board, Calendar, MasterData, Library };
+    public static readonly string[] Opener = { List, ListDetail, Board, Calendar, MasterData, Library, Tree, Timeline, Graph };
+}
+
+/// <summary>
+/// Hình dạng dữ liệu của một đối tượng (<see cref="UxObjectDraft.Shape"/>). Lưu dạng chuỗi — KHÔNG đổi giá trị đã có.
+/// Tài liệu để đọc (<see cref="UxObjectDraft.IsDocument"/>) và bản ghi theo lịch (<see cref="UxObjectDraft.IsScheduled"/>)
+/// là hai cờ riêng có từ trước — chúng nói người dùng ĐỌC/XẾP bản ghi thế nào và đi được cùng một hình dạng ở đây.
+/// </summary>
+public static class UxDataShape
+{
+    /// <summary>Bản ghi có CHA cùng loại — sơ đồ tổ chức, cây đơn vị, cây danh mục, cấu trúc sản phẩm.</summary>
+    public const string Tree = "tree";
+
+    /// <summary>Bản ghi NỐI với nhau tuỳ ý (phụ thuộc, liên quan, quan hệ giữa các bên) — câu hỏi là "cái gì nối với cái gì".</summary>
+    public const string Network = "network";
+
+    /// <summary>Bản ghi trải trên một KHOẢNG thời gian (từ ngày → đến ngày): dự án, giai đoạn, lộ trình, chiến dịch.</summary>
+    public const string Timeline = "timeline";
+
+    public static readonly string[] All = { Tree, Network, Timeline };
 }
 
 /// <summary>Vị trí đặt một hành động trên màn hình. Lưu dạng chuỗi — KHÔNG đổi giá trị đã có.</summary>

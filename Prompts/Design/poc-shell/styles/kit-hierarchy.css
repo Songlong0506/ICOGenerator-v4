@@ -1,0 +1,209 @@
+        /* ---------- Hierarchy kit (screen pattern / block `tree`) ----------
+           <div class="org-chart"> drawn by window.pocOrgChart: a .viz-toolbar, then .org-canvas holding nested
+           ul.org-tree > li.org-li > .org-node boxes joined by connector lines (top-down chart, scrolls sideways),
+           or — .is-outline — the same nodes as an indented list. A node is tinted on its left edge by status
+           (.tone-success|warning|danger|info|secondary|primary — same meaning as the badges); .org-toggle shows
+           and hides the children (count beside the chevron); .is-collapsed hides them. */
+        .org-chart {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-xs);
+            padding: var(--space-3) var(--space-3-5) var(--space-3-5);
+            min-width: 0;
+        }
+
+        .org-canvas {
+            overflow-x: auto;
+            padding: var(--space-2) 0 var(--space-1);
+        }
+
+        .org-tree {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ---- chart (top-down) ---- */
+        .org-chart:not(.is-outline) .org-tree {
+            display: flex;
+            justify-content: center;
+            padding-top: var(--space-4);
+            position: relative;
+        }
+
+        .org-chart:not(.is-outline) .org-root {
+            padding-top: 0;
+            width: max-content;
+            min-width: 100%;
+        }
+
+        .org-chart:not(.is-outline) .org-li {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            padding: var(--space-4) var(--space-2) 0;
+        }
+
+        .org-chart:not(.is-outline) .org-root > .org-li {
+            padding-top: 0;
+        }
+
+            /* the horizontal rail over siblings and the stub down to each node */
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li::before,
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                width: 50%;
+                height: var(--space-4);
+                border-top: 1px solid var(--color-border-strong);
+            }
+
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li::before {
+                left: 0;
+            }
+
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li::after {
+                right: 0;
+                border-left: 1px solid var(--color-border-strong);
+            }
+
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li:first-child::before,
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li:last-child::after {
+                border-top: 0;
+            }
+
+            .org-chart:not(.is-outline) .org-tree:not(.org-root) > .org-li:only-child::before {
+                display: none;
+            }
+
+        /* the stub from a parent down to its children's rail */
+        .org-chart:not(.is-outline) .org-tree:not(.org-root)::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            height: var(--space-4);
+            border-left: 1px solid var(--color-border-strong);
+        }
+
+        .org-chart:not(.is-outline) .org-node {
+            width: 200px;
+        }
+
+        .org-node {
+            position: relative;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-left: 3px solid var(--color-border-strong);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs);
+            padding: var(--space-2) var(--space-2-5) var(--space-2-5);
+            text-align: left;
+            cursor: pointer;
+            transition: box-shadow var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard);
+        }
+
+            .org-node:hover {
+                box-shadow: var(--shadow-md);
+            }
+
+            .org-node:focus-visible {
+                outline: none;
+                box-shadow: var(--focus-ring);
+            }
+
+            .org-node.is-selected {
+                border-color: var(--color-primary);
+                background: var(--color-primary-tint);
+            }
+
+            .org-node.tone-primary { border-left-color: var(--color-primary); }
+            .org-node.tone-success { border-left-color: var(--color-success); }
+            .org-node.tone-warning { border-left-color: var(--color-warning); }
+            .org-node.tone-danger { border-left-color: var(--color-danger); }
+            .org-node.tone-info { border-left-color: var(--color-info); }
+            .org-node.tone-secondary { border-left-color: var(--color-neutral); }
+
+        .org-node-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-2);
+        }
+
+        .org-title {
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-snug);
+            color: var(--color-text);
+            overflow-wrap: anywhere;
+        }
+
+        .org-key, .org-sub {
+            font-size: var(--font-size-xs);
+            color: var(--color-text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .org-toggle {
+            position: absolute;
+            left: 50%;
+            bottom: calc(-1 * var(--space-2-5));
+            transform: translateX(-50%);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-0-5);
+            padding: 0 var(--space-1-5);
+            font-size: var(--font-size-2xs);
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-base);
+            color: var(--color-text-secondary);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-pill);
+            z-index: var(--z-raised);
+        }
+
+            .org-toggle:hover {
+                color: var(--color-primary);
+                border-color: var(--color-primary-border);
+            }
+
+        .org-li.is-collapsed > .org-tree {
+            display: none !important;
+        }
+
+        /* ---- outline (indented list) ---- */
+        .org-chart.is-outline .org-tree:not(.org-root) {
+            margin-left: var(--space-3);
+            padding-left: var(--space-3);
+            border-left: 1px solid var(--color-border-subtle);
+        }
+
+        .org-chart.is-outline .org-li {
+            padding: var(--space-1) 0;
+        }
+
+        .org-chart.is-outline .org-node {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            column-gap: var(--space-2);
+            padding: var(--space-1-5) var(--space-2-5);
+            box-shadow: none;
+        }
+
+            .org-chart.is-outline .org-node > :not(.org-toggle) {
+                grid-column: 2;
+            }
+
+        .org-chart.is-outline .org-toggle {
+            position: static;
+            transform: none;
+            grid-column: 1;
+            grid-row: 1 / span 3;
+            align-self: start;
+        }

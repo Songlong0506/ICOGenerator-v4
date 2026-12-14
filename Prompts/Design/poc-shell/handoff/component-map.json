@@ -123,6 +123,81 @@
       }
     },
     {
+      "poc": "tree",
+      "selector": "[data-poc-block-type=\"tree\"] .org-chart",
+      "what": "Hierarchy (org chart) of one object whose records hang under a parent record of the same object.",
+      "behaviour": [
+        "Top-down chart with connector lines and an Outline view (indented list) for narrow screens; the switch keeps the expanded state.",
+        "Levels below the first two start collapsed; each node with children shows a toggle with the child count; Expand all / Collapse all.",
+        "A node shows the title, key, up to two fields and the status badge; clicking selects it and the selection bar below offers the row actions for its status and Open; Enter or double click opens the record.",
+        "A parent loop or an unknown parent never hides a record: it shows as a root."
+      ],
+      "map": {
+        "Angular Material": "mat-tree (nested) for the outline; an org chart with a custom recursive component (CSS connectors) or ngx-org-chart.",
+        "PrimeNG": "p-organizationChart (selectionMode single) for the chart, p-tree for the outline.",
+        "ng-bootstrap / Bootstrap 5": "A custom recursive component (CSS connectors) for the chart and a nested list-group for the outline."
+      }
+    },
+    {
+      "poc": "timeline",
+      "selector": "[data-poc-block-type=\"timeline\"] .gantt",
+      "what": "Timeline (Gantt) of records that run from a start date to an end date, grouped in lanes.",
+      "behaviour": [
+        "One row per record under its lane; a bar from start to end tinted by status; a record without an end is a milestone diamond.",
+        "Weeks / Months scale, Today jumps to today, a red line marks today; the label column stays while the track scrolls sideways.",
+        "Clicking a bar or its label selects the record: the selection bar offers the row actions for its status and Open."
+      ],
+      "map": {
+        "Angular Material": "A Gantt library (frappe-gantt, dhtmlx-gantt or ngx-gantt) in a mat-card; mat-button-toggle for the scale.",
+        "PrimeNG": "A Gantt library (frappe-gantt, dhtmlx-gantt or ngx-gantt) in a p-card; p-selectButton for the scale.",
+        "ng-bootstrap / Bootstrap 5": "A Gantt library (frappe-gantt, dhtmlx-gantt or ngx-gantt); a btn-group for the scale."
+      }
+    },
+    {
+      "poc": "graph",
+      "selector": "[data-poc-block-type=\"graph\"] .rel-graph",
+      "what": "Relationship graph: records as nodes, reference fields as directed edges, linked records of other objects included.",
+      "behaviour": [
+        "Read-only: relations are created and edited in the home screen's form.",
+        "Node colour = object (legend); a dashed node is a record of another object; a dot shows the status.",
+        "Selecting a node lights up its neighbours and the labels of its edges and fades the rest; the selection bar offers the row actions (own object only) and Open.",
+        "Zoom in / out / fit; the same data always gives the same layout."
+      ],
+      "map": {
+        "Angular Material": "@swimlane/ngx-graph or cytoscape.js (ngx-cytoscape) inside a mat-card.",
+        "PrimeNG": "@swimlane/ngx-graph or cytoscape.js inside a p-card.",
+        "ng-bootstrap / Bootstrap 5": "@swimlane/ngx-graph or cytoscape.js inside a card."
+      }
+    },
+    {
+      "poc": "compare",
+      "selector": "[data-poc-block-type=\"compare\"] .compare",
+      "what": "Side-by-side comparison of 2–4 records of one object, one row per field.",
+      "behaviour": [
+        "Each column header picks the record; Add column up to four; Remove above two; Open shows the record.",
+        "Rows whose values differ are marked; the Only differences switch hides the rest; the toolbar counts the differing fields."
+      ],
+      "map": {
+        "Angular Material": "A mat-table with records as columns (transposed) and a mat-select in each header; mat-slide-toggle for Only differences.",
+        "PrimeNG": "p-table with records as columns and a p-select in each header; p-toggleSwitch for Only differences.",
+        "ng-bootstrap / Bootstrap 5": "A table with records as columns and a form-select in each header; a form-switch for Only differences."
+      }
+    },
+    {
+      "poc": "layout-grid",
+      "selector": ".page-grid",
+      "what": "Two-column screen layout: blocks in the main column (.page-main) and a narrow side column (.page-side) of KPIs, a chart, an alert or a detail panel.",
+      "behaviour": [
+        "Blocks placed in the top region span both columns above the grid.",
+        "Below 992px the side column stacks under the main one."
+      ],
+      "map": {
+        "Angular Material": "CSS grid (or the app's layout grid) with the side column 280–360px.",
+        "PrimeNG": "The PrimeFlex grid (col-12 lg:col-8 / lg:col-4) or CSS grid.",
+        "ng-bootstrap / Bootstrap 5": "row with col-lg-8 / col-lg-4, or CSS grid."
+      }
+    },
+    {
       "poc": "library",
       "selector": "[data-poc-block-type=\"library\"]",
       "what": "Read-only library: search, facet tree, grid of cards; opens a record as a document.",

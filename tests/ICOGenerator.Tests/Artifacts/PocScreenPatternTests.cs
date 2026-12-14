@@ -8,7 +8,7 @@ using Xunit;
 namespace ICOGenerator.Tests.Artifacts;
 
 // Cổng dạng màn của audit POC (PocAudit.CheckScreenPatterns): màn mà bản thiết kế UX cho một dạng có khối dựng
-// sẵn trong shell (library, list-detail, wizard, calendar, master-data) phải chứa đúng khối đó — nếu không, model đã lùi về
+// sẵn trong shell (library, list-detail, wizard, calendar, tree, timeline, graph, master-data) phải chứa đúng khối đó — nếu không, model đã lùi về
 // một bảng quản trị. Dạng màn đọc từ dòng "- Pattern: …" mà UxSpecSections chèn vào § 6c.
 public class PocScreenPatternTests
 {
@@ -44,6 +44,9 @@ public class PocScreenPatternTests
         { UxPattern.ListDetail, "<div class=\"split\"><div class=\"split-list\">" + AdminTable + "</div><aside class=\"split-detail\"></aside></div>" },
         { UxPattern.Wizard, "<div class=\"wizard\"><ol class=\"steps wizard-steps\"><li>A</li><li>B</li></ol><div class=\"wizard-panel\">a</div><div class=\"wizard-panel\">b</div><div class=\"wizard-foot\"></div></div>" },
         { UxPattern.Calendar, "<div class=\"calendar\" id=\"cal\"></div>" },
+        { UxPattern.Tree, "<div class=\"org-chart\" id=\"units\"></div>" },
+        { UxPattern.Timeline, "<div class=\"gantt\" id=\"plan\"></div>" },
+        { UxPattern.Graph, "<div class=\"rel-graph\" id=\"deps\"></div>" },
         { UxPattern.MasterData, "<ul class=\"nav nav-tabs\" role=\"tablist\"><li class=\"nav-item\"><button class=\"nav-link active\" data-bs-toggle=\"tab\" type=\"button\">Skill</button></li></ul><div class=\"tab-content\"><div class=\"tab-pane active\">" + AdminTable + "</div></div>" }
     };
 
@@ -109,6 +112,44 @@ public class PocScreenPatternTests
 
         Assert.False(UxDesignService.SameInventory(current, inventory));
         Assert.True(UxDesignService.SameInventory(inventory, inventory));
+    }
+
+    [Fact]
+    public void Inventory_KeepsTheStatedShape_AndFillsItOnlyWhenEmpty()
+    {
+        var current = new UxBlueprint { Objects = { new UxObject { Name = "Org Unit", Shape = UxDataShape.Tree }, new UxObject { Name = "Project" } } };
+        var draft = new UxInventoryDraft
+        {
+            Objects =
+            {
+                new UxObject { Name = "Org Unit", Shape = "timeline" },
+                new UxObject { Name = "Project", Shape = "gantt" },
+                new UxObject { Name = "Service", Shape = "relations" }
+            }
+        };
+
+        var (objects, _) = UxInventoryBuilder.Build(current, draft, null, null);
+
+        Assert.Equal(UxDataShape.Tree, objects.Single(o => o.Name == "Org Unit").Shape);
+        Assert.Equal(UxDataShape.Timeline, objects.Single(o => o.Name == "Project").Shape);
+        Assert.Equal(UxDataShape.Network, objects.Single(o => o.Name == "Service").Shape);
+    }
+
+    [Fact]
+    public void SameInventory_IsFalse_WhenAnObjectGainsAShape_EvenOneInferredFromAParentField()
+    {
+        var task = new UxTask { Id = "T-01", Object = "Org Unit", Kind = UxTaskKind.Create, Actors = { "HR" }, Placed = true };
+        var current = new UxBlueprint { Objects = { new UxObject { Name = "Org Unit" } }, Tasks = { task } };
+        var stated = new UxBlueprint { Objects = { new UxObject { Name = "Org Unit", Shape = UxDataShape.Tree } }, Tasks = { task } };
+        var inferred = new UxBlueprint
+        {
+            Objects = { new UxObject { Name = "Org Unit", Fields = { new UxField { Name = "Parent Unit", Type = UxFieldType.Reference, Reference = "Org Unit" } } } },
+            Tasks = { task }
+        };
+
+        Assert.False(UxDesignService.SameInventory(current, stated));
+        Assert.False(UxDesignService.SameInventory(current, inferred));
+        Assert.True(UxDesignService.SameInventory(stated, inferred)); // cùng hình dạng — nêu hay suy ra như nhau
     }
 
     // ---- Đối chiếu dashboard ↔ danh sách (PocAudit.CheckDashboardReconciliation) ----

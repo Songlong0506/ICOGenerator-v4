@@ -562,6 +562,12 @@ public static partial class UxBlueprintBuilder
             value = UxPattern.ListDetail;
         if (value is "gallery" or "card-grid" or "browse")
             value = UxPattern.Library;
+        if (value is "org-chart" or "orgchart" or "hierarchy")
+            value = UxPattern.Tree;
+        if (value is "gantt" or "roadmap")
+            value = UxPattern.Timeline;
+        if (value is "network" or "relation-graph" or "relations")
+            value = UxPattern.Graph;
         return UxPattern.All.Contains(value) ? value : UxPattern.List;
     }
 
