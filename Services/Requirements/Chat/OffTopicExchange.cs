@@ -30,7 +30,7 @@ namespace ICOGenerator.Services.Requirements.Chat;
 /// </para>
 ///
 /// <para>
-/// ĐỪNG lọc cặp này khỏi ngữ cảnh lượt CHAT (<c>BAChatService.AppendTranscript</c>): model cần thấy mình đã
+/// ĐỪNG lọc cặp này khỏi ngữ cảnh lượt CHAT (<c>BAChatMessageComposer.AppendTranscript</c>): model cần thấy mình đã
 /// từ chối gì để nhất quán khi người dùng hỏi lại hay hỏi vặn. Nó chỉ bị lọc khỏi các tầng ĐÚC KẾT YÊU CẦU
 /// (<see cref="ConversationTurnRenderer.CarriesNoRequirement"/>).
 /// </para>

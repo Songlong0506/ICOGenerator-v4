@@ -111,7 +111,8 @@ Services/
   Repositories/          # Repo git đích của dự án: GitCli, ProjectGitSettings, ProjectRepositoryLayout,
                          #   ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
   Requirements/          # Luồng BA, chia theo mảng:
-    Chat/                #   BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
+    Chat/                #   BAChatService (+ BAChatMessageComposer, BAChatTurnShaper, BASourceAckService, BAChatTurnContext,
+                         #   BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
     Interview/           #   InterviewJudge, nhịp và luật câu hỏi
     Coverage/            #   bản đồ bao phủ và các guard của nó
     Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, FlowMapGate, UxDesignGate, ReportMapGate

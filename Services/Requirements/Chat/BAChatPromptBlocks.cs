@@ -108,7 +108,7 @@ public static class BAChatPromptBlocks
     // CÁC BẢNG ĐÃ CÓ — khối ngữ cảnh đính vào MỌI lượt sau khi bảng tồn tại. Thiếu chúng thì BA hỏi lại
     // đúng thứ đã được soạn/chọn, và mọi tầng phía sau phải tự đoán.
     // Mỗi hằng dưới đây là dòng tiêu đề + câu lệnh; bảng thật được nối vào sau (xem
-    // BAChatService.AppendKnownTable).
+    // BAChatMessageComposer.AppendKnownTable).
     // ------------------------------------------------------------------------------------------------
 
     // Bảng luồng là bản TỔNG HỢP của BA (FlowMapDraftService, soạn ngầm ở bước "Write Requirement"), không

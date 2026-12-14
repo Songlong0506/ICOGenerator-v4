@@ -300,7 +300,7 @@ public class BAChatReplyParser
     // hơn". Nó đã được gỡ, cùng lý do và cùng đường đi với `ShapeAnswer`/`LooksOpenEnded`: "chip này có chở
     // câu trả lời không" là một câu hỏi về NGHĨA, bảng cụm phải cố ý hẹp để khỏi xoá oan nên lọt lưới
     // thường xuyên, và nó câm hẳn với "Other" / "Something else". Việc đó nay do lượt trọng tài phán
-    // (InterviewJudge) và BAChatService.ApplyEmptyChipVerdict thi hành — xem ghi chú ở đó cho hai chốt
+    // (InterviewJudge) và BAChatTurnShaper.ApplyEmptyChipVerdict thi hành — xem ghi chú ở đó cho hai chốt
     // hình dạng còn giữ lại (khớp nguyên văn, xoá xong còn ≥ 2 chip).
 
     // ==== CÂU HỎI MỞ: cờ `openEnded` do PROMPT giữ, parser KHÔNG đoán ====

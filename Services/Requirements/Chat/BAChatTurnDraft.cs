@@ -47,7 +47,7 @@ internal sealed class BAChatTurnDraft
     /// <summary>
     /// Lượt này MỜI người dùng bấm "Write Requirement" — <b>tín hiệu DUY NHẤT</b> mở cổng tạo tài liệu.
     /// Gốc là cờ <see cref="Contracts.Requirements.BAChatReply.Ready"/> do model khai, nhưng nó chỉ là ĐỀ
-    /// NGHỊ: <c>BAChatService.ApplyReadinessGate</c> đối chiếu với bản đồ bao phủ rồi mới cho đứng, và mọi
+    /// NGHỊ: <c>BAChatTurnShaper.ApplyReadinessGate</c> đối chiếu với bản đồ bao phủ rồi mới cho đứng, và mọi
     /// đường thay trọn lượt bên dưới đều hạ nó xuống.
     ///
     /// <para>

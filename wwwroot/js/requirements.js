@@ -401,7 +401,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     // ==== Nhận diện chip BẤT ĐỒNG ====
     // Thuần giao diện: nó chỉ quyết định cú bấm MỒI Ô NHẬP hay GỬI NGAY, không đụng gì tới nội dung được
     // lưu. Chip nào bất đồng là câu hỏi về NGHĨA nên server phán (lượt trọng tài, hoặc chính cơ chế khi nó
-    // tự soạn bộ chip xin chốt — BAChatService.ApplyDissentChipVerdict) rồi gắn nhãn data-dissent lên chip,
+    // tự soạn bộ chip xin chốt — BAChatTurnShaper.ApplyDissentChipVerdict) rồi gắn nhãn data-dissent lên chip,
     // ở cả hai đường render. Ở đây KHÔNG dò chữ: một bảng cụm tiếng Việt câm với mọi ngôn ngữ khác.
     //
     // Sai lệch chỉ một chiều, và rẻ: không nhãn (trọng tài vắng/lỡ) ⇒ bấm là gửi ngay; nhãn nhầm ⇒ người

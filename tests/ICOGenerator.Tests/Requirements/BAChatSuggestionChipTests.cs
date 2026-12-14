@@ -185,7 +185,7 @@ public class BAChatSuggestionChipTests
     //
     // Parser từng xoá chip này theo HÌNH DẠNG bằng sáu bảng cụm tiếng Việt (đầu mê-ta + đuôi "khác", ngôi
     // thứ nhất + động từ diễn đạt). Bảng đã bị gỡ: "chip này có chở câu trả lời không" là câu hỏi về NGHĨA,
-    // nay do lượt trọng tài phán và BAChatService.ApplyEmptyChipVerdict thi hành — xem InterviewJudgeTests.
+    // nay do lượt trọng tài phán và BAChatTurnShaper.ApplyEmptyChipVerdict thi hành — xem InterviewJudgeTests.
     // Các test còn lại ở đây ghim điều ngược lại: parser KHÔNG tự xoá chip nào vì mặt chữ của nó.
     private const string SigningStateQuestion =
         "Nếu một trong ba bên chưa ký thì record giữ ở trạng thái nào?";

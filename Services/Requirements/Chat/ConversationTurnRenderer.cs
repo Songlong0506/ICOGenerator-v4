@@ -45,7 +45,7 @@ public static class ConversationTurnRenderer
     /// thoại, hồ sơ user, các bản soạn ngầm, sổ "đã hỏi". Để câu giá vàng lọt vào đó là mời model tìm một
     /// yêu cầu trong nó.
     /// <para>
-    /// Ngữ cảnh lượt CHAT thì chỉ lọc lượt ⚠️ (<c>BAChatService.AppendTranscript</c>): cặp ngoài phạm vi ở
+    /// Ngữ cảnh lượt CHAT thì chỉ lọc lượt ⚠️ (<c>BAChatMessageComposer.AppendTranscript</c>): cặp ngoài phạm vi ở
     /// lại đó để model biết mình đã từ chối gì — xem <see cref="OffTopicExchange"/>.
     /// </para>
     /// </summary>
