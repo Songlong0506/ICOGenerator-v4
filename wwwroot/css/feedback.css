@@ -18,7 +18,6 @@
 .fb-submit-modal { width: 560px; }
 .fb-submit-modal label { margin-top: 14px; }
 .fb-submit-modal h2 + label { margin-top: 0; }
-.fb-hint { color: var(--muted); font-size: 12px; font-weight: 400; margin: 6px 0 0; }
 .fb-file { padding: 9px 12px; background: #fff; }
 
 /* ---------- Detail modal ---------- */

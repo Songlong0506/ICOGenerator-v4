@@ -122,12 +122,12 @@ public class FlowMapBuilderTests
         var flow = Assert.Single(FlowMapBuilder.Parse(legacy));
 
         Assert.Equal(new[] { "Gửi yêu cầu", "Cấp tủ" }, flow.Steps.Select(s => s.Action));
-        Assert.Equal(new[] { "Gửi yêu cầu", "Cấp tủ" }, FlowMapBuilder.AppActions(legacy));
+        Assert.Equal(new[] { "Gửi yêu cầu", "Cấp tủ" }, UxInventoryBuilder.FlowSteps(legacy).Select(s => s.Action));
         Assert.DoesNotContain("Duyệt yêu cầu", FlowMapBuilder.RenderBlock(legacy));
     }
 
     [Fact]
-    public void AppActions_LeavesOutStepsDoneOutsideTheSoftware()
+    public void FlowSteps_LeavesOutStepsDoneOutsideTheSoftware()
     {
         var json = FlowMapBuilder.Serialize(FlowMapBuilder.Build(new[]
         {
@@ -135,7 +135,7 @@ public class FlowMapBuilderTests
         }));
         json = FlowMapBuilder.MarkOutsideSoftware(json, new[] { new UxOutsideStep { Step = "Gửi file lương qua email", Reason = "email" } })!;
 
-        Assert.Equal(new[] { "Nhập file lương" }, FlowMapBuilder.AppActions(json));
+        Assert.Equal(new[] { "Nhập file lương" }, UxInventoryBuilder.FlowSteps(json).Select(s => s.Action));
         Assert.Contains("[NGOÀI PHẦN MỀM — email]", FlowMapBuilder.RenderBlock(json));
     }
 

@@ -483,9 +483,6 @@ td.table-empty,
 .btn-primary:active { background: var(--bosch-blue-active); border-color: var(--bosch-blue-active); }
 .btn-outline { background: transparent; border-color: var(--bosch-blue); color: var(--bosch-blue); }
 .btn-outline:hover { background: var(--bosch-blue-tint); color: var(--bosch-blue-hover); }
-.btn-success { border-color: var(--success); color: var(--success); background: rgba(0,136,74,.08); }
-.btn-danger { border-color: var(--danger); color: var(--danger); background: var(--danger-tint); }
-.btn-small { padding: 6px 12px; font-size: 13px; }
 
 .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
@@ -730,8 +727,7 @@ td.table-empty,
 .pager-summary { color: var(--muted); font-size: 13px; }
 
 /* Numbered page strip (right). */
-.pager-pages,
-.pager-controls {
+.pager-pages {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -790,7 +786,7 @@ td.table-empty,
 
 @media (max-width: 600px) {
     .pager { flex-direction: column; align-items: stretch; }
-    .pager-pages, .pager-controls { margin-left: 0; justify-content: center; flex-wrap: wrap; }
+    .pager-pages { margin-left: 0; justify-content: center; flex-wrap: wrap; }
     .pager-size { justify-content: space-between; }
 }
 
@@ -1285,11 +1281,6 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="fi
 }
 
 .tools-search:focus { outline: none; background-color: var(--input-focus-bg); border-bottom: 2px solid var(--bosch-blue); padding-bottom: 10px; box-shadow: none; }
-
-.tool-filter-chips { display: inline-flex; background: #eef0f2; padding: 3px; gap: 2px; }
-.tool-filter-chips .chip { border: 0; background: transparent; padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; transition: .15s; width: auto; }
-.tool-filter-chips .chip:hover { color: var(--ink); }
-.tool-filter-chips .chip.active { background: #fff; color: var(--bosch-blue); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
 /* Selected summary bar — chip của các tool đang bật, có nút ✕ để bỏ nhanh. */
 .tools-selected { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--bosch-blue-tint); border: 1px solid var(--bosch-blue); }

@@ -2,7 +2,6 @@ using Hangfire;
 using ICOGenerator.Configuration;
 using ICOGenerator.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace ICOGenerator.Services.Organization;
 

@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using ICOGenerator.Configuration;
 
 namespace ICOGenerator.Services.Organization;

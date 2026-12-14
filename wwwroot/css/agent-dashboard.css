@@ -386,8 +386,6 @@ body.log-fullscreen-open { overflow: hidden; }
 .rd-nest { border-left: 2px solid var(--slate-800); padding-left: 10px; margin-top: 4px; }
 
 /* ===== Delivery gate: cổng duyệt/đẩy bước delivery (chỉ TeamDev/Admin thấy) ===== */
-.dg-alert { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
-.dg-alert.error { color: #991b1b; background: #fee2e2; border: 1px solid var(--danger-border); }
 .delivery-gate { margin-bottom: 18px; }
 .dg-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .dg-head h3 { margin: 0; }
@@ -404,7 +402,6 @@ body.log-fullscreen-open { overflow: hidden; }
 .dg-err { margin: 8px 0 0; background: var(--slate-900); color: var(--slate-200); border-radius: 8px; padding: 10px; white-space: pre-wrap; overflow: auto; max-height: 200px; font-size: 12px; }
 .dg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .dg-inline { display: inline; }
-.dg-alert.info { color: var(--info-ink); background: #eff6ff; border: 1px solid var(--info-border); }
 
 /* ===== Timeline tiến trình delivery: mỗi bước có CSS theo trạng thái done/running/next/failed ===== */
 .dg-timeline { list-style: none; display: flex; margin: 4px 0 16px; padding: 0; }

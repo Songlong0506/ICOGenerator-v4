@@ -29,16 +29,6 @@
         padding-right: 10px;
     }
 
-    .history-sub {
-        font-size: 12px;
-        color: #777;
-    }
-
-    .empty-history {
-        margin-top: 20px;
-        color: #999;
-    }
-
     .req-msg {
         padding: 10px 14px;
         margin-bottom: 12px;
@@ -1241,11 +1231,6 @@
         }
     }
 
-/* ---------- Source documents panel / alerts ---------- */
-.req-alert { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
-.req-alert.error { color: var(--danger-ink); background: var(--danger-tint); border: 1px solid var(--danger-border); }
-.req-alert.ok { color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; }
-
 /* ==== Hai hành động thường trực trên đầu sidebar (New Chat + Context) ====
    Xếp dọc, tách khỏi các panel tiến độ phía dưới bằng một đường kẻ để không trông như một mục của panel.
    Khác bản cũ ở HẠNG: "New Chat" là nút đặc màu Bosch, cửa tra cứu còn lại là dòng điều hướng mờ
@@ -1350,20 +1335,6 @@
    trên, nếu không nó dính vào nhóm cuối và đọc như một dòng thứ 13 của bản đồ. */
 .coverage-hint { margin: 10px 0 0; }
 
-/* Bản đồ bao phủ không gộp được lượt vừa rồi: danh sách bên dưới là bản CŨ. Tông cảnh báo nhưng không đỏ
-   — đây không phải lỗi người dùng gây ra và họ không cần làm gì, chỉ cần biết vì sao tiến độ đứng im
-   (và vì sao BA có thể hỏi lại nhóm họ vừa trả lời). */
-.coverage-stale {
-    margin: 6px 0 8px;
-    padding: 7px 9px;
-    border: 1px solid #fde68a;
-    border-radius: 8px;
-    background: #fffbeb;
-    color: #7c5b12;
-    font-size: 11.5px;
-    line-height: 1.5;
-}
-
 .coverage-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 
 .coverage-item { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.5; cursor: default; }
@@ -1439,7 +1410,6 @@
     .brief-empty .bi { font-size: 20px; color: var(--slate-400); }
 
 .brief-empty-title { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--ink); }
-.brief-empty-hint { margin: 4px 0 0; font-size: 11.5px; line-height: 1.55; }
 
 /* ==== CỔNG TẠO TÀI LIỆU (#writeReqZone) ==== */
 /* Wrapper không có hình dạng riêng — phần nhìn thuộc về .summary-gate bên trong. Nó tồn tại
@@ -1908,44 +1878,6 @@
     border-color: var(--bosch-blue-tint-strong, #cfe0fb);
 }
 
-/* Tên màn hình đứng trên bảng của nó — bảng gom theo màn hình vì đó là cách người dùng nghĩ về sản phẩm
-   ("ở màn hình kế hoạch thì ai làm gì"), không phải theo vai trò. */
-.permmap-screen {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--bosch-blue, #2563eb);
-    margin: 12px 0 5px;
-    line-height: 1.5;
-}
-
-.permmap-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: #fff;
-    border: 1px solid var(--line, #e5e7eb);
-    border-radius: 10px;
-    display: block;
-    overflow-x: auto;
-}
-
-    .permmap-table th,
-    .permmap-table td {
-        border-bottom: 1px solid var(--line, #e5e7eb);
-        padding: 6px 9px;
-        text-align: left;
-        vertical-align: middle;
-        white-space: nowrap;
-    }
-
-    .permmap-table tr:last-child td { border-bottom: 0; }
-
-    .permmap-table th {
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #6b7280;
-        background: #fafbfc;
-    }
-
 .permmap-th-fn { min-width: 130px; }
 .permmap-th-role { min-width: 110px; }
 /* Cột điều kiện NUỐT phần thừa: bảng là display:block để cuộn ngang được, nên nếu không cột nào giãn ra
@@ -1953,18 +1885,6 @@
 .permmap-th-cond { min-width: 180px; width: 100%; }
 
 .permmap-fn { font-size: 12.5px; font-weight: 600; color: #374151; }
-
-/* Ô ĐÃ CÓ BẰNG CHỨNG: hiện thành dấu ✓ cố định, không phải ô chọn. Đây là chỗ thể hiện bằng thị giác ranh
-   giới mà cả tính năng dựa vào — người dùng nhìn một cái là biết ô nào đã là lời của chính mình và ô nào
-   còn phải quyết, thay vì đối diện một bảng điền sẵn trông như đã xong (rồi bấm gửi trong ba giây). */
-.permmap-locked {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 600;
-    color: #15803d;
-    cursor: help;
-    border-bottom: 1px dotted #86efac;
-}
 
 /* Ô người dùng ĐÃ TỰ NÓI trong hội thoại (có trích dẫn): vẫn sửa được trong popup, chỉ thêm dấu ✓ kèm câu
    gốc ở tooltip để phân biệt với ô BA suy ra từ luồng. */
@@ -2456,8 +2376,6 @@
 .tsub-dropped { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
     .tsub-dropped-label { color: var(--muted); margin-right: 2px; }
 .tsub-note { color: var(--muted); margin: 0; }
-.tsub-plain { margin: 0; padding: 6px 10px 8px 28px; }
-    .tsub-plain li { margin: 3px 0; }
 
 @media (max-width: 720px) {
     .req-msg.you.has-table-card { max-width: 100%; width: 100%; }

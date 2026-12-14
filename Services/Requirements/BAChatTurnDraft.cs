@@ -1,6 +1,5 @@
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Llm;
 
 namespace ICOGenerator.Services.Requirements;
 

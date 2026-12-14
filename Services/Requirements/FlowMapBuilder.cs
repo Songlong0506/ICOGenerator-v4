@@ -206,20 +206,6 @@ public static class FlowMapBuilder
     public static bool IsDrafted(string? json) => Parse(json).Count > 0;
 
     /// <summary>
-    /// Các bước mà ỨNG DỤNG phải làm, phẳng thành danh sách hành động — nguyên liệu của phép kiểm "tác vụ nào
-    /// phụ trách bước nào" của bản thiết kế UX (<see cref="UxInventoryBuilder.UncoveredSteps"/>). Bước BA đã xác
-    /// định là làm ngoài phần mềm (<see cref="FlowMapStep.OutsideSoftware"/>) không nằm trong danh sách: đòi một
-    /// tác vụ phụ trách nó là đòi dựng một màn hình cho việc không diễn ra trên màn hình nào.
-    /// </summary>
-    public static List<string> AppActions(string? json)
-        => Parse(json)
-            .SelectMany(r => r.Steps)
-            .Where(s => !s.OutsideSoftware && !string.IsNullOrWhiteSpace(s.Action))
-            .Select(s => s.Action.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-    /// <summary>
     /// Ghi quyết định "làm ngoài phần mềm" của lượt danh mục tác vụ lên bảng luồng đã lưu. Khớp NGUYÊN VĂN hành
     /// động (đã cắt khoảng trắng, không phân biệt hoa thường): danh sách đưa vào là chữ của chính bảng này
     /// (<see cref="UxInventoryBuilder.ResolveOutside"/> đã kéo lời model về đó). Trả null khi không

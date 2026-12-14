@@ -1,6 +1,5 @@
 /* ---------- Table ---------- */
 /* Cột Actions dùng .actions-col / .row-actions / .icon-btn chung ở site.css. */
-.syslog-note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 .syslog-time { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .syslog-message { max-width: 640px; }
 .syslog-message-text { word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

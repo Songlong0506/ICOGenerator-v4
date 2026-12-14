@@ -39,6 +39,6 @@ public class IdentityServerSettingsTests
     [Fact]
     public void AdminRole_IsNormalized()
     {
-        Assert.Equal(RoleNames.Normalize(RoleNames.Admin), RoleNames.Admin);
+        Assert.Equal(RoleNames.Admin, RoleNames.Normalize(RoleNames.Admin));
     }
 }

@@ -1,6 +1,5 @@
 using System.Text;
 using ICOGenerator.Data;
-using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Budget;
