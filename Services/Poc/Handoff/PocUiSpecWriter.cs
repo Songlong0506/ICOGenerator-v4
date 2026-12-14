@@ -3,6 +3,7 @@ using System.Text;
 using ICOGenerator.Contracts.Poc;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Poc.Spec;
+using ICOGenerator.Services.Poc.Spec.Blocks;
 
 namespace ICOGenerator.Services.Poc.Handoff;
 
@@ -100,7 +101,7 @@ public static class PocUiSpecWriter
                 sb.AppendLine();
             }
             var status = PocSpecModel.StatusField(obj);
-            var states = status != null ? PocSpecRenderer.OptionsOf(status) : obj.States;
+            var states = status != null ? PocSpecNames.OptionsOf(status) : obj.States;
             if (states.Count > 0)
             {
                 sb.Append("Status").Append(status != null ? " (" + status.Name + ")" : string.Empty).Append(": ")
@@ -128,7 +129,7 @@ public static class PocUiSpecWriter
         if (field.Min != null) rules.Add("min " + Num(field.Min.Value));
         if (field.Max != null) rules.Add("max " + Num(field.Max.Value));
         if (field.Format.Trim().Length > 0) rules.Add("format: " + field.Format.Trim());
-        var options = PocSpecRenderer.OptionsOf(field);
+        var options = PocSpecNames.OptionsOf(field);
         if (field.Type == UxFieldType.Enum && options.Count > 0) rules.Add("one of: " + string.Join(", ", options));
         if (field.Formula.Trim().Length > 0) rules.Add("computed: " + field.Formula.Trim());
         return rules.Count == 0 ? "–" : string.Join("; ", rules);
@@ -172,7 +173,7 @@ public static class PocUiSpecWriter
 
     private static void WriteStates(StringBuilder sb, UxScreen screen, UxObject? obj)
     {
-        var noun = obj != null ? PocSpecRenderer.Plural(obj.Name).ToLowerInvariant() : "items";
+        var noun = obj != null ? PocSpecNames.Plural(obj.Name).ToLowerInvariant() : "items";
         var primary = screen.Actions.FirstOrDefault(a => a.Prominence == UxProminence.Primary && a.Placement == UxPlacement.Toolbar);
         sb.AppendLine("**States** (the POC previews each one with the Screen state picker in the top bar)").AppendLine();
         sb.AppendLine("| State | What the user sees |");
@@ -189,89 +190,15 @@ public static class PocUiSpecWriter
     private static void WriteBlock(StringBuilder sb, PocSpecModel model, PocRenderedBlock block)
     {
         var obj = model.Object(block.Object);
-        var source = block.Source;
-        sb.Append("- **").Append(BlockName(block.Type)).Append("** `").Append(block.Key).Append('`');
-        if (source.Title.Length > 0) sb.Append(" — \"").Append(source.Title).Append('"');
+        var module = PocBlockCatalog.Find(block.Type);
+        sb.Append("- **").Append(module?.Info.Title ?? block.Type).Append("** `").Append(block.Key).Append('`');
+        if (block.Source.Title.Length > 0) sb.Append(" — \"").Append(block.Source.Title).Append('"');
         sb.AppendLine();
-        switch (block.Type)
-        {
-            case PocBlockType.Table or PocBlockType.ListDetail when obj != null:
-                sb.Append("  - Columns (all sortable): ").AppendLine(string.Join(", ", block.Fields));
-                sb.Append("  - ").Append(block.PageSize.ToString(CultureInfo.InvariantCulture)).Append(" rows per page")
-                  .AppendLine(block.PageSize > 15 ? "; the table scrolls inside its frame with the header row fixed." : ".");
-                sb.Append("  - Search").Append(block.Filters.Count > 0 ? " + filters: " + string.Join(", ", block.Filters) : string.Empty)
-                  .AppendLine("; active filters show as chips with Clear filters.");
-                if (block.Type == PocBlockType.ListDetail)
-                    sb.AppendLine("  - Selecting a row shows its details in the panel on the right.");
-                break;
-            case PocBlockType.Form when obj != null:
-                sb.Append("  - Fields, in order: ").Append(string.Join(", ", block.Fields)).AppendLine(" (rules and messages in section 2).");
-                break;
-            case PocBlockType.Detail or PocBlockType.Wizard when obj != null:
-                foreach (var group in block.Groups)
-                    sb.Append("  - ").Append(block.Type == PocBlockType.Wizard ? "Step" : "Group").Append(" \"").Append(group.Title).Append("\": ")
-                      .AppendLine(string.Join(", ", group.Fields));
-                if (block.Type == PocBlockType.Wizard)
-                    sb.AppendLine("  - Last step: Review — every value read-only, then submit.");
-                else if (obj.States.Count >= 2)
-                    sb.AppendLine("  - Status steps above the groups and a History card listing every status change.");
-                break;
-            case PocBlockType.Kpis:
-                foreach (var kpi in source.Items)
-                    sb.Append("  - \"").Append(kpi.Label).Append("\": ").AppendLine(Metric(kpi.Aggregate, kpi.Field, kpi.Object, kpi.Where) + (kpi.Suffix.Length > 0 ? " (unit \"" + kpi.Suffix.Trim() + "\")" : string.Empty));
-                break;
-            case PocBlockType.Chart:
-                sb.Append("  - ").Append(source.Chart.Length > 0 ? source.Chart : "bar").Append(" chart of ")
-                  .Append(Metric(source.Aggregate, source.Field, source.Object.Length > 0 ? source.Object : block.Object, new Dictionary<string, string>()))
-                  .Append(source.GroupBy.Length > 0 ? " by " + source.GroupBy : string.Empty).AppendLine(".");
-                break;
-            case PocBlockType.Board when obj != null:
-                sb.AppendLine("  - One column per status, one card per record; moving a card runs the matching status change.");
-                break;
-            case PocBlockType.Tabs:
-                sb.Append("  - One tab per catalog: ").Append(string.Join(", ", source.Objects.Count > 0 ? source.Objects : new List<string> { block.Object }))
-                  .AppendLine("; each tab is a table with Add, Edit and Delete.");
-                break;
-            case PocBlockType.Alert:
-                sb.Append("  - ").Append(source.Tone.Length > 0 ? source.Tone : "info").Append(": \"").Append(source.Text).AppendLine("\"");
-                break;
-            case PocBlockType.Custom:
-                sb.Append("  - Hand-made part of the POC (not from the component catalogue): ").AppendLine(source.Reason);
-                break;
-        }
-        if (block.Object.Length > 0 && block.Type is not (PocBlockType.Kpis or PocBlockType.Chart or PocBlockType.Tabs))
+        // Phần riêng của từng loại khối do module của nó viết — cùng nơi với cách dựng khối đó.
+        module?.WriteHandoff(sb, block, obj);
+        if (block.Object.Length > 0 && module?.Info.HandoffNamesObject != false)
             sb.Append("  - Object: ").AppendLine(block.Object);
     }
-
-    private static string Metric(string aggregate, string field, string obj, IReadOnlyDictionary<string, string> where)
-    {
-        var mode = aggregate.Trim().ToLowerInvariant();
-        var what = mode switch
-        {
-            "sum" => "sum of " + field + " of " + obj,
-            "avg" => "average " + field + " of " + obj,
-            _ => "number of " + PocSpecRenderer.Plural(obj)
-        };
-        return where.Count == 0 ? what : what + " where " + string.Join(" and ", where.Select(w => w.Key + " = " + w.Value));
-    }
-
-    private static string BlockName(string type) => type switch
-    {
-        PocBlockType.Table => "Data table",
-        PocBlockType.ListDetail => "List with detail panel",
-        PocBlockType.Form => "Form",
-        PocBlockType.Detail => "Record detail",
-        PocBlockType.Kpis => "KPI cards",
-        PocBlockType.Chart => "Chart",
-        PocBlockType.Board => "Kanban board",
-        PocBlockType.Calendar => "Calendar",
-        PocBlockType.Library => "Library",
-        PocBlockType.Wizard => "Wizard",
-        PocBlockType.Tabs => "Catalog tabs",
-        PocBlockType.Alert => "Note",
-        PocBlockType.Custom => "Custom block",
-        _ => type
-    };
 
     private static void WriteActions(StringBuilder sb, PocSpecModel model, UxScreen screen)
     {
@@ -339,7 +266,7 @@ public static class PocUiSpecWriter
             case UxTaskKind.Export:
                 return "Downloads the list as shown (search and filters applied).";
             case UxTaskKind.Import:
-                return $"Opens the import of {PocSpecRenderer.Plural(noun)} from a file.";
+                return $"Opens the import of {PocSpecNames.Plural(noun)} from a file.";
             case UxTaskKind.Bulk:
                 return "Applies to every selected row; rows that do not qualify are skipped and counted in the toast.";
             default:

@@ -1,4 +1,5 @@
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Poc.Spec.Blocks;
 using ICOGenerator.Services.Prompts;
 
 namespace ICOGenerator.Services.Workflows;
@@ -73,7 +74,9 @@ public class WorkflowTaskPromptBuilder
         bool pocScreenSpec = false, string? handoffBlock = null)
     {
         var prompt = _promptTemplateService.Get(TemplatePath(taskType, useBoschTemplate, pocScreenSpec))
-            .Replace("{{input}}", input ?? string.Empty);
+            .Replace("{{input}}", input ?? string.Empty)
+            // Danh mục khối của bản demo sinh từ chính các module khối — prompt không bao giờ lệch khỏi code.
+            .Replace("{{block_catalog}}", PocBlockCatalog.PromptReference());
 
         if (!string.IsNullOrWhiteSpace(acceptanceBlock))
             prompt += Environment.NewLine + acceptanceBlock;

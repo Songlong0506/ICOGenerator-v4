@@ -1,5 +1,6 @@
 using ICOGenerator.Contracts.Poc;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Poc.Spec.Blocks;
 
 namespace ICOGenerator.Services.Poc.Spec;
 
@@ -17,13 +18,8 @@ public static class PocSpecDefaults
         {
             UxPattern.Dashboard => Dashboard(model, screen),
             UxPattern.Report => Report(model, obj),
-            UxPattern.ListDetail when obj != null => One(PocBlockType.ListDetail, obj),
-            UxPattern.Detail when obj != null => One(PocBlockType.Detail, obj),
-            UxPattern.Form when obj != null => One(PocBlockType.Form, obj),
-            UxPattern.Wizard when obj != null => One(PocBlockType.Wizard, obj),
-            UxPattern.Board when obj != null => One(PocBlockType.Board, obj),
-            UxPattern.Calendar when obj != null => One(PocBlockType.Calendar, obj),
-            UxPattern.Library when obj != null => One(PocBlockType.Library, obj),
+            // Dạng màn mà bố cục là MỘT khối trên đối tượng của màn: module của khối đó tự khai (PocBlockInfo.Patterns).
+            _ when obj != null && PocBlockCatalog.ForPattern(screen.Pattern) is { } module => One(module.Info.Type, obj),
             UxPattern.MasterData => MasterData(model, screen, obj),
             _ when obj != null => One(PocBlockType.Table, obj),
             _ => new List<PocBlock>()

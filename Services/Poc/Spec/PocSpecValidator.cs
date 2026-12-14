@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ICOGenerator.Contracts.Poc;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Poc.Spec.Blocks;
 
 namespace ICOGenerator.Services.Poc.Spec;
 
@@ -173,16 +174,17 @@ public static class PocSpecValidator
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // Khối không id vẫn dựng được (renderer đặt id theo loại + thứ tự) nhưng id đó trôi khi thêm/bớt khối —
         // ghi chú review và đặc tả bàn giao neo vào id, nên nhắc đặt id cố định.
-        var unnamed = blocks.Count(b => PocBlockType.All.Contains(b.Type) && b.Id.Trim().Length == 0);
+        var unnamed = blocks.Count(b => PocBlockCatalog.Find(b.Type) != null && b.Id.Trim().Length == 0);
         if (unnamed > 0)
             warnings.Add($"Screen '{screen.Name}': {unnamed} block(s) have no 'id'. Give every block a short stable id (e.g. \"requests\", \"summary\"): review notes and the hand-off spec anchor to it.");
         for (var i = 0; i < blocks.Count; i++)
         {
             var block = blocks[i];
             var where = $"screen '{screen.Name}' block {i + 1}{(block.Id.Length > 0 ? $" ('{block.Id}')" : string.Empty)}";
-            if (!PocBlockType.All.Contains(block.Type))
+            var module = PocBlockCatalog.Find(block.Type);
+            if (module == null)
             {
-                errors.Add($"{where}: type '{block.Type}' is unknown. Types: {string.Join(", ", PocBlockType.All)}.");
+                errors.Add($"{where}: type '{block.Type}' is unknown. Types: {string.Join(", ", PocBlockCatalog.Types)}.");
                 continue;
             }
             if (block.Id.Trim().Length > 0 && !ids.Add(PocSpecModel.Slug(block.Id)))
@@ -195,7 +197,7 @@ public static class PocSpecValidator
                 if (obj == null)
                     errors.Add($"{where}: object '{block.Object}' is not in the design.");
             }
-            else if (PocBlockType.ObjectBound.Contains(block.Type))
+            else if (module.Info.ObjectBound)
             {
                 obj = model.Object(screen.Object);
                 if (obj == null)
@@ -209,44 +211,15 @@ public static class PocSpecValidator
                 CheckFields(obj, block.Filters, where, "filters", errors);
                 foreach (var group in block.Groups.Concat(block.Steps))
                     CheckFields(obj, group.Fields, where, $"group '{group.Title}'", errors);
-                if (PocBlockType.ObjectBound.Contains(block.Type) && !HasData(spec, obj))
+                if (module.Info.ObjectBound && !HasData(spec, obj))
                     warnings.Add($"{where}: {obj.Name} has no records in data, so the block shows an empty state.");
             }
 
-            switch (block.Type)
+            module.Validate(new PocBlockCheck
             {
-                case PocBlockType.Kpis:
-                    if (block.Items.Count == 0)
-                        errors.Add($"{where}: a kpis block needs 'items'.");
-                    foreach (var kpi in block.Items)
-                        CheckMetric(model, kpi.Object, kpi.Where.Keys, kpi.Aggregate, kpi.Field, $"{where} kpi '{kpi.Label}'", errors);
-                    break;
-                case PocBlockType.Chart:
-                    var chartObj = obj ?? model.Object(screen.Object);
-                    if (chartObj == null)
-                        errors.Add($"{where}: a chart needs an 'object'.");
-                    else
-                    {
-                        if (PocSpecModel.Field(chartObj, block.GroupBy) == null)
-                            errors.Add($"{where}: groupBy '{block.GroupBy}' is not a field of {chartObj.Name}.");
-                        CheckMetric(model, chartObj.Name, Array.Empty<string>(), block.Aggregate, block.Field, where, errors);
-                    }
-                    break;
-                case PocBlockType.Tabs:
-                    foreach (var name in block.Objects.Where(n => model.Object(n) == null))
-                        errors.Add($"{where}: tab object '{name}' is not in the design.");
-                    break;
-                case PocBlockType.Alert:
-                    if (block.Text.Trim().Length == 0)
-                        errors.Add($"{where}: an alert needs 'text'.");
-                    break;
-                case PocBlockType.Custom:
-                    if (block.Reason.Trim().Length == 0)
-                        errors.Add($"{where}: a custom block needs a 'reason' — why no standard block fits.");
-                    if (block.Html.Trim().Length == 0)
-                        errors.Add($"{where}: a custom block needs 'html'.");
-                    break;
-            }
+                Model = model, Spec = spec, Screen = screen, Block = block, Object = obj,
+                Where = where, Errors = errors, Warnings = warnings
+            });
 
             if (block.Task.Trim().Length > 0
                 && !screen.Actions.Any(a => PocSpecModel.SameName(a.Task, block.Task) && a.Placement == UxPlacement.Section))
@@ -258,24 +231,6 @@ public static class PocSpecValidator
     {
         foreach (var name in names.Where(n => PocSpecModel.Field(obj, n) == null))
             errors.Add($"{where}: {what} '{name}' is not a field of {obj.Name}. Fields: {string.Join(", ", obj.Fields.Select(f => f.Name))}.");
-    }
-
-    private static void CheckMetric(
-        PocSpecModel model, string objectName, IEnumerable<string> whereFields, string aggregate, string field, string where, List<string> errors)
-    {
-        var obj = model.Object(objectName);
-        if (obj == null)
-        {
-            errors.Add($"{where}: object '{objectName}' is not in the design.");
-            return;
-        }
-        foreach (var name in whereFields.Where(n => PocSpecModel.Field(obj, n) == null))
-            errors.Add($"{where}: filter field '{name}' is not a field of {obj.Name}.");
-        var mode = aggregate.Trim().ToLowerInvariant();
-        if (mode.Length > 0 && mode is not ("count" or "sum" or "avg"))
-            errors.Add($"{where}: aggregate must be count, sum or avg.");
-        if (mode is "sum" or "avg" && PocSpecModel.Field(obj, field) is not { Type: UxFieldType.Number or UxFieldType.Money })
-            errors.Add($"{where}: {mode} needs a number or money 'field' of {obj.Name}.");
     }
 
     // ---------------------------------------------------------------- phủ thiết kế

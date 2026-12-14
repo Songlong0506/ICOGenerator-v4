@@ -165,7 +165,11 @@ public sealed class PocKpi
     public string Suffix { get; set; } = "";
 }
 
-/// <summary>Danh mục KHỐI đóng của đặc tả màn hình — thứ không có trong đây chỉ đi được qua <see cref="Custom"/>.</summary>
+/// <summary>
+/// Giá trị <c>type</c> của các khối có sẵn (lưu trong <c>poc-screens.json</c> của dự án — không đổi tên). Danh mục
+/// khối ĐẦY ĐỦ (loại nào hợp lệ, khối nào cần đối tượng, cách dựng) là <c>PocBlockCatalog</c> ở tầng Services: mỗi
+/// loại khối là một module ở đó, hằng ở đây chỉ để code gọi tên khối không gõ chuỗi.
+/// </summary>
 public static class PocBlockType
 {
     public const string Table = "table";          // bảng danh sách + thanh công cụ + hành động dòng/hàng loạt
@@ -181,11 +185,4 @@ public static class PocBlockType
     public const string Tabs = "tabs";            // danh mục gom tab (master-data)
     public const string Alert = "alert";          // ghi chú nghiệp vụ trên màn
     public const string Custom = "custom";        // lối thoát: HTML tự viết, có lý do
-
-    public static readonly string[] All =
-        { Table, Form, Detail, ListDetail, Kpis, Chart, Board, Calendar, Library, Wizard, Tabs, Alert, Custom };
-
-    /// <summary>Các khối trình bày MỘT đối tượng (bắt buộc <see cref="PocBlock.Object"/>).</summary>
-    public static readonly string[] ObjectBound =
-        { Table, Form, Detail, ListDetail, Board, Calendar, Library, Wizard };
 }

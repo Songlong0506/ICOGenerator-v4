@@ -155,6 +155,23 @@ giao diện khác nhau và dev/BA không có gì ổn định để làm theo. �
   tượng được trỏ), nút theo đúng nhãn hành động với `data-poc-action` (mã tác vụ), `data-when`/`data-from`/
   `data-to` theo trạng thái, danh mục tự quản đi engine CRUD của shell, menu và VIEW AS từ bản thiết kế
   (`PocSpecNavigation`). Khối `custom` qua `PocSpecHtml.Sanitize` (bỏ script, handler `on*`, `javascript:`).
+- **Mỗi loại khối là một module** (`Services/Poc/Spec/Blocks/`): lớp con của `PocBlockModule` mang trọn mọi
+  thứ về loại khối đó — `Info` (`PocBlockInfo`: giá trị `type`, tên trong đặc tả bàn giao, có cần đối tượng
+  không, hậu tố id tự đặt, khoá thành phần trong `component-map.json`, dạng màn mà bố cục mặc định là khối này,
+  file CSS/JS của shell nó cần, một dòng hướng dẫn cho agent), luật riêng (`Validate`, nhận `PocBlockCheck`),
+  cách dựng (`Render`), thứ đã dựng (`Shape` → `PocRenderedBlock`) và đoạn đặc tả bàn giao (`WriteHandoff`).
+  `PocBlockCatalog` là danh mục — nguồn duy nhất của "có những loại khối nào": `PocSpecRenderer` chỉ còn điều
+  phối (màn, đầu màn, neo khối, modal, đảo dữ liệu), `PocSpecValidator` chỉ còn luật chung, `PocUiSpecWriter`
+  gọi module viết phần của khối, `PocSpecDefaults` hỏi danh mục khối nào làm mặc định cho một dạng màn, và
+  danh mục khối trong prompt `poc-preview-spec.v1.md` là placeholder `{{block_catalog}}` do
+  `WorkflowTaskPromptBuilder` thay bằng `PocBlockCatalog.PromptReference()` — prompt không thể lệch khỏi code.
+  Mảnh giao diện mà nhiều khối cùng dùng (thanh công cụ + bảng, cụm nút § 6c, ô dữ liệu, badge, ô nhập § 6e,
+  modal, trạng thái rỗng, đảo dữ liệu) ở `PocRenderKit`; tên dùng chung giữa HTML, dữ liệu và bàn giao
+  (`FieldKey`, `Entity`, `ModalId`, `OptionsOf`, `Plural`) ở `PocSpecNames`. **Thêm một loại khối** = một lớp
+  module + một dòng trong `PocBlockCatalog.Modules` + hằng trong `PocBlockType` + một mẫu trong
+  `PocBlockCatalogTests`; test ở đó đỏ khi module thiếu mẫu, khoá thành phần không có trong
+  `component-map.json`, file shell không có trong `manifest.json`, hoặc khối mẫu không qua được validator → bộ
+  dựng → neo → đặc tả bàn giao.
 - **Kiểm trước khi ghi** (`PocSpecValidator`): màn/đối tượng/trường/tác vụ phải có trong bản thiết kế, khối
   phải đủ trường bắt buộc; lỗi thì tool không ghi gì và trả danh sách lỗi. Cảnh báo (trạng thái `when` không
   có bản ghi nào, đối tượng không có dữ liệu nên nút theo dòng không hiện…) đi kèm kết quả.
