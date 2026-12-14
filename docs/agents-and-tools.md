@@ -41,14 +41,14 @@ dãi thì để model tưởng tool đã chạy.
 
 Bàn giao cuối (text `RunAsync` trả về) **không** ghi vào `AgentConversations`: bảng đó là hội thoại người
 dùng ↔ BA — trang Requirements hiện nó thành bubble chat và các reader transcript của BA đọc nó làm ngữ
-cảnh. Bàn giao của agent delivery là báo cáo kỹ thuật cho đội Dev; caller (`AgentTaskWorker`) giữ nó ở
+cảnh. Bàn giao của agent delivery là báo cáo kỹ thuật cho đội Dev; caller (`AgentRunTaskHandler`) giữ nó ở
 `AgentTask.Output`, đọc ở Agent Dashboard. Các dự án cũ còn những dòng bàn giao đã ghi trước đây —
 `GetRequirementWorkspaceQuery` chỉ nạp lượt của vai `BusinessAnalyst` nên chúng không hiện trên khung chat.
 
 ### Checkpoint bền của lượt agent
 
 Tham số `checkpoint` (`AgentRunCheckpointScope(TaskId, ResumeFrom)`) bật việc ghi hội thoại ra DB để một
-lượt chết giữa chừng **chạy tiếp được**. Chỉ `AgentTaskWorker` truyền nó; không truyền ⇒ không ghi gì
+lượt chết giữa chừng **chạy tiếp được**. Chỉ `AgentRunTaskHandler` (đường chung của `AgentTaskWorker`) truyền nó; không truyền ⇒ không ghi gì
 (biến thể POC, mọi caller khác). Vì sao cần và worker dùng nó thế nào: xem
 [delivery-pipeline.md](delivery-pipeline.md#thử-lại-là-chạy-tiếp-checkpoint-của-lượt-agent).
 
@@ -121,7 +121,11 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
   lấy danh sách tool theo agent; `ToolRuntimeDescriptor` gói (definition + instance + `MethodInfo`) cho
   một tool runtime. Việc deserialize JSON args của model vào tham số method và invoke do
   `AIFunctionFactory` lo (xem phần vòng lặp agent ở trên).
-- Các nhóm tool nghiệp vụ: `WorkspaceTools`, `CommandTools`, `GitTools`.
+- Các nhóm tool nghiệp vụ: `WorkspaceTools` (file chung của workspace + ngữ cảnh lượt chạy), `PocTools` (dựng
+  và audit POC — dùng chung instance `WorkspaceTools` scoped của lượt chạy), `CommandTools`, `GitTools`.
+  Một tool chuyển lớp (như bộ tool POC tách khỏi `WorkspaceTools`) giữ nguyên dòng `ToolDefinitions` của nó:
+  `ToolDiscoveryService.RehomeMovedTools` đổi `ServiceType` tại chỗ, nên tool đã gán cho agent và cờ
+  `IsActive` không đổi, và tool đó không bị coi là "mới" để tự cấp lại cho các vai.
 - `Tools/PullRequests` — hạ tầng tạo PR mà `GitTools.OpenPullRequest` dùng (**không** phải tool
   gọi-được của agent): `GitHubPullRequestPublisher`/`IPullRequestPublisher` (gọi GitHub REST API),
   `PullRequestUrlBuilder` (dựng link compare khi không tạo được PR thật), `GitRemoteUrl` (parse remote
@@ -138,7 +142,7 @@ Không có interface chiến lược (`IAgentTool`) hay lớp adapter bọc meth
 | | `SearchFiles(keyword)` | Tìm file theo **đường dẫn** chứa keyword |
 | | `SearchInFiles(keyword, pathFilter, maxResults)` | Tìm theo **NỘI DUNG** file, trả `path:dòng: text`. Đây là tool điều hướng của các bước đụng code có sẵn — xem [ghi chú bên dưới](#searchinfiles-tìm-theo-nội-dung-không-phải-theo-tên-file) |
 | | `ReplaceInFile(relativePath, oldText, newText, replaceAll)` | Thay text trong file có sẵn. `oldText` phải khớp **đúng một chỗ**, nếu không thì call bị TỪ CHỐI và không ghi gì — xem [ghi chú bên dưới](#replaceinfile-khớp-nhiều-chỗ-là-từ-chối-không-phải-thay-hết) |
-| | `SetPocContent` / `AppendPocContent` | Ghi/nối vùng HTML tính năng (`POC_CONTENT`) của `04_Implementation/poc-demo.html` — nối vài call (mỗi call gom vài màn hình) để không bị cắt token. |
+| `PocTools` | `SetPocContent` / `AppendPocContent` | Ghi/nối vùng HTML tính năng (`POC_CONTENT`) của `04_Implementation/poc-demo.html` — nối vài call (mỗi call gom vài màn hình) để không bị cắt token. |
 | | `SetPocScript` / `AppendPocScript` | Ghi/nối vùng JS nghiệp vụ (`POC_SCRIPT`) — hiện thực business rules thật (tính toán, chuyển trạng thái, mô phỏng vai). `audit: true` chạy luôn `AuditPocContent` sau khi ghi và nối báo cáo vào kết quả |
 | | `FixPocAndAudit(edits[], appendContent, appendScript)` | MỘT call cho cả vòng sửa POC: nhiều cặp `{find, replace}` (mỗi `find` khớp đúng một chỗ trong vùng nội dung/script, không đụng shell) + nối section/JS thiếu, rồi **tự chạy `AuditPocContent`** và trả báo cáo. Thay chuỗi `ReplaceInFile` lẻ để agent loop đỡ một lượt (gửi lại cả lịch sử) cho mỗi chỗ sửa — xem [workspace-and-poc.md](workspace-and-poc.md#dựng-poc-bằng-agent-nhiều-bước-gom-việc-vào-ít-lượt) |
 | | `GetPocOutline()` | Bản đồ `poc-demo.html` theo SỐ DÒNG THẬT: từng màn (`section.page-view[data-view]`), từng modal, từng khai báo cấp cao của `POC_SCRIPT` (hàm, mảng/đối tượng dữ liệu) — `PocOutline.Build`, hàm thuần. Cho vòng sửa: đọc đúng khối của màn/hàm cần sửa bằng `ReadFile(offset, limit)` thay vì lật cả file (ca CMMS: 10 lượt đọc liền nhau đẩy context 94k → 168k token rồi lượt vá bị gateway cắt) |

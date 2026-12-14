@@ -80,7 +80,7 @@ public class CommandToolsWorkingDirectoryTests : IDisposable
 
         var resolver = new WorkspacePathResolver(config);
         // Hai dependency POC không nằm trên đường đi của CommandTools (xem GitToolsRepoScopeTests).
-        var workspace = new WorkspaceTools(config, resolver, null!, null!);
+        var workspace = new WorkspaceTools(config, resolver);
         workspace.SetWorkspace("proj-key");
         workspacePath = workspace.CurrentWorkspacePath;
 

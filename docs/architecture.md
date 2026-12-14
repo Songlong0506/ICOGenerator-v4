@@ -90,7 +90,8 @@ Services/
                          #   ProjectArtifactCatalog, ImplementationSourcePackager
   Budget/                # BudgetGuard/BudgetPolicy — trần chi phí LLM theo USD
   Common/                # Helper không thuộc nghiệp vụ nào: TextClip (cắt chuỗi), TextSimilarity, SafeFile (dọn file tạm),
-                         #   DocumentDiffService, ProcessRunner (chỗ duy nhất tự chạy tiến trình ngoài: timeout, kill, trần output)
+                         #   DocumentDiffService, ProcessRunner (chỗ duy nhất tự chạy tiến trình ngoài: timeout, kill, trần output),
+                         #   QueuePollingWorker (khung chung của các worker nhặt hàng đợi trong DB)
   Diagnostics/           # Nút Test Environment: EnvironmentDiagnostics + Checks/ (mỗi nhóm một IEnvironmentCheck)
   Evals/                 # Prompt eval harness: EvalRunnerService, EvalRunWorker, EvalJudgeParser, EvalScenariosSeedData
   Feedback/              # FeedbackAttachmentStore (lưu file đính kèm)
@@ -111,7 +112,8 @@ Services/
   Repositories/          # Repo git đích của dự án: GitCli, ProjectGitSettings, ProjectRepositoryLayout,
                          #   ProjectRepositorySeeder + BoschTemplateSeeder (repo đích + skeleton)
   Requirements/          # Luồng BA, chia theo mảng:
-    Chat/                #   BAChatService (+ BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
+    Chat/                #   BAChatService (+ BAChatMessageComposer, BAChatTurnShaper, BASourceAckService, BAChatTurnContext,
+                         #   BAChatPromptBlocks, BAChatTurnDraft, BASourceAckPrompt), trí nhớ hội thoại
     Interview/           #   InterviewJudge, nhịp và luật câu hỏi
     Coverage/            #   bản đồ bao phủ và các guard của nó
     Gates/               #   RequirementReadinessGate, WriteRequirementGate, PermissionMatrixGate, FlowMapGate, UxDesignGate, ReportMapGate
@@ -124,13 +126,16 @@ Services/
                          #   MarkdownDocxWriter (Markdown -> .docx có bìa/mục lục/heading/bảng)
   Security/              # PermissionService, ProjectAccessGuard, AesApiKeyProtector, AuditLogger
   Settings/              # AppSettingsFileStore (đọc/ghi appsettings từ màn hình Settings)
-  Tools/                 # Tool cho agent: WorkspaceTools, CommandTools, GitTools, ToolAllowlists
+  Tools/                 # Tool cho agent: WorkspaceTools, PocTools, CommandTools, GitTools, ToolAllowlists
     Abstractions/        #   interface/record hợp đồng (IToolExecutionLogger)
     Execution/           #   ToolPolicyService, ToolExecutionLogger
     Registry/            #   ToolDiscoveryService, ToolRegistry, ToolArgumentValidator
     PullRequests/        #   GitHubPullRequestPublisher, PullRequestUrlBuilder, GitRemoteUrl
   Workflows/             # WorkflowOrchestrator, AgentTaskWorker (BackgroundService), DeliveryPipeline,
-                         #   WorkflowTaskPromptBuilder, TestVerdictParser, WorkflowProgressReporter
+                         #   DeliveryPipelineAdvancer (bước xong thì run đi đâu), WorkflowTaskPromptBuilder,
+                         #   TestVerdictParser, WorkflowProgressReporter, IAgentTaskHandler
+    TaskHandlers/        #   phần việc riêng của từng loại AgentTask (RequirementDraft, AiDesignSpec,
+                         #   TechnicalDocs) + AgentRunTaskHandler (đường chung: một lượt agent theo prompt)
 Web/Filters/             # Filter/attribute của MVC: [RequirePermission], [RequireProjectAccess], filter dashboard Hangfire.
                          #   Ở tầng web chứ không ở Services/Security vì chúng phụ thuộc pipeline MVC (ActionFilter)
 Controllers/             # 19 MVC controller mỏng (xem docs/screens-and-permissions.md)
@@ -183,7 +188,11 @@ Controller chỉ: nhận tham số → gọi 1 use case → trả `View`/`Json`/
 Không truy vấn DB, không gọi LLM trực tiếp.
 
 ### Background processing (Hosted Service + Orchestrator)
-- `AgentTaskWorker` là `BackgroundService` chạy nền (poll `AgentTask` ở trạng thái `Queued`).
+- `AgentTaskWorker` là `BackgroundService` chạy nền (poll `AgentTask` ở trạng thái `Queued`), claim task rồi
+  giao cho `IAgentTaskHandler` resolve **keyed** theo `AgentTaskType` (loại không có handler riêng chạy
+  `AgentRunTaskHandler`). `EvalRunWorker` và `PocVariantWorker` cùng khuôn: cả ba kế thừa
+  `Services/Common/QueuePollingWorker` — dọn việc mồ côi lúc khởi động, rồi lặp các bước poll (mỗi bước bắt
+  lỗi riêng để một bước hỏng không làm chết vòng), nghỉ `PollInterval`, và `OnStoppedAsync` khi app tắt.
 - `WorkflowOrchestrator` (ẩn sau `IWorkflowOrchestrator`) điều phối các bước workflow.
 
 ### Prompt as template

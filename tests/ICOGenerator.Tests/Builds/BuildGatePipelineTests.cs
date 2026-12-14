@@ -117,7 +117,7 @@ public class ImplementationBuildVerifierTests : IDisposable
             .Build();
 
         var resolver = new WorkspacePathResolver(config);
-        var workspaceTools = new WorkspaceTools(config, resolver, null!, null!);
+        var workspaceTools = new WorkspaceTools(config, resolver);
         var verifier = new ImplementationBuildVerifier(
             new CommandTools(config, workspaceTools), workspaceTools, resolver,
             NullLogger<ImplementationBuildVerifier>.Instance);

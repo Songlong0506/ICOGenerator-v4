@@ -236,7 +236,7 @@
                 const isSpec = (data.tasks || []).some(t => t.type === 'AiDesignSpec');
                 // Nhánh needsMoreInfo phải nói cả BƯỚC THỨ HAI (bấm lại nút), không chỉ "xem câu hỏi":
                 // vòng soạn đã kết thúc và không có gì tự chạy tiếp khi người dùng trả lời xong — xem
-                // AgentTaskWorker.RunRequirementDraftAsync.
+                // RequirementDraftTaskHandler.RunRequirementDraftAsync.
                 slot.innerHTML = data.needsMoreInfo
                     ? `<div class="wf-banner wf-wait">❓ Chưa đủ thông tin để viết — trả lời câu hỏi BA trong khung chat, rồi bấm lại nút tạo tài liệu khi nó hiện lên.</div>`
                     : isSpec

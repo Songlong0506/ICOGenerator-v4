@@ -47,9 +47,9 @@ public class PocVisualReviewPlanTests : IDisposable
     {
         var previous = new PocVerificationSummary { VisualRan = true, VisualContentHash = "H" };
 
-        Assert.Equal(WorkspaceTools.VisualPlan.Reuse, WorkspaceTools.PlanVisualReview(previous, "H", 0, 0, 3, 3));
+        Assert.Equal(PocTools.VisualPlan.Reuse, PocTools.PlanVisualReview(previous, "H", 0, 0, 3, 3));
         // Đã chấm mà nay còn lỗi chạy: bản demo không đổi thì kết quả cũ vẫn đúng — dùng lại, không hoãn.
-        Assert.Equal(WorkspaceTools.VisualPlan.Reuse, WorkspaceTools.PlanVisualReview(previous, "H", 2, 0, 3, 3));
+        Assert.Equal(PocTools.VisualPlan.Reuse, PocTools.PlanVisualReview(previous, "H", 2, 0, 3, 3));
     }
 
     [Theory]
@@ -58,8 +58,8 @@ public class PocVisualReviewPlanTests : IDisposable
     [InlineData(0, 0, 3, 2)] // thiếu màn hình của spec
     public void Broken_demo_defers_the_review(int runtimeIssues, int scenarioIssues, int specScreens, int coveredScreens)
     {
-        Assert.Equal(WorkspaceTools.VisualPlan.Defer,
-            WorkspaceTools.PlanVisualReview(null, "H", runtimeIssues, scenarioIssues, specScreens, coveredScreens));
+        Assert.Equal(PocTools.VisualPlan.Defer,
+            PocTools.PlanVisualReview(null, "H", runtimeIssues, scenarioIssues, specScreens, coveredScreens));
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class PocVisualReviewPlanTests : IDisposable
     {
         var previous = new PocVerificationSummary { VisualRan = true, VisualContentHash = "CŨ" };
 
-        Assert.Equal(WorkspaceTools.VisualPlan.Run, WorkspaceTools.PlanVisualReview(previous, "MỚI", 0, 0, 3, 3));
-        Assert.Equal(WorkspaceTools.VisualPlan.Run, WorkspaceTools.PlanVisualReview(null, "MỚI", 0, 0, 0, 0));
+        Assert.Equal(PocTools.VisualPlan.Run, PocTools.PlanVisualReview(previous, "MỚI", 0, 0, 3, 3));
+        Assert.Equal(PocTools.VisualPlan.Run, PocTools.PlanVisualReview(null, "MỚI", 0, 0, 0, 0));
     }
 
     // ── Qua vòng audit thật (runtime + reviewer giả) ─────────────────────────────────────────────────
@@ -124,15 +124,15 @@ public class PocVisualReviewPlanTests : IDisposable
             + "</body></html>");
     }
 
-    private WorkspaceTools NewTools(AppDbContext db, ILlmClient llm, IPocRuntimeChecker runtime)
+    private PocTools NewTools(AppDbContext db, ILlmClient llm, IPocRuntimeChecker runtime)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["AgentWorkspace:RootPath"] = _root })
             .Build();
         var visual = new PocVisualReviewer(db, llm, new StubPrompts(), configuration, NullLogger<PocVisualReviewer>.Instance);
-        var tools = new WorkspaceTools(configuration, new WorkspacePathResolver(configuration), runtime, visual);
-        tools.SetWorkspace("p");
-        return tools;
+        var workspace = new WorkspaceTools(configuration, new WorkspacePathResolver(configuration));
+        workspace.SetWorkspace("p");
+        return new PocTools(workspace, runtime, visual);
     }
 
     private AppDbContext NewDb() => new(_options, new PassthroughApiKeyProtector());

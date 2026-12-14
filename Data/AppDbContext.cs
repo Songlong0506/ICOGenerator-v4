@@ -79,7 +79,7 @@ public class AppDbContext : DbContext
         // Mặc định "Default" ở cả tầng DB: dòng model đã có phải parse được thành enum ("" thì EF ném lúc đọc).
         builder.Entity<AiModel>().Property(x => x.ReasoningEffort).HasConversion<string>().HasMaxLength(20).HasDefaultValue(Domain.Enums.ReasoningEffortSetting.Default);
         builder.Entity<Agent>().Property(x => x.RoleKey).HasConversion<string>().HasMaxLength(100);
-        // RoleKey là danh tính của agent: mọi lookup (BAAgentResolver, WorkflowOrchestrator, AgentTaskWorker,
+        // RoleKey là danh tính của agent: mọi lookup (BAAgentResolver, WorkflowOrchestrator, DeliveryPipelineAdvancer,
         // ApproveStageUseCase, …) đều dùng FirstOrDefault(x => x.RoleKey == …) và ngầm định mỗi role đúng một
         // agent. Unique để DB ép ràng buộc đó — trước đây cột Name tự do dùng để phân biệt agent trùng role.
         builder.Entity<Agent>().HasIndex(x => x.RoleKey).IsUnique();

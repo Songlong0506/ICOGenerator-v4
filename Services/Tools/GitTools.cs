@@ -26,7 +26,7 @@ public class GitTools
     public GitTools(CommandTools commandTools, IPullRequestPublisher pullRequestPublisher)
     { _commandTools = commandTools; _pullRequestPublisher = pullRequestPublisher; }
 
-    // Cấu hình Git của DỰ ÁN đang chạy (nhánh đích + tài khoản), do AgentTaskWorker đặt ngay khi dựng repo
+    // Cấu hình Git của DỰ ÁN đang chạy (nhánh đích + tài khoản), do AgentRunTaskHandler đặt ngay khi dựng repo
     // — cùng khuôn với WorkspaceTools.SetWorkspace: tool là scoped, mỗi lượt chạy một instance. Chưa đặt
     // ⇒ nhánh đích "main" và credential sẵn có của máy chủ.
     private ProjectGitSettings _git = ProjectGitSettings.Default;

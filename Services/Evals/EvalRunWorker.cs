@@ -1,6 +1,7 @@
 using ICOGenerator.Localization;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Services.Evals;
@@ -15,69 +16,28 @@ namespace ICOGenerator.Services.Evals;
 /// vòng đời Queued → Running → kết thúc, cùng luật mồ côi. Mỗi vòng poll chạy tối đa một run mỗi loại.
 /// </para>
 /// </summary>
-public class EvalRunWorker : BackgroundService
+public class EvalRunWorker : QueuePollingWorker
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<EvalRunWorker> _logger;
 
     public EvalRunWorker(IServiceScopeFactory scopeFactory, ILogger<EvalRunWorker> logger)
+        : base(logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            await RecoverOrphanedRunsAsync(stoppingToken);
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to recover orphaned eval runs at startup.");
-        }
+    protected override TimeSpan PollInterval => TimeSpan.FromSeconds(3);
 
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await ProcessNextQueuedRunAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed while processing queued eval runs.");
-            }
+    // Mỗi vòng poll chạy tối đa một run mỗi loại; mỗi loại bọc lỗi riêng (xem QueuePollingWorker).
+    protected override IReadOnlyList<PollStep> PollSteps =>
+    [
+        new(ProcessNextQueuedRunAsync, "Failed while processing queued eval runs."),
+        new(ProcessNextQueuedJudgeAuditAsync, "Failed while processing queued judge audit runs.")
+    ];
 
-            try
-            {
-                await ProcessNextQueuedJudgeAuditAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed while processing queued judge audit runs.");
-            }
-
-            // Nuốt cancellation của shutdown tại đây (như AgentTaskWorker) để host coi là dừng sạch.
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
-    }
+    protected override string RecoverFailureMessage => "Failed to recover orphaned eval runs at startup.";
 
     private async Task ProcessNextQueuedRunAsync(CancellationToken cancellationToken)
     {
@@ -176,7 +136,7 @@ public class EvalRunWorker : BackgroundService
         }
     }
 
-    private async Task RecoverOrphanedRunsAsync(CancellationToken cancellationToken)
+    protected override async Task RecoverOrphanedAsync(CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

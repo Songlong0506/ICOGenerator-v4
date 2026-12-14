@@ -85,7 +85,7 @@ public static class PocUatGate
     /// Chạy cổng: kiểm → còn gãy và còn ngạch thì sửa → kiểm lại. Hai việc nặng (audit trong trình duyệt,
     /// lượt agent sửa) đi qua delegate để vòng điều phối test được bằng fake.
     /// </summary>
-    /// <param name="auditAsync">Một lượt audit chốt (xem <c>WorkspaceTools.AuditPocForGateAsync</c>).</param>
+    /// <param name="auditAsync">Một lượt audit chốt (xem <c>PocTools.AuditPocForGateAsync</c>).</param>
     /// <param name="fixAsync">Một vòng sửa: (số vòng, các kịch bản đang gãy) — sản phẩm nằm trên đĩa, nên vòng
     /// sửa không trả gì; lần audit kế tiếp là thứ duy nhất nói nó đã sửa được gì.</param>
     /// <param name="report">Mốc tiến độ cho feed của run (kind, message, detail).</param>

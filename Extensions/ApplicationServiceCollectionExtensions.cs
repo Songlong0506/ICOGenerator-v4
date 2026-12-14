@@ -74,6 +74,8 @@ using ICOGenerator.Services.Llm.CallLogs;
 using ICOGenerator.Services.Llm.Probes;
 using ICOGenerator.Services.Llm.Providers;
 using ICOGenerator.Application.UserRoles;
+using ICOGenerator.Services.Workflows.TaskHandlers;
+using ICOGenerator.Domain.Enums;
 
 namespace ICOGenerator.Extensions;
 
@@ -772,6 +774,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ToolPolicyService>();
         services.AddScoped<IToolExecutionLogger, ToolExecutionLogger>();
         services.AddScoped<WorkspaceTools>();
+        // Bộ tool POC — scoped, dùng CHUNG instance WorkspaceTools (gốc workspace, cancellation) của lượt chạy.
+        services.AddScoped<PocTools>();
         // Kiểm tra runtime POC (Chromium headless, Playwright). Singleton để giữ browser dùng chung
         // giữa các vòng audit; fail-open khi môi trường không có browser (xem PlaywrightPocRuntimeChecker).
         services.AddSingleton<PlaywrightPocRuntimeChecker>();
@@ -937,6 +941,13 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<WorkflowTaskPromptBuilder>();
         services.AddSingleton<IWorkflowProgressReporter, WorkflowProgressReporter>();
         services.AddHostedService<AgentTaskWorker>();
+        // Phần việc riêng của từng loại task (TaskHandlers/), keyed theo AgentTaskType: worker resolve theo
+        // task.Type, loại không có ở đây đi AgentRunTaskHandler (một lượt agent theo prompt của bước).
+        services.AddScoped<DeliveryPipelineAdvancer>();
+        services.AddScoped<AgentRunTaskHandler>();
+        services.AddKeyedScoped<IAgentTaskHandler, RequirementDraftTaskHandler>(AgentTaskType.RequirementAnalysis);
+        services.AddKeyedScoped<IAgentTaskHandler, AiDesignSpecTaskHandler>(AgentTaskType.AiDesignSpec);
+        services.AddKeyedScoped<IAgentTaskHandler, TechnicalDocsTaskHandler>(AgentTaskType.TechnicalDocs);
         // Biến thể POC thử model: runner scoped (DbContext + WorkspaceTools của chính lượt chạy), kho tiến độ
         // singleton (worker ghi, query đọc), worker nền tách khỏi AgentTaskWorker — lượt thử không thuộc run nào.
         services.AddScoped<PocVariantRunner>();

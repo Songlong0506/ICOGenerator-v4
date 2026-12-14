@@ -26,7 +26,7 @@ namespace ICOGenerator.Services.Requirements.Interview;
 ///
 /// <para>
 /// <b>Hai điểm gọi, ba prompt.</b> <see cref="JudgeTurnAsync"/> soát lượt BA vừa soạn, ngay trước các
-/// chốt chặn của <c>BAChatService.ShapeTurnAsync</c>. <see cref="JudgeOpenQuestionsAsync"/> soát danh sách
+/// chốt chặn của <c>BAChatTurnShaper.ShapeTurnAsync</c>. <see cref="JudgeOpenQuestionsAsync"/> soát danh sách
 /// câu hỏi tồn đọng ngay sau lượt chắt lọc bản đồ, TRƯỚC <see cref="CoveragePendingGuard"/> — đứng sau thì
 /// một dòng <c>[RÕ]</c> đã bị hạ vì một câu hỏi sắp bị loại. Không gộp được hai điểm làm một: lúc bản đồ
 /// được chắt thì lượt BA chưa tồn tại.

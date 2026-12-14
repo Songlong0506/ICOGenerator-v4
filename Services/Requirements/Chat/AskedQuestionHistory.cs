@@ -34,7 +34,7 @@ namespace ICOGenerator.Services.Requirements.Chat;
 /// </para>
 /// <para>
 /// Lớp này KHÔNG nạp gì vào prompt của lượt chat: model đọc lại các câu nó đã hỏi từ CHÍNH transcript —
-/// xem ghi chú ở <c>BAChatService.BuildMessagesAsync</c>.
+/// xem ghi chú ở <c>BAChatMessageComposer.BuildMessagesAsync</c>.
 /// </para>
 /// <para>
 /// <b>Sổ chở cả CÂU ĐÁP, không chỉ câu hỏi.</b> "Hỏi lại" nghĩa là xin lại thông tin người dùng ĐÃ đưa —
@@ -175,7 +175,7 @@ public static class AskedQuestionHistory
     /// <summary>
     /// Lượt này có phải một lượt HỎI không — phép thử DÙNG CHUNG cho hai phía của phanh chống hỏi lại:
     /// phía GHI SỔ (<see cref="Collect"/>, đọc các lượt đã lưu) và phía ĐỐI CHIẾU
-    /// (<c>BAChatService.ApplyRepeatedQuestionBrake</c>, soi lượt model vừa trả về).
+    /// (<c>BAChatTurnShaper.ApplyRepeatedQuestionBrake</c>, soi lượt model vừa trả về).
     ///
     /// <para>
     /// <b>Hai phía lệch nhau thì phanh câm ở đúng những lượt nó cần bắt.</b> Phía ghi sổ vốn nhận diện

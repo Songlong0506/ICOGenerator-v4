@@ -352,7 +352,7 @@ public class AgentRunCheckpointTests : IDisposable
         return new AgentRunService(
             db, new NoteRegistry(notes), new ToolPolicyService(), new SilentToolLogger(),
             new AgentPromptBuilder(prompts),
-            new WorkspaceTools(_configuration, resolver, null!, null!), callLogger,
+            new WorkspaceTools(_configuration, resolver), callLogger,
             factory, NullLoggerFactory.Instance, new NoBudgetLimit(), new LlmSettings(),
             new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)), _store);
     }

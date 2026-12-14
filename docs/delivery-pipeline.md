@@ -9,15 +9,18 @@
 IWorkflowOrchestrator.Start...WorkflowAsync           [Services/Workflows]
    tạo WorkflowRun + AgentTask đầu tiên (Status=Queued)
 
-AgentTaskWorker : BackgroundService                    — dispatch mỗi 2 GIÂY
+AgentTaskWorker : QueuePollingWorker                   — dispatch mỗi 2 GIÂY
    lấy các AgentTask Queued cũ nhất (index (Status, CreatedAt)), tối đa
    Workers:MaxConcurrentAgentTasks task chạy SONG SONG — mỗi PROJECT một task
    một thời điểm (chung workspace); claim Queued→Running nguyên tử qua
    concurrency token (AgentTask.Status) nên không bao giờ chạy đôi một task
-     └► AgentRunService.RunAsync(projectId, agentId, prompt)   [Services/Agents]
-          Microsoft Agent Framework tự lo vòng: LLM ⇄ tool cho tới khi xong
-     └► cập nhật Task.Output; còn bước kế → run dừng WaitingForHuman (cổng duyệt)
-        hết bước → Completed; lỗi → Failed
+   rồi giao cho handler resolve KEYED theo AgentTaskType       [Workflows/TaskHandlers]
+     ├► RequirementAnalysis / AiDesignSpec / TechnicalDocs → handler riêng
+     └► mọi loại khác → AgentRunTaskHandler
+          └► AgentRunService.RunAsync(projectId, agentId, prompt)   [Services/Agents]
+               Microsoft Agent Framework tự lo vòng: LLM ⇄ tool cho tới khi xong
+          └► cập nhật Task.Output; DeliveryPipelineAdvancer: còn bước kế → run dừng
+             WaitingForHuman (cổng duyệt); hết bước → Completed; lỗi → Failed (worker)
 ```
 
 Điểm cốt lõi: **worker là generic** — nó không biết gì về từng vai. "Ai làm sau ai" nằm ở dữ liệu khai báo `DeliveryPipeline.Steps`; việc enqueue bước kế nằm ở `ApproveStageUseCase` (vì giữa các bước có cổng duyệt). Mặc định `MaxConcurrentAgentTasks = 1` (tuần tự như trước — an toàn cho LLM tự host); tăng lên khi endpoint model chịu tải song song để nhiều project không phải xếp hàng chờ nhau.
@@ -41,7 +44,7 @@ mình** — nếu không, feed hiện mấy dòng liền kề nói lại đúng 
 | Tầng | Kind | Nói về |
 |---|---|---|
 | Service (`ProductBriefDraftService`, `RequirementDocsService`) | `final` | **Vừa tạo ra cái gì**; `detail` mang lời nhắn của agent |
-| `AgentTaskWorker` / `AdvanceLinearPipelineAsync` | `completed` | **Run chuyển sang trạng thái gì** — chờ duyệt bước nào, người dùng làm gì tiếp, hay workflow đã hết bước |
+| `DeliveryPipelineAdvancer.AdvanceLinearPipelineAsync` (và handler của bước chỉ có một bước) | `completed` | **Run chuyển sang trạng thái gì** — chờ duyệt bước nào, người dùng làm gì tiếp, hay workflow đã hết bước |
 | Banner ở `requirement-workflow.js` | (không phải event) | Dải trạng thái cuối — giữ phần CTA (link mở tài liệu / dashboard) |
 
 Hệ quả thực tế: bước nào đã đi qua `AdvanceLinearPipelineAsync` thì **không** tự phát thêm mốc
@@ -138,7 +141,7 @@ khích* agent tự chạy build ("nếu môi trường cho phép"), bước Test
 pipeline tới bước tạo Pull Request mà không chốt nào đỏ lên.
 
 Nay mỗi task `Implementation` và `BuildFix` chạy xong thì **app tự chạy build thật** trước khi run được
-đi tiếp — `ImplementationBuildVerifier`, gọi từ `AgentTaskWorker.TryAdvanceBuildGateAsync`:
+đi tiếp — `ImplementationBuildVerifier`, gọi từ `DeliveryPipelineAdvancer.TryAdvanceBuildGateAsync`:
 
 ```
 Implementation xong ──► CỔNG BUILD ──ĐỎ──► BuildFix (Developer sửa) ──► CỔNG BUILD ──► …
@@ -226,7 +229,7 @@ dự án không dùng khung Bosch chỉ cần Backend Git (một repo đích duy
 
 Không có cấu hình Git nào trong `appsettings.json`. Mọi thứ bước bàn giao cần nằm trên `Project`, nhập ở
 popup **Config delivery** của Agent Dashboard (`UpdateDeliveryConfigUseCase`) cùng chỗ với hai Git URL, và
-được gói thành `ProjectGitSettings` mà `AgentTaskWorker` trao cho cả `ProjectRepositorySeeder` lẫn
+được gói thành `ProjectGitSettings` mà `AgentRunTaskHandler` trao cho cả `ProjectRepositorySeeder` lẫn
 `GitTools.SetProjectGit` ở bước Implementation/Pull Request:
 
 | Ô | Cột | Trống thì | Dùng ở |
@@ -268,7 +271,7 @@ tiền lần hai.
 
 **Cơ chế.** `AgentRunService` ghi hội thoại vào bảng `AgentRunCheckpoints` (một dòng mỗi task) quanh
 mỗi lời gọi model — chi tiết ở [agents-and-tools.md](agents-and-tools.md#checkpoint-bền-của-lượt-agent).
-`AgentTaskWorker` hỏi `AgentRunCheckpointStore.TryLoadAsync(task.Id)` **một lần** trước mọi khâu chuẩn
+`AgentRunTaskHandler` hỏi `AgentRunCheckpointStore.TryLoadAsync(task.Id)` **một lần** trước mọi khâu chuẩn
 bị, và kết quả đó quyết định cả lượt:
 
 | | Lượt mới (không có checkpoint) | Chạy tiếp (có checkpoint) |
@@ -384,7 +387,7 @@ nó là **cổng**:
 
 ### Cổng kịch bản nghiệm thu: POC chỉ tới tay người dùng khi bộ UAT đạt
 
-Lượt agent dựng (hoặc sửa) POC xong **chưa** đủ để mở cổng duyệt. `AgentTaskWorker.EnforcePocUatGateAsync`
+Lượt agent dựng (hoặc sửa) POC xong **chưa** đủ để mở cổng duyệt. `AgentRunTaskHandler.EnforcePocUatGateAsync`
 gọi `PocUatGate` ngay sau lượt agent, TRƯỚC khi task được đánh `Completed`:
 
 ```
@@ -397,7 +400,7 @@ lượt agent POC xong ──► AUDIT CHỐT ──còn kịch bản UAT gãy�
   nó dừng khi "vòng cuối vẫn còn issue không xử lý được" — và câu trả lời cuối của agent từng là thứ duy nhất
   quyết định bản demo đi tiếp. Người dùng mở POC Review, bấm thử một kịch bản trong hướng dẫn sử dụng, thấy
   gãy, ghim ghi chú, chờ một vòng sửa — cho một lỗi máy đã biết từ trước khi họ mở trang.
-- **Audit chốt do cổng gọi** (`WorkspaceTools.AuditPocForGateAsync` — cùng lượt audit với tool
+- **Audit chốt do cổng gọi** (`PocTools.AuditPocForGateAsync` — cùng lượt audit với tool
   `AuditPocContent`, trả bản chụp có cấu trúc thay vì báo cáo chữ), không tin lần audit cuối của agent: agent
   có thể sửa tiếp sau lần đó, hoặc không audit.
 - **Thước là `PocVerificationSummary.UatIssues`** (`PocUatCoverage.CheckUat`) **cộng lỗi JS ngay lúc tải

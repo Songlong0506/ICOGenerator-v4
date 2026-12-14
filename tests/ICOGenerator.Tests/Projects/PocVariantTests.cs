@@ -286,7 +286,7 @@ public class PocVariantTests : IDisposable
         await NewRunner(db, factory, new DeveloperTools()).RunAsync(variant.Id, CancellationToken.None);
 
         Assert.NotEmpty(factory.AdvertisedTools);
-        Assert.All(factory.AdvertisedTools, t => Assert.Contains(t, WorkspaceTools.PocBuildToolNames));
+        Assert.All(factory.AdvertisedTools, t => Assert.Contains(t, PocTools.PocBuildToolNames));
         Assert.Contains("FixPocAndAudit", factory.AdvertisedTools);
         Assert.DoesNotContain("ReadFile", factory.AdvertisedTools);
     }
@@ -370,7 +370,7 @@ public class PocVariantTests : IDisposable
     {
         var env = new FakeWebHostEnvironment { ContentRootPath = RepoRoot() };
         var prompts = new PromptTemplateService(env);
-        var workspaceTools = new WorkspaceTools(_configuration, _resolver, null!, null!);
+        var workspaceTools = new WorkspaceTools(_configuration, _resolver);
         var callLogger = new ModelCallLogger(db, new ModelCallImageStore(_resolver, _configuration, NullLogger<ModelCallImageStore>.Instance));
         var agentRun = new AgentRunService(
             db, tools ?? new NoTools(), new ToolPolicyService(), null!, new AgentPromptBuilder(prompts),
@@ -379,7 +379,7 @@ public class PocVariantTests : IDisposable
             new ChecklistNoteStore(db, TestOrgChart.NewProvider(db)),
             // Biến thể POC không thuộc task nào ⇒ không bao giờ bật checkpoint; store không được chạm tới.
             null!);
-        return new PocVariantRunner(db, agentRun, workspaceTools, _resolver, new WorkflowTaskPromptBuilder(prompts),
+        return new PocVariantRunner(db, agentRun, new PocTools(workspaceTools, null!, null!), _resolver, new WorkflowTaskPromptBuilder(prompts),
             new UatScenarioService(db, null!, prompts, _resolver, null!, NullLogger<UatScenarioService>.Instance),
             new PocUiConventionService(db, null!, prompts, _resolver, null!, NullLogger<PocUiConventionService>.Instance),
             new PocVariantProgress(), env);
@@ -415,10 +415,13 @@ public class PocVariantTests : IDisposable
     {
         public Task<IReadOnlyList<ToolRuntimeDescriptor>> GetToolsForAgentAsync(Guid agentId)
         {
-            var instance = new WorkspaceTools(new ConfigurationBuilder().Build(), null!, null!, null!);
+            var workspace = new WorkspaceTools(new ConfigurationBuilder().Build(), null!);
+            var poc = new PocTools(workspace, null!, null!);
             var names = new[] { "ReadFile", "SearchInFiles", "ReplaceInFile", "SetPocContent", "FixPocAndAudit", "AuditPocContent" };
             return Task.FromResult<IReadOnlyList<ToolRuntimeDescriptor>>(names
-                .Select(n => new ToolRuntimeDescriptor(new ToolDefinition { Name = n }, instance, typeof(WorkspaceTools).GetMethod(n)!))
+                .Select(n => typeof(WorkspaceTools).GetMethod(n) is { } m
+                    ? new ToolRuntimeDescriptor(new ToolDefinition { Name = n }, workspace, m)
+                    : new ToolRuntimeDescriptor(new ToolDefinition { Name = n }, poc, typeof(PocTools).GetMethod(n)!))
                 .ToList());
         }
     }

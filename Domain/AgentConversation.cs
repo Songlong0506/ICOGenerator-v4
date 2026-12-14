@@ -79,7 +79,7 @@ public class AgentConversation
     // lời bằng cách quét cụm "📎"/"đính kèm"/"gửi giúp" trên toàn bộ lượt BA cũ — tức app đoán lại chính
     // chuỗi SourceRequestTurn.Message mà nó tự phát ra. Hai chiều hỏng đều thật: một lượt BA vô tình có
     // chữ "đính kèm" là khoá vĩnh viễn đường xin file, còn sửa câu Message là mất dấu mọi lượt đã xin.
-    // Cờ được đặt MỘT LẦN lúc ghi lượt (xem BAChatService.ApplySourceRequestTurn) và mọi đường đọc sau
+    // Cờ được đặt MỘT LẦN lúc ghi lượt (xem BAChatTurnShaper.ApplySourceRequestTurn) và mọi đường đọc sau
     // chỉ đọc cột.
     //
     // FAIL-OPEN: mặc định false ⇒ lượt cũ không có cờ chỉ khiến BA có thể xin file thêm một lần, không

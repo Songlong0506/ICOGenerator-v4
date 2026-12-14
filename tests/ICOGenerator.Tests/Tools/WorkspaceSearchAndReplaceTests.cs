@@ -41,7 +41,7 @@ public class WorkspaceSearchAndReplaceTests : IDisposable
             .Build();
 
         // Hai dependency POC không nằm trên đường đi của các tool file (xem GitToolsRepoScopeTests).
-        var tools = new WorkspaceTools(config, new WorkspacePathResolver(config), null!, null!);
+        var tools = new WorkspaceTools(config, new WorkspacePathResolver(config));
         tools.SetWorkspace("proj");
         workspacePath = tools.CurrentWorkspacePath;
         return tools;

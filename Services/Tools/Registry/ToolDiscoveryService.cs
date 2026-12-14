@@ -15,6 +15,7 @@ public partial class ToolDiscoveryService
     public static Type[] ToolTypes =>
     [
         typeof(WorkspaceTools),
+        typeof(PocTools),
         typeof(CommandTools),
         typeof(GitTools)
     ];
@@ -35,8 +36,9 @@ public partial class ToolDiscoveryService
     {
         // Load every existing definition once and match in memory, rather than a DB round-trip per tool
         // method (one query each). The set is tiny and the (ServiceType, MethodName) pair is unique.
-        var existingByKey = (await _db.ToolDefinitions.ToListAsync())
-            .ToDictionary(x => (x.ServiceType, x.MethodName));
+        var definitions = await _db.ToolDefinitions.ToListAsync();
+        RehomeMovedTools(definitions);
+        var existingByKey = definitions.ToDictionary(x => (x.ServiceType, x.MethodName));
 
         var newlyAdded = new List<string>();
 
@@ -71,6 +73,39 @@ public partial class ToolDiscoveryService
         }
         await _db.SaveChangesAsync();
         return newlyAdded;
+    }
+
+    /// <summary>
+    /// Tool CHUYỂN LỚP (vd bộ tool POC tách từ <c>WorkspaceTools</c> sang <see cref="PocTools"/>): dòng
+    /// <c>ToolDefinition</c> cũ được ĐỔI <c>ServiceType</c> tại chỗ thay vì để đồng bộ tạo dòng mới. Giữ dòng
+    /// cũ là giữ Id ⇒ giữ nguyên tool đã gán cho từng agent và cờ <c>IsActive</c> admin đã đặt; tạo dòng mới
+    /// thì tool "xuất hiện lần đầu" ⇒ bị tự cấp lại cho các vai, còn dòng cũ mồ côi (ToolRegistry không còn
+    /// tìm thấy method ở lớp cũ).
+    /// <para>
+    /// Chỉ đổi khi chắc: lớp cũ KHÔNG còn method đó, và đúng MỘT lớp hiện tại có method cùng tên chưa có dòng.
+    /// </para>
+    /// </summary>
+    internal static void RehomeMovedTools(IReadOnlyCollection<ToolDefinition> definitions)
+    {
+        var current = ToolTypes
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .Where(m => m.GetCustomAttribute<DescriptionAttribute>() != null)
+                .Select(m => (Type: type.Name, Method: m.Name)))
+            .ToList();
+        var currentKeys = current.ToHashSet();
+        var taken = definitions.Select(d => (d.ServiceType, d.MethodName)).ToHashSet();
+
+        foreach (var def in definitions)
+        {
+            if (currentKeys.Contains((def.ServiceType, def.MethodName)))
+                continue;
+            var targets = current.Where(c => c.Method == def.MethodName && !taken.Contains(c)).ToList();
+            if (targets.Count != 1)
+                continue;
+            taken.Remove((def.ServiceType, def.MethodName));
+            def.ServiceType = targets[0].Type;
+            taken.Add((def.ServiceType, def.MethodName));
+        }
     }
 
     private static string SplitPascalCase(string input) =>
