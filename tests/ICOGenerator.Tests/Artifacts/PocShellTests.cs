@@ -34,6 +34,22 @@ public class PocShellTests : IDisposable
         Assert.Equal(PocShellSource.Compose(), PocShellSource.Compose());
     }
 
+    // Script của vỏ được nhúng vào MỘT thẻ <script> inline: "</script" đóng thẻ sớm, còn "<!--" (nhất là khi theo sau
+    // có "<script") đẩy trình phân tích HTML vào trạng thái escaped và nuốt mất thẻ đóng thật ⇒ cả vỏ chết với
+    // SyntaxError. Test Chromium tự bỏ qua khi máy không có trình duyệt nên luật này phải kiểm ngay trên nguồn.
+    [Fact]
+    public void ShellScripts_HaveNothingThatBreaksTheInlineScriptElement()
+    {
+        var offenders = Directory.GetFiles(Path.Combine(PocShellSource.Directory(), "scripts"), "*.js")
+            .SelectMany(f => File.ReadAllLines(f).Select((line, i) => (File: Path.GetFileName(f), Line: i + 1, Text: line)))
+            .Where(l => l.Text.Contains("<!--", StringComparison.Ordinal)
+                || l.Text.Contains("</script", StringComparison.OrdinalIgnoreCase))
+            .Select(l => $"{l.File}:{l.Line}: {l.Text.Trim()}")
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void Compose_StampsTheDesignSystemVersion()
     {

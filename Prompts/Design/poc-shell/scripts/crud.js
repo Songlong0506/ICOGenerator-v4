@@ -394,7 +394,7 @@
       // A POC never navigates: stop ANY other <form> from reloading the page on submit, and acknowledge it.
       document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!form || (form.hasAttribute && form.hasAttribute('data-crud-form'))) return; // CRUD forms handle themselves
+        if (!form || (form.hasAttribute && (form.hasAttribute('data-crud-form') || form.hasAttribute('data-poc-form')))) return; // CRUD và form runtime tự xử lý
         if (e.preventDefault) e.preventDefault();
         toast('Saved');
       });

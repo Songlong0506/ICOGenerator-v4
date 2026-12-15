@@ -152,9 +152,9 @@
       }
 
       // The frame's document: CSP first (no network, inline code only), then the tokens, the frame's base style, the
-      // widget's CSS and its code. "</" and "<!--" are written so they cannot close the inline element.
+      // widget's CSS and its code. "</" and "<!-" + "-" are written so they cannot close the inline element.
       function widgetSrcdoc(spec) {
-        function inert(text) { return String(text || '').replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--'); }
+        function inert(text) { return String(text || '').replace(/<\//g, '<\\/').replace(/<\!--/g, '<\\!--'); }
         return '<!DOCTYPE html><html><head><meta charset="utf-8">'
           + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:">'
           + '<style>' + widgetTokens() + '\n'
