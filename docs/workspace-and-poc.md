@@ -143,6 +143,8 @@ còn lại của app (`PocTemplate`, audit, runtime check, tool của agent) kh�
   `font-weight`, `line-height`, `border-radius`, `box-shadow`, `z-index`, `transition` phải đi qua `var(--…)`;
   mọi `var(--x)` dùng tới phải được định nghĩa; mọi file trong `styles/`/`scripts/` phải có trong manifest; ghép
   tất định, không `<link>`/`<script src>`/`url()` ra mạng. Biểu đồ SVG (`pocChart`) đọc màu từ token lúc vẽ.
+  Script trong `scripts/` không được chứa `<!--` hay `</script` (kể cả trong comment/regex): cả bộ được nhúng vào
+  một thẻ `<script>` inline, hai chuỗi đó làm trình phân tích HTML cắt thẻ sai chỗ và cả vỏ chết với `SyntaxError`.
 - Thêm một file CSS/JS: tạo trong `styles/`/`scripts/` rồi thêm vào `manifest.json` đúng vị trí thứ tự. Không đặt
   README/`.md` trong `Prompts/` — `PromptFileCatalog` coi mọi `.md` ở đó là prompt.
 - Khi agent đọc/tìm trong POC, các khối vendor nhúng và `<style>`/`<script>` của shell được gập (nhãn
