@@ -1351,7 +1351,7 @@ pollAgentStats();
 
     const COLOR = {
         Queued: '#64748B', Running: '#2563EB', Completed: '#16A34A',
-        Failed: '#DC2626', Canceled: '#64748B', WaitingForHuman: '#D97706', Retrying: '#2563EB',
+        Failed: '#DC2626', Canceled: '#64748B', WaitingForHuman: '#D97706',
         NotStarted: '#64748B'
     };
 
@@ -1494,7 +1494,7 @@ pollAgentStats();
             setReviseRounds(0, 0, false);
             setForms(false, false, false, false);
         } else {
-            // Running / Queued / Retrying...
+            // Running / Queued
             bannerEl.innerHTML = '';
             setReviseRounds(0, 0, false);
             setForms(false, false, false, false);

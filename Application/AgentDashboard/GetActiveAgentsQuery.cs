@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.AgentDashboard;
 
-/// <summary>Các agent đang có task chạy (Running/Retrying) của một project — đèn "đang chạy" trên dashboard.</summary>
+/// <summary>Các agent đang có task chạy (Running) của một project — đèn "đang chạy" trên dashboard.</summary>
 public class GetActiveAgentsQuery
 {
     private readonly AppDbContext _db;
@@ -17,7 +17,7 @@ public class GetActiveAgentsQuery
             .AsNoTracking()
             .Where(x => x.ProjectId == projectId
                         && x.AgentId != null
-                        && (x.Status == AgentTaskStatus.Running || x.Status == AgentTaskStatus.Retrying))
+                        && x.Status == AgentTaskStatus.Running)
             .OrderByDescending(x => x.StartedAt)
             .Select(x => new ActiveAgentVm(
                 x.AgentId!.Value,

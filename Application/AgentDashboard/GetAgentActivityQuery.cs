@@ -34,7 +34,7 @@ public class GetAgentActivityQuery
         var task = await _db.AgentTasks
             .AsNoTracking()
             .Where(x => x.ProjectId == projectId && x.AgentId == agentId)
-            .OrderByDescending(x => x.Status == AgentTaskStatus.Running || x.Status == AgentTaskStatus.Retrying)
+            .OrderByDescending(x => x.Status == AgentTaskStatus.Running)
             .ThenByDescending(x => x.StartedAt ?? x.CreatedAt)
             .Select(x => new
             {
@@ -55,7 +55,7 @@ public class GetAgentActivityQuery
                 null, null, null, null, null, null, 0, null,
                 Array.Empty<WorkflowProgressEventVm>(), afterSeq);
 
-        var isRunning = task.Status is AgentTaskStatus.Running or AgentTaskStatus.Retrying;
+        var isRunning = task.Status == AgentTaskStatus.Running;
 
         // Progress events are kept in-memory per workflow run; they are the agent's actual steps.
         var events = _progress.GetEvents(task.WorkflowRunId, afterSeq)

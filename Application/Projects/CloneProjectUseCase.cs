@@ -30,7 +30,7 @@ public enum CloneProjectResult
 ///    nó là tự sinh thêm một cửa vào bản demo mà người tạo link không hề biết.
 ///  • <b>Không chép task đang dở</b> — <c>AgentTaskWorker</c> poll <c>Status == Queued</c> TOÀN CỤC (không
 ///    theo project), nên một task Queued chép sang sẽ được nhặt ngay và bắn lời gọi LLM thật. Task ở
-///    Queued/Running/Retrying bị bỏ (chúng chưa có Output nào đáng giữ) và run của chúng thành Canceled.
+///    Queued/Running bị bỏ (chúng chưa có Output nào đáng giữ) và run của chúng thành Canceled.
 ///    Lưu ý <see cref="AgentTaskStatus"/> KHÔNG có giá trị Canceled — hủy là việc của
 ///    <see cref="WorkflowRunStatus"/>, xem ghi chú trong chính file enum đó.
 ///
