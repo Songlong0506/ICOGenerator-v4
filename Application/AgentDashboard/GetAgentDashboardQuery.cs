@@ -58,10 +58,9 @@ public class GetAgentDashboardQuery
             })
             .ToList();
 
-        var agents = await _db.Agents.AsNoTracking()
-            .Include(x => x.AgentTools)
-            .ThenInclude(x => x.ToolDefinition)
-            .ToListAsync();
+        // Không Include AgentTools/ToolDefinition: view chỉ đọc Id, RoleKey, Color của agent, còn mô tả tool
+        // (nvarchar(max), vài KB mỗi tool × mỗi agent) không hiện ở đâu trên dashboard.
+        var agents = await _db.Agents.AsNoTracking().ToListAsync();
 
         // Số liệu theo agent (token, số lời gọi, lần chạy gần nhất) lấy từ CHÍNH query mà trang poll mỗi 3s
         // — lần render đầu và các lần cập nhật sau dựng từ một nguồn, không thể lệch nhau.
@@ -87,8 +86,7 @@ public class GetAgentDashboardQuery
         // Skip regenerable dirs (node_modules/bin/obj/.git/.vs): once a project has run npm install /
         // dotnet build, those hold tens of thousands of files that would otherwise be enumerated on
         // every dashboard load — and rendered as document cards.
-        foreach (var filePath in Directory.EnumerateFiles(workspacePath, "*.*", SearchOption.AllDirectories)
-                     .Where(x => !WorkspaceFileFilter.IsInRegenerableDirectory(workspacePath, x)))
+        foreach (var filePath in WorkspaceFileFilter.EnumerateFiles(workspacePath))
         {
             var relativePath = Path.GetRelativePath(workspacePath, filePath);
             var pathParts = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

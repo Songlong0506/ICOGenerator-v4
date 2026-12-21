@@ -105,7 +105,11 @@ public class ListPocVariantsQuery
 
     public async Task<PocVariantPage?> ExecuteAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
-        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projectId, cancellationToken);
+        // Bảng poll 5 giây khi có biến thể đang chạy: chỉ cần Id/Name, không kéo cả entity Project.
+        var project = await _db.Projects.AsNoTracking()
+            .Where(p => p.Id == projectId)
+            .Select(p => new { p.Id, p.Name })
+            .FirstOrDefaultAsync(cancellationToken);
         if (project == null)
             return null;
 
@@ -153,9 +157,15 @@ public class ListPocVariantsQuery
                 Metrics: PocVariantMetrics.From(PocVerification.TryLoad(workspacePath))));
         }
 
+        // Không kéo Output (bàn giao của agent, nvarchar(max)) — bảng so sánh không hiện nó.
         var variants = await _db.PocVariants.AsNoTracking()
             .Where(v => v.ProjectId == projectId)
             .OrderByDescending(v => v.CreatedAt)
+            .Select(v => new
+            {
+                v.Id, v.ModelLabel, v.Status, v.Error, v.RequestedBy, v.CreatedAt, v.StartedAt, v.FinishedAt,
+                v.ModelCalls, v.PromptTokens, v.CompletionTokens, v.CostUsd
+            })
             .ToListAsync(cancellationToken);
 
         foreach (var v in variants)

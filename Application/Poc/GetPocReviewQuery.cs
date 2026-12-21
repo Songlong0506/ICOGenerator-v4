@@ -128,9 +128,12 @@ public class GetPocReviewQuery
 
     public async Task<PocReviewPage?> ExecuteAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
+        // Chỉ các cột trang cần: entity đầy đủ + Include(Documents) kéo Content/snapshot (nvarchar(max)) của
+        // MỌI phiên bản tài liệu, trong khi trang chỉ đọc Content của AI Design Spec mới nhất (BuildCoverage).
         var project = await _db.Projects.AsNoTracking()
-            .Include(x => x.Documents)
-            .FirstOrDefaultAsync(x => x.Id == projectId, cancellationToken);
+            .Where(x => x.Id == projectId)
+            .Select(x => new { x.Id, x.Name, x.UxBlueprint, x.PocAcceptedAtUtc, x.PocAcceptedBy })
+            .FirstOrDefaultAsync(cancellationToken);
         if (project == null)
             return null;
 
@@ -155,7 +158,13 @@ public class GetPocReviewQuery
 
         // Truy vết yêu cầu↔POC (U2): parse AI Design Spec (bản duyệt mới nhất) thành checklist — cùng
         // PocSpec mà audit dùng — để trang review nêu POC ĐÁNG LẼ phủ gì và quy tắc nào có kịch bản kiểm.
-        var coverage = BuildCoverage(project, scenarios);
+        var specFileName = _artifactCatalog.AiDesignSpec.FileName;
+        var specContent = await _db.ProjectDocuments.AsNoTracking()
+            .Where(d => d.ProjectId == projectId && d.FileName == specFileName)
+            .OrderByDescending(d => d.CreatedAt)
+            .Select(d => d.Content)
+            .FirstOrDefaultAsync(cancellationToken);
+        var coverage = BuildCoverage(specContent, scenarios);
 
         // Cùng điều kiện "đã thiết kế" với UxBlueprintBuilder.IsDesigned, nhưng chỉ parse một lần.
         var uxBlueprint = UxBlueprintBuilder.Parse(project.UxBlueprint);
@@ -218,13 +227,15 @@ public class GetPocReviewQuery
                     ReopenedLater: c.WithdrawnAtUtc != null || c.Status == PocCommentStatus.Open)).ToList());
 
         var rounds = new List<PocBuildRound>(snapshots.Count);
-        string? previousContent = null;
+        IReadOnlyList<string>? previousScreens = null;
         for (var i = 0; i < snapshots.Count; i++)
         {
             var snapshot = snapshots[i];
-            var content = PocSnapshots.TryReadContent(snapshot.FilePath);
-            var diff = i == 0 ? PocSnapshotDiff.Empty : PocSnapshots.Diff(previousContent, content);
-            previousContent = content;
+            // Mỗi bản chụp trích màn hình MỘT lần (có nhớ đệm) thay vì đọc cả file rồi quét regex hai lần
+            // (một lần làm "sau" của vòng này, một lần làm "trước" của vòng kế).
+            var screens = PocSnapshots.TryReadScreens(snapshot.FilePath);
+            var diff = i == 0 ? PocSnapshotDiff.Empty : PocSnapshots.DiffScreens(previousScreens, screens);
+            previousScreens = screens;
 
             var kind = PocBuildRoundKind.Unknown;
             string? typedFeedback = null, report = null;
@@ -250,14 +261,8 @@ public class GetPocReviewQuery
     // Nạp AI Design Spec mới nhất (mọi phiên bản), parse bằng chính PocSpec của audit, rồi cross-link mỗi
     // BR-n với các kịch bản UAT có RuleRefs chứa nó. Không có spec/parse rỗng ⇒ coverage rỗng (view tự ẩn
     // panel) — fail-open, không đổi hành vi cũ.
-    private PocReviewCoverage BuildCoverage(Domain.Project project, UatScenarioSet scenarios)
+    private static PocReviewCoverage BuildCoverage(string? specContent, UatScenarioSet scenarios)
     {
-        var specContent = project.Documents
-            .Where(d => d.FileName == _artifactCatalog.AiDesignSpec.FileName)
-            .OrderByDescending(d => d.CreatedAt)
-            .Select(d => d.Content)
-            .FirstOrDefault();
-
         var spec = PocSpec.Parse(specContent);
         if (spec.Screens.Count == 0 && spec.Rules.Count == 0)
             return new PocReviewCoverage(Array.Empty<string>(), Array.Empty<PocRuleCoverage>());

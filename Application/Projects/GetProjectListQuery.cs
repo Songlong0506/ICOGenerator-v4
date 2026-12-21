@@ -66,7 +66,17 @@ public class GetProjectListQuery
             .Take(pageSize)
             .Select(project => new
             {
-                Project = project,
+                // Chỉ các cột trang danh sách cần — entity đầy đủ kéo theo ~8 cột nvarchar(max) (bản đồ bao
+                // phủ, flow map, UX blueprint…) và giải mã GitAccessToken cho mỗi dòng mà view không dùng.
+                Project = new Domain.Project
+                {
+                    Id = project.Id,
+                    Name = project.Name,
+                    Description = project.Description,
+                    OrgUnitCode = project.OrgUnitCode,
+                    CreatedAt = project.CreatedAt,
+                    CreatedByUsername = project.CreatedByUsername
+                },
                 LatestWorkflowStatus = project.WorkflowRuns
                     .OrderByDescending(w => w.CreatedAt)
                     .Select(w => (WorkflowRunStatus?)w.Status)

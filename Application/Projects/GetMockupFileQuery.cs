@@ -27,7 +27,11 @@ public class GetMockupFileQuery
     /// </summary>
     public async Task<MockupFileResult?> ExecuteAsync(Guid projectId, int? version = null)
     {
-        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId);
+        // Chạy ở MỖI lần nạp iframe POC — chỉ cần Id/Name để ra thư mục workspace, không kéo cả entity.
+        var project = await _db.Projects.AsNoTracking()
+            .Where(x => x.Id == projectId)
+            .Select(x => new { x.Id, x.Name })
+            .FirstOrDefaultAsync();
         if (project == null)
             return null;
 

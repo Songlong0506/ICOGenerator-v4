@@ -40,7 +40,6 @@ public class GetRequirementWorkspaceQuery
                 .Where(c => c.Agent.RoleKey == AgentRoleKey.BusinessAnalyst)
                 .OrderBy(c => c.CreatedAt))
             .Include(x => x.WorkflowRuns.OrderBy(w => w.CreatedAt))
-            .Include(x => x.SourceFiles.OrderByDescending(s => s.CreatedAt))
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == projectId);
 
@@ -48,6 +47,36 @@ public class GetRequirementWorkspaceQuery
             return null;
 
         project.WorkflowRuns = VisibleRuns(project.WorkflowRuns, project.ConversationStartedAtUtc);
+
+        // Nguồn nạp riêng và KHÔNG kéo ExtractedText/VisionSummary (toàn văn PDF/Word, nvarchar(max)): trang chỉ
+        // liệt kê file và đọc bảng cột đã lưu — nội dung nguồn mở on-demand qua SourceContent.
+        project.SourceFiles = (await _db.ProjectSourceFiles
+                .AsNoTracking()
+                .Where(s => s.ProjectId == projectId)
+                .OrderByDescending(s => s.CreatedAt)
+                .Select(s => new
+                {
+                    s.Id, s.ProjectId, s.Kind, s.FileName, s.ContentType, s.SizeBytes, s.StoredPath,
+                    s.PageCount, s.ColumnMap, s.IsVisionSource, s.ScannedPageImageCount, s.UploadedByUserId, s.CreatedAt
+                })
+                .ToListAsync())
+            .Select(s => new ProjectSourceFile
+            {
+                Id = s.Id,
+                ProjectId = s.ProjectId,
+                Kind = s.Kind,
+                FileName = s.FileName,
+                ContentType = s.ContentType,
+                SizeBytes = s.SizeBytes,
+                StoredPath = s.StoredPath,
+                PageCount = s.PageCount,
+                ColumnMap = s.ColumnMap,
+                IsVisionSource = s.IsVisionSource,
+                ScannedPageImageCount = s.ScannedPageImageCount,
+                UploadedByUserId = s.UploadedByUserId,
+                CreatedAt = s.CreatedAt
+            })
+            .ToList();
 
         // Documents nạp riêng và KHÔNG kéo cột Content: trang chỉ liệt kê tab theo FileName/VersionName,
         // nội dung preview được fetch on-demand qua DocumentPreview — kéo Content (nvarchar(max)) của MỌI

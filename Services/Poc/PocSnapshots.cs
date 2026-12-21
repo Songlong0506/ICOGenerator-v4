@@ -143,8 +143,17 @@ public static partial class PocSnapshots
         if (string.IsNullOrWhiteSpace(previousHtml) || string.IsNullOrWhiteSpace(currentHtml))
             return PocSnapshotDiff.Empty;
 
-        var before = PocContentScreens.Extract(previousHtml);
-        var after = PocContentScreens.Extract(currentHtml);
+        return DiffScreens(PocContentScreens.Extract(previousHtml), PocContentScreens.Extract(currentHtml));
+    }
+
+    /// <summary>
+    /// Như <see cref="Diff"/> nhưng trên danh sách màn hình đã trích sẵn (từ <see cref="TryReadScreens"/>);
+    /// <c>null</c> ở một bên (không đọc được bản chụp) ⇒ không có gì để so.
+    /// </summary>
+    public static PocSnapshotDiff DiffScreens(IReadOnlyList<string>? before, IReadOnlyList<string>? after)
+    {
+        if (before == null || after == null)
+            return PocSnapshotDiff.Empty;
 
         var beforeKeys = before.Select(PocSpec.Key).ToHashSet(StringComparer.Ordinal);
         var afterKeys = after.Select(PocSpec.Key).ToHashSet(StringComparer.Ordinal);
@@ -153,6 +162,44 @@ public static partial class PocSnapshots
         var removed = before.Where(x => !afterKeys.Contains(PocSpec.Key(x))).Distinct().ToList();
 
         return new PocSnapshotDiff(added, removed);
+    }
+
+    // Bản chụp không đổi sau khi chụp (vòng mới là file mới), nên danh sách màn hình của mỗi file được nhớ
+    // theo (đường dẫn, mtime, kích thước): mở lại trang review không phải đọc + quét regex lại tới 10 file
+    // ~1 MB. File bị ghi lại (Reset rồi chụp lại cùng số vòng) đổi mtime/kích thước ⇒ tự đọc lại.
+    private const int MaxCachedScreenLists = 256;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime WrittenUtc, long Length, IReadOnlyList<string> Screens)> ScreensCache = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Danh sách màn hình của một bản chụp (cùng cách trích với <see cref="Diff"/>); thiếu file, file rỗng
+    /// hay lỗi IO ⇒ <c>null</c>.
+    /// </summary>
+    public static IReadOnlyList<string>? TryReadScreens(string filePath)
+    {
+        try
+        {
+            var info = new FileInfo(filePath);
+            if (!info.Exists)
+                return null;
+
+            if (ScreensCache.TryGetValue(filePath, out var cached)
+                && cached.WrittenUtc == info.LastWriteTimeUtc && cached.Length == info.Length)
+                return cached.Screens;
+
+            var content = File.ReadAllText(filePath);
+            if (string.IsNullOrWhiteSpace(content))
+                return null;
+
+            var screens = PocContentScreens.Extract(content);
+            if (ScreensCache.Count >= MaxCachedScreenLists)
+                ScreensCache.Clear();
+            ScreensCache[filePath] = (info.LastWriteTimeUtc, info.Length, screens);
+            return screens;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>Đọc nội dung một bản chụp; lỗi/thiếu file ⇒ <c>null</c>.</summary>
