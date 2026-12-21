@@ -1,5 +1,6 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Requirements.Chat;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements.Coverage;
 
@@ -180,7 +181,7 @@ public static class CoverageQuestionGuard
     // chung để nhận ra câu hỏi cũ mà model chép lại thay vì trỏ bằng số thứ tự.
     internal static string Comparable(string? text)
     {
-        var oneLine = string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var oneLine = TextClip.CollapseWhitespace(text);
         return oneLine.Trim('·', '-', '*', ' ', '.', ';', ',', '"', '“', '”').ToLowerInvariant();
     }
 

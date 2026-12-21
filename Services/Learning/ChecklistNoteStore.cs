@@ -5,6 +5,7 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Organization;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Learning;
 
@@ -257,8 +258,8 @@ public class ChecklistNoteStore
                 AgentId = agent.Id,
                 DepartmentCode = bucket,
                 Text = text.Length <= 400 ? text : text[..400],
-                Rationale = Clamp(Clean(lesson.Rationale), 600),
-                Evidence = Clamp(Clean(lesson.Evidence), 600),
+                Rationale = Clamp(TextClip.NullIfBlank(lesson.Rationale), 600),
+                Evidence = Clamp(TextClip.NullIfBlank(lesson.Evidence), 600),
                 SourceKind = sourceKind,
                 SourceProjectId = sourceProjectId,
                 Status = MinProjectsToActivate <= 1 ? ChecklistItemStatus.Active : ChecklistItemStatus.Pending,
@@ -434,7 +435,7 @@ public class ChecklistNoteStore
             ItemId = item.Id,
             ProjectId = projectId,
             SourceKind = sourceKind,
-            Evidence = Clamp(Clean(lesson.Evidence), 600),
+            Evidence = Clamp(TextClip.NullIfBlank(lesson.Evidence), 600),
             SeenAt = now
         });
         sighted.Add(item.Id);
@@ -472,11 +473,7 @@ public class ChecklistNoteStore
 
     // Bucket chung dùng NULL thống nhất ở mọi đường (query "không có phòng ban" và query bucket phòng ban
     // dùng chung một cột), nên chuỗi rỗng/space cũng phải quy về null.
-    internal static string? Normalize(string? departmentCode) =>
-        string.IsNullOrWhiteSpace(departmentCode) ? null : departmentCode.Trim();
-
-    private static string? Clean(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    internal static string? Normalize(string? departmentCode) => TextClip.NullIfBlank(departmentCode);
 
     // Model hay trả kèm dấu gạch đầu dòng của định dạng cũ — bỏ để Text là nội dung thuần.
     private static string CleanLine(string? value)

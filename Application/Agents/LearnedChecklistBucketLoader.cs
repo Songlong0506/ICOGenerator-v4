@@ -2,6 +2,7 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Learning;
 
 namespace ICOGenerator.Application.Agents;
 
@@ -15,7 +16,7 @@ internal static class LearnedChecklistBucketLoader
         if (!await db.Agents.AnyAsync(a => a.RoleKey == role, cancellationToken))
             return null;
 
-        var bucket = string.IsNullOrWhiteSpace(departmentCode) ? null : departmentCode.Trim();
+        var bucket = ChecklistNoteStore.Normalize(departmentCode);
         return await db.AgentChecklistItems
             .Where(x => x.Agent.RoleKey == role && x.DepartmentCode == bucket)
             .ToListAsync(cancellationToken);

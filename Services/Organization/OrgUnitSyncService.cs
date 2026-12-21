@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Organization;
 
@@ -104,11 +105,11 @@ public sealed class OrgUnitSyncService
 
     private static bool Apply(OrgUnitInfoResponse source, OrgUnit orgUnit)
     {
-        var displayName = Normalize(source.Name) ?? orgUnit.DisplayName;
-        var costCenter = Normalize(source.CostCenter);
-        var targetResponsible = Normalize(source.TargetResponsible);
-        var managerId = Normalize(source.TrgtManagerLId);
-        var typeOrganize = Normalize(source.TypeOrganize);
+        var displayName = TextClip.NullIfBlank(source.Name) ?? orgUnit.DisplayName;
+        var costCenter = TextClip.NullIfBlank(source.CostCenter);
+        var targetResponsible = TextClip.NullIfBlank(source.TargetResponsible);
+        var managerId = TextClip.NullIfBlank(source.TrgtManagerLId);
+        var typeOrganize = TextClip.NullIfBlank(source.TypeOrganize);
 
         var changed = orgUnit.DisplayName != displayName
             || orgUnit.CostCenter != costCenter
@@ -126,7 +127,4 @@ public sealed class OrgUnitSyncService
         orgUnit.TypeOrganize = typeOrganize;
         return true;
     }
-
-    internal static string? Normalize(string? value)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

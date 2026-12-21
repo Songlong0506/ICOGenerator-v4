@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Services.Repositories;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Application.Projects;
 
@@ -33,7 +34,7 @@ public class UpdateDeliveryConfigUseCase
 
         // Chặn ở form chứ không để tới bước PR: tên nhánh thành đối số của git (`git init -b`, `checkout`),
         // và một giá trị sai chỉ lộ ra ở bước CUỐI pipeline.
-        var baseBranch = Normalize(vm.GitBaseBranch);
+        var baseBranch = TextClip.NullIfBlank(vm.GitBaseBranch);
         if (baseBranch != null && !ProjectGitSettings.IsValidBranchName(baseBranch))
             return UpdateDeliveryConfigResult.InvalidBaseBranch;
 
@@ -41,21 +42,18 @@ public class UpdateDeliveryConfigUseCase
         project.IsUseBoschTemplate = vm.IsUseBoschTemplate;
 
         // Chuẩn hóa chuỗi rỗng/khoảng trắng về null để "chưa nhập" và "" là một trạng thái duy nhất.
-        project.BackendGitUrl = Normalize(vm.BackendGitUrl);
-        project.FrontendGitUrl = Normalize(vm.FrontendGitUrl);
+        project.BackendGitUrl = TextClip.NullIfBlank(vm.BackendGitUrl);
+        project.FrontendGitUrl = TextClip.NullIfBlank(vm.FrontendGitUrl);
         project.GitBaseBranch = baseBranch;
-        project.GitUsername = Normalize(vm.GitUsername);
+        project.GitUsername = TextClip.NullIfBlank(vm.GitUsername);
 
         // Token: tích "xoá" thắng; ô trống = giữ token đã lưu (trang không render lại token cũ).
         if (vm.ClearGitAccessToken)
             project.GitAccessToken = null;
-        else if (Normalize(vm.GitAccessToken) is { } token)
+        else if (TextClip.NullIfBlank(vm.GitAccessToken) is { } token)
             project.GitAccessToken = token;
 
         await _db.SaveChangesAsync();
         return UpdateDeliveryConfigResult.Updated;
     }
-
-    private static string? Normalize(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -3,6 +3,7 @@ using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using static ICOGenerator.Services.Common.TextClip;
 using static ICOGenerator.Services.Requirements.RequirementText;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Requirements.Maps;
 
@@ -151,7 +152,7 @@ public static class ReportMapBuilder
     /// </summary>
     public static string DashboardName(string? proposed)
     {
-        var name = Clip(string.Join(' ', (proposed ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), MaxDashboardNameChars).Trim();
+        var name = Clip(TextClip.CollapseWhitespace(proposed), MaxDashboardNameChars).Trim();
         if (name.Length == 0)
             return DefaultDashboard;
 

@@ -1,4 +1,5 @@
 using System.Text;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Repositories;
 
@@ -46,12 +47,12 @@ public static class ProjectRepositoryLayout
         bool useBoschTemplate, string? backendGitUrl, string? frontendGitUrl)
     {
         if (!useBoschTemplate)
-            return [new ProjectRepositorySlot("src", SourceRelativePath, Normalize(backendGitUrl))];
+            return [new ProjectRepositorySlot("src", SourceRelativePath, TextClip.NullIfBlank(backendGitUrl))];
 
         return
         [
-            new ProjectRepositorySlot(BoschTemplateSeeder.BackendFolderName, BackendRelativePath, Normalize(backendGitUrl)),
-            new ProjectRepositorySlot(BoschTemplateSeeder.FrontendFolderName, FrontendRelativePath, Normalize(frontendGitUrl))
+            new ProjectRepositorySlot(BoschTemplateSeeder.BackendFolderName, BackendRelativePath, TextClip.NullIfBlank(backendGitUrl)),
+            new ProjectRepositorySlot(BoschTemplateSeeder.FrontendFolderName, FrontendRelativePath, TextClip.NullIfBlank(frontendGitUrl))
         ];
     }
 
@@ -97,7 +98,4 @@ public static class ProjectRepositoryLayout
         return sb.ToString();
     }
 
-    // Trim + coi chuỗi trắng như chưa cấu hình (ô nhập ở Agent Dashboard cho phép để trống).
-    private static string? Normalize(string? url) =>
-        string.IsNullOrWhiteSpace(url) ? null : url.Trim();
 }

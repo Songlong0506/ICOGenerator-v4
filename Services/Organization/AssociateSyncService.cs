@@ -1,6 +1,7 @@
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using Microsoft.EntityFrameworkCore;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Organization;
 
@@ -157,15 +158,15 @@ public sealed class AssociateSyncService
 
     private static bool Apply(EmployeeInfoResponse employee, Associate associate)
     {
-        var displayName = OrgUnitSyncService.Normalize(employee.EmployeeName) ?? associate.DisplayName;
+        var displayName = TextClip.NullIfBlank(employee.EmployeeName) ?? associate.DisplayName;
         var gender = employee.Gender is { } value ? value.ToString() : associate.Gender;
-        var globalId = OrgUnitSyncService.Normalize(employee.GlobalId);
-        var userId = OrgUnitSyncService.Normalize(employee.UserId);
-        var orgUnitCode = OrgUnitSyncService.Normalize(employee.OrgUnitId);
-        var organizationUnit = OrgUnitSyncService.Normalize(employee.OrganizationUnit);
-        var email = OrgUnitSyncService.Normalize(employee.Email);
-        var position = OrgUnitSyncService.Normalize(employee.Position);
-        var costcenter = OrgUnitSyncService.Normalize(employee.Costcenter);
+        var globalId = TextClip.NullIfBlank(employee.GlobalId);
+        var userId = TextClip.NullIfBlank(employee.UserId);
+        var orgUnitCode = TextClip.NullIfBlank(employee.OrgUnitId);
+        var organizationUnit = TextClip.NullIfBlank(employee.OrganizationUnit);
+        var email = TextClip.NullIfBlank(employee.Email);
+        var position = TextClip.NullIfBlank(employee.Position);
+        var costcenter = TextClip.NullIfBlank(employee.Costcenter);
 
         var changed = associate.DisplayName != displayName
             || associate.Gender != gender

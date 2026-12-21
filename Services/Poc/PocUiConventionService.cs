@@ -11,6 +11,7 @@ using ICOGenerator.Services.Prompts;
 using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Poc;
 
@@ -240,13 +241,13 @@ public class PocUiConventionService
     private static PocUiConventionSet Merge(PocUiConventionSet harvested, PocUiConventionSet existing)
     {
         var capturedBefore = existing.Conventions
-            .GroupBy(c => Normalize(c.Text), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(c => TextClip.CollapseWhitespace(c.Text), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Min(c => c.CapturedAtUtc), StringComparer.OrdinalIgnoreCase);
 
         var now = DateTime.UtcNow;
         foreach (var c in harvested.Conventions)
         {
-            c.CapturedAtUtc = capturedBefore.TryGetValue(Normalize(c.Text ?? string.Empty), out var before) ? before : now;
+            c.CapturedAtUtc = capturedBefore.TryGetValue(TextClip.CollapseWhitespace(c.Text ?? string.Empty), out var before) ? before : now;
         }
 
         return Sanitize(harvested);
@@ -263,7 +264,7 @@ public class PocUiConventionService
         foreach (var c in set.Conventions ?? new List<PocUiConvention>())
         {
             var text = (c.Text ?? string.Empty).Trim();
-            if (text.Length == 0 || !seen.Add(Normalize(text)))
+            if (text.Length == 0 || !seen.Add(TextClip.CollapseWhitespace(text)))
                 continue;
 
             c.Text = text;
@@ -286,8 +287,6 @@ public class PocUiConventionService
         set.Conventions = kept;
         return set;
     }
-
-    private static string Normalize(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private string GetConventionPath(Guid projectId, string projectName)
     {

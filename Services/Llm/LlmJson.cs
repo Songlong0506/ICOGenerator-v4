@@ -22,20 +22,27 @@ public static class LlmJson
     public static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     /// <summary>
+    /// Bỏ hàng rào <c>```json … ```</c> model hay bọc quanh phản hồi (đã trim). Không có hàng rào đóng thì để
+    /// nguyên — phần còn lại tự xử lý chuỗi đó.
+    /// </summary>
+    public static string StripCodeFence(string? text)
+    {
+        var s = (text ?? string.Empty).Trim();
+        if (!s.StartsWith("```", StringComparison.Ordinal))
+            return s;
+        var firstNewLine = s.IndexOf('\n');
+        var lastFence = s.LastIndexOf("```", StringComparison.Ordinal);
+        return firstNewLine >= 0 && lastFence > firstNewLine ? s[(firstNewLine + 1)..lastFence].Trim() : s;
+    }
+
+    /// <summary>
     /// Bóc object JSON đầu tiên (cân bằng ngoặc) ra khỏi phản hồi, bỏ hàng rào ```json và văn dẫn quanh nó.
     /// Trả chuỗi RỖNG khi không có <c>'{'</c> (model trả văn xuôi) hoặc ngoặc không cân (phản hồi bị cắt
     /// giữa chừng) — caller coi rỗng là "không có JSON ở đây" thay vì nhận nửa object.
     /// </summary>
     public static string ExtractObject(string? text)
     {
-        text = (text ?? string.Empty).Trim();
-        if (text.StartsWith("```"))
-        {
-            var firstNewLine = text.IndexOf('\n');
-            var lastFence = text.LastIndexOf("```", StringComparison.Ordinal);
-            if (firstNewLine >= 0 && lastFence > firstNewLine)
-                text = text.Substring(firstNewLine + 1, lastFence - firstNewLine - 1).Trim();
-        }
+        text = StripCodeFence(text);
 
         var start = text.IndexOf('{');
         if (start < 0) return string.Empty;

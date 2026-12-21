@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ICOGenerator.Contracts.Poc;
+using ICOGenerator.Services.Llm;
 
 namespace ICOGenerator.Services.Poc.Spec;
 
@@ -38,7 +39,7 @@ public static class PocSpecStore
         }
         try
         {
-            var spec = JsonSerializer.Deserialize<PocScreenSpec>(Unwrap(json), Json);
+            var spec = JsonSerializer.Deserialize<PocScreenSpec>(LlmJson.StripCodeFence(json), Json);
             if (spec == null)
                 error = "The screen spec is not a JSON object.";
             return spec;
@@ -57,7 +58,7 @@ public static class PocSpecStore
             return null;
         try
         {
-            return JsonSerializer.Deserialize<T>(Unwrap(json), Json);
+            return JsonSerializer.Deserialize<T>(LlmJson.StripCodeFence(json), Json);
         }
         catch (JsonException ex)
         {
@@ -79,14 +80,4 @@ public static class PocSpecStore
         return File.WriteAllTextAsync(fullPath, Serialize(spec), cancellationToken);
     }
 
-    // Model đôi khi bọc JSON trong ```json … ``` — bóc ra thay vì bắt gửi lại.
-    private static string Unwrap(string json)
-    {
-        var s = json.Trim();
-        if (!s.StartsWith("```", StringComparison.Ordinal))
-            return s;
-        var firstNewline = s.IndexOf('\n');
-        var lastFence = s.LastIndexOf("```", StringComparison.Ordinal);
-        return firstNewline > 0 && lastFence > firstNewline ? s[(firstNewline + 1)..lastFence].Trim() : s;
-    }
 }

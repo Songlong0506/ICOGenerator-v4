@@ -56,7 +56,7 @@ public static class PocUiLanguageCheck
 
         void Add(string text, string kind)
         {
-            text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            text = TextClip.CollapseWhitespace(text);
             if (text.Length == 0 || !HasVietnamese(text) || !seen.Add(text))
                 return;
             offenders.Add($"'{Shorten(text)}' ({kind})");

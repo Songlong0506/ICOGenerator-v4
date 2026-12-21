@@ -42,6 +42,10 @@ public static class TextClip
         return one.Length <= max ? one : one[..(max - 1)] + "…";
     }
 
+    /// <summary>Chuỗi đã trim, hoặc <c>null</c> khi rỗng/toàn khoảng trắng — "ô để trống = chưa có giá trị".</summary>
+    public static string? NullIfBlank(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     /// <summary>Gộp MỌI cụm khoảng trắng (cả xuống dòng, tab) về một dấu cách và bỏ khoảng trắng hai đầu.</summary>
     public static string CollapseWhitespace(string? text)
         => string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
