@@ -575,15 +575,13 @@ Các builder áp cùng bộ luật, vì chúng hỏng theo cùng một kiểu:
   UX vì thế không có cờ ấy: một tác vụ chỉ rời danh mục khi NGUỒN của nó biến mất (bước luồng không còn, báo
   cáo bị loại) — xem [Bản thiết kế UX](#bản-thiết-kế-ux-ba-dựng-danh-mục-tác-vụ-uiux-tổ-chức-màn-hình). Cờ
   `included` của bảng báo cáo luôn ra `true` (`ReportMapBuilder.Build`).
-- **Bản kể cũ là CHỮ, nhưng trên màn hình nó là THẺ.** Hội thoại cũ còn những lượt người dùng GỬI BẢNG (bảng
-  phân quyền, bảng màn hình, bảng báo cáo, bảng luồng) — tin nhắn chữ do app soạn thay. Không đường nào sinh
-  thêm chúng nữa; `wwwroot/js/table-submission.js` chỉ dựng lại các bản cũ thành thẻ có cấu trúc (bảng phân
-  quyền là **ma trận** chức năng × vai trò…) để lịch sử vẫn đọc được. Thẻ chỉ là cách HIỂN THỊ: nó đọc ngược
-  chính `<p>` chữ gốc, nên transcript và mọi tầng chắt lọc không đổi; không khớp khuôn thì bong bóng rơi về chữ
-  thường. Phía server, lượt gửi bảng cũ được nhận ra bằng cụm mở đầu `TableSubmission.Prefix` ở mọi ngôn ngữ
-  (`UserTurnOrigin.IsTableSubmission`) — dấu hiệu duy nhất còn lại sau khi cột bảng trên lượt BA đã gỡ — để nó
-  không bị coi là lời người dùng tự gõ (hồ sơ user) hay câu trả lời cho câu hỏi đứng trước (`AskedQuestionHistory`).
-- **Lượt trả lời câu hỏi CHỌN NHIỀU cũng lên thẻ, cùng file JS đó.** "Gửi các lựa chọn" gửi đi các chip đã
+- **Lượt gửi bảng cũ là CHỮ.** Hội thoại cũ còn những lượt người dùng GỬI BẢNG (bảng luồng; bảng phân quyền,
+  màn hình, báo cáo chỉ có ở DB trước baseline migration nên không còn) — tin nhắn chữ do app soạn thay. Không
+  đường nào sinh thêm chúng nữa và trên màn hình chúng hiện là chữ thường. Phía server, lượt gửi bảng cũ được
+  nhận ra bằng cụm mở đầu `TableSubmission.Prefix` ở mọi ngôn ngữ (`UserTurnOrigin.IsTableSubmission`) — dấu
+  hiệu duy nhất còn lại sau khi cột bảng trên lượt BA đã gỡ — để nó không bị coi là lời người dùng tự gõ (hồ sơ
+  user) hay câu trả lời cho câu hỏi đứng trước (`AskedQuestionHistory`).
+- **Lượt trả lời câu hỏi CHỌN NHIỀU lên thẻ** (`wwwroot/js/table-submission.js`). "Gửi các lựa chọn" gửi đi các chip đã
   tích nối bằng `", "`, mà mỗi chip là cả một câu *"<tên> — để <mục đích>"* và hay tự chứa dấu phẩy — ba
   báo cáo đọc ra thành một dòng chạy dài không thấy ranh giới. Bong bóng vì vậy hiện thành thẻ **«Các lựa
   chọn đã tích»**: mỗi lựa chọn một dòng (tên đậm, mục đích ở dòng phụ), lời gõ ở ô "Ý khác" là dòng cuối
