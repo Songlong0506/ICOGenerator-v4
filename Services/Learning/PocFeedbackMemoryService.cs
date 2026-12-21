@@ -63,6 +63,15 @@ public class PocFeedbackMemoryService
     {
         try
         {
+            // Hỏi cờ bằng MỘT cột trước (xem ChecklistGapMemoryService.TryHarvestAsync): hàng đợi hầu như
+            // luôn rỗng ở lần nhặt task, không đáng nạp nguyên dòng Project.
+            var pending = await _db.Projects.AsNoTracking()
+                .Where(p => p.Id == projectId)
+                .Select(p => p.PendingPocFeedbackHarvest)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!pending)
+                return;
+
             var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == projectId, cancellationToken);
             if (project == null || !project.PendingPocFeedbackHarvest)
                 return;

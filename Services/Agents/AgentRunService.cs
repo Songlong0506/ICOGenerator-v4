@@ -76,7 +76,11 @@ public class AgentRunService
         Action<string>? onToken = null, Guid? workflowRunId = null, CancellationToken cancellationToken = default,
         AgentRunOverrides? overrides = null, AgentRunCheckpointScope? checkpoint = null)
     {
-        var project = await _db.Projects.FindAsync([projectId], cancellationToken) ?? throw new InvalidOperationException("Project not found.");
+        // Chỉ cần Id + Name (thư mục workspace) — không nạp nguyên dòng Project với các cột JSON lớn.
+        var project = await _db.Projects.AsNoTracking()
+            .Where(p => p.Id == projectId)
+            .Select(p => new { p.Id, p.Name })
+            .FirstOrDefaultAsync(cancellationToken) ?? throw new InvalidOperationException("Project not found.");
         var agent = await _db.Agents.Include(x => x.AiModel).FirstAsync(x => x.Id == agentId, cancellationToken);
         // Model của lượt này: ghi đè (thử model, xem AgentRunOverrides) hoặc model gán cho agent.
         var model = overrides?.Model ?? agent.AiModel

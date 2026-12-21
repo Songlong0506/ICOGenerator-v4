@@ -85,6 +85,15 @@ public class ChecklistGapMemoryService
     {
         try
         {
+            // Hỏi hàng đợi bằng MỘT cột trước: chạy ở mọi lần nhặt task nên hầu như luôn rỗng, và nạp nguyên
+            // dòng Project (UxBlueprint, FlowMap, bản đồ bao phủ… vài trăm KB) chỉ để đọc một cờ là phí.
+            var pending = await _db.Projects.AsNoTracking()
+                .Where(p => p.Id == projectId)
+                .Select(p => p.PendingChecklistHarvestVersion)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(pending))
+                return;
+
             var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == projectId, cancellationToken);
             if (project == null || string.IsNullOrWhiteSpace(project.PendingChecklistHarvestVersion))
                 return;
