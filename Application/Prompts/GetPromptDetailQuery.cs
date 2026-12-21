@@ -59,9 +59,16 @@ public class GetPromptDetailQuery
             return null;
 
         var key = promptKey.Trim();
+        // Chỉ bản ACTIVE cần Content (nội dung đang dùng); danh sách phiên bản chỉ hiện metadata. Kéo toàn văn
+        // mọi phiên bản (danh sách dài thêm sau mỗi lần lưu) là phí — CASE trong SQL trả null cho bản khác.
         var versions = await _db.PromptTemplateVersions.AsNoTracking()
             .Where(v => v.PromptKey == key)
             .OrderByDescending(v => v.VersionNumber)
+            .Select(v => new
+            {
+                v.Id, v.VersionNumber, v.ChangeNote, v.IsActive, v.CreatedByUsername, v.CreatedAt,
+                Content = v.IsActive ? v.Content : null
+            })
             .ToListAsync(cancellationToken);
 
         var fileExists = _catalog.Exists(key);

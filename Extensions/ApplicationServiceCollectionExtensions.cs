@@ -139,7 +139,29 @@ public static class ApplicationServiceCollectionExtensions
         services.AddWorkflowServices(configuration);
         services.AddTemplateServices();
         services.AddOrganizationSyncServices(configuration, connectionString);
+        services.AddStaticAssetCompression();
 
+        return services;
+    }
+
+    // Nén file tĩnh (css/js/svg/json…) bằng Brotli/Gzip. Program.cs chỉ bật middleware cho request tới file
+    // tĩnh — HTML/JSON động KHÔNG nén để không mở đường tấn công kiểu BREACH lên trang có antiforgery token.
+    // Mức Optimal: ~3–6 ms mỗi file lớn (requirements.js 199 KB → ~57 KB); Fastest của Brotli chỉ còn ~82 KB. File
+    // có ?v được trình duyệt cache vĩnh viễn nên nén chỉ chạy ở lượt tải đầu / sau deploy.
+    private static IServiceCollection AddStaticAssetCompression(this IServiceCollection services)
+    {
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+            options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+            options.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
+                .Concat(["image/svg+xml"]);
+        });
+        services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(
+            o => o.Level = System.IO.Compression.CompressionLevel.Optimal);
+        services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(
+            o => o.Level = System.IO.Compression.CompressionLevel.Optimal);
         return services;
     }
 

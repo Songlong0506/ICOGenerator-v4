@@ -233,5 +233,5 @@
 @if (hasActive)
 {
     @* Run chạy nền vài phút tới vài chục phút: làm mới thô mỗi 10 giây là đủ, không cần endpoint poll riêng. *@
-    <script>setTimeout(function () { location.reload(); }, 10000);</script>
+    <script>setTimeout(function () { whenPageVisible().then(function () { location.reload(); }); }, 10000);</script>
 }

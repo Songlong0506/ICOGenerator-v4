@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"]</title>
+    @* Không có icon riêng: khai báo rỗng để trình duyệt khỏi hỏi /favicon.ico (404 qua cả auth + log) mỗi lần tải trang. *@
+    <link rel="icon" href="data:," />
     @* Trang của người được gửi link chia sẻ: KHÔNG dùng _Layout vì layout chính mang sidebar điều hướng
        toàn hệ thống (Projects/Agents/Settings/Audit…) — người xem bản demo không có tài khoản, hiện các
        mục đó vừa vô nghĩa vừa để lộ bề mặt quản trị. Ở đây chỉ có đúng nội dung họ cần. *@

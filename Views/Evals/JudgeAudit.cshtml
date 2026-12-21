@@ -187,5 +187,5 @@
 
 @if (active)
 {
-    <script>setTimeout(function () { location.reload(); }, 10000);</script>
+    <script>setTimeout(function () { whenPageVisible().then(function () { location.reload(); }); }, 10000);</script>
 }

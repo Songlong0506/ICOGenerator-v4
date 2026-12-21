@@ -138,6 +138,18 @@ hơn — và file tải về phải được đối xử như chính nội dung 
 
 ---
 
+## File tĩnh: cache và nén
+
+- **Cache**: mọi thẻ `<script>`/`<link>` dùng `asp-append-version` (`?v=<hash>`) nên URL đổi khi file đổi; `Program.cs`
+  trả `Cache-Control: public, max-age=31536000, immutable` cho các URL đó, và cho file dưới `/lib` gọi kèm query
+  (font `bootstrap-icons.woff2?<hash phiên bản>` do CSS của thư viện gọi). URL không query giữ hành vi mặc định.
+- **Nén**: Brotli/Gzip mức `Optimal` (`AddStaticAssetCompression`, vài ms mỗi file) chỉ áp cho request có phần mở rộng file — tức
+  file tĩnh. HTML/JSON động **không** nén vì trang mang antiforgery token (rủi ro kiểu BREACH). Ví dụ:
+  `requirements.js` 199 KB → ~57 KB khi tải. App đứng sau IIS (ASP.NET Core Module) nên nén tĩnh của IIS không
+  chạm tới các file này — nén nằm trong app.
+- Layout khai báo `<link rel="icon" href="data:,">`: app không có favicon, khai báo rỗng để trình duyệt khỏi gọi
+  `/favicon.ico` (một 404 đi qua auth + log) ở mỗi lần tải trang.
+
 ## Kiểm tra môi trường triển khai (nút Test Environment)
 
 Trang **Settings** có nút **Test Environment** (quyền `SettingsManage`): chạy một lượt kiểm tra mọi thứ app cần

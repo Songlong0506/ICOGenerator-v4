@@ -54,7 +54,11 @@ public class GetDocumentPreviewQuery
 
     private async Task<DocumentPreviewVm?> PreviewWorkspaceFileAsync(Guid projectId, string relativePath)
     {
-        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId);
+        // Chỉ cần Id + Name (thư mục workspace): không kéo các cột JSON lớn của Project.
+        var project = await _db.Projects.AsNoTracking()
+            .Where(x => x.Id == projectId)
+            .Select(x => new { x.Id, x.Name })
+            .FirstOrDefaultAsync();
         if (project == null)
             return null;
 
@@ -84,6 +88,8 @@ public class GetDocumentPreviewQuery
         return new DocumentPreviewVm(Path.GetFileName(fullPath), html);
     }
 
+    private const int PreviewChars = 12000;
+
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".cs", ".css", ".csv", ".html", ".htm", ".js", ".json", ".md", ".sql", ".txt", ".xml", ".yml", ".yaml"
@@ -102,8 +108,14 @@ public class GetDocumentPreviewQuery
 
         try
         {
-            var content = File.ReadAllText(fullPath);
-            return content.Length > 12000 ? content[..12000] + "\n...[truncated]" : content;
+            // Chỉ đọc đủ 12.000 ký tự (+1 để biết còn nữa không) thay vì cả file — preview không bao giờ hiện
+            // quá ngần đó. StreamReader mặc định = cùng cách dò encoding/BOM với File.ReadAllText.
+            using var reader = new StreamReader(fullPath);
+            var buffer = new char[PreviewChars + 1];
+            var read = reader.ReadBlock(buffer, 0, buffer.Length);
+            return read > PreviewChars
+                ? new string(buffer, 0, PreviewChars) + "\n...[truncated]"
+                : new string(buffer, 0, read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -29,7 +29,11 @@ public class GetImplementationSourceQuery
 
     public async Task<ImplementationSourceResult?> ExecuteAsync(Guid projectId)
     {
-        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId);
+        // Chỉ cần Id + Name (thư mục workspace): không kéo các cột JSON lớn của Project.
+        var project = await _db.Projects.AsNoTracking()
+            .Where(x => x.Id == projectId)
+            .Select(x => new { x.Id, x.Name })
+            .FirstOrDefaultAsync();
         if (project == null)
             return null;
 

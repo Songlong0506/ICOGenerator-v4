@@ -72,11 +72,18 @@ try
     // Mọi thẻ <script>/<link> của layout và view đều có asp-append-version (?v=<hash nội dung>) ⇒ file đổi là
     // URL đổi, nên các URL đó cache được vĩnh viễn — mỗi lượt chuyển trang không còn ~8 request 304 chỉ để
     // hỏi lại "file có đổi không". URL không có ?v giữ nguyên hành vi cũ.
+    // Nén CHỈ áp cho file tĩnh (có phần mở rộng, không phải route MVC): HTML/JSON động giữ nguyên không nén
+    // vì trang có antiforgery token (BREACH). Xem AddStaticAssetCompression.
+    app.UseWhen(ctx => Path.HasExtension(ctx.Request.Path.Value), branch => branch.UseResponseCompression());
     app.UseStaticFiles(new StaticFileOptions
     {
         OnPrepareResponse = ctx =>
         {
-            if (ctx.Context.Request.Query.ContainsKey("v"))
+            // Font của thư viện dưới /lib được CSS của chính thư viện gọi kèm hash phiên bản (vd
+            // bootstrap-icons.woff2?e3485…) — query đó đổi theo phiên bản nên cũng cache vĩnh viễn được.
+            var request = ctx.Context.Request;
+            if (request.Query.ContainsKey("v")
+                || (request.Path.StartsWithSegments("/lib") && request.QueryString.HasValue))
                 ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
         }
     });
