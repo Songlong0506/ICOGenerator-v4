@@ -188,8 +188,7 @@ public class WorkspaceTools
     public string ListFiles()
     {
         EnsureWorkspace();
-        var files = Directory.EnumerateFiles(CurrentWorkspacePath, "*.*", SearchOption.AllDirectories)
-            .Where(x => !WorkspaceFileFilter.IsInRegenerableDirectory(CurrentWorkspacePath, x))
+        var files = WorkspaceFileFilter.EnumerateFiles(CurrentWorkspacePath)
             .Select(x => Path.GetRelativePath(CurrentWorkspacePath, x)).Take(500).ToList();
         return files.Count == 0 ? "No files found." : string.Join(Environment.NewLine, files);
     }
@@ -198,8 +197,7 @@ public class WorkspaceTools
     public string SearchFiles(string keyword)
     {
         EnsureWorkspace();
-        var files = Directory.EnumerateFiles(CurrentWorkspacePath, "*.*", SearchOption.AllDirectories)
-            .Where(x => !WorkspaceFileFilter.IsInRegenerableDirectory(CurrentWorkspacePath, x))
+        var files = WorkspaceFileFilter.EnumerateFiles(CurrentWorkspacePath)
             .Select(x => Path.GetRelativePath(CurrentWorkspacePath, x))
             .Where(x => x.Contains(keyword, StringComparison.OrdinalIgnoreCase)).Take(100).ToList();
         return files.Count == 0 ? "No matched files." : string.Join(Environment.NewLine, files);
@@ -254,7 +252,9 @@ public class WorkspaceTools
         var truncated = false;
         var shellMatches = 0;
 
-        var files = singleFile ? new[] { root } : Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories);
+        // Cắt nhánh node_modules/bin/obj ngay khi duyệt; vẫn kiểm theo gốc workspace cho ca pathFilter trỏ
+        // vào BÊN TRONG một thư mục như vậy (gốc duyệt khi đó đã nằm dưới nó).
+        var files = singleFile ? new[] { root } : WorkspaceFileFilter.EnumerateFiles(root);
         foreach (var file in files)
         {
             if (WorkspaceFileFilter.IsInRegenerableDirectory(CurrentWorkspacePath, file)) continue;

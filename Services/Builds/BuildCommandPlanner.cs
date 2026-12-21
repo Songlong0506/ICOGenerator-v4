@@ -104,8 +104,7 @@ public static class BuildCommandPlanner
     {
         try
         {
-            return Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories)
-                .Where(f => !WorkspaceFileFilter.IsInRegenerableDirectory(root, f))
+            return WorkspaceFileFilter.EnumerateFiles(root, pattern)
                 .Where(f => Depth(root, f) <= MaxProbeDepth)
                 .OrderBy(f => Depth(root, f))
                 .ThenBy(f => f, StringComparer.OrdinalIgnoreCase)

@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 namespace ICOGenerator.Services.Artifacts;
 
 /// <summary>
@@ -30,5 +32,35 @@ public static class WorkspaceFileFilter
                 return true;
 
         return false;
+    }
+
+    /// <summary>
+    /// Như <c>Directory.EnumerateFiles(rootPath, searchPattern, SearchOption.AllDirectories)</c> (cùng cách
+    /// khớp mẫu, cùng thứ tự, cùng đường dẫn trả về) nhưng KHÔNG ĐI VÀO các thư mục tái sinh được. Lọc sau
+    /// khi liệt kê như trước thì vẫn phải duyệt hết node_modules/bin/obj (hàng chục nghìn mục sau một lần
+    /// <c>npm install</c>) chỉ để bỏ đi — cắt nhánh ngay khi gặp thư mục là bỏ hẳn phần duyệt đó.
+    /// </summary>
+    public static IEnumerable<string> EnumerateFiles(string rootPath, string searchPattern = "*")
+    {
+        var expression = FileSystemName.TranslateWin32Expression(searchPattern);
+        var ignoreCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+        // Tuỳ chọn giống hệt Directory.EnumerateFiles bản có SearchOption (EnumerationOptions.Compatible):
+        // không bỏ file ẩn/hệ thống, lỗi quyền truy cập vẫn ném ra như cũ.
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = false,
+            AttributesToSkip = 0,
+            MatchType = MatchType.Win32
+        };
+
+        return new FileSystemEnumerable<string>(rootPath, (ref FileSystemEntry entry) => entry.ToSpecifiedFullPath(), options)
+        {
+            ShouldIncludePredicate = (ref FileSystemEntry entry) =>
+                !entry.IsDirectory && FileSystemName.MatchesWin32Expression(expression, entry.FileName, ignoreCase),
+            ShouldRecursePredicate = (ref FileSystemEntry entry) =>
+                !RegenerableDirectories.Contains(entry.FileName.ToString())
+        };
     }
 }

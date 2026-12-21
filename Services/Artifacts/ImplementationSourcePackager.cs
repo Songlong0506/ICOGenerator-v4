@@ -20,9 +20,7 @@ public class ImplementationSourcePackager
         if (!Directory.Exists(sourcePath))
             return null;
 
-        var files = Directory.EnumerateFiles(sourcePath, "*", SearchOption.AllDirectories)
-            .Where(file => !WorkspaceFileFilter.IsInRegenerableDirectory(sourcePath, file))
-            .ToList();
+        var files = WorkspaceFileFilter.EnumerateFiles(sourcePath).ToList();
 
         if (files.Count == 0)
             return null;
