@@ -1224,27 +1224,6 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="fi
     color: var(--muted);
 }
 
-/* ---------- Chat / Requirements ---------- */
-.chat { min-height: 620px; display: flex; flex-direction: column; }
-
-.msg { max-width: 75%; padding: 16px; margin: 12px 0; border: 1px solid transparent; }
-.msg.ba { border-color: var(--line); background: #fff; }
-.msg.you { align-self: flex-end; background: var(--bosch-blue-tint); }
-
-.chatbox {
-    margin-top: auto;
-    display: flex;
-    gap: 10px;
-    border: 1px solid var(--line);
-    padding: 12px;
-    background: #fff;
-}
-
-.chatbox input { border: 0; background: transparent; }
-.chatbox input:focus { box-shadow: none; background: transparent; padding-bottom: 9px; }
-
-.bottom { margin-top: 24px; }
-
 /* ============================================================
    Tools selector (Agents view)
    ============================================================ */

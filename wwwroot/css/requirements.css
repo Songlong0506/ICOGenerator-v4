@@ -2355,18 +2355,8 @@
 .tsub-legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .tsub-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--slate-300); }
 
-.tsub-group { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-    .tsub-group > summary {
-        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-        padding: 7px 10px; cursor: pointer; list-style: none;
-    }
-    .tsub-group > summary::-webkit-details-marker { display: none; }
-    .tsub-group > summary::before { content: "▸"; display: inline-block; color: var(--muted); transition: transform .15s; }
-    .tsub-group[open] > summary::before { transform: rotate(90deg); }
-    .tsub-group[open] > summary { border-bottom: 1px solid var(--line); background: var(--slate-50); }
-    .tsub-group-name { font-weight: 600; color: var(--ink); }
-    .tsub-group-meta { color: var(--muted); font-size: 12px; }
-    .tsub-group > .tsub-table { border: 0; border-radius: 0; }
+.tsub-group-name { font-weight: 600; color: var(--ink); }
+.tsub-group-meta { color: var(--muted); font-size: 12px; }
 
 .tsub-table {
     width: 100%; border-collapse: collapse; background: var(--surface);

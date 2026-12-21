@@ -465,8 +465,6 @@ body.log-fullscreen-open { overflow: hidden; }
 }
 
 /* ===== Cấu hình delivery: form TeamDev điền Generation Mode + Backend/Frontend Git ===== */
-.delivery-config { margin-bottom: 18px; }
-
 /* Hàng đầu dashboard: "Cấu hình delivery" (co giãn) + "Total Tokens Used" (giữ bề rộng nội dung,
    dính lề phải nhờ margin-left:auto nên vẫn nằm bên phải khi đứng một mình). */
 .dashboard-top-row { display: flex; align-items: stretch; gap: 18px; margin-bottom: 18px; }
