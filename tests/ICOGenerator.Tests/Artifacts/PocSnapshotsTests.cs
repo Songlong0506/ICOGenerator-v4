@@ -135,4 +135,26 @@ public class PocSnapshotsTests : IDisposable
         Assert.False(PocSnapshots.Diff(null, Html("A")).HasChanges);
         Assert.False(PocSnapshots.Diff(Html("A"), null).HasChanges);
     }
+
+    // Trang review đọc màn hình của mỗi bản chụp qua TryReadScreens (có nhớ đệm) — phải ra đúng diff như
+    // khi so hai nội dung, và file bị ghi lại thì không được trả danh sách cũ trong bộ nhớ đệm.
+    [Fact]
+    public void TryReadScreens_DiffsLikeContent_AndRereadsRewrittenFile()
+    {
+        WriteMockup("Đăng nhập", "Danh sách đơn");
+        var v1 = PocSnapshots.TryCapture(_workspace, MockupPath)!;
+        WriteMockup("Đăng nhập", "Duyệt đơn");
+        var v2 = PocSnapshots.TryCapture(_workspace, MockupPath)!;
+
+        var diff = PocSnapshots.DiffScreens(PocSnapshots.TryReadScreens(v1.FilePath), PocSnapshots.TryReadScreens(v2.FilePath));
+        Assert.Equal(["Duyệt đơn"], diff.AddedScreens);
+        Assert.Equal(["Danh sách đơn"], diff.RemovedScreens);
+
+        File.WriteAllText(v2.FilePath, Html("Đăng nhập", "Duyệt đơn", "Báo cáo tháng"));
+        File.SetLastWriteTimeUtc(v2.FilePath, DateTime.UtcNow.AddMinutes(1));
+        Assert.Contains("Báo cáo tháng", PocSnapshots.TryReadScreens(v2.FilePath)!);
+
+        Assert.Null(PocSnapshots.TryReadScreens(Path.Combine(_workspace, "missing.html")));
+        Assert.False(PocSnapshots.DiffScreens(null, ["A"]).HasChanges);
+    }
 }
