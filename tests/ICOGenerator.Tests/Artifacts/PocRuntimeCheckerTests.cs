@@ -263,6 +263,30 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CaptureScreenshots_KeepsOnlyTheImagesVisualQaReads_InCaptureOrder()
+    {
+        // Mười màn > trần ảnh của Visual QA: chỉ ngần ấy ảnh ĐẦU được chụp thật (desktop trước), đúng những ảnh
+        // PocVisualReviewer gửi cho model — ảnh điện thoại phía sau không còn bị mã hoá rồi vứt.
+        var sections = string.Concat(Enumerable.Range(1, 10).Select(i =>
+            $"<section class=\"page-view{(i == 1 ? " active" : "")}\" data-view=\"Man {i}\"><h1>Screen {i}</h1></section>"));
+        var html = Shell
+            .Replace("<section class=\"page-view active\" data-view=\"Trang chủ\"><h1>Home</h1></section>", sections)
+            .Replace("<section class=\"page-view\" data-view=\"Danh sách\"><h1>List</h1></section>", "")
+            .Replace("{SCRIPT}", "");
+        var path = Path.Combine(_dir, "poc-demo.html");
+        await File.WriteAllTextAsync(path, html);
+
+        var report = await _checker.CheckAsync(path, captureScreenshots: true);
+        if (!report.Ran)
+            return;
+
+        Assert.Equal(
+            Enumerable.Range(1, PocVisualReviewer.MaxImages).Select(i => $"Man {i}"),
+            report.Screenshots.Select(s => s.Screen));
+        Assert.All(report.Screenshots, s => Assert.True(s.Png.Length > 0));
+    }
+
+    [Fact]
     public async Task WithoutCaptureFlag_NoScreenshots()
     {
         var report = await CheckHtmlAsync(Shell.Replace("{SCRIPT}", ""));
