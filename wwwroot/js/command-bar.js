@@ -1,14 +1,10 @@
 /* Command bar — hành vi client-side dùng chung cho mẫu Bosch (_CommandBar.cshtml).
  *
  * Mỗi <div class="command-bar" data-cbar> có thể trỏ tới một bảng/danh sách qua
- * data-cbar-target (CSS selector). Trên phần tử đó, thanh cung cấp:
- *   • tìm kiếm  — [data-cbar-search]  lọc hàng theo văn bản
- *   • sắp xếp   — [data-cbar-sort]    sắp xếp hàng theo cột (data-col)
- * Ngoài ra, độc lập với target:
- *   • menu Sort  — [data-cbar-menu] mở/đóng, đóng khi bấm ra ngoài / nhấn Escape
+ * data-cbar-target (CSS selector). Ô [data-cbar-search] lọc hàng của phần tử đó theo văn bản.
  *
  * Hàng dữ liệu = <tbody> <tr> với bảng (bỏ qua tr có data-cbar-skip), hoặc phần tử
- * con trực tiếp với danh sách. Không đụng tới bộ lọc server: search/sort chỉ tác động
+ * con trực tiếp với danh sách. Không đụng tới bộ lọc server: tìm kiếm chỉ tác động
  * lên các hàng đang render ở client.
  */
 (function () {
@@ -26,12 +22,6 @@
         return Array.prototype.filter.call(target.children, function (el) {
             return !el.classList.contains('cbar-empty-row') && !el.hasAttribute('data-cbar-skip');
         });
-    }
-
-    // Giá trị so sánh khi sắp xếp (chỉ áp dụng cho bảng): ô data-sort nếu có, không thì text.
-    function cellText(row, col) {
-        var cell = row.cells && row.cells[col];
-        return cell ? (cell.getAttribute('data-sort') || cell.textContent || '').trim() : '';
     }
 
     function ensureEmptyRow(target) {
@@ -106,84 +96,10 @@
                 if (e.key === 'Enter') e.preventDefault();
             });
         }
-
-        // ---- Sắp xếp ----
-        bar.querySelectorAll('[data-cbar-sort]').forEach(function (item) {
-            item.addEventListener('click', function () {
-                if (!target) return;
-                var col = parseInt(item.getAttribute('data-col') || '0', 10);
-                var dir = item.getAttribute('data-dir') === 'desc' ? -1 : 1;
-                var numeric = item.getAttribute('data-numeric') === '1';
-
-                var rows = rowsOf(target);
-                rows.sort(function (a, b) {
-                    var av = cellText(a, col), bv = cellText(b, col);
-                    if (numeric) {
-                        var an = parseFloat(av.replace(/[^0-9.\-]/g, '')) || 0;
-                        var bn = parseFloat(bv.replace(/[^0-9.\-]/g, '')) || 0;
-                        return (an - bn) * dir;
-                    }
-                    return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true }) * dir;
-                });
-
-                var parent = rows.length ? rows[0].parentNode : null;
-                if (parent) {
-                    rows.forEach(function (r) { parent.appendChild(r); });
-                    var empty = parent.querySelector('.cbar-empty-row');
-                    if (empty) parent.appendChild(empty);
-                }
-
-                // Sau khi sắp xếp lại DOM, dựng lại trang hiện hành.
-                if (window.BoschPager) { window.BoschPager.refresh(target); }
-
-                // Đánh dấu tuỳ chọn đang chọn trong menu.
-                var menu = item.closest('.cbar-menu');
-                if (menu) menu.querySelectorAll('[data-cbar-sort]').forEach(function (i) { i.classList.toggle('active', i === item); });
-                closeMenu(item.closest('[data-cbar-menu]'));
-            });
-        });
-    }
-
-    // ---- Menu thả (Sort, overflow) ----
-    function closeMenu(wrap) {
-        if (!wrap) return;
-        var btn = wrap.querySelector('[data-cbar-menu-toggle]');
-        var menu = wrap.querySelector('.cbar-menu');
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-        if (btn) btn.classList.remove('open');
-        if (menu) menu.hidden = true;
-    }
-
-    function initMenus(root) {
-        root.querySelectorAll('[data-cbar-menu]').forEach(function (wrap) {
-            var btn = wrap.querySelector('[data-cbar-menu-toggle]');
-            var menu = wrap.querySelector('.cbar-menu');
-            if (!btn || !menu) return;
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                var willOpen = menu.hidden;
-                // Đóng mọi menu khác trước.
-                document.querySelectorAll('.command-bar [data-cbar-menu]').forEach(closeMenu);
-                if (willOpen) {
-                    menu.hidden = false;
-                    btn.setAttribute('aria-expanded', 'true');
-                    btn.classList.add('open');
-                }
-            });
-        });
     }
 
     function init() {
         document.querySelectorAll('.command-bar[data-cbar]').forEach(initBar);
-        initMenus(document);
-
-        // Đóng menu khi bấm ra ngoài hoặc nhấn Escape.
-        document.addEventListener('click', function () {
-            document.querySelectorAll('.command-bar [data-cbar-menu]').forEach(closeMenu);
-        });
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') document.querySelectorAll('.command-bar [data-cbar-menu]').forEach(closeMenu);
-        });
     }
 
     if (document.readyState === 'loading') {
