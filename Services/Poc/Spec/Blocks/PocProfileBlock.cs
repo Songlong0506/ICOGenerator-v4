@@ -221,7 +221,7 @@ internal sealed class PocProfileBlock : PocObjectBlockModule
         foreach (var r in related)
         {
             var mine = Mine(kit, obj, person, record, r);
-            tabs.Add((PocSpecModel.Slug(r.Object.Name), Plural(r.Object.Name) + (mine.Count > 0 ? " · " + mine.Count : string.Empty), RelatedList(kit, r.Object, mine)));
+            tabs.Add((PocSpecModel.Slug(r.Object.Name), Plural(r.Object.Name) + (mine.Count > 0 ? " · " + mine.Count : string.Empty), RelatedList(r.Object, mine)));
         }
         sb.Append("<div class=\"prof-tabs\" role=\"tablist\">");
         for (var i = 0; i < tabs.Count; i++)
@@ -241,7 +241,7 @@ internal sealed class PocProfileBlock : PocObjectBlockModule
     }
 
     /// <summary>Bản ghi của người đó trong một đối tượng liên quan: dòng chính (tiêu đề hoặc đầu nội dung), trạng thái, giờ.</summary>
-    private static string RelatedList(PocRenderKit kit, UxObject o, List<IReadOnlyDictionary<string, JsonElement>> mine)
+    private static string RelatedList(UxObject o, List<IReadOnlyDictionary<string, JsonElement>> mine)
     {
         if (mine.Count == 0)
             return "<div class=\"prof-card prof-none\">Nothing here yet.</div>";

@@ -17,7 +17,7 @@ public static class PocSpecDefaults
         return screen.Pattern switch
         {
             UxPattern.Dashboard => Dashboard(model, screen),
-            UxPattern.Report => Report(model, obj),
+            UxPattern.Report => Report(obj),
             // Dạng màn mà bố cục là MỘT khối trên đối tượng của màn: module của khối đó tự khai (PocBlockInfo.Patterns).
             _ when obj != null && PocBlockCatalog.ForPattern(screen.Pattern) is { } module => One(module.Info.Type, obj),
             UxPattern.MasterData => MasterData(model, screen, obj),
@@ -87,7 +87,7 @@ public static class PocSpecDefaults
         return blocks;
     }
 
-    private static List<PocBlock> Report(PocSpecModel model, UxObject? obj)
+    private static List<PocBlock> Report(UxObject? obj)
     {
         if (obj == null)
             return new List<PocBlock>();

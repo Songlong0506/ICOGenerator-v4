@@ -48,8 +48,6 @@ internal static class PocBlockCatalog
     public static PocBlockModule? Find(string? type) =>
         type != null && ByType.TryGetValue(type, out var module) ? module : null;
 
-    public static bool IsObjectBound(string? type) => Find(type)?.Info.ObjectBound == true;
-
     /// <summary>Khối làm bố cục mặc định (một khối trên đối tượng của màn) cho dạng màn này. <c>null</c> ⇒ không có.</summary>
     public static PocBlockModule? ForPattern(string? pattern) =>
         Modules.FirstOrDefault(m => m.Info.Patterns.Contains(pattern ?? string.Empty, StringComparer.Ordinal));
