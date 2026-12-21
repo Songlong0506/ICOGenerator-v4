@@ -28,6 +28,21 @@ function antiForgeryToken() {
     return el ? el.value : "";
 }
 
+// Chờ tới khi tab đang được xem. Các vòng poll gọi hàm này trước mỗi nhịp: tab nằm nền thì không gửi
+// request nào (trước đây một tab Agent Dashboard bỏ quên vẫn gọi 3 endpoint mỗi ~3 giây), và nhịp đầu
+// tiên sau khi người dùng quay lại chạy NGAY — không phải đợi hết chu kỳ mới thấy số mới.
+function whenPageVisible() {
+    if (document.visibilityState !== "hidden") return Promise.resolve();
+    return new Promise(resolve => {
+        const onChange = () => {
+            if (document.visibilityState === "hidden") return;
+            document.removeEventListener("visibilitychange", onChange);
+            resolve();
+        };
+        document.addEventListener("visibilitychange", onChange);
+    });
+}
+
 // Thời điểm UTC từ server → chuỗi giờ địa phương của trình duyệt; giá trị hỏng → chuỗi rỗng.
 function formatLocalTime(utc) {
     const d = new Date(utc);

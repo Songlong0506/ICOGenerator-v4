@@ -155,7 +155,8 @@
 
         if (document.querySelector('tr[data-run-id][data-live="true"]')) {
             pollLiveRuns();
-            setInterval(pollLiveRuns, POLL_INTERVAL_MS);
+            // Tab nằm nền thì bỏ nhịp; quay lại tab là nhịp kế tiếp lấy trạng thái mới.
+            setInterval(function () { if (document.visibilityState !== 'hidden') pollLiveRuns(); }, POLL_INTERVAL_MS);
         }
     });
 

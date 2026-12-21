@@ -1094,6 +1094,7 @@ document.querySelectorAll('#logs-filters .logs-filter-input').forEach(function (
 // Icon feed dùng eventIconHtml() (Bootstrap Icons) khai báo ở site.js.
 
 async function pollActiveAgents() {
+    await whenPageVisible();
     let active = [];
     try {
         const response = await fetch(appUrl(`/AgentDashboard/ActiveAgents?projectId=${PROJECT_ID}`));
@@ -1119,6 +1120,7 @@ async function pollActiveAgents() {
 }
 
 async function pollAgentStats() {
+    await whenPageVisible();
     let data;
     try {
         const response = await fetch(appUrl(`/AgentDashboard/AgentStats?projectId=${PROJECT_ID}`));
@@ -1428,6 +1430,7 @@ pollAgentStats();
     }
 
     async function poll() {
+        await whenPageVisible();
         let data;
         try {
             const response = await fetch(appUrl(`/AgentDashboard/WorkflowStatus?projectId=${PROJECT_ID}`));

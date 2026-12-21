@@ -103,7 +103,15 @@
             .catch(function () { /* fail-open */ });
     });
 
-    // Nạp lần đầu + poll định kỳ.
-    refresh();
-    setInterval(refresh, POLL_MS);
+    // Chuông đang bị ẩn (_Layout đặt display:none) ⇒ không ai thấy badge lẫn danh sách: đừng gọi Feed ở
+    // mỗi lần tải trang và mỗi 30 giây. Bỏ display:none là chuông tự chạy lại như cũ.
+    if (getComputedStyle(root).display === "none") return;
+
+    // Nạp lần đầu + poll định kỳ; tab nằm nền thì bỏ nhịp (whenPageVisible ở site.js).
+    async function pollLoop() {
+        await whenPageVisible();
+        refresh();
+        setTimeout(pollLoop, POLL_MS);
+    }
+    pollLoop();
 })();

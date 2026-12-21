@@ -80,7 +80,7 @@ Nếu một class không rơi gọn vào bước nào ở trên thì nhiều kh�
 | `BAAgentResolver` | `Services/Requirements/` | mọi chỗ cần agent BA (kể cả `WorkflowOrchestrator`, các vòng học) — cùng thứ tự, cùng định nghĩa "đã cấu hình model" |
 | `ChecklistLessonDistiller` | `Services/Learning/` | lời gọi LLM + đường lùi parse chung của ba vòng học (`ChecklistGap`/`PocFeedback`/`StageRevision`MemoryService) |
 | `DocumentFigures` | `Services/Requirements/Sources/` | trần số hình, luật chọn hình lớn nhất, tên file `figure-{n}` và mốc `[Hình n]` chung cho Word/HTML/PDF |
-| `site.js`: `escapeHtml`, `antiForgeryToken`, `formatLocalTime` | `wwwroot/js/` | nạp ở mọi trang qua layout — đừng định nghĩa lại `esc`/`escapeHtml` cục bộ |
+| `site.js`: `escapeHtml`, `antiForgeryToken`, `formatLocalTime`, `whenPageVisible` | `wwwroot/js/` | nạp ở mọi trang qua layout — đừng định nghĩa lại `esc`/`escapeHtml` cục bộ; vòng poll mới `await whenPageVisible()` trước mỗi nhịp để tab nằm nền không gọi server |
 | `RequirementText.Normalize/OneLine` | `Services/Requirements/` | `Normalize` là phép SO KHỚP của mọi bảng chốt — hai bản khác nhau ⇒ cùng dữ liệu vào hai bảng lại khớp/không khớp khác nhau (đã từng: ba bản có chốt null, ba bản không) |
 | `PocCommentDigest` | `Services/Poc/` | định dạng dòng ghi chú POC là hợp đồng với bốn prompt |
 | `ProcessRunner` | `Services/Common/` | chạy tiến trình ngoài có timeout, kill cả cây và trần output — tự dựng `Process` lại là quay về lỗi `GitCli` treo khi seed repo |
