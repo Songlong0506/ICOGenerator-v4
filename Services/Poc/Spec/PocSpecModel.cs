@@ -78,18 +78,61 @@ public sealed class PocSpecModel
     {
         if (obj.Fields.Count == 0)
             return null;
-        return obj.Fields.FirstOrDefault(f => f.System && !string.IsNullOrWhiteSpace(f.Format))
-               ?? obj.Fields.FirstOrDefault(f => EndsWithAny(f.Name, "ID", "Code", "No", "No.", "Number", "Mã"))
-               ?? obj.Fields[0];
+        // Mã hệ thống: chữ/số có mẫu — không bao giờ là trường trạng thái (ca E2E "Bosch Connect": Group có "Status"
+        // hệ thống mang format, bảng ghép tên nhóm dưới tiêu đề "Status" và cột trạng thái hiện hai lần).
+        var status = StatusField(obj);
+        return obj.Fields.FirstOrDefault(f => f.System && !string.IsNullOrWhiteSpace(f.Format) && f != status
+                                              && f.Type is UxFieldType.Text or UxFieldType.Number
+                                              && !f.Name.Trim().Equals("Status", StringComparison.OrdinalIgnoreCase))
+               // Tên kết thúc ID/Code/No là mã — nhưng một SỐ không duy nhất thì là con số đếm, không phải mã: ca E2E
+               // "MES Pushbelt" — "Attempt Number" (lần kiểm thứ mấy) thành khoá, khung chi tiết lấy chữ "3" làm tiêu đề.
+               ?? obj.Fields.FirstOrDefault(f => EndsWithAny(f.Name, "ID", "Code", "No", "No.", "Number", "Mã")
+                                                 && (f.Type == UxFieldType.Text || f.Type == UxFieldType.Number && (f.Unique || f.System)))
+               // Trường đầu tiên chỉ làm khoá khi nó là chữ/số. Một người, một tham chiếu, một lựa chọn lặp lại giữa các
+               // bản ghi: ca E2E "Bosch Connect" v4 — hai lời mời kết bạn cùng id "Nguyen Minh Tri" (Recipient), mọi tin
+               // của một hội thoại cùng id "CONV-0001" (Conversation); nút trên thẻ chạy nhầm bản ghi. Không có ⇒ null,
+               // id dòng là mã băm ổn định của bản ghi (PocRenderKit.RowId).
+               ?? (obj.Fields[0].Type is UxFieldType.Text or UxFieldType.Number ? obj.Fields[0] : null);
     }
 
     /// <summary>Trường TÊN của bản ghi (dòng phụ của ô hai dòng): trường văn bản đầu tiên khác trường khoá.</summary>
     public static UxField? TitleField(UxObject obj)
     {
         var key = KeyField(obj);
+        // Khoá TỰ NÓ là tên ("Line Name", "Tên máy") thì không có trường tên nào khác: ca E2E "MES Pushbelt" — trường
+        // chữ kế tiếp "Current Order" thành tên của line, thẻ và trạm làm việc ghi "LSX-1001" thay cho "RING-01".
+        if (key != null && NameLike.IsMatch(key.Name))
+            return null;
         return obj.Fields.FirstOrDefault(f => f != key && f.Type == UxFieldType.Text && !f.System)
                ?? obj.Fields.FirstOrDefault(f => f != key && f.Type == UxFieldType.Text);
     }
+
+    /// <summary>
+    /// Các trường GHÉP thành tên gọi của một bản ghi KHÔNG có trường khoá: tối đa hai trường tham chiếu / chữ / người
+    /// (không hệ thống, không trạng thái) đầu tiên — "ELEMENT-02 · LSX-1007" cho một lần kiểm mẫu đầu (line + lệnh).
+    /// Có khoá ⇒ rỗng. Runtime đọc nó qua khoá <c>label</c> của <c>pocData</c> (<c>rtKeyText</c>) để tiêu đề khung chi
+    /// tiết không bao giờ là mã băm của dòng.
+    /// </summary>
+    public static List<UxField> CaptionFields(UxObject obj)
+    {
+        if (KeyField(obj) != null)
+            return new List<UxField>();
+        var status = StatusField(obj);
+        return obj.Fields.Where(f => f != status && !f.System && f.Type is UxFieldType.Reference or UxFieldType.Text or UxFieldType.User)
+            .Take(2).ToList();
+    }
+
+    /// <summary>Tên gọi một bản ghi: giá trị khoá, không có khoá thì các trường <see cref="CaptionFields"/> nối " · ".</summary>
+    public static string Caption(UxObject obj, IReadOnlyDictionary<string, JsonElement> record)
+    {
+        var key = KeyField(obj);
+        if (key != null)
+            return Raw(record, key.Name);
+        return string.Join(" · ", CaptionFields(obj).Select(f => Raw(record, f.Name)).Where(v => v.Trim().Length > 0));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex NameLike = new(@"(\bname$|^name\b|^tên\b)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Trường xuất hiện trên form tạo/sửa: trường người dùng nhập + trường tính ra (chỉ đọc). Trường hệ thống tự điền thì không.</summary>
     public static IEnumerable<UxField> FormFields(UxObject obj) => obj.Fields.Where(f => !f.System);
@@ -194,6 +237,9 @@ public sealed class PocSpecModel
                     : text;
             case UxFieldType.Bool:
                 return raw is "true" or "True" or "1" or "yes" or "Yes" ? "Yes" : "No";
+            case UxFieldType.DateTime:
+                // Dữ liệu mẫu viết yyyy-MM-ddTHH:mm (chuẩn máy); màn hiện "yyyy-MM-dd HH:mm" — chữ "T" là của máy, không của người đọc.
+                return raw.Length > 10 && raw[10] == 'T' ? raw[..10] + " " + raw[11..] : raw;
             default:
                 return raw;
         }

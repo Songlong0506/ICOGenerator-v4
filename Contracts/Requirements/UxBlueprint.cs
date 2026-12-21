@@ -328,21 +328,34 @@ public static class UxPattern
     public const string Tree = "tree";               // cây phân cấp / sơ đồ tổ chức (đối tượng có hình dạng cây)
     public const string Timeline = "timeline";       // dòng thời gian / Gantt (bản ghi trải từ ngày → đến ngày)
     public const string Graph = "graph";             // sơ đồ quan hệ: các nút nối nhau (đối tượng có hình dạng mạng)
+    public const string Gallery = "gallery";         // lưới thẻ để DUYỆT / CHỌN / MUA: ảnh bìa, giá/con số nổi bật, hành động trên thẻ
+    public const string Feed = "feed";               // dòng bài đăng kiểu mạng xã hội: thẻ bài (người đăng, giờ, nội dung, ảnh), cảm xúc, bình luận, chia sẻ
+    public const string Chat = "chat";               // nhắn tin: danh sách hội thoại bên trái, luồng bong bóng + ô soạn tin bên phải
+    public const string Profile = "profile";         // trang cá nhân: ảnh bìa + ảnh đại diện + nút, tab Giới thiệu / các bản ghi của người đó
+    public const string Notifications = "notifications"; // hộp thông báo của MỘT người: dòng thông báo, chấm chưa đọc, tab All / Unread
+    public const string Station = "station";         // trạm làm việc tại chỗ (tablet ở line, kiosk, quầy): MỘT bản ghi mỗi lần, trạng thái to, vài nút cực to chạm bằng găng
+    public const string Display = "display";         // màn hiển thị treo tường / TV (andon, bảng điều phối): chỉ đọc, chữ số khổng lồ, ô tô màu theo trạng thái, tự cập nhật, chế độ toàn màn hình
 
     public static readonly string[] All =
-        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report, Library, Tree, Timeline, Graph };
+        { Dashboard, List, ListDetail, Detail, Form, Wizard, Queue, Board, Calendar, MasterData, Report, Library, Tree, Timeline, Graph, Gallery, Feed, Chat, Profile, Notifications, Station, Display };
 
     /// <summary>
     /// Dạng màn đóng vai "NHÀ" của một đối tượng — nơi người dùng tìm thấy bản ghi đó và LÀM VIỆC trên nó.
     /// <see cref="Library"/> cố ý không nằm đây: nó là chỗ ĐỌC của những vai không làm việc trên bản ghi, nên
     /// không tính là màn danh sách thứ hai (<c>duplicate-home</c>) và không bao giờ là chỗ đặt nút tạo/sửa/duyệt.
     /// <see cref="Graph"/> cũng không: sơ đồ quan hệ là chỗ NHÌN các bản ghi nối nhau, bản ghi vẫn được tìm và sửa ở
-    /// màn nhà của đối tượng.
+    /// màn nhà của đối tượng. <see cref="Gallery"/> thì CÓ: người duyệt lưới thẻ cũng làm việc trên bản ghi (giữ hàng,
+    /// đặt chỗ, đăng/sửa tin của mình) — nó là màn nhà dạng thẻ, khác <see cref="Library"/> ở chỗ chở hành động.
+    /// <see cref="Feed"/>, <see cref="Chat"/>, <see cref="Profile"/> cũng CÓ: bài đăng, tin nhắn, hồ sơ được tạo, sửa,
+    /// bày tỏ cảm xúc, báo cáo ngay trên chính màn đó — chúng là màn nhà của ứng dụng mạng xã hội.
+    /// <see cref="Station"/> và <see cref="Display"/> cố ý KHÔNG: chúng là cách bày cùng đối tượng cho một THIẾT BỊ tại
+    /// hiện trường (tablet ở line, TV treo tường) — line vẫn có màn nhà (bảng trạng thái, danh sách) để quản lý, nên
+    /// một trạm làm việc / một màn andon không phải "màn danh sách thứ hai" (<c>duplicate-home</c>).
     /// </summary>
-    public static readonly string[] Home = { List, ListDetail, Board, Calendar, MasterData, Tree, Timeline };
+    public static readonly string[] Home = { List, ListDetail, Board, Calendar, MasterData, Tree, Timeline, Gallery, Feed, Chat, Profile, Notifications };
 
     /// <summary>Dạng màn mở được trang chi tiết / trang nhập liệu (<c>drilldown</c>) của đối tượng.</summary>
-    public static readonly string[] Opener = { List, ListDetail, Board, Calendar, MasterData, Library, Tree, Timeline, Graph };
+    public static readonly string[] Opener = { List, ListDetail, Board, Calendar, MasterData, Library, Tree, Timeline, Graph, Gallery, Feed, Chat, Profile, Notifications };
 }
 
 /// <summary>

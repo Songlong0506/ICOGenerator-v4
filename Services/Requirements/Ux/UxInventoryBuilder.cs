@@ -168,6 +168,45 @@ public static partial class UxInventoryBuilder
     }
 
     /// <summary>
+    /// Các CHỨC NĂNG người dùng đã chốt (<paramref name="confirmed"/> — mục «Chức năng &amp; luồng» của bản đồ bao phủ)
+    /// mà không tác vụ THẬT nào nhận: model không nêu nó trong <c>features</c>, hoặc mọi tên tác vụ nó ghi cho chức năng
+    /// đó không khớp tác vụ nào của danh mục. So khớp chữ CHỨA-NHAU sau chuẩn hoá như <see cref="UncoveredSteps"/>.
+    ///
+    /// <para>
+    /// Ca gốc: E2E "Bosch Connect" — người dùng chốt Messenger, trang cá nhân, sáu cảm xúc; bảng luồng chỉ ráp những
+    /// việc có quy trình (báo cáo vi phạm, duyệt tin, duyệt nhóm, kết bạn), nên phép đối chiếu bước luồng không thấy
+    /// thiếu gì, và cả ba rơi khỏi Brief lẫn bản demo mà không ai hay.
+    /// </para>
+    /// </summary>
+    public static List<string> UncoveredFeatures(IReadOnlyList<string> confirmed, IEnumerable<UxFeatureCover>? covers, IReadOnlyList<UxTask> tasks)
+    {
+        var names = tasks.Select(t => Normalize(t.Name)).Where(n => n.Length > 0).ToList();
+        bool Real(string task)
+        {
+            var key = Normalize(task);
+            return key.Length > 0 && names.Any(n => n == key || n.Contains(key, StringComparison.Ordinal) || key.Contains(n, StringComparison.Ordinal));
+        }
+        var list = (covers ?? Enumerable.Empty<UxFeatureCover>()).Where(c => c != null).ToList();
+        return confirmed
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(feature =>
+            {
+                var key = Normalize(feature);
+                // Model chép gần đúng (bỏ dấu chấm, cắt đuôi) thì vẫn khớp; nhưng một cụm NGẮN không phủ được cả một
+                // chức năng dài — "Xin tủ" không phải "Xin tủ, duyệt, cấp tủ và nhắn tin với FCM".
+                return !list.Any(c =>
+                {
+                    var said = Normalize(c.Feature);
+                    return said.Length > 0
+                           && (said == key || said.Contains(key, StringComparison.Ordinal) || key.Contains(said, StringComparison.Ordinal) && said.Length * 2 >= key.Length)
+                           && c.Tasks.Any(Real);
+                });
+            })
+            .ToList();
+    }
+
+    /// <summary>
     /// Nhận các bước model khai là làm ngoài phần mềm — chỉ những bước ĐANG chưa có tác vụ nào phụ trách, kéo về
     /// đúng chữ bảng luồng. Bước đã có tác vụ thắng lời khai "ngoài phần mềm" về chính nó.
     /// </summary>

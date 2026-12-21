@@ -352,6 +352,16 @@ public class PocTemplateTests
     }
 
     [Fact]
+    public void ReplaceScript_EscapesHtmlCommentOpener()
+    {
+        // "<!--" rồi "<script" làm "</script>" của vùng script không còn đóng thẻ (double-escaped).
+        var updated = PocTemplate.ReplaceScript(TemplateWithScriptRegion(), "var a = '<!--'; var b = '<script>';")!;
+
+        Assert.Contains("var a = '<\\!--';", updated);
+        Assert.DoesNotContain("'<!--'", updated);
+    }
+
+    [Fact]
     public void ReplaceAndAppendScript_ReturnNull_WhenRegionMissing()
     {
         var noRegion = TemplateWith("<p>x</p>");

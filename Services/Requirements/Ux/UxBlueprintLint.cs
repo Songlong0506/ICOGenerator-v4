@@ -24,6 +24,7 @@ public static class UxLintCode
     public const string OverloadedScreen = "overloaded-screen";
     public const string ReaderOnWorkbench = "reader-on-workbench";
     public const string LibraryWithEdits = "library-with-edits";
+    public const string DisplayWithEdits = "display-with-edits";
 }
 
 /// <summary>
@@ -126,7 +127,8 @@ public static class UxBlueprintLint
 
             // Màn mỏng: một màn trên menu chỉ để làm đúng một việc.
             if (screen.Entry == UxEntry.Nav && screen.Actions.Count == 1
-                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail or UxPattern.Library or UxPattern.Graph))
+                && screen.Pattern is not (UxPattern.Dashboard or UxPattern.Report or UxPattern.Detail or UxPattern.Library or UxPattern.Graph or UxPattern.Profile
+                    or UxPattern.Station or UxPattern.Display))
                 Warning(findings, UxLintCode.ThinScreen, screen.Name,
                     $"Màn «{screen.Name}» chỉ có một hành động — cân nhắc gộp vào màn của cùng đối tượng/cùng vai, hoặc biến thành modal.");
 
@@ -213,6 +215,16 @@ public static class UxBlueprintLint
             if (writes.Count > 0)
                 Error(findings, UxLintCode.LibraryWithEdits, screen.Name,
                     $"Màn thư viện «{screen.Name}» chỉ để tìm và đọc, nhưng đang chở {string.Join(", ", writes.Select(t => $"{t.Id} «{t.Name}» [{t.Kind}]"))} — chuyển các việc đó về màn làm việc «{HomeName(bp, screen)}» của «{Or(screen.Object, "đối tượng")}».");
+        }
+
+        // Màn treo tường (TV andon, bảng điều phối) không ai đứng trước mà bấm: nó chỉ HIỆN. Việc ghi (báo dừng, xác
+        // nhận) thuộc trạm làm việc (`station`) hoặc màn nhà của đối tượng.
+        foreach (var screen in bp.Screens.Where(s => s.Pattern == UxPattern.Display))
+        {
+            var writes = TasksOf(bp, screen).Where(t => !UxTaskKind.ReadOnly.Contains(t.Kind)).ToList();
+            if (writes.Count > 0)
+                Error(findings, UxLintCode.DisplayWithEdits, screen.Name,
+                    $"Màn hiển thị «{screen.Name}» là màn treo tường chỉ để NHÌN, nhưng đang chở {string.Join(", ", writes.Select(t => $"{t.Id} «{t.Name}» [{t.Kind}]"))} — đặt các việc đó lên trạm làm việc (`station`) hoặc màn nhà «{HomeName(bp, screen)}» của «{Or(screen.Object, "đối tượng")}».");
         }
     }
 

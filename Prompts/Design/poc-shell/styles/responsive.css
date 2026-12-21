@@ -1,9 +1,41 @@
-        /* ---------- Small screens (< 760px): sidebar overlays the content, imprint stacks ---------- */
+        /* ---------- Small screens (< 760px): sidebar overlays the content, imprint stacks ----------
+           navigation.js starts the sidebar collapsed here; the content keeps the icon rail's width free so the
+           rail never covers it, and the open sidebar slides over it. */
         @media (max-width:760px) {
             .sidebar {
                 position: absolute;
                 z-index: var(--z-overlay);
                 height: calc(100vh - var(--supergraphic-h));
+            }
+
+            .main-col {
+                margin-left: var(--sidebar-w-collapsed);
+            }
+
+            /* Top bar on a phone: one line, never wider than the screen — the breadcrumb shrinks to an ellipsis,
+               the "Screen state" picker keeps only its select and the logo (brand already on the supergraphic)
+               yields its room. */
+            .topbar {
+                gap: var(--space-2);
+                padding: 0 var(--space-3);
+            }
+
+            .breadcrumb {
+                display: block;
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            .view-state-picker > span,
+            .topbar .bosch-logo {
+                display: none;
+            }
+
+            .page {
+                padding: var(--space-4) var(--space-3);
             }
 
             .imprint-grid {

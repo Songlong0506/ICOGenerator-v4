@@ -46,7 +46,7 @@ namespace ICOGenerator.Tests.Requirements;
 //     còn thiết kế gì.
 public class DesignPreparationServiceTests : IDisposable
 {
-    private static readonly string EverythingElseClear = CoverageMapFixture.Map("""
+    private const string ClearBullets = """
         - ★ Mục tiêu / bài toán: [RÕ] Quản lý tủ locker.
         - ★ Đối tượng người dùng & vai trò: [RÕ] Nhân viên xin tủ, FCM cấp tủ.
         - ★ Chức năng & luồng nghiệp vụ chính: [RÕ] Xin tủ, duyệt, cấp tủ.
@@ -58,7 +58,9 @@ public class DesignPreparationServiceTests : IDisposable
         - Thông báo / nhắc nhở: [CHƯA HỎI]
         - Báo cáo / thống kê: [RÕ] Báo cáo tình trạng tủ.
         - Quy mô sử dụng: [RÕ] Khoảng 2000 người.
-        """);
+        """;
+
+    private static readonly string EverythingElseClear = CoverageMapFixture.Map(ClearBullets);
 
     private const string StepRequest = "Nhân viên gửi ticket xin tủ";
     private const string StepAssign = "FCM cấp tủ cho nhân viên";
@@ -136,7 +138,9 @@ public class DesignPreparationServiceTests : IDisposable
             new UxTaskDraft { Name = "Gửi ticket xin tủ", Object = "Locker Ticket", Kind = "create", Actors = { "Nhân viên" }, FlowSteps = { StepRequest }, Source = "flow" },
             new UxTaskDraft { Name = "Cấp tủ cho nhân viên", Object = "Locker Ticket", Kind = "transition", Actors = { "FCM" }, FlowSteps = { StepAssign }, FromState = "Pending", ToState = "Done", Source = "flow" },
             new UxTaskDraft { Name = "Xem ticket", Object = "Locker Ticket", Kind = "browse", Actors = { "Nhân viên", "FCM" } }
-        }
+        },
+        // Chức năng đã chốt của EverythingElseClear («Chức năng & luồng») — đủ để lượt hỏi lại không chạy vì nó.
+        Features = { new UxFeatureCover { Feature = "Xin tủ, duyệt, cấp tủ.", Tasks = { "Gửi ticket xin tủ", "Cấp tủ cho nhân viên" } } }
     };
 
     // Một bản thiết kế TỐT cho LockerInventory: một nhà cho phiếu, dashboard cho báo cáo.
@@ -513,6 +517,26 @@ public class DesignPreparationServiceTests : IDisposable
         Assert.Contains($"[NGOÀI PHẦN MỀM — {reason}]", FlowMapBuilder.RenderBlock(project.FlowMap));
         Assert.Equal(0, llm.OrphanCalls);
         Assert.Empty(UxInventoryBuilder.UncoveredSteps(UxBlueprintBuilder.Parse(project.UxBlueprint).Tasks, project.FlowMap));
+    }
+
+    // Chức năng người dùng đã chốt mà không tác vụ nào nhận (không nằm trong luồng nào — nhắn tin, bày tỏ cảm xúc)
+    // được hỏi lại cùng lượt hỏi bước mồ côi. Ca gốc: E2E "Bosch Connect", Messenger rơi khỏi danh mục tác vụ.
+    [Fact]
+    public async Task AConfirmedFeatureWithoutATask_IsAskedAgain_WithTheBucketOfFeaturesInTheInput()
+    {
+        var coverage = CoverageMapFixture.Map(ClearBullets.Replace("Xin tủ, duyệt, cấp tủ.", "Xin tủ, duyệt, cấp tủ." + CoverageMapItem.KnownSeparator + "Nhắn tin với FCM ngay trong app."));
+        SeedProject(RequestAndAssign(), coverage: coverage);
+        var inventory = LockerInventory();
+        inventory.Features.Clear();
+        inventory.Features.Add(new UxFeatureCover { Feature = "Xin tủ, duyệt, cấp tủ.", Tasks = { "Gửi ticket xin tủ" } });
+        var llm = new FakeLlm { Inventory = inventory, Design = GoodDesign() };
+
+        await PrepareDesignAsync(llm);
+
+        Assert.Contains("Chức năng người dùng đã chốt", llm.InventoryInput);
+        Assert.Equal(1, llm.OrphanCalls);
+        Assert.Contains("chức năng: Nhắn tin với FCM ngay trong app.", llm.OrphanDemand);
+        Assert.DoesNotContain("chức năng: Xin tủ", llm.OrphanDemand);
     }
 
     // ── 3. Vòng phản biện ───────────────────────────────────────────────────────────────────────────

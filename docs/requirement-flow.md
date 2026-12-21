@@ -737,10 +737,24 @@ nào người dùng đã sửa ở popup. ID đã cấp không bao giờ đượ
    (purpose `BAUxInventoryOrphans`, nối thêm vào cùng hội thoại để tiền tố đọc lại từ cache); vẫn mồ côi ⇒
    **lưới an toàn** dựng một tác vụ đúng bằng bước đó (`AddFallbackTasks`). Một bước của luồng không bao
    giờ rơi khỏi ứng dụng.
+   **Mối nối chức năng ⇄ tác vụ** (TẤT ĐỊNH — `UxInventoryBuilder.UncoveredFeatures`): đầu vào còn có mục
+   "Chức năng người dùng đã chốt" = các mục đã rõ của nhóm «Chức năng & luồng» (`CoverageGroupKey.MainFlow`) trên
+   bản đồ bao phủ, và model trả `features` (mỗi dòng chức năng → tên các tác vụ nhận nó). Dòng nào không được nêu,
+   hoặc mọi tên tác vụ ghi cho nó không khớp tác vụ nào của danh mục, được hỏi lại CÙNG lượt hỏi bước mồ côi. Bảng
+   luồng chỉ ráp những việc có QUY TRÌNH; chức năng không có bước duyệt (nhắn tin, bày tỏ cảm xúc, xem trang cá
+   nhân, nhận thông báo) trước đây không có phép đối chiếu nào — ca E2E "Bosch Connect": Messenger, trang cá nhân,
+   sáu cảm xúc người dùng đã chốt rơi khỏi danh mục, Brief và bản demo mà không ai hay. Vẫn thiếu sau lượt hỏi lại
+   thì KHÔNG dựng tác vụ giả (một dòng chức năng không nói việc gì trên bản ghi nào).
 3. **Mô hình dữ liệu** (`UxDataModelService.DraftAsync`, purpose `BAUxDataModel`, một vòng sửa
    `BAUxDataModelRevision`) — đặt trường cho mọi đối tượng TRƯỚC khi xếp màn, để lượt thiết kế chọn modal hay
    trang riêng theo số ô nhập thật chứ không theo con số model đoán. Chạy cả khi danh mục không đổi; FAIL-OPEN.
    Xem [Trường dữ liệu](#trường-dữ-liệu-lượt-mô-hình-dữ-liệu-6e-và-popup-xem-bảng-dữ-liệu).
+   Lưới an toàn `UxDataModelBuilder.Repair` còn **cấp mã cho bản ghi được tham chiếu** (`EnsureIdentity`): đối tượng
+   mà đối tượng khác trỏ tới, không có trường nào định danh được (mã hệ thống chữ có mẫu — không phải `Status` —, tên
+   kết thúc ID/Code/No, hay một trường chữ đứng đầu như "Name"), nhận trường hệ thống `<Object> No` (duy nhất, mẫu
+   `POST-####`) ở đầu; người dùng đã xoá nó thì thôi. Ca gốc: E2E "Bosch Connect" v2 — Post và Conversation không
+   có mã, khoá rơi về "Post Type" / "Conversation Type", bình luận và tin nhắn trỏ tới "Company News" / "One-to-One"
+   (bài nào?), agent POC thêm dấu cách vào cuối giá trị để né luật khoá không trùng, Messenger ra mỗi hội thoại một tin.
 4. **Thiết kế + phản biện** (purpose `UiUxBlueprint`, model của agent UiUx). Đầu vào là một khối **JSON** máy đọc
    được (`UxDesignInput`, `UxDesignInputBuilder`): vai, đối tượng, tác vụ có ID, luồng (mỗi bước gắn ID tác vụ),
    báo cáo kèm chỗ đứng (`dashboard` / `counter` / `own-screen`), phạm vi dữ liệu theo vai (khi đã có bảng phân
@@ -779,16 +793,17 @@ mã đó và model chỉ sửa trúng khi đã biết luật từ đầu.
 | `unplaced-task` / `uncovered-step` | lỗi | tác vụ không có chỗ / bước luồng không có tác vụ |
 | `empty-screen` | lỗi | màn không có hành động hay khối nội dung nào |
 | `transition-as-screen` | lỗi | đổi trạng thái là một trang riêng (*"Locker Recovery"*, *"Plan Submit"*) — nó phải là NÚT trên dòng / đầu trang chi tiết của màn nhà, hiện theo trạng thái |
-| `duplicate-home` | lỗi | hai màn danh sách cho cùng một đối tượng (*"My Tickets"* + *"All Tickets"*): các vai chỉ khác PHẠM VI DỮ LIỆU và nút được thấy thì dùng chung một màn lọc theo vai; chỉ tách khi nội dung thật sự khác (hàng chờ `queue`, báo cáo). Màn `library` không tính — nó không thuộc `UxPattern.Home` |
+| `duplicate-home` | lỗi | hai màn danh sách cho cùng một đối tượng (*"My Tickets"* + *"All Tickets"*): các vai chỉ khác PHẠM VI DỮ LIỆU và nút được thấy thì dùng chung một màn lọc theo vai; chỉ tách khi nội dung thật sự khác (hàng chờ `queue`, báo cáo). Màn `library` không tính — nó không thuộc `UxPattern.Home`; màn `gallery` thì CÓ tính (màn nhà dạng thẻ) |
 | `reader-on-workbench` | lỗi | đối tượng là tài liệu (`IsDocument`) mà một vai CHỈ đọc nó (mọi tác vụ của vai đó trên đối tượng là `UxTaskKind.ReadOnly`: browse/view/export) không có màn `library` nào mở cho vai đó — tức họ bị gộp vào bảng quản trị của người soạn/duyệt (xem dưới) |
 | `library-with-edits` | lỗi | màn `library` chở tác vụ không chỉ-đọc (tạo, sửa, chuyển trạng thái…) — việc đó thuộc màn làm việc của đối tượng |
+| `display-with-edits` | lỗi | màn `display` (màn treo tường / TV) chở tác vụ không chỉ-đọc — không ai đứng trước TV để bấm; việc ghi thuộc `station` hoặc màn nhà |
 | `form-should-be-modal` | lỗi | form ít trường (≤ `ModalFieldLimit` = 8), không danh sách con, lại là một màn riêng có mục menu |
 | `fragmented-flow` | lỗi | hai bước liên tiếp của CÙNG người trên CÙNG loại bản ghi lại ở hai màn có mục menu khác nhau (danh sách → trang chi tiết `drilldown` của chính nó thì không tính) |
 | `catalog-sprawl` | lỗi | ≥3 danh mục đơn giản (≤6 trường, không danh sách con) là ≥3 màn CRUD giống hệt nhau — phải gom một màn `master-data` có tab |
 | `primary-overload` | lỗi | nhiều hơn một nút chính trong cùng một vùng của một màn |
 | `report-misplaced` | lỗi | báo cáo đặt ngoài màn tổng quan / màn báo cáo |
 | `unreachable-screen` / `no-navigation` | lỗi | màn không có đường vào / vai làm tác vụ mà không có menu |
-| `thin-screen`, `overloaded-screen`, `nav-too-wide`, `audience-mismatch` | cảnh báo | màn chỉ một hành động (trừ tổng quan/báo cáo/chi tiết/thư viện); màn > 10 hành động; menu > 7 mục gốc; vai làm tác vụ không vào được màn đặt nó (`Repair` vá) — ghi lại, không chặn |
+| `thin-screen`, `overloaded-screen`, `nav-too-wide`, `audience-mismatch` | cảnh báo | màn chỉ một hành động (trừ tổng quan/báo cáo/chi tiết/thư viện/sơ đồ/hồ sơ/trạm làm việc/màn treo tường); màn > 10 hành động; menu > 7 mục gốc; vai làm tác vụ không vào được màn đặt nó (`Repair` vá) — ghi lại, không chặn |
 
 **Người chỉ ĐỌC có màn thư viện riêng — ngoại lệ duy nhất của "một đối tượng một nhà".** Luật một-nhà đúng với
 người LÀM VIỆC trên bản ghi (soạn, duyệt, xử lý): họ chỉ khác phạm vi dữ liệu và nút được thấy. Nó sai với người
@@ -803,6 +818,45 @@ trên đối tượng giao dịch (kiểm toán viên xem phiếu) vẫn dùng c
 `SameInventory` trả false — cùng bộ tác vụ mà thiết kế khác. Màn `library` mở được trang chi tiết `drilldown`
 (`UxPattern.Opener`), nên một trang đọc dài vẫn có đường vào khi đối tượng không có màn nhà nào. POC dựng nó bằng bộ
 thư viện của shell — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
+
+**Người dùng phổ thông DUYỆT rồi CHỌN/MUA có lưới thẻ (`gallery`) — màn nhà dạng thẻ.** Chợ đồ cũ nội bộ, cửa
+hàng, đặt phòng/xe/suất ăn: người dùng chọn theo hình, giá, vài điểm nổi bật — một bảng quản trị mã tin đứng đầu,
+ảnh là tên tệp trong cột chữ trả lời sai câu hỏi đó (ca gốc: màn "Listing List" của người mua ra một `list-detail`).
+Khác `library` ở chỗ CHỞ hành động (giữ hàng, đặt, nhắn người bán ngay trên thẻ; người đăng sửa/gỡ tin của mình trên
+cùng màn), nên `gallery` thuộc `UxPattern.Home` — luật một-nhà áp như với `list`. Chỉ là tín hiệu cho prompt (dòng
+riêng trong bảng "Khi … thì …"), không có luật lint: "duyệt để mua" hay "xử lý hồ sơ" không phân biệt được bằng dữ
+liệu. Ở bước duyệt danh sách màn, `UxScreenPatterns` chỉ đưa `gallery` vào ô "Dạng màn" khi đối tượng có trường
+tệp/ảnh hoặc tiền (`file`/`money`). `NormalizePattern` đọc "card-grid", "cards", "browse", "storefront",
+"marketplace", "shop" là `gallery` — trước đây chúng bị ép về `library`, tức màn người mua mất nút hành động (luật
+`library-with-edits`); "catalog" cố ý không thuộc nhóm này vì ở đây nó là danh mục. POC dựng nó bằng khối `gallery`
+của shell — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
+
+**Mạng xã hội có bốn dạng màn riêng: `feed`, `chat`, `profile`, `notifications`.** Bài đăng để người khác bày tỏ cảm xúc, bình luận,
+chia sẻ; tin nhắn 1–1 / nhóm; trang cá nhân của một người — một bảng quản trị trả lời sai cả ba câu hỏi (ca gốc: E2E
+"Bosch Connect", mạng xã hội nội bộ kiểu Facebook — News Feed ra bảng cột Content / Visibility / Status, Messenger và
+trang cá nhân không có chỗ nào vẽ được). Cả ba thuộc `UxPattern.Home` (bài, tin, hồ sơ được tạo/sửa/báo cáo ngay trên
+màn đó). Prompt thiết kế có dòng riêng cho từng dạng (đặt Thích/Bình luận/Chia sẻ là `row` của màn dòng bài, đối tượng
+bình luận/cảm xúc không có màn riêng; gửi tin là `toolbar` của màn nhắn tin; lời mời kết bạn của MÌNH là `queue`, không
+phải bảng mọi lời mời). `UxScreenPatterns` chỉ đưa `feed` vào ô "Dạng màn" khi đối tượng có đoạn văn + trường người,
+`chat` khi có nội dung, giờ gửi và gom được thành hội thoại (≥ 2 trường người/tham chiếu), `profile` khi có trường
+người (không hệ thống) hoặc ảnh. `NormalizePattern` đọc "newsfeed", "social-feed", "posts", "wall" là `feed`,
+"messenger", "messages", "conversation" là `chat`, "user-profile", "people" là `profile`, "notification(s)", "alerts", "bell" là `notifications` — hộp thông báo của chính người xem, không phải bảng có cột người nhận ("timeline" vẫn là Gantt).
+`thin-screen` không cảnh báo màn `profile`. POC dựng chúng bằng bộ mạng xã hội của shell — xem
+[workspace-and-poc.md](workspace-and-poc.md#poc-demo).
+
+**Hiện trường có hai dạng màn riêng: `station` và `display`.** Người đứng máy (tablet gắn ở line, kiosk ở quầy, thường
+đeo găng) làm việc với MỘT bản ghi — line của chính thiết bị đó — và đọc nó từ 1–2 m; màn treo tường (TV andon, bảng
+điều phối) không ai đứng trước để bấm, chỉ để NHÌN từ xa. Một bảng quản trị trả lời sai cả hai (ca gốc: E2E "MES
+Pushbelt" — operator được đưa vào "Line Board", kanban sáu cột của 18 line, thẻ chữ nhỏ, nút tràn khỏi thẻ; "Andon TV
+View" chỉ là một nút trên bảng đó và agent POC tự vẽ nó bằng widget dưới đáy màn). `station` là trạm làm việc: chọn bản
+ghi ở đầu màn, trạng thái to tô màu andon, việc tại chỗ là `toolbar` = nút cực to. `display` chỉ chở tác vụ đọc (luật
+`display-with-edits`). Cả hai KHÔNG thuộc `UxPattern.Home`: chúng là cách bày cùng đối tượng cho một THIẾT BỊ, line vẫn
+có màn nhà (bảng trạng thái, danh sách) để quản lý — nên không vướng `duplicate-home`; `thin-screen` không cảnh báo
+chúng. Chỉ là tín hiệu cho prompt (hai dòng riêng trong bảng "Khi … thì …"), không có cờ dữ liệu: "đứng tại chỗ" hay
+"ngồi văn phòng" không đọc được từ trường. `UxScreenPatterns` không cho đổi qua lại với họ khác (dạng hiện tại là lựa
+chọn duy nhất). `NormalizePattern` đọc "kiosk", "workstation", "terminal", "hmi", "operator-station" là `station`;
+"andon", "tv", "wall-display", "wallboard", "signage" là `display`. POC dựng chúng bằng bộ hiện trường của shell — xem
+[workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 **Lịch là màn nhà của bản ghi xếp theo ngày.** `UxObject.IsScheduled` (lượt danh mục đặt: mỗi bản ghi gắn một ngày/khung giờ và người dùng hỏi "ngày nào có gì, còn trống không" — đặt phòng, lớp học, ca làm; KHÔNG phải khi ngày chỉ là một thông tin như ngày tạo đơn) là căn cứ để lượt thiết kế chọn `calendar` thay cho `list`. Chỉ là tín hiệu cho prompt, không có luật lint: người dùng chủ yếu XỬ LÝ từng đơn (duyệt nghỉ phép) thì danh sách vẫn đúng hơn, và một lint không phân biệt được hai ca đó. Cờ cộng bằng `|=` và làm `SameInventory` trả false như `IsDocument`. Prompt cũng nêu điều kiện cho `list-detail` (xử lý lần lượt từng bản ghi, phải đọc chi tiết để quyết) và `wizard` (việc nhập chia được thành các bước có thứ tự tự nhiên, thường từ ~12 thông tin) — POC dựng cả ba bằng khối của shell, xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
@@ -2034,7 +2088,11 @@ trích dẫn và `- <note>` khi không, nên **thêm lối vào không cần đ�
 cho BA sửa" ⇒ `POST /Requirements/ReviseBrief` gom tối đa 30 ghi chú thành **một lượt user** trong
 transcript rồi chạy lại vòng "Write Requirement" — Brief luôn sinh từ transcript, ghi chú không sửa
 thẳng file. Vòng đó cho BA trả lời lượt ghi chú TRƯỚC: còn chỗ hở thì BA hỏi trong khung chat và không soạn
-gì — xem [Ngữ cảnh gửi lên model ở vòng soạn Brief](#ngữ-cảnh-gửi-lên-model-ở-vòng-soạn-brief).
+gì — xem [Ngữ cảnh gửi lên model ở vòng soạn Brief](#ngữ-cảnh-gửi-lên-model-ở-vòng-soạn-brief). "Hỏi" được xét
+tất định (`ProductBriefDraftService.AsksSomething`: câu hỏi gộp, chip gợi ý, hoặc một dòng kết thúc bằng dấu hỏi),
+KHÔNG chỉ theo cờ mời của model: BA đáp "nhận hết các điểm, sẽ áp như sau…" mà quên bật cờ thì vòng soạn vẫn viết
+(cổng readiness theo bản đồ bao phủ vẫn chấm như thường). Ca gốc: E2E "Bosch Connect" v2 + v3 — câu trả lời đó kèm
+"Chưa đủ thông tin để viết", không nút nào hiện, ghi chú không bao giờ vào Brief.
 
 **Ghi chú về cách tổ chức màn hình còn được chép vào `UxBlueprint.DesignNotes`** (`ReviseBriefFromNotesUseCase.
 KeepScreenNotesForDesignAsync`) — đúng chỗ góp ý thiết kế từ POC Review đang nằm. Agent UI/UX tổ chức màn từ

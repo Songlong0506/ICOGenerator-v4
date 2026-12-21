@@ -17,9 +17,13 @@ public static class PocStatusTone
     // Thứ tự có nghĩa: "Not Approved" phải rơi vào danger trước khi "approved" kéo nó về success.
     private static readonly (string Tone, string[] Keys)[] Rules =
     [
-        (Danger, ["reject", "declin", "denied", "overdue", "late", "fail", "error", "cancel", "not approved", "blocked", "expired", "từ chối", "quá hạn", "huỷ", "hủy", "lỗi"]),
+        // Hiện trường (andon, máy, line): dừng / hỏng / leo thang là đỏ, đổi mã là chờ — ca E2E "MES Pushbelt": line
+        // "Stopped" và "Escalated" ra badge xám như một bản nháp.
+        (Danger, ["reject", "declin", "denied", "overdue", "late", "fail", "error", "cancel", "not approved", "blocked", "expired", "từ chối", "quá hạn", "huỷ", "hủy", "lỗi",
+                  "stopped", "breakdown", "escalat", "fault", "alarm", "dừng", "hỏng"]),
         (Secondary, ["draft", "inactive", "archiv", "retired", "closed", "obsolete", "withdrawn", "on hold", "nháp", "ngừng", "đóng", "lưu trữ"]),
-        (Warning, ["pending", "wait", "submitted", "review", "await", "request", "to approve", "open", "new", "chờ", "đã gửi", "mới"]),
+        (Warning, ["pending", "wait", "submitted", "review", "await", "request", "to approve", "open", "new", "chờ", "đã gửi", "mới",
+                   "changeover", "setup", "idle", "paused"]),
         (Info, ["progress", "processing", "ongoing", "in use", "scheduled", "assigned", "running", "đang"]),
         (Success, ["approv", "done", "complete", "active", "effective", "available", "published", "resolved", "paid", "confirmed", "signed", "accepted", "hoàn", "đã duyệt", "hiệu lực", "xong"])
     ];

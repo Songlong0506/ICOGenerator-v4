@@ -192,8 +192,9 @@ mò từng file, đốt ngân sách bước trước khi viết được dòng c
 chỗ đắt nhất: dự án khung Bosch (code THÊM vào một skeleton thật đã clone sẵn) và các vòng sửa lỗi
 (BugFix/BuildFix sửa chính code vòng trước).
 
-Bốn trần của một lượt tìm, mỗi trần một lý do: bỏ file > 1MB (một bundle `.min.js` gần như không bao giờ
-là chỗ cần sửa), quét tối đa 5000 file, tối đa 10 dòng khớp **mỗi file** (một từ khoá phổ biến khớp 400
+Bốn trần của một lượt tìm, mỗi trần một lý do: bỏ file > 4MB (một bundle `.min.js` gần như không bao giờ
+là chỗ cần sửa; trần từng là 1MB, nhưng bản demo POC tự chứa đã nặng ~1,2MB nên SearchInFiles bỏ qua chính file
+agent đang sửa và trả "No match" cả cho script nghiệp vụ của nó), quét tối đa 5000 file, tối đa 10 dòng khớp **mỗi file** (một từ khoá phổ biến khớp 400
 dòng trong một file sẽ đẩy mọi file khác ra khỏi kết quả — mà chính bề RỘNG mới là thứ agent cần), và
 cắt mỗi dòng ở 240 ký tự. File nhị phân nhận ra bằng byte NUL trong khối đầu (heuristic của grep) thay vì
 nuôi một danh sách đuôi file — danh sách đó luôn thiếu đúng đuôi của dự án kế tiếp. `pathFilter` đi qua

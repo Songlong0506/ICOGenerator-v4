@@ -14,8 +14,26 @@ internal sealed class PocTableBlock : PocObjectBlockModule
         ObjectBound = true,
         Component = "table",
         Assets = new[] { "scripts/table.js", "styles/kit-data-table.css" },
-        Prompt = "`object`, `columns` (tên trường; trống ⇒ mặc định theo bảng trường), `filters` (trường enum/reference/user làm dropdown lọc), `pageSize` (5–100 dòng mỗi trang; trống ⇒ 10). Có ô tìm kiếm, cột sắp xếp được, phân trang, số kết quả, chip bộ lọc, hành động dòng/hàng loạt theo § 6c."
+        Prompt = "`object`, `columns` (tên trường; trống ⇒ mặc định theo bảng trường), `filters` (trường enum/reference/user làm dropdown lọc), `pageSize` (5–100 dòng mỗi trang; trống ⇒ 10), `highlights` (tô màu ô SỐ theo ngưỡng, luật đầu khớp thắng: `[ { \"field\": \"Achievement %\", \"below\": 90, \"tone\": \"bad\" }, { \"field\": \"Achievement %\", \"below\": 100, \"tone\": \"warn\" }, { \"field\": \"Achievement %\", \"above\": 100, \"tone\": \"good\" } ]` — bảng theo dõi so với kế hoạch/định mức: sản lượng theo giờ, tỷ lệ lỗi, thời gian phản hồi). Có ô tìm kiếm, cột sắp xếp được, phân trang, số kết quả, chip bộ lọc, hành động dòng/hàng loạt theo § 6c; dòng có hơn hai nút thì chỉ nút chính nằm trên dòng, còn lại vào menu \"…\"."
     };
+
+    public override void Validate(PocBlockCheck check)
+    {
+        if (check.Object == null)
+            return;
+        foreach (var rule in check.Block.Highlights)
+        {
+            var field = PocSpecModel.Field(check.Object, rule.Field);
+            if (field == null || !IsNumeric(field))
+                check.Errors.Add($"{check.Where}: highlight field '{rule.Field}' is not a number field of {check.Object.Name}.");
+            else if (!check.Block.Columns.Contains(field.Name, StringComparer.OrdinalIgnoreCase) && check.Block.Columns.Count > 0)
+                check.Warnings.Add($"{check.Where}: highlight field '{rule.Field}' is not one of the table's columns — nothing is coloured.");
+            if (rule.Tone is not ("good" or "warn" or "bad"))
+                check.Errors.Add($"{check.Where}: highlight tone '{rule.Tone}' must be good|warn|bad.");
+            if (rule.Below == null && rule.Above == null)
+                check.Errors.Add($"{check.Where}: highlight on '{rule.Field}' needs 'below' and/or 'above'.");
+        }
+    }
 
     protected override string RenderObject(PocRenderKit kit, PocBlock block, UxObject obj, PocScreenContext ctx, string id)
     {
@@ -32,8 +50,13 @@ internal sealed class PocTableBlock : PocObjectBlockModule
 
     public override void WriteHandoff(StringBuilder sb, PocRenderedBlock block, UxObject? target)
     {
-        if (target != null)
-            WriteListHandoff(sb, block);
+        if (target == null)
+            return;
+        WriteListHandoff(sb, block);
+        foreach (var (field, rule) in Highlights(block.Source, target))
+            sb.Append("  - \"").Append(field.Name).Append("\" cell is ").Append(rule.Tone).Append(" when ")
+              .Append(string.Join(" and ", new[] { rule.Below is { } b ? "< " + FormatNumber(b) : null, rule.Above is { } a ? "≥ " + FormatNumber(a) : null }.OfType<string>()))
+              .AppendLine(" (first matching rule wins).");
     }
 
     /// <summary>Phần bàn giao của danh sách dữ liệu — dùng chung với khối <c>list-detail</c>.</summary>

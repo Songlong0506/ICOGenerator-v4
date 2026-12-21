@@ -84,6 +84,15 @@ public class ProductBriefDraftService
         _chat = chat;
     }
 
+    /// <summary>
+    /// Lượt BA đang chờ người dùng trả lời: có câu hỏi gộp, có gợi ý chọn, hoặc một dòng của lời trả lời kết thúc bằng
+    /// dấu hỏi. Dấu hỏi nằm GIỮA dòng (trích một nhãn như «Bạn đang nghĩ gì?») không tính.
+    /// </summary>
+    internal static bool AsksSomething(BAChatTurnResult reply) =>
+        reply.Questions.Count > 0
+        || reply.Suggestions.Count > 0
+        || reply.Reply.Split('\n').Select(l => l.Trim().TrimEnd('*', '_', ')', ' ')).Any(l => l.EndsWith('?') || l.EndsWith('？'));
+
     /// <param name="onProgress">Callback (kind, message, detail) báo tiến độ live cho UI; có thể null khi gọi đồng bộ.</param>
     /// <param name="onToken">Callback nhận từng token nội dung khi model soạn tài liệu, để stream "đang gõ" lên UI.</param>
     /// <param name="workflowRunId">Run liên quan để gắn chi phí token vào đúng workflow run (null nếu gọi ngoài workflow).</param>
@@ -114,7 +123,11 @@ public class ProductBriefDraftService
         // lần xét lại. Lý do (và ca thật) ở BAChatService.AnswerPendingUserTurnAsync.
         if (_chat != null && await _chat.AnswerPendingUserTurnAsync(projectId, cancellationToken) is { } reply)
         {
-            if (reply.Status != ChatWithBAResult.Ok || !reply.InvitesWriteRequirement)
+            // Dừng khi BA HỎI LẠI — không phải chỉ vì model quên bật cờ mời. Lượt user ở đây là một yêu cầu sửa
+            // tường minh (ghi chú Brief, phản hồi POC); BA đáp "nhận hết các điểm, sẽ áp như sau…" mà không câu hỏi
+            // nào thì viết luôn. Ca gốc: E2E "Bosch Connect" v2 + v3 — câu trả lời đó kèm "Chưa đủ thông tin để viết",
+            // không nút nào hiện, ghi chú không bao giờ vào Brief. Cổng readiness bên dưới vẫn chấm như mọi vòng soạn.
+            if (reply.Status != ChatWithBAResult.Ok || !reply.InvitesWriteRequirement && AsksSomething(reply))
             {
                 Report("final", Loc.T("ProductBriefDraftService.GenerateOrUpdateDraftAsync.18"), reply.Reply);
                 return RequirementDraftOutcome.NeedsMoreInfo;

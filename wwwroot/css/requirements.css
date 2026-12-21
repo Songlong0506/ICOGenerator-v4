@@ -2655,6 +2655,43 @@
 .bv-wire .w-tabs i.on { background: var(--bosch-blue); }
 .bv-wire .w-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; }
 .bv-wire .w-cards i { border-radius: 3px; border: 1px solid var(--slate-200); }
+/* Lưới thẻ để duyệt/mua: nửa trên mỗi thẻ là ảnh bìa — khác thẻ chữ của thư viện. */
+.bv-wire .w-gallery i { background: linear-gradient(var(--slate-100) 0 55%, transparent 55%); }
+/* Dòng bài đăng: một cột hẹp ở giữa — ô soạn bài, rồi thẻ bài (người đăng, chữ, ảnh, thanh Thích/Bình luận). */
+.bv-wire .w-feed { display: flex; flex-direction: column; gap: 4px; width: 62%; margin: 0 auto; flex: 1; }
+.bv-wire .w-feed .w-compose { height: 9px; border-radius: 999px; background: var(--slate-100); border: 1px solid var(--slate-200); }
+.bv-wire .w-post { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 3px; border: 1px solid var(--slate-200); }
+.bv-wire .w-post .w-who { width: 45%; height: 6px; border-radius: 3px; background: var(--slate-300); }
+.bv-wire .w-post .w-text { height: 5px; border-radius: 2px; background: var(--slate-100); }
+.bv-wire .w-post .w-photo { height: 14px; border-radius: 2px; background: #bcdcef; }
+.bv-wire .w-post .w-bar { height: 4px; border-top: 1px solid var(--slate-200); }
+/* Nhắn tin: danh sách hội thoại bên trái, bong bóng hai phía bên phải, ô soạn tin ở đáy. */
+.bv-wire .w-chat { display: flex; gap: 6px; flex: 1; }
+.bv-wire .w-msgs { flex: 1; padding-left: 6px; border-left: 1px solid var(--slate-200); }
+.bv-wire .w-msgs i { width: 46%; height: 8px; border-radius: 6px; background: var(--slate-200); }
+.bv-wire .w-msgs i.me { align-self: flex-end; background: var(--bosch-blue); }
+.bv-wire .w-msgs .w-input { width: 100%; margin-top: auto; height: 8px; border-radius: 999px; background: transparent; border: 1px solid var(--slate-300); }
+/* Hộp thông báo: hàng tab All/Unread, các dòng — dòng chưa đọc nền xanh nhạt. */
+.bv-wire .w-notifs { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.bv-wire .w-notifs i { height: 11px; border-radius: 3px; background: var(--slate-100); }
+.bv-wire .w-notifs i.unread { background: #e5f2f9; }
+/* Trang cá nhân: ảnh bìa, ảnh đại diện tròn đè lên bìa, tên, hàng tab. */
+.bv-wire .w-profile { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.bv-wire .w-profile .w-cover { height: 26px; border-radius: 3px; background: #bcdcef; }
+.bv-wire .w-profile .w-face { width: 20px; height: 20px; margin: -14px 0 0 8px; border-radius: 50%; background: var(--slate-300); border: 2px solid #fff; }
+.bv-wire .w-profile .w-title { width: 40%; }
+/* Trạm làm việc: dải trạng thái to theo màu, ba nút cực to (chạm bằng găng). */
+.bv-wire .w-station { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.bv-wire .w-station .w-state { height: 16px; border-radius: 3px; background: var(--bosch-green); }
+.bv-wire .w-station .w-big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex: 1; }
+.bv-wire .w-station .w-big i { border-radius: 4px; background: var(--bosch-blue); }
+.bv-wire .w-station .w-big i.ok { background: var(--bosch-green); }
+.bv-wire .w-station .w-big i.no { background: var(--bosch-red); }
+/* Màn hiển thị treo tường: lưới ô lớn tô kín màu theo trạng thái, không menu. */
+.bv-wire .w-display { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; padding: 4px; border-radius: 3px; background: #1a1d21; }
+.bv-wire .w-display i { border-radius: 3px; background: var(--bosch-green); }
+.bv-wire .w-display i.no { background: var(--bosch-red); }
+.bv-wire .w-display i.warn { background: #ffcf00; }
 .bv-wire .w-tree { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
 .bv-wire .w-tree > div { display: flex; justify-content: center; gap: 6px; width: 100%; }
 .bv-wire .w-tree i { width: 24%; height: 12px; border-radius: 3px; border: 1px solid var(--slate-300); background: var(--slate-100); }

@@ -120,6 +120,15 @@ public sealed class PocSpecRenderer
         var headActions = ctx.Take(UxPlacement.Toolbar, UxPlacement.Inline);
         headActions.AddRange(ctx.Pending);
         ctx.Pending.Clear();
+        // Việc hệ thống tự làm không phải nút: thành dải "Runs automatically" dưới đầu màn.
+        var automatic = headActions.Where(_kit.IsAutomatic).ToList();
+        headActions.RemoveAll(automatic.Contains);
+        // Tác vụ XEM chính màn này không phải nút: "View Notifications" trên màn Notification List, "Browse Feed" trên
+        // News Feed — bấm không làm gì (ca E2E "Bosch Connect" v2). Xem danh sách (browse) luôn là chính màn; xem chi
+        // tiết chỉ là nút khi nó mở một màn chi tiết KHÁC. Nhãn vẫn nằm trên màn (chữ ẩn) cho audit và UAT.
+        var selfViews = headActions.Where(a => _kit.IsKind(a, UxTaskKind.Browse)
+                                               || _kit.IsKind(a, UxTaskKind.View) && !OpensAnotherScreen(a, screen)).ToList();
+        headActions.RemoveAll(selfViews.Contains);
 
         var subtitle = ir?.Subtitle is { Length: > 0 } s ? s : screen.Purpose;
         var cls = "page-view" + (active ? " active" : string.Empty) + (screen.Pattern == UxPattern.Dashboard ? " dash" : string.Empty);
@@ -129,7 +138,17 @@ public sealed class PocSpecRenderer
           .Append(" data-pattern=\"").Append(E(screen.Pattern)).Append('"')
           .Append(_kit.RolesAttr(screen.Audience)).Append(">\n");
         sb.Append(PageHead(screen.Name, subtitle, headActions, ctx));
+        foreach (var view in selfViews)
+            sb.Append("<span class=\"visually-hidden\">").Append(E(view.Label)).Append("</span>\n");
+        // Màn của người dùng phổ thông trên mạng xã hội (dòng bài, nhắn tin, trang cá nhân): luật hệ thống tự làm là
+        // thông tin cho người duyệt, nên đứng CUỐI màn — đầu dòng bài là chỗ của story và ô soạn bài. Ca gốc: E2E
+        // "Bosch Connect", viên "Runs automatically 2" đứng ngay trên bài đầu tiên của News Feed.
+        var rulesLast = screen.Pattern is UxPattern.Feed or UxPattern.Chat or UxPattern.Profile or UxPattern.Notifications;
+        if (!rulesLast)
+            sb.Append(PocRenderKit.AutoRules(automatic));
         sb.Append(body);
+        if (rulesLast)
+            sb.Append(PocRenderKit.AutoRules(automatic));
         sb.Append("</section>\n");
         return sb.ToString();
     }
@@ -158,6 +177,12 @@ public sealed class PocSpecRenderer
         sb.Append("</aside>\n</div>\n");
         return sb.ToString();
     }
+
+    // Nút xem có đích: màn chi tiết của đối tượng của tác vụ, khác màn đang dựng.
+    private bool OpensAnotherScreen(UxAction action, UxScreen screen) =>
+        _model.Object(_model.Task(action.Task)?.Object) is { } obj
+        && _model.DetailScreenFor(obj) is { } detail
+        && !PocSpecModel.SameName(detail.Name, screen.Name);
 
     private string PageHead(string title, string subtitle, List<UxAction> actions, PocScreenContext ctx)
     {

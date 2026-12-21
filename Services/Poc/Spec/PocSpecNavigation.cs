@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
 
 namespace ICOGenerator.Services.Poc.Spec;
@@ -71,6 +72,36 @@ public static class PocSpecNavigation
         return string.Empty;
     }
 
+    /// <summary>
+    /// Icon của một mục menu: dạng màn danh sách chung chung (list, queue, list-detail, board) mà TÊN màn nói rõ nó là
+    /// gì (Friend Requests, Groups, Moderation Queue…) thì lấy icon theo tên — ca gốc: E2E "Bosch Connect", bốn mục
+    /// menu cùng một icon danh sách. Còn lại theo dạng màn (<see cref="IconFor(string)"/>).
+    /// </summary>
+    public static string IconFor(UxScreen screen)
+    {
+        if (screen.Pattern is UxPattern.List or UxPattern.Queue or UxPattern.ListDetail or UxPattern.Board or UxPattern.Gallery)
+            foreach (var (words, icon) in NamedIcons)
+                if (words.IsMatch(screen.Name))
+                    return icon;
+        return IconFor(screen.Pattern);
+    }
+
+    private static readonly (Regex Words, string Icon)[] NamedIcons =
+        new (string Pattern, string Icon)[]
+        {
+            (@"\b(friend|connection|follow)", "person-plus"),
+            (@"\b(group|community|club|team)", "people"),
+            (@"\b(message|chat|inbox|conversation)", "chat-dots"),
+            (@"\b(notification|alert|reminder)", "bell"),
+            (@"\b(moderation|violation|abuse)", "shield-check"),
+            (@"\b(appeal|complaint|dispute)", "flag"),
+            (@"\b(event|meeting|booking)", "calendar-event"),
+            (@"\b(post|news|announcement|article)", "newspaper"),
+            (@"\b(member|employee|people|directory|staff)", "person-badge"),
+            (@"\b(order|purchase|invoice)", "receipt"),
+            (@"\b(ticket|incident)", "ticket-perforated")
+        }.Select(p => (new Regex(p.Pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), p.Icon)).ToArray();
+
     public static string IconFor(string pattern) => pattern switch
     {
         UxPattern.Dashboard => "speedometer2",
@@ -79,6 +110,11 @@ public static class PocSpecNavigation
         UxPattern.Calendar => "calendar3",
         UxPattern.Board => "kanban",
         UxPattern.Library => "journal-text",
+        UxPattern.Gallery => "grid-3x3-gap",
+        UxPattern.Feed => "house-door",
+        UxPattern.Chat => "chat-dots",
+        UxPattern.Profile => "person-circle",
+        UxPattern.Notifications => "bell",
         UxPattern.Tree => "diagram-3",
         UxPattern.Timeline => "bar-chart-steps",
         UxPattern.Graph => "share",
@@ -87,6 +123,8 @@ public static class PocSpecNavigation
         UxPattern.Form or UxPattern.Wizard => "pencil-square",
         UxPattern.ListDetail => "layout-split",
         UxPattern.Detail => "file-text",
+        UxPattern.Station => "tablet-landscape",
+        UxPattern.Display => "display",
         _ => "circle"
     };
 
@@ -98,7 +136,7 @@ public static class PocSpecNavigation
         var leaf = into.FirstOrDefault(l => PocSpecModel.SameName(l.Label, screen.Name));
         if (leaf == null)
         {
-            leaf = new PocNavItem { Label = screen.Name, Icon = IconFor(screen.Pattern) };
+            leaf = new PocNavItem { Label = screen.Name, Icon = IconFor(screen) };
             into.Add(leaf);
             leafRoles[leaf] = new List<string>();
         }

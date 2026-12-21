@@ -48,6 +48,20 @@
             border-bottom: 1px solid var(--color-border-subtle);
         }
 
+        /* Every row action of the selected record (the list row keeps them in one "…" menu). */
+        .split-detail-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            padding: var(--space-3) var(--space-4-5);
+            border-bottom: 1px solid var(--color-border-subtle);
+            background: var(--color-surface-subtle);
+        }
+
+            .split-detail-actions:not(:has([data-poc-action]:not([hidden]))) {
+                display: none;
+            }
+
             .split-detail-head h3 {
                 font-size: var(--font-size-xl);
                 margin: 0;

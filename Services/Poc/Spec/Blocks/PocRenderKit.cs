@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using ICOGenerator.Contracts.Poc;
 using ICOGenerator.Contracts.Requirements;
+using ICOGenerator.Services.Requirements.Ux;
 using static ICOGenerator.Services.Poc.Spec.PocSpecNames;
 
 namespace ICOGenerator.Services.Poc.Spec.Blocks;
@@ -46,13 +47,12 @@ internal sealed class PocRenderKit
     {
         var filterActions = ctx.Take(UxPlacement.Filter);
         var crud = Model.IsCrudManaged(obj);
-        var search = filterActions.FirstOrDefault()?.Label ?? "Search " + Plural(obj.Name).ToLowerInvariant();
+        var search = SearchPlaceholder(filterActions, obj);
         var sb = new StringBuilder("<div class=\"toolbar\">");
         sb.Append("<div class=\"search-box\"><i class=\"bi bi-search\" aria-hidden=\"true\"></i><input class=\"form-control\" type=\"search\"")
           .Append(crud ? $" data-crud-search=\"{E(Entity(obj))}\"" : $" data-poc-search=\"#{tableId}\"")
           .Append(" placeholder=\"").Append(E(search)).Append("\" aria-label=\"").Append(E(search)).Append("\"></div>");
-        foreach (var label in filterActions.Skip(1).Select(a => a.Label))
-            sb.Append("<span class=\"visually-hidden\">").Append(E(label)).Append("</span>");
+        sb.Append(HiddenLabels(filterActions, search));
         foreach (var name in FilterFields(block, obj))
         {
             var field = PocSpecModel.Field(obj, name)!;
@@ -70,6 +70,29 @@ internal sealed class PocRenderKit
         sb.Append("<div class=\"filter-chips\" data-chips-for=\"#").Append(tableId).Append("\" aria-label=\"Active filters\" hidden></div>\n");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// Placeholder của ô tìm: nhãn tác vụ lọc đầu tiên CHỈ khi nó đọc như lời mời tìm ("Search posts", "Find a JD");
+    /// còn lại "Search &lt;số nhiều&gt;". Ca gốc: E2E "Bosch Connect" — ô tìm của News Feed ghi "Browse Feed", của lời
+    /// mời kết bạn ghi "View Received Requests": tên TÁC VỤ xem, không phải câu bảo người dùng gõ gì.
+    /// </summary>
+    internal static string SearchPlaceholder(IReadOnlyList<UxAction> filterActions, UxObject obj)
+    {
+        var first = filterActions.FirstOrDefault()?.Label?.Trim();
+        return first is { Length: > 0 } && SearchWords.IsMatch(first) ? first : "Search " + Plural(obj.Name).ToLowerInvariant();
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SearchWords = new(
+        @"^(search|find|look\s*up|filter|tìm|tra cứu|lọc)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Nhãn các tác vụ lọc KHÔNG làm placeholder: chữ ẩn trên màn — cổng nhãn hành động của PocAudit và kịch bản UAT
+    /// vẫn tìm thấy đúng nhãn thiết kế, người dùng không thấy một nút "Browse Feed" vô nghĩa.
+    /// </summary>
+    internal static string HiddenLabels(IEnumerable<UxAction> filterActions, string placeholder) =>
+        string.Concat(filterActions.Where(a => !PocSpecModel.SameName(a.Label, placeholder))
+            .Select(a => "<span class=\"visually-hidden\">" + E(a.Label) + "</span>"));
 
     internal IEnumerable<string> FilterFields(PocBlock block, UxObject obj)
     {
@@ -99,7 +122,8 @@ internal sealed class PocRenderKit
         if (bulk != null)
             ctx.Pending.Remove(bulk);
         var rowActions = ctx.Take(UxPlacement.Row);
-        var crud = Model.IsCrudManaged(obj);
+        var crud = Model.IsCrudManaged(obj) && !IsOverview(ctx.Screen);
+        var rowBar = compact && !crud ? CompactRow(rowActions) : crud ? rowActions : CollapseRow(rowActions);
         var columns = Columns(block, obj, compact);
         var key = PocSpecModel.KeyField(obj);
         var title = PocSpecModel.TitleField(obj);
@@ -123,6 +147,9 @@ internal sealed class PocRenderKit
         }
         if (bulk != null)
             sb.Append(" data-bulk");
+        var highlights = Highlights(block, obj);
+        if (highlights.Count > 0)
+            sb.Append(" data-highlights=\"").Append(E(JsonSerializer.Serialize(highlights.Select(h => new { field = FieldKey(h.Field), below = h.Rule.Below, above = h.Rule.Above, tone = h.Rule.Tone })))).Append('"');
         sb.Append("><thead><tr>");
         if (bulk != null)
             sb.Append("<th class=\"check-col\"><input type=\"checkbox\" class=\"form-check-input\" data-bulk-all aria-label=\"Select all\"></th>");
@@ -139,18 +166,18 @@ internal sealed class PocRenderKit
             else
                 sb.Append('>').Append(E(column)).Append("</th>");
         }
-        var hasActions = rowActions.Count > 0 || crud;
-        if (hasActions)
+        var hasActions = rowActions.Count > 0 || crud && DefaultCrud(rowActions, obj);
+        if (hasActions || crud)
         {
-            sb.Append("<th data-actions class=\"text-end\"");
+            sb.Append("<th data-actions class=\"text-end\"").Append(hasActions ? string.Empty : " hidden");
             if (crud)
-                sb.Append(CrudActionAttrs(rowActions));
+                sb.Append(CrudActionAttrs(rowActions, obj));
             sb.Append(">Actions");
             if (crud && ExtraRowActions(rowActions).Any())
                 sb.Append("<template data-crud-row-extra>").Append(ActionBar(ExtraRowActions(rowActions).ToList(), ctx, small: true)).Append("</template>");
             // Bản mẫu nút của dòng cho runtime: dòng thêm lúc chạy (form tạo mới) mang đủ nút như dòng dựng sẵn.
             if (!crud && rowActions.Count > 0)
-                sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowActions, ctx, small: true)).Append("</template>");
+                sb.Append("<template data-poc-row-actions>").Append(ActionBar(rowBar, ctx, small: true)).Append("</template>");
             sb.Append("</th>");
         }
         sb.Append("</tr></thead><tbody>");
@@ -177,21 +204,23 @@ internal sealed class PocRenderKit
             {
                 var field = PocSpecModel.Field(obj, column);
                 var raw = field == null ? string.Empty : PocSpecModel.Raw(record, field.Name);
-                sb.Append(IsNumeric(field) ? "<td class=\"text-end\">" : "<td>");
+                var cellTone = field == null ? null : ToneOf(highlights, field, raw);
+                var cellClass = string.Join(" ", new[] { IsNumeric(field) ? "text-end" : null, cellTone == null ? null : "cell-tone-" + cellTone }.OfType<string>());
+                sb.Append(cellClass.Length > 0 ? $"<td class=\"{cellClass}\">" : "<td>");
                 if (field != null && field == key && mergeTitle)
                     sb.Append("<div class=\"cell-main\">").Append(E(raw)).Append("</div><div class=\"cell-sub\">")
                       .Append(E(PocSpecModel.Raw(record, title!.Name))).Append("</div>");
                 else
-                    sb.Append(Cell(obj, field, raw));
+                    sb.Append(Cell(obj, field, raw, resolveReference: !crud));
                 sb.Append("</td>");
             }
             if (hasActions)
             {
                 sb.Append("<td class=\"text-end text-nowrap\">");
                 if (crud)
-                    sb.Append(CrudRowButtons(rowActions, state));
+                    sb.Append(CrudRowButtons(rowActions, state, obj));
                 else
-                    sb.Append(ActionBar(rowActions, ctx, small: true, state: state));
+                    sb.Append(ActionBar(rowBar, ctx, small: true, state: state));
                 sb.Append("</td>");
             }
             sb.Append("</tr>");
@@ -199,6 +228,25 @@ internal sealed class PocRenderKit
         sb.Append("</tbody></table></div>\n");
         sb.Append(TableFoot(obj, id, records.Count, pageSize));
         return sb.ToString();
+    }
+
+    /// <summary>Luật tô màu ngưỡng hợp lệ của khối bảng: trường số có thật, tone good|warn|bad, có ít nhất một ngưỡng.</summary>
+    internal static List<(UxField Field, PocHighlight Rule)> Highlights(PocBlock block, UxObject obj) =>
+        block.Highlights
+            .Select(h => (Field: PocSpecModel.Field(obj, h.Field), Rule: h))
+            .Where(h => h.Field != null && IsNumeric(h.Field) && h.Rule.Tone is "good" or "warn" or "bad" && (h.Rule.Below != null || h.Rule.Above != null))
+            .Select(h => (h.Field!, h.Rule))
+            .ToList();
+
+    /// <summary>Màu của một ô theo luật ngưỡng (luật đầu tiên khớp thắng) — <c>table.js</c> (<c>ptHighlights</c>) tính y hệt.</summary>
+    internal static string? ToneOf(List<(UxField Field, PocHighlight Rule)> highlights, UxField field, string raw)
+    {
+        if (highlights.Count == 0 || PocSpecModel.Number(raw) is not { } value)
+            return null;
+        foreach (var (f, rule) in highlights)
+            if (f == field && (rule.Below == null || value < rule.Below) && (rule.Above == null || value >= rule.Above))
+                return rule.Tone;
+        return null;
     }
 
     private const int MinPageSize = 5, MaxPageSize = 100;
@@ -234,21 +282,36 @@ internal sealed class PocRenderKit
 
     // Nút của engine CRUD: sửa/xoá mang ĐÚNG nhãn § 6c qua thuộc tính của <th data-actions>; hành động khác của dòng
     // đi trong <template data-crud-row-extra> để engine nhân bản vào từng dòng nó vẽ lại.
-    internal string CrudActionAttrs(List<UxAction> rowActions)
+    internal string CrudActionAttrs(List<UxAction> rowActions, UxObject obj)
     {
         var sb = new StringBuilder();
         var edit = rowActions.FirstOrDefault(a => IsKind(a, UxTaskKind.Edit));
         var delete = rowActions.FirstOrDefault(a => IsKind(a, UxTaskKind.Delete));
-        if (edit != null) sb.Append(" data-crud-edit-label=\"").Append(E(edit.Label)).Append('"');
-        if (delete != null) sb.Append(" data-crud-delete-label=\"").Append(E(delete.Label)).Append('"');
+        if (edit != null) sb.Append(" data-crud-edit-label=\"").Append(E(edit.Label)).Append('"').Append(CrudRoles("edit", edit));
+        if (delete != null) sb.Append(" data-crud-delete-label=\"").Append(E(delete.Label)).Append('"').Append(CrudRoles("delete", delete));
         var which = new List<string>();
-        if (edit != null || rowActions.Count == 0) which.Add("edit");
-        if (delete != null || rowActions.Count == 0) which.Add("delete");
+        if (edit != null || DefaultCrud(rowActions, obj)) which.Add("edit");
+        if (delete != null || DefaultCrud(rowActions, obj)) which.Add("delete");
         sb.Append(" data-crud-actions=\"").Append(string.Join(",", which)).Append('"');
         return sb.ToString();
     }
 
-    internal string CrudRowButtons(List<UxAction> rowActions, string state)
+    // Vai của nút sửa/xoá do engine CRUD tự vẽ lại: engine chép sang data-poc-roles của nút (crud.js — crudActionsHtml).
+    private string CrudRoles(string which, UxAction action)
+    {
+        var attr = RoleAttr(Model.Task(action.Task));
+        return attr.Length == 0 ? string.Empty : attr.Replace(" data-poc-roles=", $" data-crud-{which}-roles=");
+    }
+
+    /// <summary>
+    /// Sửa/Xoá mặc định khi bản thiết kế không đặt hành động nào trên dòng — CHỈ cho danh mục ứng dụng tự quản
+    /// (<see cref="UxObject.IsCatalog"/>). Đối tượng nghiệp vụ không có vòng đời (sản lượng theo giờ, lần dừng máy) cũng
+    /// đi engine CRUD, nhưng không ai có tác vụ sửa/xoá nó thì không được có nút: ca gốc E2E "MES Pushbelt" — mọi bảng
+    /// Hourly Output / Downtime, cả trên dashboard, mang "Edit · Delete" mà không tác vụ nào đứng sau.
+    /// </summary>
+    private static bool DefaultCrud(List<UxAction> rowActions, UxObject obj) => rowActions.Count == 0 && obj.IsCatalog;
+
+    internal string CrudRowButtons(List<UxAction> rowActions, string state, UxObject obj)
     {
         var sb = new StringBuilder();
         var extra = ExtraRowActions(rowActions).ToList();
@@ -256,14 +319,20 @@ internal sealed class PocRenderKit
             sb.Append(ActionBar(extra, null, small: true, state: state));
         var edit = rowActions.FirstOrDefault(a => IsKind(a, UxTaskKind.Edit));
         var delete = rowActions.FirstOrDefault(a => IsKind(a, UxTaskKind.Delete));
-        if (edit != null || rowActions.Count == 0)
-            sb.Append("<button type=\"button\" class=\"btn btn-sm btn-link p-0 me-3\" data-crud-edit><i class=\"bi bi-pencil me-1\"></i>")
-              .Append(E(edit?.Label ?? "Edit")).Append("</button>");
-        if (delete != null || rowActions.Count == 0)
-            sb.Append("<button type=\"button\" class=\"btn btn-sm btn-link p-0 text-danger\" data-crud-delete><i class=\"bi bi-trash me-1\"></i>")
-              .Append(E(delete?.Label ?? "Delete")).Append("</button>");
+        if (edit != null || DefaultCrud(rowActions, obj))
+            sb.Append("<button type=\"button\" class=\"btn btn-sm btn-link p-0 me-3\" data-crud-edit").Append(edit == null ? string.Empty : RoleAttr(Model.Task(edit.Task)))
+              .Append("><i class=\"bi bi-pencil me-1\"></i>").Append(E(edit?.Label ?? "Edit")).Append("</button>");
+        if (delete != null || DefaultCrud(rowActions, obj))
+            sb.Append("<button type=\"button\" class=\"btn btn-sm btn-link p-0 text-danger\" data-crud-delete").Append(delete == null ? string.Empty : RoleAttr(Model.Task(delete.Task)))
+              .Append("><i class=\"bi bi-trash me-1\"></i>").Append(E(delete?.Label ?? "Delete")).Append("</button>");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// Màn tổng quan / báo cáo: bảng trên đó CHỈ ĐỌC — không đi engine CRUD, không có nút sửa/xoá mặc định. Bảng của một
+    /// màn tổng quan trả lời "đang thế nào", sửa dữ liệu thuộc màn làm việc của đối tượng.
+    /// </summary>
+    internal static bool IsOverview(UxScreen screen) => screen.Pattern is UxPattern.Dashboard or UxPattern.Report;
 
     internal IEnumerable<UxAction> ExtraRowActions(List<UxAction> rowActions) =>
         rowActions.Where(a => !IsKind(a, UxTaskKind.Edit) && !IsKind(a, UxTaskKind.Delete));
@@ -291,19 +360,34 @@ internal sealed class PocRenderKit
         return fields.Count > 0 ? fields : obj.Fields.Select(f => f.Name).ToList();
     }
 
+    /// <summary>
+    /// Khung "nhãn / giá trị" của một bản ghi. Trường đang TRỐNG mang <c>.kv-empty</c> và ẩn sau nút "Show N empty
+    /// fields" — ca gốc: khung chi tiết của một đơn giữ hàng mới tạo có mười dòng "–" (Seller Confirmed At, Cancelled At,
+    /// No-show Reported By…) đè lên năm dòng có nghĩa. Runtime (<c>rtFillDetail</c>) tính lại khi đổi bản ghi/trạng thái,
+    /// nên trường vừa được điền (bước sau của quy trình) tự hiện ra.
+    /// </summary>
     internal string KeyValues(UxObject obj, IEnumerable<string> fields, IReadOnlyDictionary<string, JsonElement> record)
     {
         var sb = new StringBuilder("<dl class=\"kv\">");
+        var empty = 0;
         foreach (var name in fields)
         {
             var field = PocSpecModel.Field(obj, name);
             if (field == null) continue;
-            sb.Append("<dt>").Append(E(field.Name)).Append("</dt><dd data-field=\"").Append(E(FieldKey(field))).Append("\">")
-              .Append(Cell(obj, field, PocSpecModel.Raw(record, field.Name), full: true)).Append("</dd>");
+            var raw = PocSpecModel.Raw(record, field.Name);
+            var mark = raw.Trim().Length == 0 ? " class=\"kv-empty\"" : string.Empty;
+            if (mark.Length > 0) empty++;
+            sb.Append("<dt").Append(mark).Append('>').Append(E(field.Name)).Append("</dt><dd").Append(mark).Append(" data-field=\"").Append(E(FieldKey(field))).Append("\">")
+              .Append(Cell(obj, field, raw, full: true)).Append("</dd>");
         }
         sb.Append("</dl>");
+        sb.Append("<button type=\"button\" class=\"btn btn-link btn-sm kv-toggle\" data-kv-toggle data-no-toast")
+          .Append(empty == 0 ? " hidden" : string.Empty).Append('>').Append(KvToggleText(empty)).Append("</button>");
         return sb.ToString();
     }
+
+    /// <summary>Chữ của nút trường trống — <c>runtime.js</c> (<c>rtKvEmpty</c>) viết y hệt.</summary>
+    internal static string KvToggleText(int empty) => $"Show {empty} empty field{(empty == 1 ? "" : "s")}";
 
     internal static List<string> FormFieldNames(PocBlock block, UxObject obj)
     {
@@ -381,6 +465,70 @@ internal sealed class PocRenderKit
 
     // ---------------------------------------------------------------- nút hành động
 
+    /// <summary>
+    /// Hành động của một tác vụ mà MỌI người làm đều là hệ thống (<see cref="UxRoles.IsSystem"/>):
+    /// tự hết hạn, tự nhắc, tự chuyển trạng thái. Không ai bấm nó, nên nó không được thành nút — ca gốc: chợ nội bộ
+    /// có bốn nút "Auto-Expire Listing", "Auto-Mark Sold"… đứng đầu màn người mua, đè lên nút "Post Listing".
+    /// Một KHỐI (<c>section</c>) mà hệ thống có tham gia cũng vậy: người dùng chỉ kích hoạt nó (bấm Submit), việc
+    /// chặn/kiểm là của hệ thống — "Block Banned Keywords" (Employee + Hệ thống) không phải nút để bấm.
+    /// </summary>
+    internal bool IsAutomatic(UxAction action) =>
+        Model.Task(action.Task) is { Actors.Count: > 0 } task
+        && (task.Actors.All(UxRoles.IsSystem) || action.Placement == UxPlacement.Section && task.Actors.Any(a => a.Trim().Length > 0 && UxRoles.IsSystem(a)));
+
+    /// <summary>
+    /// Dải "Runs automatically" của một màn: mỗi luật hệ thống tự làm là một nhãn (kèm trạng thái nó áp dụng) —
+    /// người xem demo vẫn thấy luật đang có hiệu lực, cổng nhãn hành động của PocAudit vẫn tìm thấy nhãn. Gập sẵn
+    /// thành MỘT viên "Runs automatically N" (bấm mới mở): luật là thông tin cho người duyệt, không phải việc của người
+    /// dùng màn — mở sẵn thì trên màn nhà của người mua (chợ, cửa hàng) dải nhãn hệ thống đứng chắn trước hàng hoá.
+    /// </summary>
+    internal static string AutoRules(IReadOnlyList<UxAction> actions)
+    {
+        if (actions.Count == 0)
+            return string.Empty;
+        var sb = new StringBuilder("<details class=\"auto-rules\" role=\"note\"><summary class=\"auto-rules-head\"><i class=\"bi bi-lightning-charge\" aria-hidden=\"true\"></i>Runs automatically<span class=\"auto-rules-count\">")
+            .Append(actions.Count).Append("</span></summary><div class=\"auto-rules-list\">");
+        foreach (var action in actions)
+        {
+            sb.Append("<span class=\"auto-rule\" data-poc-rule=\"").Append(E(action.Task)).Append("\">").Append(E(action.Label));
+            if (!string.IsNullOrWhiteSpace(action.WhenState))
+                sb.Append("<span class=\"auto-rule-when\">on ").Append(E(action.WhenState.Trim())).Append("</span>");
+            sb.Append("</span>");
+        }
+        sb.Append("</div></details>\n");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Nút trên dòng của một danh sách HẸP (cột trái của list-detail): mọi hành động vào MỘT menu "…" — khung chi
+    /// tiết bên phải chở đủ các nút đó (nút primary vẫn nổi bật) cho bản ghi đang chọn, như trang đơn hàng: dòng gọn,
+    /// chi tiết có đủ việc. Ca gốc: danh sách đơn giữ hàng có ba–bốn nút dài mỗi dòng ("View Deal Chat &amp; Ratings",
+    /// "Dispute No-show", "Resolve No-show Dispute"): cột nút rộng hơn cả danh sách, bị cắt ở mép bảng; giữ riêng nút
+    /// primary trên dòng thì "Confirm Reservation" vẫn đủ rộng để đè lên cột trạng thái.
+    /// </summary>
+    internal static List<UxAction> CompactRow(List<UxAction> actions) =>
+        actions.Select(a => new UxAction
+        {
+            Task = a.Task, Label = a.Label, Placement = a.Placement, Prominence = UxProminence.Overflow, WhenState = a.WhenState, Form = a.Form
+        }).ToList();
+
+    /// <summary>
+    /// Nút trên dòng của một bảng RỘNG: tới hai nút thì để nguyên; nhiều hơn thì chỉ nút primary (không có thì nút đầu)
+    /// đứng trên dòng, phần còn lại vào menu "…". Ca gốc E2E "MES Pushbelt": First Sample List có ba nút dài mỗi dòng
+    /// ("Record Failed Parameters", "Inspect First Sample", "Record Rework") — cột Actions dính mép phải nuốt mất cột
+    /// Line ("ELE", "RIN") và cột Result.
+    /// </summary>
+    internal static List<UxAction> CollapseRow(List<UxAction> actions)
+    {
+        if (actions.Count(a => a.Prominence != UxProminence.Overflow) <= 2)
+            return actions;
+        var keep = actions.FirstOrDefault(a => a.Prominence == UxProminence.Primary) ?? actions[0];
+        return actions.Select(a => a == keep ? a : new UxAction
+        {
+            Task = a.Task, Label = a.Label, Placement = a.Placement, Prominence = UxProminence.Overflow, WhenState = a.WhenState, Form = a.Form
+        }).ToList();
+    }
+
     internal string ActionBar(List<UxAction> actions, PocScreenContext? ctx, bool small, string? state = null)
     {
         var visible = actions.Where(a => a.Prominence != UxProminence.Overflow).ToList();
@@ -391,7 +539,9 @@ internal sealed class PocRenderKit
             sb.Append(Button(action, ctx, small, null, state));
         if (overflow.Count > 0)
         {
-            sb.Append("<div class=\"dropdown d-inline-block\"><button type=\"button\" class=\"btn ").Append(small ? "btn-sm " : string.Empty)
+            // Menu không còn mục nào hợp trạng thái của bản ghi thì ẩn luôn nút "…" (runtime giữ đúng điều đó — rtApplyWhen).
+            var none = state != null && overflow.All(a => !string.IsNullOrWhiteSpace(a.WhenState) && !PocSpecModel.SameName(state, a.WhenState));
+            sb.Append("<div class=\"dropdown d-inline-block\"").Append(none ? " hidden" : string.Empty).Append("><button type=\"button\" class=\"btn ").Append(small ? "btn-sm " : string.Empty)
               .Append("btn-outline-secondary\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\" aria-label=\"More actions\" data-no-toast><i class=\"bi bi-three-dots\"></i></button><ul class=\"dropdown-menu dropdown-menu-end\">");
             foreach (var action in overflow)
                 sb.Append("<li>").Append(Button(action, ctx, small, "dropdown-item", state)).Append("</li>");
@@ -414,6 +564,7 @@ internal sealed class PocRenderKit
             _ => "btn-outline-secondary"
         };
         var sb = new StringBuilder("<button type=\"button\" class=\"").Append(cls).Append("\" data-poc-action=\"").Append(E(action.Task)).Append('"');
+        sb.Append(RoleAttr(task));
         if (kind.Length > 0)
             sb.Append(" data-poc-kind=\"").Append(kind).Append('"');
         if (obj != null)
@@ -450,6 +601,29 @@ internal sealed class PocRenderKit
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Thuộc tính <c>data-poc-roles</c> của một nút: các vai VIEW AS LÀM được tác vụ đó (người làm của tác vụ trên bản
+    /// thiết kế), mỗi vai một khoá <see cref="RoleKey"/> cách nhau dấu cách — <c>roles.js</c> ẩn nút bằng MỘT luật CSS
+    /// <c>[data-poc-roles]:not([data-poc-roles~="&lt;vai&gt;"])</c> nên dòng runtime vẽ lại cũng theo, không cần script.
+    /// Trước đây chỉ mục menu mang vai: ca gốc E2E "MES Pushbelt" — Operator mở First Sample List thấy đủ nút của QC
+    /// ("Inspect First Sample", "Record Decision") dù bảng phân quyền chỉ cho QC. Không gắn (mọi vai thấy) khi: tác vụ
+    /// có vai nền (Employee — mọi người), mọi vai đều làm được, hoặc không người làm nào khớp vai VIEW AS (mở thay vì
+    /// giấu nút với tất cả vì một tên vai lệch).
+    /// </summary>
+    internal string RoleAttr(UxTask? task)
+    {
+        if (task == null || Roles.Count < 2 || task.Actors.Any(BaseRole.Is))
+            return string.Empty;
+        var allowed = Roles.Where(r => task.Actors.Any(a => !UxRoles.IsSystem(a) && PocSpecModel.SameName(a, r))).ToList();
+        if (allowed.Count == 0 || allowed.Count == Roles.Count)
+            return string.Empty;
+        return " data-poc-roles=\"" + E(string.Join(" ", allowed.Select(RoleKey))) + "\"";
+    }
+
+    /// <summary>Khoá vai trong <c>data-poc-roles</c>: chữ thường, khoảng trắng thành "-". <c>roles.js</c> (<c>roleToken</c>) tính y hệt.</summary>
+    internal static string RoleKey(string role) =>
+        System.Text.RegularExpressions.Regex.Replace(role.Trim().ToLowerInvariant(), @"\s+", "-").Replace("\"", string.Empty).Replace("\\", string.Empty);
+
     internal string SubmitButton(UxAction action)
     {
         var task = Model.Task(action.Task);
@@ -476,7 +650,11 @@ internal sealed class PocRenderKit
 
     // ---------------------------------------------------------------- ô dữ liệu
 
-    internal string Cell(UxObject obj, UxField? field, string raw, bool full = false)
+    /// <param name="resolveReference">
+    /// false cho bảng của engine CRUD: engine lấy innerHTML của ô làm bản ghi rồi đổ chữ của nó vào form sửa, nên ô
+    /// tham chiếu phải giữ đúng một giá trị.
+    /// </param>
+    internal string Cell(UxObject obj, UxField? field, string raw, bool full = false, bool resolveReference = true)
     {
         if (field == null || raw.Length == 0)
             return raw.Length == 0 ? "<span class=\"text-muted\">–</span>" : E(raw);
@@ -488,7 +666,29 @@ internal sealed class PocRenderKit
             return "<span title=\"" + E(raw) + "\">" + E(raw[..77].TrimEnd()) + "…</span>";
         if (field.Type == UxFieldType.File)
             return "<span class=\"d-inline-flex align-items-center gap-1\"><i class=\"bi bi-paperclip\" aria-hidden=\"true\"></i>" + E(raw) + "</span>";
+        if (resolveReference && field.Type == UxFieldType.Reference && ReferenceTitle(field, raw) is { } title)
+            return "<span class=\"ref-cell\">" + E(title) + "<span class=\"ref-key\">" + E(raw) + "</span></span>";
         return E(PocSpecModel.Display(field, raw));
+    }
+
+    /// <summary>
+    /// Tên của bản ghi mà một giá trị tham chiếu trỏ tới, khi dữ liệu mẫu ghi tham chiếu bằng MÃ (khoá) của bản ghi
+    /// đích và bản ghi đó có tên khác mã — ô hiện tên, mã nhỏ bên dưới. Ca gốc: cột "Listing" của danh sách đơn giữ
+    /// hàng chỉ có LST-001, LST-012… — người mua phải nhớ mã từng món. <c>null</c> ⇒ hiện giá trị như cũ.
+    /// <c>runtime.js</c> (<c>rtRefTitle</c>) tính y hệt.
+    /// </summary>
+    internal string? ReferenceTitle(UxField field, string raw)
+    {
+        if (Model.Object(field.Reference) is not { } target)
+            return null;
+        var key = PocSpecModel.KeyField(target);
+        var title = PocSpecModel.TitleField(target);
+        // Chỉ khi khoá là MÃ do hệ thống sinh (LST-001): khoá người đặt ("Ca 1 (06:00–14:00)") vốn đã là tên đọc được.
+        if (key is not { System: true } || title == null || key == title)
+            return null;
+        var hit = Records(target).FirstOrDefault(r => PocSpecModel.SameName(PocSpecModel.Raw(r, key.Name), raw));
+        var text = hit == null ? string.Empty : PocSpecModel.Raw(hit, title.Name);
+        return text.Trim().Length == 0 || PocSpecModel.SameName(text, raw) ? null : text;
     }
 
     internal static string Badge(string state) =>
@@ -560,6 +760,12 @@ internal sealed class PocRenderKit
     /// Trường hiện thành dòng phụ trên một nút/thanh: các cột khối khai báo (đúng tên trường), không thì tối đa
     /// <paramref name="max"/> trường ngắn đáng nhìn — người, lựa chọn, chữ ngắn — trừ khoá, tên, trạng thái và các
     /// trường hình đã thể hiện (<paramref name="shown"/>: trường cha, ngày của thanh…).
+    ///
+    /// <para>
+    /// Người do HỆ THỐNG ghi (người duyệt, người sửa cuối…) là vết kiểm toán, không phải thông tin của thẻ — ca gốc:
+    /// thẻ tin rao hiện "Reviewed By" ngay dưới giá, người xem tưởng đó là người bán. Chỉ người TẠO bản ghi (cũng do
+    /// hệ thống ghi) được giữ, và đứng trước các trường người khác.
+    /// </para>
     /// </summary>
     internal static List<string> CardFields(UxObject obj, IReadOnlyList<string> declared, IEnumerable<UxField?> shown, int max = 2)
     {
@@ -568,11 +774,24 @@ internal sealed class PocRenderKit
         var skip = new HashSet<UxField?>(shown) { PocSpecModel.KeyField(obj), PocSpecModel.TitleField(obj), PocSpecModel.StatusField(obj) };
         return obj.Fields
             .Where(f => !skip.Contains(f) && f.Type is UxFieldType.User or UxFieldType.Enum or UxFieldType.Text or UxFieldType.Reference)
+            .Where(f => !(f.Type == UxFieldType.User && f.System && !IsCreator(f)))
             .OrderBy(f => f.Type == UxFieldType.Text ? 1 : 0)
+            .ThenBy(f => IsCreator(f) ? 0 : 1)
             .Take(max)
             .Select(f => f.Name)
             .ToList();
     }
+
+    /// <summary>
+    /// Trường người là người TẠO / chủ bản ghi — theo tên trường (tiếng Anh Title Case như mô hình dữ liệu đặt):
+    /// "Created By", "Posted By", "Seller", "Owner", "Requester"…
+    /// </summary>
+    internal static bool IsCreator(UxField field) =>
+        field.Type == UxFieldType.User && CreatorName.IsMatch(field.Name);
+
+    private static readonly System.Text.RegularExpressions.Regex CreatorName = new(
+        @"\b(created|posted|submitted|requested|raised|reported|uploaded|owner|seller|author|requester|creator|applicant)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Các dòng phụ (chữ thường, chưa encode) của một bản ghi trên hình: giá trị đã định dạng của các trường.</summary>
     internal static List<string> SubLines(UxObject obj, IReadOnlyDictionary<string, JsonElement> record, IEnumerable<string> fields) =>
@@ -640,6 +859,7 @@ internal sealed class PocRenderKit
                 name = obj.Name,
                 plural = Plural(obj.Name),
                 key = key == null ? null : FieldKey(key),
+                label = key == null && PocSpecModel.CaptionFields(obj) is { Count: > 0 } caption ? caption.Select(FieldKey).ToList() : null,
                 title = title == null ? null : FieldKey(title),
                 status = status == null ? null : FieldKey(status),
                 states,

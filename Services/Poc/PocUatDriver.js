@@ -147,6 +147,23 @@
       }
       if (best) return best;
     }
+    return overflowItem(nq);
+  }
+
+  // Nút nằm trong menu "…" ĐANG ĐÓNG của một dòng (bảng rộng có hơn hai nút — PocRenderKit.CollapseRow): người dùng
+  // bấm "…" rồi chọn mục, máy cũng thế. Chỉ nhận mục mà chính nó không bị ẩn (trạng thái bản ghi — thuộc tính
+  // hidden; vai — luật CSS của roles.js đặt display:none lên chính nút), nên không mở menu ra để bấm một việc
+  // người dùng không làm được.
+  function overflowItem(nq) {
+    for (const sc of scopes()) {
+      const item = Array.from(sc.querySelectorAll('.dropdown-menu .dropdown-item'))
+        .find(el => labelOf(el) === nq && !el.hidden && getComputedStyle(el).display !== 'none'
+          && !(el.closest('.dropdown') && el.closest('.dropdown').hidden));
+      if (!item) continue;
+      const toggle = item.closest('.dropdown') && item.closest('.dropdown').querySelector('[data-bs-toggle="dropdown"]');
+      if (toggle && !visible(item)) toggle.click();
+      if (visible(item)) return item;
+    }
     return null;
   }
 

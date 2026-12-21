@@ -224,6 +224,117 @@
       }
     },
     {
+      "poc": "gallery",
+      "selector": "[data-poc-block-type=\"gallery\"]",
+      "what": "Browse-and-pick card grid: cover image, title, status badge, highlighted value (price, 0 shows Free), 1–2 facts and one main action on each card; search box, quick filter chips and a Show all statuses switch.",
+      "behaviour": [
+        "The card shows its primary row action; the other row actions sit in a … menu, edit/delete of the record under Owner only (shown to the record's owner in the real app). All show by the record's status, like the buttons of a table row.",
+        "Only records in the state the primary action waits for are listed; the Show all statuses switch reveals the rest.",
+        "Clicking a card (outside its buttons) opens the item page: large cover, price, facts, seller, description, every card action plus the screen's detail-header actions, all fields under All details; Enter does the same.",
+        "One column on a phone; the grid reflows by width, never scrolls sideways."
+      ],
+      "map": {
+        "Angular Material": "mat-card grid (CSS grid auto-fill) + mat-chip-listbox filters.",
+        "PrimeNG": "p-dataView in grid layout + p-selectButton filters.",
+        "ng-bootstrap / Bootstrap 5": "row-cols card grid + btn-check pill filters."
+      }
+    },
+    {
+      "poc": "station",
+      "selector": "[data-poc-block-type=\"station\"]",
+      "what": "Shop-floor work station for a fixed tablet or kiosk: one record at a time (picked at the top), a full-width state band in the andon colour with the time spent in that state, 2–4 large facts and the on-site actions as large touch buttons.",
+      "behaviour": [
+        "One record at a time; a fixed device remembers its record (line, machine, counter) instead of listing all of them.",
+        "State band coloured by andon convention — running green, stopped / escalated red, waiting / changeover amber — with the elapsed time in the state.",
+        "Actions are touch targets at least 72px high, usable with gloves, at most six; each shows only in the status it applies to and only to the roles that run it.",
+        "Choices inside an action (stop reason, NG reason, quantities) use large tap lists and a numeric keypad, not free text."
+      ],
+      "map": {
+        "Angular Material": "Full-width mat-toolbar state band + mat-grid-list of mat-raised-button (large touch targets) + mat-select for the record.",
+        "PrimeNG": "p-panel state band + grid of p-button size=\"large\" + p-dropdown for the record.",
+        "ng-bootstrap / Bootstrap 5": "Coloured alert band + d-grid of btn-lg buttons (min-height 72px) + form-select-lg for the record."
+      }
+    },
+    {
+      "poc": "display",
+      "selector": "[data-poc-block-type=\"display\"]",
+      "what": "Read-only wall / TV display: one large tile per record filled with its andon colour, the name and 1–2 facts in type readable from across the hall, the elapsed time in the state, tiles grouped by area, and a Full screen mode for an unattended TV.",
+      "behaviour": [
+        "No action buttons — the display only shows; states change at the station or on the object's home screen and tiles follow live (push or short polling).",
+        "Stopped / escalated tiles are red and pulse (still when the viewer prefers reduced motion); waiting / changeover amber; running green.",
+        "Full screen hides the menu and top bar and keeps a live clock; leaving it (Esc) brings the app chrome back.",
+        "The grid reflows by screen width; type scales up in full screen so a 55\" TV is readable at 5 m."
+      ],
+      "map": {
+        "Angular Material": "Kiosk route without mat-sidenav/toolbar + CSS grid of mat-card tiles bound to a live stream (SignalR / polling).",
+        "PrimeNG": "Route without layout chrome + CSS grid of p-card tiles + live data stream.",
+        "ng-bootstrap / Bootstrap 5": "Route without navbar/sidebar + CSS grid of coloured card tiles + Fullscreen API toggle."
+      }
+    },
+    {
+      "poc": "feed",
+      "selector": "[data-poc-block-type=\"feed\"]",
+      "what": "Social news feed: stories strip, a What's on your mind? composer, then one post card per record — author avatar and name, group, relative time, audience icon, text, photo grid, nested shared post, reaction icons and counts, a Like / Comment / Share bar and threaded comments.",
+      "behaviour": [
+        "Newest first, pinned posts on top; removed or hidden posts are left out unless Show hidden posts is on (moderators).",
+        "Like toggles; hovering or long-pressing it opens six reactions (Like, Love, Haha, Wow, Sad, Angry). Comment focuses the Write a comment… box, Enter posts it under the post; Reply nests one level.",
+        "Share reposts the post to the top of the feed when the data model has a shared-post reference; otherwise it confirms.",
+        "Every other action of the post (report, edit, delete, pin…) sits in the card's … menu, shown by the post's status.",
+        "One centred column (max ~680px); full width on a phone."
+      ],
+      "map": {
+        "Angular Material": "mat-card per post + mat-menu for … + a CDK overlay for the reaction picker; virtual scroll for long feeds.",
+        "PrimeNG": "p-card per post + p-menu + p-overlayPanel (reactions) + p-scroller.",
+        "ng-bootstrap / Bootstrap 5": "card per post + dropdown for … + popover for reactions."
+      }
+    },
+    {
+      "poc": "chat",
+      "selector": "[data-poc-block-type=\"chat\"]",
+      "what": "Messenger: conversation list (avatar, name, last message, time, unread dot, search) beside the open conversation — day separators, my bubbles on the right in the primary colour, theirs on the left with their avatar — and a composer.",
+      "behaviour": [
+        "Clicking a conversation opens it and clears its unread dot; the search box filters conversations by name and last message.",
+        "Enter in the composer sends: the message appears at the bottom, the conversation moves to the top with You: … as its preview.",
+        "Message actions (unsend, report…) sit in a … menu on the bubble.",
+        "On a phone the list and the conversation are two screens with a back arrow."
+      ],
+      "map": {
+        "Angular Material": "mat-sidenav (list) + mat-list + a scrolling message pane (cdk-virtual-scroll) + mat-form-field composer.",
+        "PrimeNG": "p-listbox / custom list + p-scrollPanel + p-inputText composer.",
+        "ng-bootstrap / Bootstrap 5": "list-group + flex column of bubbles + input-group composer."
+      }
+    },
+    {
+      "poc": "notifications",
+      "selector": "[data-poc-block-type=\"notifications\"]",
+      "what": "Notification inbox (the bell): All / Unread tabs with the unread count, Mark all as read, one row per notification of the signed-in user — actor avatar or a tinted bell, bold title, two-line text, relative time, unread dot.",
+      "behaviour": [
+        "Only the signed-in user's notifications, newest first; unread rows have a light primary background and a dot.",
+        "Clicking a row marks it read (and opens what it is about in the real app); Mark all as read clears every dot.",
+        "Row actions sit in a … menu on the row. In the real app the same list drops down from the bell in the top bar with a red badge."
+      ],
+      "map": {
+        "Angular Material": "mat-menu from a bell icon with matBadge + mat-list of notifications.",
+        "PrimeNG": "p-overlayPanel from a bell with p-badge + p-dataView list.",
+        "ng-bootstrap / Bootstrap 5": "dropdown from a bell with a badge + list-group."
+      }
+    },
+    {
+      "poc": "profile",
+      "selector": "[data-poc-block-type=\"profile\"]",
+      "what": "Profile page: a people directory with search beside the selected person's page — cover, round avatar overlapping it, name, a subtitle line, the screen's actions, then an About tab and one tab per related object (that person's posts, groups, requests).",
+      "behaviour": [
+        "Clicking a person in the directory shows their page; the search box filters the directory.",
+        "Header actions (add friend, message, edit profile…) show by the profile's state; tabs switch without leaving the page.",
+        "On a phone the directory sits above the page and the header stacks."
+      ],
+      "map": {
+        "Angular Material": "mat-card header with a cover image + mat-tab-group.",
+        "PrimeNG": "custom header + p-avatar + p-tabView.",
+        "ng-bootstrap / Bootstrap 5": "card with cover + nav-tabs."
+      }
+    },
+    {
       "poc": "wizard",
       "selector": "[data-poc-block-type=\"wizard\"]",
       "what": "Multi-step data entry; the last step is a read-only review before submit.",

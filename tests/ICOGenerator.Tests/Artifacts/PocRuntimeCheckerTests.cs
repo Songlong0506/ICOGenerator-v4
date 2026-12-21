@@ -484,6 +484,291 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         Assert.Equal(5, report.SelfTestResults.Count);
     }
 
+    // Component tự viết làm nội dung chính của màn: khung `fit` cao theo phần đã vẽ (không cuộn trong khung), và nút
+    // vẽ trong widget chạy hành động trên dòng của màn qua api.action — đúng nút của thanh chọn, nên trạng thái đổi
+    // trong pocStore như khi bấm trên bảng. Gọi một hành động không có trên màn là lỗi của widget, checker phải thấy
+    // nó dù khung báo "đã vẽ" ngay sau đó.
+    [Fact]
+    public async Task RealShell_Widget_FitGrowsWithItsDrawing_AndApiActionRunsTheRowAction()
+    {
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocWidgetBlockTests.Blueprint());
+        var grid = System.Text.Json.JsonSerializer.Serialize(
+            "var seats = api.records('Seat');" +
+            "seats.forEach(function (s) { api.el('div', { 'class': 'seat', style: { height: '90px' }, text: s.seatNo + ' ' + s.status }, root); });" +
+            "if (!api.state.done) { api.state.done = true; var a = api.actions(seats[0].id); api.action(a.length ? a[0].task : 'none', seats[0].id); }");
+        var wrong = System.Text.Json.JsonSerializer.Serialize(
+            "api.el('div', { text: 'x' }, root); if (!api.state.done) { api.state.done = true; api.action('Teleport', api.records('Seat')[0].id); }");
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(
+            "{ \"schemaVersion\": 1, \"appName\": \"Venue\", \"data\": " + ICOGenerator.Tests.Poc.PocWidgetBlockTests.Data + ", \"screens\": [ { \"screen\": \"Seating\", \"blocks\": [ " +
+            "{ \"type\": \"widget\", \"id\": \"grid\", \"object\": \"Seat\", \"fit\": true, \"reason\": \"Seats are picked as cards.\", \"script\": " + grid + " }, " +
+            "{ \"type\": \"widget\", \"id\": \"bad\", \"object\": \"Seat\", \"reason\": \"Wrong wiring on purpose.\", \"script\": " + wrong + " } ] } ] }", out var error)
+            ?? throw new InvalidOperationException(error);
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var a1 = pocStore.records('seat').filter(function (r) { return r.seatNo === 'A1'; })[0];
+                // Đọc chiều cao khung đã đặt, không đo: lúc self-test chạy checker đã đi qua màn khác — màn ẩn thì
+                // khung không có bố cục, và nó không được co về tối thiểu vì thế (lỗi đã gặp ở chính test này).
+                var host = document.querySelector('.poc-widget.is-fit');
+                var h = parseInt(host.style.getPropertyValue('--widget-h'), 10);
+                return [
+                    { rule: 'BR-1', pass: a1.status === 'Held', detail: 'A1 is ' + a1.status },
+                    { rule: 'BR-2', pass: h >= 270, detail: 'fit frame is ' + h + 'px for three 90px rows' }
+                ];
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(2, report.SelfTestResults.Count);
+        Assert.Contains(report.Issues, i => i.Contains("#seating-bad") && i.Contains("not a row action"));
+        Assert.DoesNotContain(report.Issues, i => i.Contains("#seating-grid"));
+    }
+
+    // Lưới thẻ của shell (khối gallery) chạy thật không cần script: nút hành động trên thẻ chuyển trạng thái và thẻ
+    // vẽ lại (badge, nút theo trạng thái), ô tìm lọc thẻ, bản ghi mới hiện thành thẻ mới với nút của trạng thái đầu.
+    [Fact]
+    public async Task RealShell_Gallery_CardActionsSearchAndNewRecordsFollowTheStore()
+    {
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocWidgetBlockTests.Blueprint());
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(
+            "{ \"schemaVersion\": 1, \"appName\": \"Venue\", \"data\": " + ICOGenerator.Tests.Poc.PocWidgetBlockTests.Data +
+            ", \"screens\": [ { \"screen\": \"Seating\", \"blocks\": [ { \"type\": \"gallery\", \"id\": \"seats\", \"object\": \"Seat\" } ] } ] }", out var error)
+            ?? throw new InvalidOperationException(error);
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var out = [];
+                function check(rule, pass, detail) { out.push({ rule: rule, pass: !!pass, detail: detail }); }
+                function card(id) { return document.querySelector('.gallery .gal-card[data-id="' + id + '"]'); }
+                var hold = card('A1').querySelector('[data-poc-action="T-1"]');
+                var shown = hold && !hold.hidden;
+                hold.click();
+                var a1 = card('A1');
+                check('BR-1', shown && pocStore.get('seat', 'A1').status === 'Held' && a1.getAttribute('data-state') === 'Held'
+                    && a1.querySelector('[data-poc-action="T-1"]').hidden && a1.querySelector('.gal-status').textContent.trim() === 'Held',
+                    'A1 ' + pocStore.get('seat', 'A1').status + ' / card ' + a1.getAttribute('data-state'));
+                var box = document.querySelector('.gallery [data-gal-search]');
+                box.value = 'B1';
+                box.dispatchEvent(new Event('input', { bubbles: true }));
+                var visible = document.querySelectorAll('.gallery .gal-card:not([hidden])').length;
+                check('BR-2', visible === 1 && !card('B1').hidden, visible + ' cards shown for B1');
+                box.value = '';
+                box.dispatchEvent(new Event('input', { bubbles: true }));
+                pocStore.add('seat', { seatNo: 'C9', row: 2, col: 2, status: 'Free' });
+                var fresh = Array.prototype.filter.call(document.querySelectorAll('.gallery .gal-card'), function (c) { return c.textContent.indexOf('C9') >= 0; })[0];
+                check('BR-3', fresh && !fresh.querySelector('[data-poc-action="T-1"]').hidden, fresh ? fresh.outerHTML.slice(0, 200) : 'no card for C9');
+                return out;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i => i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag));
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(3, report.SelfTestResults.Count);
+    }
+
+    // Hiện trường + dashboard chạy thật trên vỏ (E2E "MES Pushbelt"): nút của QC ẩn với Operator và hiện với QC (luật
+    // CSS của roles.js, cả trên dòng runtime vẽ lại); line chuyển sang Stopped thì thẻ trạm và ô TV đổi sang màu đỏ,
+    // nút "Resume Line" hiện; ô chọn line đổi thẻ; Pareto/waterfall vẽ SVG; ô bảng và KPI có mục tiêu đổi màu theo số mới.
+    [Fact]
+    public async Task RealShell_Shopfloor_StationDisplayRolesAndDashboardFollowTheStore()
+    {
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocShopfloorTests.Blueprint());
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(
+            "{ \"schemaVersion\": 1, \"appName\": \"MES\", \"data\": " + ICOGenerator.Tests.Poc.PocShopfloorTests.Data + """
+            , "screens": [ { "screen": "Production Dashboard", "blocks": [
+              { "type": "kpis", "id": "k", "items": [ { "label": "Stopped lines", "object": "Line", "where": { "Status": "Stopped" }, "target": 1, "better": "lower" } ] },
+              { "type": "chart", "id": "pareto", "object": "Hourly Output", "chart": "pareto", "groupBy": "Hour", "aggregate": "sum", "field": "OK Quantity" },
+              { "type": "chart", "id": "loss", "object": "Hourly Output", "chart": "waterfall", "groupBy": "Hour", "aggregate": "sum", "field": "OK Quantity",
+                "items": [ { "label": "Planned", "object": "Hourly Output", "aggregate": "sum", "field": "Achievement" } ] },
+              { "type": "table", "id": "hours", "object": "Hourly Output", "task": "T-9", "columns": ["Hour", "Achievement"],
+                "highlights": [ { "field": "Achievement", "below": 90, "tone": "bad" }, { "field": "Achievement", "above": 100, "tone": "good" } ] } ] } ] }
+            """, out var error) ?? throw new InvalidOperationException(error);
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var out = [];
+                function check(rule, pass, detail) { out.push({ rule: rule, pass: !!pass, detail: detail }); }
+                function shown(el) { return !!el && getComputedStyle(el).display !== 'none'; }
+                var kpi = document.querySelector('.kpi.has-target'), wasGood = kpi.classList.contains('is-good');   // 1 stopped line, target ≤ 1
+                var approve = document.querySelector('section[data-view="First Sample List"] [data-poc-action="T-5"]');
+                pocSetRole('Operator');
+                var asOperator = shown(approve);
+                pocSetRole('QC');
+                check('BR-1', !asOperator && shown(approve), 'operator sees approve: ' + asOperator);
+
+                pocSetRole('Shift Leader');
+                pocStore.transition('line', 'RING-01', 'Stopped');
+                var card = document.querySelector('.station .station-card[data-id="RING-01"]');
+                var resume = card.querySelector('[data-poc-action="T-2"]'), stop = card.querySelector('[data-poc-action="T-1"]');
+                check('BR-2', card.classList.contains('tone-danger') && !resume.hidden && stop.hidden
+                    && card.querySelector('[data-station-state]').textContent === 'Stopped', card.className);
+                var tile = document.querySelector('.tv-board .tv-tile[data-id="RING-01"]');
+                check('BR-3', tile.classList.contains('tone-danger') && tile.getAttribute('data-state') === 'Stopped', tile.className);
+
+                var pick = document.querySelector('.station [data-station-pick]');
+                pick.value = 'ASSY-01';
+                pick.dispatchEvent(new Event('change', { bubbles: true }));
+                check('BR-4', !document.querySelector('.station-card[data-id="ASSY-01"]').hidden && card.hidden, 'picked ' + pick.value);
+
+                pocNavigate('Production Dashboard');
+                var pareto = document.querySelector('[data-poc-block="production-dashboard-pareto"] [data-chart], #production-dashboard-pareto');
+                var host = document.getElementById('production-dashboard-pareto');
+                window.pocChart(host, JSON.parse(host.getAttribute('data-chart')));
+                check('BR-5', host.querySelector('svg .pareto-ref') && host.querySelectorAll('svg circle').length === 3, host.innerHTML.slice(0, 200));
+                var loss = document.getElementById('production-dashboard-loss');
+                window.pocChart(loss, JSON.parse(loss.getAttribute('data-chart')));
+                check('BR-6', loss.querySelectorAll('svg rect.mark').length === 5, loss.querySelectorAll('svg rect.mark').length + ' bars');
+
+                var row = document.querySelector('section[data-view="Production Dashboard"] table tbody tr[data-id]');
+                var before = row.cells[1].className;
+                pocStore.update('hourlyOutput', row.getAttribute('data-id'), { achievement: 120 });
+                row = document.querySelector('section[data-view="Production Dashboard"] table tbody tr[data-id="' + row.getAttribute('data-id') + '"]');
+                check('BR-7', before.indexOf('cell-tone-bad') >= 0 && row.cells[1].classList.contains('cell-tone-good'), before + ' -> ' + row.cells[1].className);
+
+                pocStore.transition('line', 'ASSY-01', 'Stopped');
+                check('BR-8', wasGood && kpi.classList.contains('is-bad') && kpi.querySelector('.kpi-value').textContent.trim() === '3', kpi.className);
+                return out;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i => i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag));
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(8, report.SelfTestResults.Count);
+    }
+
+    // Bộ mạng xã hội (kit-social.js) chạy thật trên vỏ: Thích + bảng sáu cảm xúc, bình luận thành bản ghi dưới bài,
+    // Chia sẻ đẩy bài mới lên đầu feed, giờ tương đối, gửi tin vào hội thoại đang mở, chuyển hội thoại, chuyển hồ sơ.
+    // Ca gốc: E2E "Bosch Connect" — News Feed ra một bảng, không bấm Thích hay viết bình luận được.
+    [Fact]
+    public async Task RealShell_Social_FeedChatProfile_RunLikeASocialNetwork()
+    {
+        var (blueprint, data) = ICOGenerator.Tests.Poc.PocSocialBlockTests.WithNotifications();
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(blueprint);
+        var spec = ICOGenerator.Services.Poc.Spec.PocSpecStore.Parse(
+            "{ \"schemaVersion\": 1, \"appName\": \"Bosch Connect\", \"data\": " + data + ", \"screens\": [] }", out var error)
+            ?? throw new InvalidOperationException(error);
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, spec);
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var out = [];
+                function check(rule, pass, detail) { out.push({ rule: rule, pass: !!pass, detail: detail }); }
+                function card(id) { return document.querySelector('.feed .feed-card[data-id="' + id + '"]'); }
+                var p1 = card('P-001');
+                p1.querySelector('[data-feed-act="like"]').click();
+                var reacts = p1.querySelector('[data-feed-reacts]').textContent;
+                check('BR-1', p1.getAttribute('data-my-reaction') === 'Like' && reacts.indexOf('You') >= 0, 'reaction ' + p1.getAttribute('data-my-reaction') + ' / ' + reacts);
+                p1.querySelector('[data-feed-react="Love"]').click();
+                check('BR-2', p1.getAttribute('data-my-reaction') === 'Love' && p1.querySelector('.feed-act-word').textContent === 'Love', 'reaction ' + p1.getAttribute('data-my-reaction'));
+                var form = p1.querySelector('[data-feed-comment-form]');
+                form.querySelector('input').value = 'Great job team';
+                form.requestSubmit();
+                var added = pocStore.records('comment').filter(function (c) { return c.content === 'Great job team'; })[0];
+                check('BR-3', added && added.post === 'P-001' && p1.textContent.indexOf('Great job team') >= 0
+                    && p1.querySelector('[data-feed-show-comments]').textContent === '5 comments', added ? JSON.stringify(added) : 'no comment record');
+                p1.querySelector('[data-feed-act="share"]').click();
+                var top = document.querySelector('.feed .feed-list > .feed-card');
+                check('BR-4', top && top !== p1 && top.querySelector('.feed-shared') && top.querySelector('.feed-shared').textContent.indexOf('500 days') >= 0,
+                    top ? top.outerHTML.slice(0, 160) : 'no new card');
+                var t = document.querySelector('.feed-card[data-id="P-002"] time.feed-time');
+                check('BR-5', t && t.textContent !== '2026-12-18 07:00' && t.title === '2026-12-18 07:00', t ? t.textContent + ' / ' + t.title : 'no time');
+                var chat = document.querySelector('.chat');
+                var input = chat.querySelector('[data-chat-form] input');
+                input.value = 'See you at 9';
+                chat.querySelector('[data-chat-form]').requestSubmit();
+                var bubbles = chat.querySelectorAll('.chat-thread[data-thread="CV-1"] .chat-msg');
+                var last = bubbles[bubbles.length - 1];
+                check('BR-6', last && last.classList.contains('is-me') && last.textContent.indexOf('See you at 9') >= 0
+                    && chat.querySelector('.chat-item[data-thread="CV-1"] .chat-last').textContent === 'You: See you at 9', last ? last.outerHTML.slice(0, 160) : 'no bubble');
+                chat.querySelector('.chat-item[data-thread="CV-2"]').click();
+                check('BR-7', !chat.querySelector('.chat-thread[data-thread="CV-2"]').hidden && chat.querySelector('.chat-thread[data-thread="CV-1"]').hidden
+                    && !chat.querySelector('.chat-item[data-thread="CV-2"]').classList.contains('is-unread'), 'thread switch');
+                var prof = document.querySelector('.prof');
+                var people = prof.querySelectorAll('.prof-person');
+                people[1].click();
+                var shown = prof.querySelector('.prof-page:not([hidden]) .prof-name');
+                check('BR-8', shown && shown.textContent === 'Vu Thi Lan', shown ? shown.textContent : 'no page');
+                var box = document.querySelector('.notif');
+                var first = box.querySelector('.notif-item.is-unread');
+                first.click();
+                var rec = pocStore.get('notification', first.getAttribute('data-id'));
+                check('BR-9', !first.classList.contains('is-unread') && rec && rec.isRead === true && box.querySelector('.notif-count').textContent === '1',
+                    'count ' + box.querySelector('.notif-count').textContent);
+                box.querySelector('[data-notif-filter="unread"]').click();
+                var shownRows = box.querySelectorAll('.notif-item:not([hidden])').length;
+                box.querySelector('[data-notif-all-read]').click();
+                check('BR-10', shownRows === 1 && box.querySelectorAll('.notif-item.is-unread').length === 0 && box.querySelector('.notif-count').textContent === '0',
+                    shownRows + ' unread rows shown');
+                return out;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i => i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag));
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(10, report.SelfTestResults.Count);
+    }
+
+    // Lưới thẻ dạng trang bán hàng: bấm thẻ mở trang sản phẩm (#pocItem) chở nút của thẻ + nút detail-header theo
+    // trạng thái; nút ở đó chạy như trên thẻ (đóng trang sản phẩm trước). Thẻ đổi sang trạng thái khác "đang bán" thì
+    // rời lưới và menu "…" của nó ẩn; công tắc "Show all statuses" hiện lại; giá 0 là "Free".
+    [Fact]
+    public async Task RealShell_Gallery_ItemPage_StatusFilter_AndMoreMenuFollowTheState()
+    {
+        var model = new ICOGenerator.Services.Poc.Spec.PocSpecModel(ICOGenerator.Tests.Poc.PocGalleryBlockTests.Blueprint());
+        var rendering = ICOGenerator.Services.Poc.Spec.PocSpecRenderer.Render(model, ICOGenerator.Tests.Poc.PocGalleryBlockTests.Spec());
+        var html = RealShellPoc(rendering.Roles.ToArray(), rendering.NavItems.ToList(), rendering.Content);
+        html = PocTemplate.ReplaceScript(html, """
+            function pocSelfTest() {
+                var out = [];
+                function check(rule, pass, detail) { out.push({ rule: rule, pass: !!pass, detail: detail }); }
+                function card(id) { return document.querySelector('.gallery .gal-card[data-id="' + id + '"]'); }
+                card('L-1').querySelector('.gal-title').click();
+                var item = document.getElementById('pocItem');
+                var labels = item ? Array.prototype.filter.call(item.querySelectorAll('.gal-item-actions [data-poc-action]'), function (b) { return !b.hidden; })
+                    .map(function (b) { return b.textContent.trim(); }) : [];
+                check('GAL-1', item && labels.indexOf('Buy Item') >= 0 && labels.indexOf('Report Violation') >= 0 && labels.indexOf('Extend Listing') >= 0
+                    && item.textContent.indexOf('Seller Bob') >= 0 && item.textContent.indexOf('Barely used.') >= 0, labels.join(' | '));
+                pocStore.update('listing', 'L-1', { status: 'Sold' });
+                var sold = card('L-1');
+                check('GAL-2', sold.hidden && sold.querySelector('.gal-more').hidden, 'hidden ' + sold.hidden + ' / menu hidden ' + sold.querySelector('.gal-more').hidden);
+                var all = document.querySelector('.gallery [data-gal-all]');
+                all.checked = true;
+                all.dispatchEvent(new Event('change', { bubbles: true }));
+                check('GAL-3', !card('L-1').hidden && !card('L-3').hidden && document.querySelector('.gallery .gal-count').textContent === '3 Listings',
+                    document.querySelector('.gallery .gal-count').textContent);
+                check('GAL-4', card('L-2').querySelector('.gal-price').textContent === 'Free', card('L-2').querySelector('.gal-price').textContent);
+                return out;
+            }
+            """)!;
+
+        var report = await CheckHtmlAsync(html);
+        if (!report.Ran)
+            return;
+
+        Assert.DoesNotContain(report.Issues, i => i.Contains(PocJsErrors.UncaughtTag) || i.Contains(PocJsErrors.ConsoleErrorTag));
+        Assert.All(report.SelfTestResults, r => Assert.StartsWith("PASS", r));
+        Assert.Equal(4, report.SelfTestResults.Count);
+    }
+
     // Đợt 5: bảng dữ liệu chuẩn production của shell (table.js) và trạng thái màn (view-states.js) chạy trên
     // bản dựng từ đặc tả — sắp xếp, phân trang, lọc + chip + xoá lọc, và bộ chọn trạng thái — không cần script riêng.
     [Fact]

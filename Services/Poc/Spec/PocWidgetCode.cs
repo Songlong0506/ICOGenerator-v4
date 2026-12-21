@@ -23,12 +23,16 @@ public static class PocWidgetCode
     public const int MinHeight = 160;
     public const int MaxHeight = 800;
 
-    /// <summary>Quá số widget này trong một bản demo thì validator nhắc: phần tự viết phải là ngoại lệ.</summary>
-    public const int MaxPerPoc = 3;
+    /// <summary>
+    /// Quá số widget này trong một bản demo thì validator nhắc. Widget là cách để màn mang đúng ý nghĩa nghiệp vụ khi
+    /// danh mục khối không có hình dạng đó (lưới sản phẩm, chat, sơ đồ…), nên ngưỡng đủ cho mỗi màn chính một widget;
+    /// vượt nữa gần như luôn là widget vẽ lại thứ một khối có sẵn đã làm (bảng, biểu đồ, form).
+    /// </summary>
+    public const int MaxPerPoc = 6;
 
-    /// <summary>Chiều cao khung của widget (px) sau khi áp mặc định và giới hạn.</summary>
+    /// <summary>Chiều cao khung của widget (px) sau khi áp mặc định và giới hạn — với <c>fit</c> là chiều cao tối thiểu.</summary>
     public static int HeightOf(PocBlock block) =>
-        block.Height <= 0 ? DefaultHeight : Math.Clamp(block.Height, MinHeight, MaxHeight);
+        block.Height <= 0 ? (block.Fit ? MinHeight : DefaultHeight) : Math.Clamp(block.Height, MinHeight, MaxHeight);
 
     // Tên TOÀN CỤC mà widget không được gọi trực tiếp (bắt khi đứng một mình, không bắt khi là thuộc tính:
     // rec.location là trường dữ liệu, location thì không). Mỗi nhóm một câu báo nói dùng gì thay.

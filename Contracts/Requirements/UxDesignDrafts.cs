@@ -18,6 +18,21 @@ public class UxInventoryDraft
 
     /// <summary>Bước luồng con người làm bên ngoài ứng dụng (gọi điện, bộ phận khác gửi email…).</summary>
     public List<UxOutsideStep> OutsideSoftware { get; set; } = new();
+
+    /// <summary>
+    /// Mỗi CHỨC NĂNG người dùng đã chốt (mục «Chức năng &amp; luồng» của bản đồ bao phủ) → các tác vụ nhận nó. Code
+    /// đối chiếu tất định (<c>UxInventoryBuilder.UncoveredFeatures</c>): chức năng không có tác vụ thật nào ⇒ hỏi lại.
+    /// </summary>
+    public List<UxFeatureCover> Features { get; set; } = new();
+}
+
+/// <summary>Một chức năng đã chốt và tên các tác vụ (trong <see cref="UxInventoryDraft.Tasks"/> hoặc danh mục đang có) nhận nó.</summary>
+public class UxFeatureCover
+{
+    /// <summary>Chép nguyên văn dòng chức năng của đầu vào.</summary>
+    public string Feature { get; set; } = "";
+
+    public List<string> Tasks { get; set; } = new();
 }
 
 /// <summary>Một tác vụ model đề xuất — <see cref="UxTask"/> trừ hai trường do code giữ (ID, cờ xếp chỗ).</summary>

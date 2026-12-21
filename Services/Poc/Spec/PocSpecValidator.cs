@@ -105,9 +105,12 @@ public static class PocSpecValidator
                     CheckValue(model, spec, obj, field, raw, where, errors, warnings);
                 }
 
-                if (key != null)
+                // Khoá không trùng chỉ đòi được ở trường ĐỊNH DANH thật (chữ, số). Khoá rơi về một lựa chọn / người /
+                // ngày (đối tượng thiếu mã) thì không: đòi là ép agent bịa giá trị — ca E2E "Bosch Connect", agent thêm
+                // dấu cách vào cuối "Company News " để né luật này. So sau khi bỏ khoảng trắng cho chính lý do đó.
+                if (key is { Type: UxFieldType.Text or UxFieldType.Number })
                 {
-                    var keyValue = PocSpecModel.Raw(record, key.Name);
+                    var keyValue = PocSpecModel.Raw(record, key.Name).Trim();
                     if (keyValue.Length > 0 && !keys.Add(keyValue))
                         errors.Add($"{where}: {key.Name} '{keyValue}' is used by two records.");
                 }

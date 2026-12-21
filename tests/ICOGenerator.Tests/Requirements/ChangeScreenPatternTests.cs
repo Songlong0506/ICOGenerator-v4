@@ -39,7 +39,8 @@ public class ChangeScreenPatternTests
             },
             new UxObject { Name = "Policy", IsDocument = true, Fields = { Field("Title", UxFieldType.Text) } },
             new UxObject { Name = "Request", FieldCount = 12, HasLineItems = true, Fields = { Field("Title", UxFieldType.Text) } },
-            new UxObject { Name = "Order", Fields = { Field("Code", UxFieldType.Text) } }
+            new UxObject { Name = "Order", Fields = { Field("Code", UxFieldType.Text) } },
+            new UxObject { Name = "Listing", States = { "Visible", "Sold" }, Fields = { Field("Title", UxFieldType.Text), Field("Price", UxFieldType.Money), Field("Photos", UxFieldType.File) } }
         },
         Tasks =
         {
@@ -50,7 +51,8 @@ public class ChangeScreenPatternTests
             new UxTask { Id = "T-05", Name = "Submit request", Object = "Request", Kind = UxTaskKind.Create, Actors = { "PM" } },
             new UxTask { Id = "T-06", Name = "Browse orders", Object = "Order", Kind = UxTaskKind.Browse, Actors = { "PM" } },
             new UxTask { Id = "T-07", Name = "Read policies", Object = "Policy", Kind = UxTaskKind.Browse, Actors = { "PM" } },
-            new UxTask { Id = "T-08", Name = "Edit policy", Object = "Policy", Kind = UxTaskKind.Edit, Actors = { "Admin" } }
+            new UxTask { Id = "T-08", Name = "Edit policy", Object = "Policy", Kind = UxTaskKind.Edit, Actors = { "Admin" } },
+            new UxTask { Id = "T-09", Name = "Hold item", Object = "Listing", Kind = UxTaskKind.Transition, Actors = { "PM" } }
         },
         Screens =
         {
@@ -61,7 +63,8 @@ public class ChangeScreenPatternTests
             Screen("S-05", "Home", UxPattern.Dashboard, "", "T-06"),
             Screen("S-06", "Orders", UxPattern.List, "Order", "T-06"),
             Screen("S-07", "Project Detail", UxPattern.Detail, "Project", "T-01"),
-            Screen("S-08", "Policies", UxPattern.List, "Policy", "T-07", "T-08")
+            Screen("S-08", "Policies", UxPattern.List, "Policy", "T-07", "T-08"),
+            Screen("S-20", "Listings", UxPattern.ListDetail, "Listing", "T-09")
         }
     };
 
@@ -91,6 +94,18 @@ public class ChangeScreenPatternTests
         Assert.DoesNotContain(UxPattern.Queue, options);
         Assert.DoesNotContain(UxPattern.Graph, options);
         Assert.DoesNotContain(UxPattern.Library, options);
+    }
+
+    // Lưới thẻ khi người ta chọn theo hình hoặc giá: đối tượng có tệp/ảnh hoặc tiền. Nó là màn nhà (chở hành
+    // động), nên màn nhà duy nhất của đối tượng đổi sang được mà đối tượng không mất chỗ làm việc.
+    [Fact]
+    public void Options_GalleryForObjectsPickedByPictureOrPrice()
+    {
+        var bp = Blueprint();
+
+        Assert.Contains(UxPattern.Gallery, OptionsOf(bp, "S-20"));
+        Assert.DoesNotContain(UxPattern.Gallery, OptionsOf(bp, "S-01")); // không ảnh, không giá
+        Assert.Contains(UxPattern.Gallery, UxPattern.Home);
     }
 
     [Fact]

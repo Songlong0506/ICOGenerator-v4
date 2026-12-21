@@ -1,0 +1,188 @@
+        /* ---------- Shop-floor kit (blocks "station" and "display") ----------
+           .station > .station-pick + .station-card[data-id].tone-* (one per record, the picked one shown):
+             .station-state (.station-name, .station-state-label, .station-since) · dl.station-facts > .station-fact ·
+             .station-actions (the § 6c buttons, made large touch targets — glove-friendly, read from 1–2 m).
+           .tv-board > .tv-bar (.tv-title, .tv-clock, .tv-full) + .tv-group > .tv-group-head + .tv-grid > .tv-tile.tone-*
+             (.tv-name, .tv-state, .tv-fact, .tv-since). body.poc-tv-mode = an unattended TV: no sidebar, no top bar.
+           Andon colours: success = running, danger = stopped / escalated (pulsing on the TV), warning = waiting /
+           changeover, info / secondary otherwise. Amber carries dark text; the other fills carry white. */
+
+        .station {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            max-width: 980px;
+        }
+
+        .station-pick {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+            .station-pick-label {
+                font-size: var(--font-size-lg);
+                font-weight: var(--font-weight-semibold);
+                color: var(--color-text-secondary);
+            }
+
+            .station-pick .form-select { max-width: 360px; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
+
+        .station-card {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            padding: var(--space-5);
+            border-radius: var(--radius-2xl);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-subtle);
+            box-shadow: var(--shadow-md);
+        }
+
+        .station-state {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--space-2) var(--space-5);
+            padding: var(--space-5) var(--space-6);
+            border-radius: var(--radius-xl);
+            background: var(--color-surface-muted);
+            color: var(--color-text);
+        }
+
+            .station-name { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); }
+            .station-state-label { font-size: var(--font-size-display); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); }
+            .station-since { margin-left: auto; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
+
+            .station-card.tone-success .station-state { background: var(--color-success); color: var(--color-text-inverse); }
+            .station-card.tone-danger .station-state { background: var(--color-danger); color: var(--color-text-inverse); }
+            .station-card.tone-warning .station-state { background: var(--color-warning); color: var(--color-text); }
+            .station-card.tone-info .station-state { background: var(--color-info); color: var(--color-text-inverse); }
+
+        .station-facts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+            gap: var(--space-3);
+            margin: 0;
+        }
+
+            .station-fact {
+                padding: var(--space-3) var(--space-4);
+                border-radius: var(--radius-lg);
+                background: var(--color-surface-subtle);
+                border: 1px solid var(--color-border-subtle);
+            }
+
+            .station-fact dt { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text-muted); }
+            .station-fact dd { margin: 0; font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); color: var(--color-text); overflow-wrap: anywhere; }
+
+        /* The § 6c buttons, re-sized: a station is touched with gloves, so every target is at least 72px high and wide. */
+        .station-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+            gap: var(--space-3);
+        }
+
+            .station-actions > .btn,
+            .station-actions > .dropdown > .btn {
+                min-height: 72px;
+                width: 100%;
+                padding: var(--space-3) var(--space-4);
+                font-size: var(--font-size-xl);
+                font-weight: var(--font-weight-bold);
+                border-radius: var(--radius-xl);
+                border-width: 2px;
+            }
+
+            .station-actions > .btn .bi { font-size: var(--font-size-2xl); }
+            .station-actions > .btn[hidden] { display: none; }
+
+        /* ---------- wall / TV display ---------- */
+        .tv-board {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius-2xl);
+            background: var(--color-surface-inverse);
+            color: var(--color-text-inverse);
+        }
+
+        .tv-bar {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+        }
+
+            .tv-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); }
+            .tv-clock { margin-left: auto; font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+            /* On the dark board in every state — Bootstrap's outline hover/focus/active would paint it white on white. */
+            .tv-bar .btn.tv-full,
+            .tv-bar .btn.tv-full:hover,
+            .tv-bar .btn.tv-full:focus,
+            .tv-bar .btn.tv-full:active {
+                background: transparent;
+                color: var(--color-text-inverse);
+                border-color: var(--color-text-inverse-muted);
+            }
+
+            .tv-bar .btn.tv-full:hover { background: var(--color-surface-inverse-raised); }
+
+        .tv-group-head {
+            margin: 0 0 var(--space-2);
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text-inverse-muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .tv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+            gap: var(--space-3);
+        }
+
+        .tv-tile {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-1);
+            min-height: 150px;
+            padding: var(--space-4);
+            border-radius: var(--radius-xl);
+            background: var(--color-surface-inverse-raised);
+            color: var(--color-text-inverse);
+        }
+
+            .tv-name { font-size: var(--font-size-display); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); overflow-wrap: anywhere; }
+            .tv-state { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .04em; }
+            .tv-fact { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--font-size-lg); }
+            .tv-fact-value { font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+            .tv-since { margin-top: auto; font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+            .tv-since:empty { display: none; }
+
+            .tv-tile.tone-success { background: var(--color-success); }
+            .tv-tile.tone-danger { background: var(--color-danger); }
+            .tv-tile.tone-warning { background: var(--color-warning); color: var(--color-text); }
+            .tv-tile.tone-info { background: var(--color-info); }
+
+        /* A stopped / escalated tile pulses so it is noticed from across the hall; still for people who ask for less motion. */
+        @media (prefers-reduced-motion: no-preference) {
+            .tv-tile.tone-danger { animation: tv-pulse 1.6s ease-in-out infinite; }
+        }
+
+        @keyframes tv-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 var(--color-danger-tint); }
+            50% { box-shadow: 0 0 0 8px var(--color-danger-tint); filter: brightness(1.12); }
+        }
+
+        /* Full screen: the TV shows only the board — no menu, no top bar, no page head. */
+        body.poc-tv-mode .sidebar,
+        body.poc-tv-mode .topbar,
+        body.poc-tv-mode .page-view.active > .page-head,
+        body.poc-tv-mode .page-view.active > .auto-rules { display: none; }
+
+        body.poc-tv-mode .page { padding: 0; }
+        body.poc-tv-mode .tv-board { min-height: 100vh; border-radius: 0; }
+        body.poc-tv-mode .tv-name { font-size: var(--font-size-jumbo); }
+        body.poc-tv-mode .tv-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }

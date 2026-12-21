@@ -8,12 +8,14 @@ using static ICOGenerator.Services.Poc.Spec.PocSpecNames;
 namespace ICOGenerator.Services.Poc.Spec.Blocks;
 
 /// <summary>
-/// Khối <c>widget</c> — WIDGET TƯƠNG TÁC TỰ VIẾT CÓ KIỂM SOÁT, cho thứ không khối nào của danh mục vẽ được (sơ đồ mặt
-/// bằng, sơ đồ chỗ ngồi, bản đồ tuyến, mô phỏng…). Agent viết THÂN hàm vẽ <c>function (root, api)</c> và CSS riêng;
-/// <c>kit-widget.js</c> chạy nó trong một khung cô lập (iframe sandbox, CSP không mạng) và trao đúng API hẹp: bản ghi
-/// mẫu của các đối tượng khai báo (đọc, vẽ lại khi dữ liệu đổi), token của hệ thiết kế, chọn/mở bản ghi. Chọn bản ghi
-/// của đối tượng chính hiện nó ở thanh chọn bên dưới với các hành động trên dòng của màn — nên chuyển trạng thái,
-/// sửa, xoá đi qua đúng runtime như mọi khối khác.
+/// Khối <c>widget</c> — COMPONENT TỰ VIẾT CÓ KIỂM SOÁT, cho màn mà danh mục khối không có đúng hình dạng nghiệp vụ:
+/// lưới thẻ sản phẩm của một chợ, luồng tin nhắn, sơ đồ mặt bằng/chỗ ngồi, bản đồ tuyến, mô phỏng… Agent viết THÂN
+/// hàm vẽ <c>function (root, api)</c> và CSS riêng; <c>kit-widget.js</c> chạy nó trong một khung cô lập (iframe
+/// sandbox, CSP không mạng) và trao đúng API hẹp: bản ghi mẫu của các đối tượng khai báo (đọc, vẽ lại khi dữ liệu
+/// đổi), token của hệ thiết kế, chọn/mở bản ghi, và CHẠY hành động trên dòng của màn (<c>api.action</c>). Widget
+/// không tự ghi dữ liệu: chuyển trạng thái, sửa, xoá đều là nút của thanh chọn bên dưới (hoặc <c>api.action</c> bấm
+/// đúng nút đó), nên đi qua đúng runtime như mọi khối khác — hộp xác nhận, luật <c>pocAction</c>, kịch bản UAT.
+/// <c>fit</c> cho widget làm nội dung chính của màn: khung cao theo nội dung, không đóng khung thẻ.
 ///
 /// Mọi widget bị đếm trong báo cáo của lượt dựng, được runtime checker chạy thử trên Chromium (lỗi, không vẽ gì)
 /// và được gói bàn giao nêu riêng — kèm mã nguồn — như phần dev phải tự dựng.
@@ -26,7 +28,7 @@ internal sealed class PocWidgetBlock : PocBlockModule
         FitsSide = true,
         HandoffNamesObject = false,
         Assets = new[] { "scripts/kit-viz.js", "styles/kit-viz.css", "scripts/kit-widget.js", "styles/kit-widget.css" },
-        Prompt = "`reason` (BẮT BUỘC: vì sao không khối nào ở trên vẽ được), `script` (THÂN hàm vẽ `function (root, api)`), tuỳ chọn `style` (CSS riêng, chỉ token), `object` (đối tượng chính — chọn bản ghi của nó hiện thanh hành động trên dòng), `objects` (đối tượng đọc thêm), `height` (px, 160–800, mặc định 360), `title`. Chạy CÔ LẬP: không mạng, không window/document, chỉ API trong mục \"Widget tự viết\". Chỉ khi không khối nào diễn đạt được — bị đếm, chạy thử trên trình duyệt và nêu riêng trong gói bàn giao; tối đa vài widget mỗi bản demo."
+        Prompt = "component tự viết khi các khối ở trên KHÔNG mang đúng ý nghĩa của màn (lưới thẻ sản phẩm, luồng chat, sơ đồ chỗ ngồi…). `reason` (BẮT BUỘC: màn cần hình dạng gì mà khối có sẵn không có), `script` (THÂN hàm vẽ `function (root, api)`), tuỳ chọn `style` (CSS riêng, chỉ token), `object` (đối tượng chính — chọn bản ghi của nó hiện thanh hành động trên dòng; `api.action` chạy các hành động đó), `objects` (đối tượng đọc thêm), `fit` (true ⇒ nội dung chính của màn: cao theo nội dung, không khung thẻ), `height` (px, 160–800; mặc định 360, với `fit` là chiều cao tối thiểu), `title`. Chạy CÔ LẬP: không mạng, không window/document, chỉ API trong mục \"Component tự viết\". Bị đếm, chạy thử trên trình duyệt và nêu riêng trong gói bàn giao."
     };
 
     /// <summary>Các đối tượng widget được đọc: đối tượng chính trước, rồi <c>objects</c> (không trùng).</summary>
@@ -66,6 +68,7 @@ internal sealed class PocWidgetBlock : PocBlockModule
         {
             title = block.Title,
             height = PocWidgetCode.HeightOf(block),
+            fit = block.Fit,
             main = main == null ? null : Entity(main),
             entities,
             script = block.Script,
@@ -76,10 +79,14 @@ internal sealed class PocWidgetBlock : PocBlockModule
         kit.Hooks.Add($"'{ctx.Screen.Name}': widget #{id} (runs isolated; reads {(objects.Count == 0 ? "no object" : string.Join(", ", objects.Select(o => o.Name)))})");
 
         var rowActions = main == null ? new List<UxAction>() : ctx.Take(UxPlacement.Row);
-        var sb = new StringBuilder("<div class=\"card widget-card mb-3\"><div class=\"card-body\">");
+        // fit = nội dung chính của màn: nằm thẳng trên nền trang như một bảng hay lưới thư viện, không hộp lồng hộp.
+        var sb = new StringBuilder(block.Fit
+            ? "<div class=\"widget-fit mb-3\"><div>"
+            : "<div class=\"card widget-card mb-3\"><div class=\"card-body\">");
         if (block.Title.Trim().Length > 0)
             sb.Append("<h3 class=\"widget-title\">").Append(E(block.Title)).Append("</h3>");
-        sb.Append("<div class=\"poc-widget\" id=\"").Append(id).Append("\" data-poc-widget=\"").Append(E(block.Reason)).Append('"');
+        sb.Append("<div class=\"poc-widget").Append(block.Fit ? " is-fit" : string.Empty).Append("\" id=\"").Append(id)
+          .Append("\" data-poc-widget=\"").Append(E(block.Reason)).Append('"');
         if (main != null)
             sb.Append(" data-poc-object=\"").Append(E(main.Name)).Append("\" data-poc-entity=\"").Append(E(Entity(main))).Append('"');
         sb.Append(" data-widget=\"").Append(E(JsonSerializer.Serialize(spec))).Append("\"></div>");
@@ -93,7 +100,7 @@ internal sealed class PocWidgetBlock : PocBlockModule
     {
         var block = check.Block;
         if (block.Reason.Trim().Length == 0)
-            check.Errors.Add($"{check.Where}: a widget needs a 'reason' — why no standard block (table, board, calendar, tree, timeline, graph, chart…) can show this.");
+            check.Errors.Add($"{check.Where}: a widget needs a 'reason' — what shape this screen needs that the standard blocks (table, board, library, calendar, tree, timeline, graph, chart…) do not have.");
         check.Errors.AddRange(PocWidgetCode.ScriptProblems(block.Script, check.Where));
         check.Errors.AddRange(PocWidgetCode.StyleProblems(block.Style, check.Where));
         if (block.Height != 0 && (block.Height < PocWidgetCode.MinHeight || block.Height > PocWidgetCode.MaxHeight))
@@ -106,7 +113,7 @@ internal sealed class PocWidgetBlock : PocBlockModule
         // Đếm một lần cho cả bản demo: câu nhắc đứng ở widget VƯỢT ngưỡng đầu tiên.
         var widgets = check.Spec.Screens.SelectMany(s => s.Blocks).Where(b => b.Type == PocBlockType.Widget).ToList();
         if (widgets.Count > PocWidgetCode.MaxPerPoc && ReferenceEquals(widgets[PocWidgetCode.MaxPerPoc], block))
-            check.Warnings.Add($"This POC has {widgets.Count} widgets. Each one is code the dev team must build by hand — keep at most {PocWidgetCode.MaxPerPoc} and use the standard blocks for the rest.");
+            check.Warnings.Add($"This POC has {widgets.Count} widgets. Each one is code the dev team must build by hand — keep at most {PocWidgetCode.MaxPerPoc}: a widget for the screens whose meaning no standard block carries, the standard blocks (table, form, chart…) for the rest.");
     }
 
     public override PocBlockShape Shape(PocRenderKit kit, PocBlock block, UxObject? target) => PocBlockShape.None;
@@ -117,9 +124,12 @@ internal sealed class PocWidgetBlock : PocBlockModule
         sb.Append("  - HAND-BUILT WIDGET — not a component of the UI library; build it as a component of its own and review it with the designer. Why: ").AppendLine(source.Reason.Trim());
         var reads = new[] { source.Object }.Concat(source.Objects).Where(n => n.Trim().Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         sb.Append("  - Reads (sample data, read-only): ").Append(reads.Count == 0 ? "no object — tokens only" : string.Join(", ", reads))
-          .Append("; ").Append(PocWidgetCode.HeightOf(source)).AppendLine("px high; redraws when that data changes.");
+          .Append("; ").Append(source.Fit
+              ? $"as tall as its content (at least {PocWidgetCode.HeightOf(source)}px) — the main content of the screen"
+              : $"{PocWidgetCode.HeightOf(source)}px high")
+          .AppendLine("; redraws when that data changes.");
         if (source.Object.Trim().Length > 0)
-            sb.Append("  - Selecting a ").Append(source.Object).AppendLine(" in the widget shows it in the bar under the widget with the screen's row actions and Open; Enter or a double click opens it.");
+            sb.Append("  - Selecting a ").Append(source.Object).AppendLine(" in the widget shows it in the bar under the widget with the screen's row actions and Open; Enter or a double click opens it. Buttons drawn inside the widget run those same row actions (api.action) — they write nothing themselves.");
         sb.AppendLine("  - The POC runs it isolated (no network, design tokens only). Its source as written in the POC:");
         sb.AppendLine();
         sb.AppendLine("```js").AppendLine(source.Script.TrimEnd()).AppendLine("```");

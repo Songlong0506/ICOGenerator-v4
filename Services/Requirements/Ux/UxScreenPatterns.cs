@@ -22,7 +22,8 @@ public static class UxScreenPatterns
     private static readonly string[] Collection =
     {
         UxPattern.List, UxPattern.ListDetail, UxPattern.Board, UxPattern.Calendar, UxPattern.Timeline,
-        UxPattern.Tree, UxPattern.Queue, UxPattern.Graph, UxPattern.Library
+        UxPattern.Tree, UxPattern.Queue, UxPattern.Graph, UxPattern.Library, UxPattern.Gallery,
+        UxPattern.Feed, UxPattern.Chat, UxPattern.Profile, UxPattern.Notifications
     };
 
     private static readonly string[] Entry = { UxPattern.Form, UxPattern.Wizard };
@@ -89,6 +90,21 @@ public static class UxScreenPatterns
             UxPattern.Tree => shape == UxDataShape.Tree,
             UxPattern.Graph => readOnly && UxDataShapes.Links(obj).Count > 0,
             UxPattern.Library => readOnly && obj.IsDocument,
+            // Thẻ đáng hơn dòng khi người ta chọn theo HÌNH hoặc theo GIÁ: đối tượng có tệp/ảnh hoặc có tiền.
+            // …hoặc theo NGƯỜI: thẻ người của lời mời kết bạn / yêu cầu tham gia, thẻ nhóm có người quản lý.
+            UxPattern.Gallery => obj.Fields.Any(f => f.Type is UxFieldType.File or UxFieldType.Money || f.Type == UxFieldType.User && !f.System),
+            // Dòng bài: bản ghi là NỘI DUNG người dùng viết (đoạn văn) và có người đăng.
+            UxPattern.Feed => obj.Fields.Any(f => f.Type == UxFieldType.LongText) && obj.Fields.Any(f => f.Type == UxFieldType.User),
+            // Nhắn tin: tin có nội dung, có người gửi, có giờ gửi, và gom được thành hội thoại (tham chiếu hoặc người nhận).
+            UxPattern.Chat => obj.Fields.Any(f => f.Type is UxFieldType.LongText or UxFieldType.Text)
+                              && obj.Fields.Count(f => f.Type == UxFieldType.User) + obj.Fields.Count(f => f.Type == UxFieldType.Reference && !f.System) >= 2
+                              && obj.Fields.Any(f => f.Type == UxFieldType.DateTime),
+            // Trang cá nhân: hồ sơ của MỘT NGƯỜI — có trường người hoặc ảnh (đại diện/bìa).
+            UxPattern.Profile => obj.Fields.Any(f => f.Type is UxFieldType.File || f.Type == UxFieldType.User && !f.System),
+            // Hộp thông báo: bản ghi GỬI TỚI một người (trường người) có nội dung, và có cờ đã đọc hoặc giờ gửi.
+            UxPattern.Notifications => obj.Fields.Any(f => f.Type == UxFieldType.User)
+                                       && obj.Fields.Any(f => f.Type is UxFieldType.Text or UxFieldType.LongText)
+                                       && obj.Fields.Any(f => f.Type is UxFieldType.Bool or UxFieldType.DateTime),
             _ => false
         };
     }

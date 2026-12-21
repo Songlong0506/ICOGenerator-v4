@@ -43,6 +43,20 @@
         });
       }
 
+      // Buttons a role may not run: the renderer tags each action button with data-poc-roles="qc shift-leader"
+      // (the task's actors, one token per role). ONE stylesheet rule per switch hides the rest, so rows the
+      // runtime re-renders from a template follow without any script. Same token as PocRenderKit.RoleKey.
+      function roleToken(role) { return roleKey(role).replace(/\s+/g, '-').replace(/["\\]/g, ''); }
+      function applyRoleToActions(role) {
+        var style = document.getElementById('pocRoleActions');
+        if (!style) {
+          style = document.createElement('style');
+          style.id = 'pocRoleActions';
+          document.head.appendChild(style);
+        }
+        style.textContent = '[data-poc-roles]:not([data-poc-roles~="' + roleToken(role) + '"]){display:none!important}';
+      }
+
       function firstVisibleLeaf() {
         var found = null;
         document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (item) {
@@ -68,6 +82,7 @@
           if (badge) { badge.textContent = currentRole; badge.hidden = false; }
           document.body.setAttribute('data-poc-role', currentRole);
           applyRoleToNav(currentRole);
+          applyRoleToActions(currentRole);
 
           if (!reveal) {
             // Mở màn đầu tiên của vai khi màn đang xem không thuộc vai này, HOẶC khi mục menu đang active

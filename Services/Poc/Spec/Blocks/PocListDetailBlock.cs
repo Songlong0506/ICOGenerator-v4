@@ -22,6 +22,9 @@ internal sealed class PocListDetailBlock : PocObjectBlockModule
     protected override string RenderObject(PocRenderKit kit, PocBlock block, UxObject obj, PocScreenContext ctx, string id)
     {
         var detailId = id + "-detail";
+        // Hành động trên dòng (trước khi bảng nhận chúng): dòng của danh sách hẹp chỉ còn menu "…"
+        // (PocRenderKit.CompactRow), nên khung chi tiết chở đủ các nút đó cho bản ghi đang chọn.
+        var rowActions = ctx.Pending.Where(a => a.Placement == UxPlacement.Row).ToList();
         var sb = new StringBuilder("<div class=\"split\"><div class=\"split-list\">");
         sb.Append(kit.Toolbar(block, obj, ctx, id));
         sb.Append(kit.BulkBar(ctx, id));
@@ -33,31 +36,43 @@ internal sealed class PocListDetailBlock : PocObjectBlockModule
           .Append(" aria-label=\"").Append(E(obj.Name)).Append(" detail\" aria-live=\"polite\">");
         var status = PocSpecModel.StatusField(obj);
         var headActions = ctx.Take(UxPlacement.DetailHeader);
+        var panelActions = rowActions.Where(r => !headActions.Any(h => h.Task == r.Task)).ToList();
         if (first == null)
         {
             sb.Append(EmptyState("Nothing selected", "Select a " + obj.Name.ToLowerInvariant() + " to see its details."));
             // Nút đầu khung vẫn phải có trong DOM (ẩn) để runtime bật khi có bản ghi.
             if (headActions.Count > 0)
                 sb.Append("<div class=\"d-flex gap-2\" hidden>").Append(kit.ActionBar(headActions, ctx, small: true)).Append("</div>");
+            if (panelActions.Count > 0)
+                sb.Append("<div class=\"split-detail-actions\" hidden>").Append(PanelBar(kit, panelActions, ctx, null)).Append("</div>");
         }
         else
         {
             var key = PocSpecModel.KeyField(obj);
             var title = PocSpecModel.TitleField(obj);
             var state = status != null ? PocSpecModel.Raw(first, status.Name) : string.Empty;
-            sb.Append("<div class=\"split-detail-head\"><div><h3><span data-poc-key>").Append(E(key != null ? PocSpecModel.Raw(first, key.Name) : obj.Name)).Append("</span>");
+            sb.Append("<div class=\"split-detail-head\"><div><h3><span data-poc-key>").Append(E(PocSpecModel.Caption(obj, first) is { Length: > 0 } caption ? caption : obj.Name)).Append("</span>");
             if (status != null)
                 sb.Append(" <span data-poc-status>").Append(state.Length > 0 ? Badge(state) : string.Empty).Append("</span>");
             sb.Append("</h3>");
             if (title != null)
                 sb.Append("<div class=\"page-sub\" data-poc-title>").Append(E(PocSpecModel.Raw(first, title.Name))).Append("</div>");
             sb.Append("</div><div class=\"d-flex gap-2\">").Append(kit.ActionBar(headActions, ctx, small: true, state: state)).Append("</div></div>");
+            if (panelActions.Count > 0)
+                sb.Append("<div class=\"split-detail-actions\">").Append(PanelBar(kit, panelActions, ctx, state)).Append("</div>");
             sb.Append("<div class=\"split-detail-body\"><h4>Details</h4>").Append(kit.KeyValues(obj, DetailFields(block, obj), first)).Append("</div>");
         }
         sb.Append("</aside></div>\n");
         kit.Hooks.Add($"'{ctx.Screen.Name}': list #{id} + detail #{detailId} (listen to 'poc:select')");
         return sb.ToString();
     }
+
+    /// <summary>Nút của khung chi tiết: mọi hành động trên dòng dưới dạng nút (không menu "…"), theo trạng thái.</summary>
+    private static string PanelBar(PocRenderKit kit, List<UxAction> actions, PocScreenContext ctx, string? state) =>
+        kit.ActionBar(actions.Select(a => a.Prominence != UxProminence.Overflow ? a : new UxAction
+        {
+            Task = a.Task, Label = a.Label, Placement = a.Placement, Prominence = UxProminence.Secondary, WhenState = a.WhenState, Form = a.Form
+        }).ToList(), ctx, small: true, state: state);
 
     public override PocBlockShape Shape(PocRenderKit kit, PocBlock block, UxObject? target) =>
         target == null ? PocBlockShape.None : new PocBlockShape(kit.Columns(block, target, compact: true), kit.FilterFields(block, target).ToList(), PageSize(block, compact: true), Array.Empty<PocRenderedGroup>());
@@ -67,6 +82,7 @@ internal sealed class PocListDetailBlock : PocObjectBlockModule
         if (target == null)
             return;
         PocTableBlock.WriteListHandoff(sb, block);
-        sb.AppendLine("  - Selecting a row shows its details in the panel on the right.");
+        sb.AppendLine("  - Selecting a row shows its details in the panel on the right, with every row action as a button (by status); the row itself keeps them in one \"…\" menu.");
+        sb.AppendLine("  - Empty fields of the panel wait behind \"Show N empty fields\"; a reference written as a code shows the referenced record's name with the code under it.");
     }
 }

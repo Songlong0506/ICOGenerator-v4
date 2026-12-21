@@ -188,6 +188,33 @@
         ptChips(table, q, filters);
         ptPager(table, rows.length, matching.length, matching.length ? start + 1 : 0, Math.min(end, matching.length), pages);
         if (table.hasAttribute('data-bulk')) bulkSync(table);
+        ptHighlights(table, rows);
+      }
+      // Threshold colouring (table block "highlights" — PocTableBlock.ToneOf decides the same at render time):
+      // data-highlights='[{ "field": "<data-field>", "below"?: n, "above"?: n, "tone": "good|warn|bad" }]', first
+      // matching rule wins. Re-applied after every refresh, so a number just typed recolours at once.
+      function ptHighlights(table, rows) {
+        var raw = table.getAttribute('data-highlights');
+        if (!raw) return;
+        var rules;
+        try { rules = JSON.parse(raw); } catch (err) { return; }
+        var heads = Array.prototype.slice.call(table.tHead ? table.tHead.rows[0].cells : []);
+        rows.forEach(function (tr) {
+          heads.forEach(function (th, i) {
+            var key = th.getAttribute('data-field'), td = tr.cells[i];
+            if (!key || !td) return;
+            td.classList.remove('cell-tone-good', 'cell-tone-warn', 'cell-tone-bad');
+            var mine = rules.filter(function (r) { return r.field === key; });
+            if (!mine.length) return;
+            var text = (td.textContent || '').replace(/[^0-9.\-]/g, '');
+            if (!text || isNaN(+text)) return;
+            var v = +text;
+            for (var k = 0; k < mine.length; k++) {
+              var r = mine[k];
+              if ((r.below == null || v < r.below) && (r.above == null || v >= r.above)) { td.classList.add('cell-tone-' + r.tone); break; }
+            }
+          });
+        });
       }
       function ptReveal(row) {
         var tr = row && row.closest ? row.closest('tr[data-id]') : null, table = tr && tr.closest('table');

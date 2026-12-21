@@ -561,14 +561,31 @@ public static partial class UxBlueprintBuilder
             value = UxPattern.MasterData;
         if (value is "listdetail" or "master-detail")
             value = UxPattern.ListDetail;
-        if (value is "gallery" or "card-grid" or "browse")
-            value = UxPattern.Library;
+        // Lưới thẻ để duyệt/mua là gallery (chở hành động); thư viện chỉ-đọc chỉ khi model nói đúng "library".
+        // ("catalog" cố ý không có: ở đây nó là danh mục — master-data.)
+        if (value is "card-grid" or "cards" or "browse" or "storefront" or "marketplace" or "shop")
+            value = UxPattern.Gallery;
+        // Mạng xã hội: dòng bài, nhắn tin, trang cá nhân. ("timeline" cố ý không đổi: ở đây nó là Gantt.)
+        if (value is "news-feed" or "newsfeed" or "social-feed" or "post-feed" or "posts" or "stream" or "wall")
+            value = UxPattern.Feed;
+        if (value is "messenger" or "messages" or "messaging" or "conversation" or "conversations" or "inbox-chat" or "chat-thread")
+            value = UxPattern.Chat;
+        if (value is "user-profile" or "profile-page" or "person" or "people" or "member-profile")
+            value = UxPattern.Profile;
+        if (value is "notification" or "notification-list" or "notification-inbox" or "alerts" or "bell")
+            value = UxPattern.Notifications;
         if (value is "org-chart" or "orgchart" or "hierarchy")
             value = UxPattern.Tree;
         if (value is "gantt" or "roadmap")
             value = UxPattern.Timeline;
         if (value is "network" or "relation-graph" or "relations")
             value = UxPattern.Graph;
+        // Hiện trường: trạm làm việc của MỘT line/máy/quầy (tablet, kiosk) và màn treo tường chỉ đọc (TV andon).
+        // ("board" cố ý không đổi: ở đây nó là kanban; "terminal" là trạm — thiết bị đứng tại chỗ, không phải TV.)
+        if (value is "workstation" or "work-station" or "kiosk" or "terminal" or "operator-station" or "operator-panel" or "shopfloor-terminal" or "hmi" or "line-station")
+            value = UxPattern.Station;
+        if (value is "andon" or "andon-board" or "tv" or "tv-display" or "wall-display" or "wallboard" or "big-screen" or "signage" or "digital-signage" or "kiosk-display")
+            value = UxPattern.Display;
         return UxPattern.All.Contains(value) ? value : UxPattern.List;
     }
 

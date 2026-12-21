@@ -303,12 +303,15 @@ public class UxDesignService
         var (objects, tasks) = UxInventoryBuilder.Build(current, draft, project.FlowMap, project.ReportMap);
         var outside = new List<UxOutsideStep>();
         var uncovered = Collect(tasks, draft, outside, project.FlowMap);
+        var confirmed = ConfirmedFeatures(project);
+        var covers = new List<UxFeatureCover>(draft?.Features ?? new());
+        var missing = UxInventoryBuilder.UncoveredFeatures(confirmed, covers, tasks);
 
-        // Bước còn mồ côi ⇒ hỏi lại ĐÚNG các bước đó một lần (mỗi bước: tác vụ nào, hay làm ngoài phần mềm).
-        if (uncovered.Count > 0)
+        // Bước còn mồ côi / chức năng đã chốt chưa có tác vụ ⇒ hỏi lại ĐÚNG các mục đó một lần.
+        if (uncovered.Count > 0 || missing.Count > 0)
         {
             messages.Add(new ChatMessage(ChatRole.Assistant, call.Content ?? "{}"));
-            messages.Add(new ChatMessage(ChatRole.User, OrphanDemand(uncovered, project.FlowMap)));
+            messages.Add(new ChatMessage(ChatRole.User, OrphanDemand(uncovered, project.FlowMap) + FeatureDemand(missing)));
             var (retry, more) = await _llm.ChatStructuredAsync<UxInventoryDraft>(
                 model, messages, new ModelCallLogContext(project.Id, ba, "BAUxInventoryOrphans"), cancellationToken: cancellationToken);
             if (retry.IsSuccess && more != null)
@@ -316,8 +319,12 @@ public class UxDesignService
                 var merged = new UxBlueprint { Objects = objects, Tasks = tasks, LastTaskNumber = current.LastTaskNumber };
                 (objects, tasks) = UxInventoryBuilder.Build(merged, more, project.FlowMap, project.ReportMap);
                 uncovered = Collect(tasks, more, outside, project.FlowMap);
+                covers.AddRange(more.Features);
+                missing = UxInventoryBuilder.UncoveredFeatures(confirmed, covers, tasks);
             }
         }
+        // Chức năng vẫn thiếu sau lượt hỏi lại: KHÔNG dựng tác vụ giả như lưới an toàn của bước luồng — một dòng
+        // chức năng không nói việc gì trên bản ghi nào, tác vụ dựng mù từ nó là nhiễu trong bảng phân quyền.
 
         // Lưới an toàn: một bước người dùng đã chốt không bao giờ được rơi khỏi ứng dụng.
         UxInventoryBuilder.AddFallbackTasks(tasks, uncovered, project.FlowMap, current.LastTaskNumber);
@@ -379,6 +386,15 @@ public class UxDesignService
                 sb.AppendLine($"* tác vụ: {task.Name} · đối tượng: {task.Object} · loại: {task.Kind}" + (task.Actors.Count > 0 ? $" · người làm: {string.Join(", ", task.Actors)}" : string.Empty));
         }
 
+        var features = ConfirmedFeatures(project);
+        if (features.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Chức năng người dùng đã chốt (MỖI dòng phải có ÍT NHẤT MỘT tác vụ — ghi vào `features`, chép nguyên văn dòng)");
+            foreach (var feature in features)
+                sb.AppendLine("- " + feature);
+        }
+
         var reports = ReportMapBuilder.RenderConfirmedBlock(project.ReportMap);
         if (!string.IsNullOrWhiteSpace(reports))
         {
@@ -413,8 +429,29 @@ public class UxDesignService
         return sb.ToString();
     }
 
+    /// <summary>Các chức năng người dùng đã chốt: mục đã rõ của nhóm «Chức năng &amp; luồng» trên bản đồ bao phủ.</summary>
+    private static List<string> ConfirmedFeatures(Project project) =>
+        CoverageMapParser.Parse(project.RequirementCoverageMap)
+            .FirstOrDefault(x => x.Key == CoverageGroupKey.MainFlow)?.Known
+            .Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).ToList()
+        ?? new List<string>();
+
+    private static string FeatureDemand(IReadOnlyList<string> missing)
+    {
+        if (missing.Count == 0)
+            return string.Empty;
+        var sb = new StringBuilder();
+        sb.AppendLine();
+        sb.AppendLine("Các CHỨC NĂNG người dùng đã chốt sau CHƯA có tác vụ nào nhận. Với MỖI chức năng: thêm các tác vụ cho nó (kể cả khi nó không có bước duyệt nào — đăng, xem, bày tỏ cảm xúc, bình luận, nhắn tin, xem trang cá nhân, nhận thông báo… đều là tác vụ, kèm đối tượng của nó nếu chưa có), rồi ghi vào `features` (chép nguyên văn chức năng, `tasks` = tên các tác vụ nhận nó). Chỉ trả phần MỚI.");
+        foreach (var feature in missing)
+            sb.AppendLine("- chức năng: " + feature);
+        return sb.ToString();
+    }
+
     private static string OrphanDemand(IReadOnlyList<string> uncovered, string? flowMapJson)
     {
+        if (uncovered.Count == 0)
+            return string.Empty;
         var steps = UxInventoryBuilder.FlowSteps(flowMapJson);
         var sb = new StringBuilder();
         sb.AppendLine("Các bước luồng sau CHƯA có tác vụ nào nhận. Với MỖI bước: hoặc thêm một tác vụ (trong `tasks`, chép đúng chữ của bước vào `flowSteps`), hoặc khai nó ở `outsideSoftware` nếu con người làm nó bên ngoài ứng dụng. Chỉ trả các tác vụ MỚI cho các bước này — không nêu lại tác vụ đã có.");

@@ -83,6 +83,8 @@
             --font-size-xl: 1.125rem;    /* 18px: panel headings, nav glyphs */
             --font-size-2xl: 1.375rem;   /* 22px: page title, large glyphs */
             --font-size-3xl: 1.75rem;    /* 28px: KPI values, wordmark */
+            --font-size-display: 2.5rem; /* 40px: shop-floor station state, read from 1–2 m */
+            --font-size-jumbo: 3.5rem;   /* 56px: wall/TV display tile names, read from across the hall */
             --font-weight-regular: 400;
             --font-weight-semibold: 600;
             --font-weight-bold: 700;

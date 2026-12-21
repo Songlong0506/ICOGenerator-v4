@@ -12,6 +12,8 @@
     "styles/blocks.css",
     "styles/kit-dashboard.css",
     "styles/kit-library.css",
+    "styles/kit-gallery.css",
+    "styles/kit-social.css",
     "styles/kit-list-detail.css",
     "styles/kit-wizard.css",
     "styles/kit-calendar.css",
@@ -23,6 +25,7 @@
     "styles/kit-graph.css",
     "styles/kit-compare.css",
     "styles/kit-widget.css",
+    "styles/kit-shopfloor.css",
     "styles/states.css",
     "styles/dialogs.css",
     "styles/toast.css",
@@ -50,7 +53,9 @@
     "scripts/table.js",
     "scripts/forms.js",
     "scripts/view-states.js",
-    "scripts/runtime.js"
+    "scripts/runtime.js",
+    "scripts/kit-social.js",
+    "scripts/kit-shopfloor.js"
   ],
   "vendor": {
     "styles": [

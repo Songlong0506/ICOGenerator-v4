@@ -40,6 +40,7 @@ Mỗi phần tử: `{ "name", "object", "kind", "actors", "flowSteps", "fromStat
 
 - **MỌI bước trong danh sách bước luồng phải được ÍT NHẤT MỘT tác vụ nhận vào `flowSteps`**, hoặc nằm trong `outsideSoftware`. Hệ thống đối chiếu tất định từng bước; bước nào sót sẽ bị hỏi lại.
 - **Mỗi danh mục ứng dụng tự quản lý (`isCatalog: true`) có tác vụ quản lý nó**: tối thiểu xem danh sách + thêm/sửa (gộp `configure` được: *"Quản lý danh mục khu vực"*). Người dùng không nói ai quản lý thì actor là vai quản trị mà hội thoại nêu.
+- **MỌI chức năng trong mục "Chức năng người dùng đã chốt" có ÍT NHẤT MỘT tác vụ** và được ghi vào `features`. Chức năng KHÔNG có bước duyệt nào vẫn là tác vụ: đăng bài, xem dòng bài, bày tỏ cảm xúc, bình luận, chia sẻ, nhắn tin 1–1 / chat nhóm, xem trang cá nhân, kết bạn, nhận thông báo, lưu bài… — mỗi việc một tác vụ (`source: conversation`), trên đối tượng của nó (Post, Comment, Reaction, Message, Conversation, Profile, Notification… — thêm vào `objects` nếu chưa có). Bảng luồng chỉ ráp những việc có quy trình; một chức năng không nằm trong luồng nào mà không có tác vụ là một chức năng biến mất khỏi Brief và bản demo. Hệ thống đối chiếu tất định từng dòng; dòng nào sót sẽ bị hỏi lại.
 - **Không bịa phạm vi.** Mỗi tác vụ phải truy được về một điều người dùng đã nói: một bước luồng, một danh mục cần quản lý, một thao tác họ kể. Tác vụ "cho đủ bộ CRUD" (tự thêm xoá khi không ai nói tới xoá) là một phần ứng dụng không ai đặt hàng. Ngoại lệ hiển nhiên duy nhất: bản ghi nào được tạo/đổi trạng thái thì có tác vụ `browse` để người làm thấy được nó.
 - **Lấy trạng thái MỚI NHẤT của hội thoại.** Người dùng thêm một trạng thái hay một thao tác ở lượt sau (*"thêm trạng thái Need Clean, FCM bấm Đã clean thì tủ mới về Available"*) ⇒ một tác vụ mới + trạng thái mới của đối tượng.
 - **Báo cáo KHÔNG nêu ở đây.** Hệ thống tự gieo mỗi báo cáo của bảng báo cáo thành một tác vụ.
@@ -49,6 +50,10 @@ Mỗi phần tử: `{ "name", "object", "kind", "actors", "flowSteps", "fromStat
 Mỗi phần tử: `{ "step", "reason" }` — `step` chép nguyên văn phần "bước:", `reason` một câu nghiệp vụ nói bước đó làm bằng cách nào (*"HR gửi file qua email, ứng dụng bắt đầu từ lúc FCM tải file lên"*).
 
 Một bước là ngoài phần mềm khi con người làm nó mà không mở ứng dụng VÀ ứng dụng không phải ghi nhận gì ở chính bước đó: gọi điện, gặp mặt, bàn giao chìa khóa, một bộ phận khác gửi file trước khi dữ liệu vào ứng dụng, người làm không phải người dùng của ứng dụng. Ngược lại, việc tay chân mà **kết quả phải ghi vào ứng dụng** vẫn thuộc ứng dụng (*"FCM xuống kiểm tra tủ, hỏng thì chuyển Damaged"* ⇒ tác vụ *"Cập nhật trạng thái tủ sau khi kiểm tra"*), và bước do Hệ thống tự làm luôn thuộc ứng dụng. **Phân vân thì coi là thuộc ứng dụng** — một tác vụ thừa người dùng chỉ ra được ngay ở bản demo, còn một bước bị gạt nhầm ra ngoài thì ứng dụng thiếu hẳn chỗ làm việc đó.
+
+## `features` — chức năng đã chốt ⇄ tác vụ
+
+Mỗi phần tử: `{ "feature", "tasks" }` — `feature` chép NGUYÊN VĂN một dòng của mục "Chức năng người dùng đã chốt", `tasks` là tên (đúng chữ `name`) các tác vụ nhận chức năng đó, ở `tasks` của lần trả lời này hoặc trong danh mục đang có. Mỗi dòng của mục đó một phần tử. Không có mục đó trong đầu vào thì mảng rỗng.
 
 ## Khi đầu vào có "Danh mục ĐANG CÓ"
 
@@ -70,6 +75,9 @@ CHỈ trả về **một đối tượng JSON hợp lệ**, không kèm chữ n�
   ],
   "outsideSoftware": [
     { "step": "HR gửi file Excel nhân viên nghỉ việc cho FCM", "reason": "HR gửi file qua email, ứng dụng bắt đầu từ lúc FCM tải file lên" }
+  ],
+  "features": [
+    { "feature": "FCM thu hồi tủ khi nhân viên trả, tủ chờ clean", "tasks": ["Thu hồi tủ khi nhân viên trả"] }
   ]
 }
 ```

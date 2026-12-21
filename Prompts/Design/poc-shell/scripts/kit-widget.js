@@ -1,14 +1,17 @@
       // ---- Hand-built widgets, run isolated (block type "widget") ----
-      // A widget is the one part of a POC that is drawn by code the POC agent wrote: a floor plan, a seat map, a route
-      // map, a simulation… what no standard block draws. Its code never runs in this page. Each widget gets its own
+      // A widget is the one part of a POC that is drawn by code the POC agent wrote: whatever shape a screen needs that
+      // no standard block has — the card grid of a marketplace, a chat thread, a floor plan, a seat map, a route map,
+      // a simulation. Its code never runs in this page. Each widget gets its own
       // frame: <iframe sandbox="allow-scripts"> (an opaque origin — it cannot read this page, its cookies or its
       // storage) whose document carries a Content-Security-Policy that blocks every network request. Into it go only
       // the design tokens (the :root custom properties of this page, resolved), the widget's own CSS and its code;
       // the sample records of the objects the widget declared arrive by postMessage, again whenever the store changes
       // them. The widget talks back by message only — select or open a record, report that it drew or failed.
       //
-      // The renderer writes <div class="poc-widget" id data-widget='{ title, height, main, entities, script, style }'>
-      // (data-poc-entity = the main object, followed by the selection bar of kit-viz.js when there is one). The code is
+      // The renderer writes <div class="poc-widget" id data-widget='{ title, height, fit, main, entities, script, style }'>
+      // (data-poc-entity = the main object, followed by the selection bar of kit-viz.js when there is one). fit: the
+      // widget is the main content of its screen — the frame grows with what it drew (height is the minimum), the
+      // page scrolls, not the frame; without it the frame keeps its height (a drawing sized to the frame). The code is
       // the BODY of function (root, api): called on load and again whenever the data or the frame's size changes
       // (root is emptied first). The api — and nothing else — is what a widget can use:
       //   api.objects() → names of the objects it may read
@@ -23,6 +26,10 @@
       //   api.size() → { width, height } of the frame
       //   api.select(object, id) / api.select(null) — select a record (the bar under the widget shows it with the
       //     screen's row actions); api.selected() → { object, id } | null; api.open(object, id) — the record dialog
+      //   api.actions(id) → [{ task, label }] the screen's row actions open to that record of the main object (the
+      //     ones its status allows); api.action(taskOrLabel, id) — runs one of them: the record is selected and the
+      //     matching button of the selection bar is pressed, so the action goes through the runtime of every other
+      //     block (transition, confirm dialog, edit form, the page script's pocAction). A widget writes no data itself.
       //   api.state — an object kept between draws (zoom, a toggle…); api.onCleanup(fn) — runs before the next draw
       //   api.empty(text) — the standard empty message
       // State on the host for the runtime check and the reviewer: data-widget-state = loading | ready | error,
@@ -53,6 +60,14 @@
       function widgetFrameMain() {
         var draw = null, data = null, selected = null, state = {}, cleanups = [], queued = false;
         var root = document.getElementById('root');
+        var fit = document.documentElement.classList.contains('fit'), lastSent = -1;
+        // fit: tell the host how tall the drawing is, so the frame grows with it instead of scrolling inside.
+        // A frame on a hidden screen has no layout (width 0, height 0): reporting that would shrink it to its minimum.
+        function sendSize() {
+          if (!fit || root.clientWidth === 0) return;
+          var h = Math.ceil(root.scrollHeight);
+          if (h !== lastSent) { lastSent = h; send({ type: 'size', height: h }); }
+        }
         function send(msg) { msg.poc = 'widget'; parent.postMessage(msg, '*'); }
         function fail(err) { send({ type: 'error', message: String(err && err.message ? err.message : err).slice(0, 300) }); }
         window.onerror = function (message) { fail(message); return true; };
@@ -118,6 +133,14 @@
           },
           selected: function () { return selected ? clone(selected) : null; },
           open: function (name, id) { var e = entityOf(name); if (e) send({ type: 'open', entity: e, id: String(id) }); },
+          actions: function (id) {
+            var main = data && data.main, rec = main ? api.get(main, id) : null, m = rec ? api.meta(main) : null;
+            var st = m && m.status ? rec[m.status] : '';
+            return ((data && data.actions) || [])
+              .filter(function (a) { return rec && (!a.when || same(a.when, st)); })
+              .map(function (a) { return { task: a.task, label: a.label }; });
+          },
+          action: function (name, id) { send({ type: 'action', action: String(name == null ? '' : name), id: String(id) }); },
           state: state,
           onCleanup: function (fn) { if (typeof fn === 'function') cleanups.push(fn); },
           empty: function (text) { return make(null, 'div', { 'class': 'widget-empty', text: text || 'Nothing to show yet.' }, root); }
@@ -130,6 +153,7 @@
           try {
             draw(root, api);
             send({ type: 'drawn', nodes: root.getElementsByTagName('*').length });
+            sendSize();
           } catch (err) { fail(err); }
         }
         function later() { if (!queued) { queued = true; requestAnimationFrame(render); } }
@@ -145,14 +169,18 @@
         });
         var lastW = -1, lastH = -1;
         new ResizeObserver(function () {
-          if (root.clientWidth === lastW && root.clientHeight === lastH) return;
+          // fit: the height follows the drawing, so only a new width calls for a new draw (redrawing on our own
+          // height would loop); a height change is just reported.
+          if (fit) { sendSize(); if (root.clientWidth === lastW) return; }
+          else if (root.clientWidth === lastW && root.clientHeight === lastH) return;
           lastW = root.clientWidth; lastH = root.clientHeight;
           if (lastW > 0) later();
         }).observe(root);
       }
 
       // The frame's document: CSP first (no network, inline code only), then the tokens, the frame's base style, the
-      // widget's CSS and its code. "</" and "<!-" + "-" are written so they cannot close the inline element.
+      // widget's CSS and its code. "</" and "<!-" + "-" are written so they cannot close the inline element, and no
+      // literal closing body tag: the dev server (Browser Link) injects its script before the first one it finds.
       function widgetSrcdoc(spec) {
         function inert(text) { return String(text || '').replace(/<\//g, '<\\/').replace(/<\!--/g, '<\\!--'); }
         return '<!DOCTYPE html><html><head><meta charset="utf-8">'
@@ -161,13 +189,14 @@
           + 'html, body { margin: 0; height: 100%; background: transparent; font-family: var(--font-family-base); '
           + 'font-size: var(--font-size-md); line-height: var(--line-height-base); color: var(--color-text); }\n'
           + '#root { position: relative; height: 100%; overflow: auto; }\n'
+          + 'html.fit, html.fit body { height: auto; overflow: hidden; } html.fit #root { height: auto; overflow: visible; }\n'
           + '.widget-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--color-text-muted); }</style>'
           + '<style>' + inert(spec.style) + '</style>'
-          + '</head><body><div id="root"></div>'
+          + '<\/head><body><div id="root"></div>'
           + '<script>(' + widgetFrameMain.toString() + ')();<\/script>'
           + '<script>__pocWidgetDefine(function (root, api) {\n' + inert(spec.script) + '\n});<\/script>'
           + '<script>__pocWidgetLoaded();<\/script>'
-          + '</body></html>';
+          + '<\/body><\/html>';
       }
 
       // What the frame gets of the store: per declared object its meta, its records and their display texts.
@@ -192,7 +221,40 @@
             texts: texts
           };
         });
-        return { entities: entities };
+        // The row actions of the screen, as the selection bar carries them (one button per action, data-when = the
+        // status it is open to), so api.actions can tell the widget which buttons a record may show.
+        var bar = vizBar(host), actions = [];
+        if (bar && spec.main) Array.prototype.forEach.call(bar.querySelectorAll('[data-poc-action]'), function (b) {
+          actions.push({ task: b.getAttribute('data-poc-action'), label: (b.textContent || '').trim(), when: b.getAttribute('data-when') || '' });
+        });
+        return { entities: entities, main: spec.main || null, actions: actions };
+      }
+      // api.action: select the record, then press the matching button of the selection bar — the same click a person
+      // would make there. A name that is no row action of the screen, or one the record's status does not allow, is
+      // a widget bug: the widget shows it as its error so the runtime check reports it.
+      function widgetAction(host, store, name, id) {
+        var spec = host.__widgetSpec || {}, e = spec.main, rec = e && store ? store.get(e, id) : null;
+        if (!rec) {
+          host.__widgetFault = 'api.action("' + name + '"): no ' + (e || 'main object') + ' record with id ' + id;
+          widgetState(host, 'error', host.__widgetFault);
+          return;
+        }
+        var item = vizItem(store, e, spec.entities[e].source || {}, rec);
+        item.entity = e;
+        vizSelect(host, item);
+        var want = String(name).trim().toLowerCase(), bar = vizBar(host), hit = null, any = false;
+        Array.prototype.forEach.call(bar ? bar.querySelectorAll('[data-poc-action]') : [], function (b) {
+          var task = (b.getAttribute('data-poc-action') || '').toLowerCase(), label = (b.textContent || '').trim().toLowerCase();
+          if (task !== want && label !== want) return;
+          any = true;
+          if (!hit && !b.hidden) hit = b;
+        });
+        if (hit) { hit.click(); return; }
+        // Kept until the page reloads: the frame reports "drawn" right after the call, which would clear it.
+        host.__widgetFault = any
+          ? 'api.action("' + name + '") is not open to a record in status "' + (item.state || '') + '" — draw only what api.actions(id) returns'
+          : 'api.action("' + name + '") is not a row action of this screen — use a task or label from api.actions(id)';
+        widgetState(host, 'error', host.__widgetFault);
       }
       function widgetState(host, state, detail) {
         host.setAttribute('data-widget-state', state);
@@ -243,8 +305,17 @@
         if (!host) return;
         var store = window.pocStore, spec = host.__widgetSpec || {};
         if (m.type === 'ready') { if (store) widgetPost(host, { type: 'data', data: widgetData(host, store) }); }
-        else if (m.type === 'drawn') { host.setAttribute('data-widget-nodes', String(m.nodes | 0)); widgetState(host, 'ready'); }
+        else if (m.type === 'drawn') {
+          host.setAttribute('data-widget-nodes', String(m.nodes | 0));
+          if (host.__widgetFault) widgetState(host, 'error', host.__widgetFault); else widgetState(host, 'ready');
+        }
         else if (m.type === 'error') widgetState(host, 'error', String(m.message || ''));
+        else if (m.type === 'size' && spec.fit) {
+          // Capped so a drawing that keeps growing cannot stretch the page without end.
+          var h = Math.min(Math.max(m.height | 0, spec.height || 160), 6000);
+          host.style.setProperty('--widget-h', h + 'px');
+        }
+        else if (m.type === 'action' && store) widgetAction(host, store, String(m.action || ''), String(m.id || ''));
         else if ((m.type === 'select' || m.type === 'open') && store) {
           var e = m.entity && spec.entities && spec.entities[m.entity] ? m.entity : null;
           var rec = e ? store.get(e, m.id) : null;

@@ -40,6 +40,7 @@ public class PocScreenPatternTests
 
     public static TheoryData<string, string> Blocks => new()
     {
+        { UxPattern.Gallery, "<div class=\"gallery\"><div class=\"gal-grid\"><article class=\"gal-card\" data-id=\"B-1\"></article></div></div>" },
         { UxPattern.Library, "<div class=\"library\"><aside class=\"lib-facets\"><div class=\"facet-tree\"></div></aside><div class=\"lib-main\"><div class=\"lib-bar\"><div class=\"search-box\"><input type=\"search\"></div></div><div class=\"lib-grid\"></div></div></div>" },
         { UxPattern.ListDetail, "<div class=\"split\"><div class=\"split-list\">" + AdminTable + "</div><aside class=\"split-detail\"></aside></div>" },
         { UxPattern.Wizard, "<div class=\"wizard\"><ol class=\"steps wizard-steps\"><li>A</li><li>B</li></ol><div class=\"wizard-panel\">a</div><div class=\"wizard-panel\">b</div><div class=\"wizard-foot\"></div></div>" },
@@ -66,6 +67,35 @@ public class PocScreenPatternTests
         var outcome = PocAudit.RunDetailed(Doc("Booking Desk", block), SpecWith("Booking Desk", pattern));
 
         Assert.DoesNotContain(outcome.Issues, i => i.Contains("'Booking Desk' is a", StringComparison.Ordinal));
+    }
+
+    // Nội dung chính là component tự viết cho đúng ý nghĩa của màn (lưới thẻ của một chợ thay cho list-detail): cổng
+    // chặn việc LÙI về bảng quản trị, không chặn việc đi xa hơn khối dựng sẵn. Một widget khung cố định (sơ đồ nhỏ
+    // đứng cạnh) thì không phải nội dung chính — màn vẫn phải có khối của dạng màn.
+    [Theory]
+    [MemberData(nameof(Blocks))]
+    public void ScreenWhoseMainContentIsAFitWidget_PassesTheGate(string pattern, string _)
+    {
+        const string fit = "<div class=\"widget-fit\"><div class=\"poc-widget is-fit\" id=\"grid\" data-poc-widget=\"Buyers pick items as cards.\" data-widget=\"{}\"></div></div>";
+        const string fixedSize = "<div class=\"card widget-card\"><div class=\"poc-widget\" id=\"map\" data-poc-widget=\"Floor plan.\" data-widget=\"{}\"></div></div>";
+
+        var withFit = PocAudit.RunDetailed(Doc("Booking Desk", fit), SpecWith("Booking Desk", pattern));
+        var withFixed = PocAudit.RunDetailed(Doc("Booking Desk", fixedSize + AdminTable), SpecWith("Booking Desk", pattern));
+
+        Assert.DoesNotContain(withFit.Issues, i => i.Contains("'Booking Desk' is a", StringComparison.Ordinal));
+        Assert.Contains(withFixed.Issues, i => i.Contains($"'Booking Desk' is a {pattern}", StringComparison.Ordinal));
+    }
+
+    // § 6c là điểm xuất phát: màn list-detail mà agent dựng thành lưới thẻ của shell (màn người mua của một chợ)
+    // không bị đẩy ngược về bảng.
+    [Fact]
+    public void ListDetailScreenBuiltAsAGallery_PassesTheGate()
+    {
+        var gallery = "<div class=\"gallery\"><div class=\"gal-grid\"><article class=\"gal-card\" data-id=\"B-1\"></article></div></div>";
+
+        var outcome = PocAudit.RunDetailed(Doc("Listing List", gallery), SpecWith("Listing List", UxPattern.ListDetail));
+
+        Assert.DoesNotContain(outcome.Issues, i => i.Contains("'Listing List' is a", StringComparison.Ordinal));
     }
 
     // Một bước thì không phải wizard: khối phải có ít nhất hai .wizard-panel.

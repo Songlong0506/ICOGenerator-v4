@@ -348,7 +348,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         {
             var where = $"Widget #{w.Id} (màn '{w.Screen}')";
             if (w.State == "error")
-                issues.Add($"{where} LỖI khi chạy: {TextClip.FirstLine(w.Error)}. Sửa 'script' của khối widget bằng PatchPocScreens — widget chỉ dùng được root và api (xem mục Widget tự viết).");
+                issues.Add($"{where} LỖI khi chạy: {TextClip.FirstLine(w.Error)}. Sửa 'script' của khối widget bằng PatchPocScreens — widget chỉ dùng được root và api (xem mục Component tự viết).");
             else if (w.State != "ready")
                 issues.Add($"{where} không chạy (khung không báo đã vẽ) — kiểm 'script' là THÂN hàm vẽ, không phải một khai báo hàm chưa được gọi.");
             else if (w.Nodes == 0)

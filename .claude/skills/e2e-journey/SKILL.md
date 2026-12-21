@@ -54,5 +54,8 @@ python $J down
 
 - Gateway aoai-farm cắt lời gọi > ~300s; subscription có hạn mức (HTTP 401). Thấy `FAILED` ở `wait-poc` thì
   đọc lỗi; đổi model của agent là đổi cấu hình DÙNG CHUNG — hỏi người dùng trước.
+- Sau ghi chú Brief, BA có thể HỎI LẠI trong khung chat thay vì soạn ngay: autopilot cho persona trả lời (tối đa 6
+  lượt, bấm "Write Requirement" khi cổng hiện) rồi chờ bản mới; vẫn không ra bản mới thì `report.md` ghi phát hiện
+  "Brief CŨ" — đọc nó trước khi tin kết quả POC.
 - Link `share` gắn với một nhân viên THẬT trong danh bạ; xong test thì Revoke ở POC Review.
 - Project test để lại trong DB dùng chung — đặt tên dễ nhận ra.

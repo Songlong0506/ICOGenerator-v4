@@ -23,7 +23,7 @@ internal sealed class PocLibraryBlock : PocObjectBlockModule
     {
         var filters = ctx.Take(UxPlacement.Filter);
         var open = ctx.Take(UxPlacement.Row).FirstOrDefault();
-        var search = filters.FirstOrDefault()?.Label ?? "Search " + Plural(obj.Name).ToLowerInvariant();
+        var search = SearchPlaceholder(filters, obj);
         var key = PocSpecModel.KeyField(obj);
         var title = PocSpecModel.TitleField(obj) ?? key;
         var meta = block.Columns.Where(c => PocSpecModel.Field(obj, c) != null).ToList();

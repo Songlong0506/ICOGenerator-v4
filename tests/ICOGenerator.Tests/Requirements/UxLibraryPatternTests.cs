@@ -140,10 +140,20 @@ public class UxLibraryPatternTests
 
     [Theory]
     [InlineData("library")]
-    [InlineData("Gallery")]
-    [InlineData("card_grid")]
+    [InlineData("Library")]
     public void NormalizePattern_RecognisesTheLibrary(string raw)
         => Assert.Equal(UxPattern.Library, UxBlueprintBuilder.NormalizePattern(raw));
+
+    // Lưới thẻ để duyệt/mua là gallery (màn nhà chở hành động), không còn bị ép về thư viện chỉ đọc — ép như vậy
+    // làm màn của người mua mất nút «Hold Item» (luật library-with-edits) hoặc rơi về list. "catalog" là danh mục.
+    [Theory]
+    [InlineData("gallery")]
+    [InlineData("Gallery")]
+    [InlineData("card_grid")]
+    [InlineData("storefront")]
+    [InlineData("marketplace")]
+    public void NormalizePattern_RecognisesTheGallery(string raw)
+        => Assert.Equal(UxPattern.Gallery, UxBlueprintBuilder.NormalizePattern(raw));
 
     // Vòng vá: việc ĐỌC mồ côi của người đọc về thư viện của họ; việc GHI mồ côi về màn làm việc, không bao giờ
     // về thư viện.

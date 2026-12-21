@@ -72,9 +72,16 @@
       }
       function rtFmtNum(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
       function rtState(e, rec) { var m = rtMeta(e); return m && m.status && rec ? rtRaw(rec[m.status]) : ''; }
+      // A record's name: its key; with no key, the caption fields joined (pocData "label" — PocSpecModel.Caption),
+      // so a detail heading is "ELEMENT-02 · LSX-1007", never the row's hash id.
       function rtKeyText(e, rec) {
         var m = rtMeta(e);
-        return rec ? rtRaw(m && m.key ? rec[m.key] : rec.id) || String(rec.id) : '';
+        if (!rec) return '';
+        if (m && !m.key && m.label && m.label.length) {
+          var caption = m.label.map(function (k) { return rtRaw(rec[k]); }).filter(function (v) { return v; }).join(' · ');
+          if (caption) return caption;
+        }
+        return rtRaw(m && m.key ? rec[m.key] : rec.id) || String(rec.id);
       }
       function rtTone(e, state) {
         var tones = (rtMeta(e) || {}).tones || {};
@@ -106,6 +113,7 @@
           return rtFmtNum(n) + (f.type === 'money' && f.unit ? ' ' + f.unit : '');
         }
         if (f.type === 'bool') return /^(true|1|yes)$/i.test(raw) ? 'Yes' : 'No';
+        if (f.type === 'datetime' && raw.charAt(10) === 'T') return raw.slice(0, 10) + ' ' + raw.slice(11);
         return raw;
       }
       function rtInitials(name) {
@@ -127,7 +135,19 @@
           return '<span title="' + rtEsc(raw) + '">' + rtEsc(raw.slice(0, 77).trim()) + '…</span>';
         if (f.type === 'file')
           return '<span class="d-inline-flex align-items-center gap-1"><i class="bi bi-paperclip" aria-hidden="true"></i>' + rtEsc(raw) + '</span>';
+        var ref = f.type === 'reference' ? rtRefTitle(f.reference, raw) : '';
+        if (ref) return '<span class="ref-cell">' + rtEsc(ref) + '<span class="ref-key">' + rtEsc(raw) + '</span></span>';
         return rtEsc(rtDisplay(f, raw));
+      }
+      // Name of the record a reference written as its CODE points to (same rule as PocRenderKit.ReferenceTitle):
+      // the cell shows the name with the code under it; '' = show the value as it is. Only when the key is a code
+      // the system generates — a key people type ("Shift 1 (06:00–14:00)") already reads as a name.
+      function rtRefTitle(target, raw) {
+        var m = target && rtMeta(target), kf = m && m.key ? rtField(target, m.key) : null;
+        if (!m || !kf || !kf.system || !m.title || m.key === m.title) return '';
+        var hit = (rtRecords[target] || []).filter(function (r) { return rtSame(rtRaw(r[m.key]), raw); })[0];
+        var text = hit ? rtRaw(hit[m.title]) : '';
+        return text.trim() && !rtSame(text, raw) ? text : '';
       }
 
       // ---------------------------------------------------------------- the store
@@ -230,8 +250,13 @@
       window.pocForm = function (e, hooks) { if (e) rtFormHooks[e] = hooks || {}; };
 
       // ---------------------------------------------------------------- keeping every view in step with the store
+      // Buttons tied to a state show only in that state; a "…" menu with no item left for the state hides too.
       function rtApplyWhen(host, state) {
         rtAll$(host, '[data-when]').forEach(function (b) { b.hidden = !rtSame(b.getAttribute('data-when'), state); });
+        rtAll$(host, '.dropdown').forEach(function (d) {
+          var items = rtAll$(d, '.dropdown-menu [data-poc-action]');
+          if (items.length) d.hidden = !items.some(function (b) { return !b.hidden; });
+        });
       }
       function rtHeads(table) { return rtAll$(table, 'thead th'); }
       function rtFillRow(table, tr, e, rec) {
@@ -297,13 +322,15 @@
         else {
           var state = rtState(e, rec);
           var col = rtAll$(board, '.board-col').filter(function (c) { return rtSame(c.getAttribute('data-state'), state); })[0];
-          var titleText = rtRaw(m.title ? rec[m.title] : ''), keyText = rtKeyText(e, rec);
+          // Same as PocBoardBlock: the name on top (title, else the key / caption), the key under it only when it differs.
+          var keyText = rtKeyText(e, rec), titleText = rtRaw(m.title ? rec[m.title] : '') || keyText;
+          if (rtSame(titleText, keyText)) keyText = '';
           if (!card) {
             var tpl = board.querySelector('template[data-poc-row-actions]');
             card = document.createElement('div');
             card.className = 'board-card';
             card.innerHTML = (titleText ? '<div class="cell-main">' + rtEsc(titleText) + '</div>' : '')
-              + '<div class="cell-sub">' + rtEsc(keyText) + '</div>'
+              + (keyText ? '<div class="cell-sub">' + rtEsc(keyText) + '</div>' : '')
               + (tpl ? '<div class="d-flex gap-2 mt-2">' + tpl.innerHTML + '</div>' : '');
           } else {
             var main = card.querySelector('.cell-main'), sub = card.querySelector('.cell-sub');
@@ -350,10 +377,35 @@
         rtAll$(host, '[data-poc-title]').forEach(function (el) { el.textContent = rtRaw(m.title ? rec[m.title] : ''); });
         rtAll$(host, '[data-poc-steps]').forEach(function (ol) { rtSteps(ol, e, state); });
         rtAll$(host, 'dd[data-field]').forEach(function (dd) { dd.innerHTML = rtCell(e, dd.getAttribute('data-field'), rec, true); });
+        rtKvEmpty(host, rec);
         var hist = host.id ? document.getElementById(host.id + '-history') : null;
         if (hist) hist.innerHTML = rtHistoryHtml(e, rec.id, state);
         rtApplyWhen(host, state);
       }
+      // Empty fields of a detail (.kv) hide behind "Show N empty fields" (PocRenderKit.KeyValues writes the first
+      // paint); a field the next step fills in shows up by itself. The toggle state (.kv.show-empty) is kept.
+      function rtKvEmpty(host, rec) {
+        rtAll$(host, 'dl.kv').forEach(function (dl) {
+          var empty = 0;
+          rtAll$(dl, 'dd[data-field]').forEach(function (dd) {
+            var none = rtRaw(rec[dd.getAttribute('data-field')]).trim() === '', dt = dd.previousElementSibling;
+            dd.classList.toggle('kv-empty', none);
+            if (dt && dt.tagName === 'DT') dt.classList.toggle('kv-empty', none);
+            if (none) empty++;
+          });
+          var btn = dl.nextElementSibling;
+          if (!btn || !btn.hasAttribute('data-kv-toggle')) return;
+          btn.hidden = !empty;
+          btn.textContent = dl.classList.contains('show-empty') ? 'Hide empty fields' : 'Show ' + empty + ' empty field' + (empty === 1 ? '' : 's');
+        });
+      }
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest && ev.target.closest('[data-kv-toggle]'), dl = btn && btn.previousElementSibling;
+        if (!dl || !dl.classList.contains('kv')) return;
+        var open = dl.classList.toggle('show-empty');
+        var empty = rtAll$(dl, 'dd.kv-empty').length;
+        btn.textContent = open ? 'Hide empty fields' : 'Show ' + empty + ' empty field' + (empty === 1 ? '' : 's');
+      });
       function rtDetailHosts(e) {
         return rtAll$(document, '.poc-detail[data-poc-entity="' + e + '"], [data-poc-detail-for][data-poc-entity="' + e + '"]');
       }
@@ -375,7 +427,286 @@
           rtLibraryFilter(lib);
         });
         rtAll$(document, '.calendar[data-poc-entity="' + e + '"]').forEach(function (cal) { rtCalendar(cal, e); });
+        rtAll$(document, '.gallery[data-poc-entity="' + e + '"]').forEach(function (gal) { rtSyncGallery(gal, e, id, action, rec); });
       }
+
+      // ---------------------------------------------------------------- card gallery (block "gallery")
+      // The renderer wrote every card; data-gallery names the field keys a card shows ({ title, key, status, price,
+      // facet, meta[], live[], free, posted }). A store change redraws that one card (a new one takes its buttons from the gallery's
+      // template[data-poc-row-actions]), then search + chip + status filter run again. live[] = the states the card's
+      // main button waits for: other records stay hidden until "Show all statuses" is on.
+      function rtGallerySpec(gal) {
+        if (!gal.__galSpec) { try { gal.__galSpec = JSON.parse(gal.getAttribute('data-gallery') || '{}'); } catch (err) { gal.__galSpec = {}; } }
+        return gal.__galSpec;
+      }
+      // Same formula as PocGalleryBlock.Tone: sum of the char codes, modulo the number of .gal-tone-N colours.
+      function rtGalleryTone(group) {
+        var sum = 0, s = String(group || '');
+        for (var i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+        return sum % 6;
+      }
+      // Free when the record's "free" flag (spec.free, e.g. Is Free) is on — giveaways often leave the price empty.
+      function rtGalleryPrice(e, rec, key, freeKey) {
+        var f = rtField(e, key), raw = rtRaw(rec[key]);
+        if (freeKey && /^(true|1|yes)$/i.test(rtRaw(rec[freeKey]))) return 'Free';
+        return f && f.type === 'money' && raw !== '' && Number(raw) === 0 ? 'Free' : pocStore.text(e, rec, key);
+      }
+      function rtGalleryMeta(e, rec, keys) {
+        return (keys || []).map(function (k) {
+          var v = pocStore.text(e, rec, k), f = rtField(e, k);
+          if (v === '') return '';
+          return f && f.type === 'user' ? '<span class="gal-person"><i class="bi bi-person" aria-hidden="true"></i>' + rtEsc(v) + '</span>' : '<span>' + rtEsc(v) + '</span>';
+        }).filter(function (v) { return v !== ''; });
+      }
+      // The "…" menu of a card hides itself when no item in it applies to the card's state (same for "Owner only").
+      function rtGalleryMore(host) {
+        rtAll$(host, '.gal-more').forEach(function (more) {
+          var any = rtAll$(more, '.dropdown-menu [data-poc-action]').some(function (b) { return !b.hidden; });
+          var own = rtAll$(more, '.gal-owner [data-poc-action]').some(function (b) { return !b.hidden; });
+          more.hidden = !any;
+          rtAll$(more, '.gal-owner-head').forEach(function (h) { h.hidden = !own; });
+        });
+      }
+      function rtGalleryLive(gal, state) {
+        var live = rtGallerySpec(gal).live || [];
+        return !live.length || live.some(function (s) { return rtSame(s, state); });
+      }
+      function rtFillGalleryCard(gal, card, e, rec) {
+        var s = rtGallerySpec(gal), state = s.status ? rtRaw(rec[s.status]) : '';
+        var name = rtRaw(s.title ? rec[s.title] : '') || rtKeyText(e, rec), facet = s.facet ? rtRaw(rec[s.facet]) : '';
+        var meta = rtGalleryMeta(e, rec, s.meta);
+        var price = s.price ? rtGalleryPrice(e, rec, s.price, s.free) : '';
+        var actions = card.querySelector('.gal-actions');
+        if (!actions) {
+          var tpl = gal.querySelector('template[data-poc-row-actions]');
+          if (tpl) { actions = document.createElement('div'); actions.className = 'gal-actions'; actions.innerHTML = tpl.innerHTML; }
+        }
+        card.setAttribute('data-id', rec.id);
+        card.setAttribute('aria-label', name);
+        if (state) card.setAttribute('data-state', state); else card.removeAttribute('data-state');
+        if (s.facet) card.setAttribute('data-facet', facet);
+        if (s.price) card.setAttribute('data-price', price === 'Free' ? '0' : rtRaw(rec[s.price]));
+        if (s.posted) card.setAttribute('data-posted', rtRaw(rec[s.posted]));
+        if (!card.hasAttribute('data-order')) {
+          var first = rtAll$(gal, '.gal-card[data-order]').reduce(function (m, c) { return Math.min(m, Number(c.getAttribute('data-order')) || 0); }, 0);
+          card.setAttribute('data-order', String(first - 1));
+        }
+        card.innerHTML = (s.person
+            ? '<div class="gal-cover gal-person-cover gal-tone-' + rtGalleryTone(name) + '" aria-hidden="true"><span class="avatar gal-face">' + rtEsc(rtInitials(name || '?')) + '</span></div>'
+            : '<div class="gal-cover gal-tone-' + rtGalleryTone(facet) + '" aria-hidden="true"><i class="bi bi-image"></i><span class="gal-cover-label">' + rtEsc(facet) + '</span></div>')
+          + '<div class="gal-body"><div class="gal-top"><h3 class="gal-title">' + rtEsc(name) + '</h3>'
+          + (state ? '<span class="gal-status">' + rtBadge(e, state) + '</span>' : '') + '</div>'
+          + (s.price ? '<div class="gal-price' + (price === 'Free' ? ' is-free' : '') + '">' + rtEsc(price) + '</div>' : '')
+          + (meta.length ? '<div class="gal-meta">' + meta.join('') + '</div>' : '')
+          + '</div>';
+        if (actions) { card.appendChild(actions); rtApplyWhen(actions, state); rtGalleryMore(actions); }
+      }
+      function rtSyncGallery(gal, e, id, action, rec) {
+        var grid = gal.querySelector('.gal-grid'), card = grid && rtById(grid, '.gal-card[data-id]', id);
+        if (!grid) return;
+        if (action === 'remove') { if (card) card.remove(); }
+        else {
+          if (!card) {
+            card = document.createElement('article');
+            card.className = 'gal-card';
+            card.setAttribute('role', 'listitem');
+            card.tabIndex = 0;
+            grid.insertBefore(card, grid.firstChild);
+            var empty = grid.querySelector('.empty-state:not(.poc-noresults)');
+            if (empty) empty.remove();
+          }
+          rtFillGalleryCard(gal, card, e, rec);
+          rtFlash(card);
+        }
+        rtGallerySort(gal);
+        rtGalleryFilter(gal);
+      }
+      // "Sort by" over the grid: Recommended = the renderer's order (new cards first), Newest = data-posted, price
+      // up/down = data-price (Free counts as 0, no price goes last). Moves the cards, so search/filter stay as they are.
+      function rtGallerySort(gal) {
+        var grid = gal.querySelector('.gal-grid'), pick = gal.querySelector('[data-gal-sort]');
+        if (!grid) return;
+        var how = pick ? pick.value : '';
+        var num = function (c, a) { return rtNum(c.getAttribute(a)); };
+        var cards = rtAll$(grid, '.gal-card').sort(function (a, b) {
+          if (how === 'price-asc' || how === 'price-desc') {
+            var pa = num(a, 'data-price'), pb = num(b, 'data-price');
+            if (pa === null || pb === null) { if (pa !== pb) return pa === null ? 1 : -1; }
+            else if (pa !== pb) return how === 'price-asc' ? pa - pb : pb - pa;
+          } else if (how === 'newest') {
+            var ta = a.getAttribute('data-posted') || '', tb = b.getAttribute('data-posted') || '';
+            if (ta !== tb) return ta < tb ? 1 : -1;
+          }
+          return (num(a, 'data-order') || 0) - (num(b, 'data-order') || 0);
+        });
+        cards.forEach(function (c) { grid.appendChild(c); });
+        var none = grid.querySelector('.poc-noresults');
+        if (none) grid.appendChild(none);
+      }
+      function rtGalleryFilter(gal) {
+        var grid = gal.querySelector('.gal-grid'), e = gal.getAttribute('data-poc-entity');
+        if (!grid) return;
+        var box = gal.querySelector('[data-gal-search]'), q = box ? box.value.trim().toLowerCase() : '';
+        var chip = gal.querySelector('.gal-chip.is-on'), want = chip ? chip.getAttribute('data-gal-facet') : '';
+        var all = gal.querySelector('[data-gal-all]'), every = !!(all && all.checked);
+        var shown = 0, cards = rtAll$(grid, '.gal-card');
+        cards.forEach(function (card) {
+          var ok = (!q || card.textContent.toLowerCase().indexOf(q) >= 0) && (!want || rtSame(want, card.getAttribute('data-facet')))
+            && (every || rtGalleryLive(gal, card.getAttribute('data-state')));
+          card.hidden = !ok;
+          if (ok) shown++;
+        });
+        var count = gal.querySelector('.gal-count');
+        if (count && e) count.textContent = shown + ' ' + ((rtMeta(e) || {}).plural || '');
+        var none = grid.querySelector('.poc-noresults');
+        if (!shown && cards.length) {
+          if (!none) {
+            none = document.createElement('div');
+            none.className = 'empty-state poc-noresults';
+            none.innerHTML = '<i class="bi bi-search" aria-hidden="true"></i><h3>Nothing matches</h3><p>Try another search or another filter.</p>';
+            grid.appendChild(none);
+          }
+        } else if (none) none.remove();
+      }
+      document.addEventListener('input', function (ev) {
+        var box = rtOn && ev.target.closest && ev.target.closest('.gallery [data-gal-search]');
+        if (box) rtGalleryFilter(box.closest('.gallery'));
+      });
+      document.addEventListener('change', function (ev) {
+        var all = rtOn && ev.target.closest && ev.target.closest('.gallery [data-gal-all]');
+        if (all) rtGalleryFilter(all.closest('.gallery'));
+        var sort = rtOn && ev.target.closest && ev.target.closest('.gallery [data-gal-sort]');
+        if (sort) rtGallerySort(sort.closest('.gallery'));
+      });
+
+      // Item page of a gallery card (#pocItem): what a shop's product page shows — large cover, price, facts, a seller
+      // card (who, how many other items on offer), description — then every action of the card (menu items flattened)
+      // plus the screen's detail-header actions (.gal-detail-actions), shown by status, in the order a shop uses: the
+      // buyer's buttons first (the primary one large), the owner's edit/delete under "Owner only" (.gal-owner on the
+      // card / in .gal-detail-actions), a report action as a quiet link at the end — never six equal buttons in one
+      // row. All fields stay one click away under "All details". The buttons are
+      // the real ones (same data-poc-action, inside a [data-id] host), so they run exactly like on the card. A click
+      // on one first closes this dialog and only then lets the click through, so the form / confirm dialog it opens
+      // never stacks on top of this one.
+      var rtCreatorName = /\b(created|posted|submitted|requested|raised|reported|uploaded|owner|seller|author|requester|creator|applicant)\b/i;
+      function rtShowGalleryItem(gal, id) {
+        var e = gal.getAttribute('data-poc-entity'), rec = pocStore.get(e, id), m = rtMeta(e), s = rtGallerySpec(gal);
+        if (!rec || !m) return false;
+        var state = rtState(e, rec), facet = s.facet ? rtRaw(rec[s.facet]) : '';
+        var name = rtRaw(s.title ? rec[s.title] : '') || rtKeyText(e, rec);
+        var fields = rtFields(e);
+        var about = fields.filter(function (f) { return f.type === 'longtext' && !f.system && rtRaw(rec[f.key]) !== ''; })[0];
+        var owner = fields.filter(function (f) { return f.type === 'user' && rtCreatorName.test(f.name) && rtRaw(rec[f.key]) !== ''; })[0];
+        var facts = [];
+        if (s.facet && facet) facts.push([rtField(e, s.facet).name, rtEsc(facet)]);
+        (s.meta || []).forEach(function (k) {
+          var f = rtField(e, k);
+          if (f && f !== owner && f.type !== 'user' && rtRaw(rec[k]) !== '') facts.push([f.name, rtCell(e, k, rec, true)]);
+        });
+        var card = rtById(gal, '.gal-card[data-id]', id), cardBar = card && card.querySelector('.gal-actions');
+        var extra = gal.querySelector('.gal-detail-actions');
+        var el = rtModal('pocItem',
+          '<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">'
+          + '<div class="modal-header"><h5 class="modal-title" id="pocItemTitle"></h5>'
+          + '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>'
+          + '<div class="modal-body" data-item-body></div></div></div>');
+        el.querySelector('.modal-title').innerHTML = rtEsc(name) + (state ? ' ' + rtBadge(e, state) : '');
+        var html = '<div class="gal-item"><div class="gal-cover gal-item-cover gal-tone-' + rtGalleryTone(facet) + '" aria-hidden="true"><i class="bi bi-image"></i><span class="gal-cover-label">' + rtEsc(facet) + '</span></div>'
+          + '<div class="gal-item-info">'
+          + (s.price ? '<div class="gal-price gal-item-price">' + rtEsc(rtGalleryPrice(e, rec, s.price, s.free)) + '</div>' : '')
+          + (facts.length ? '<dl class="gal-item-facts">' + facts.map(function (p) { return '<dt>' + rtEsc(p[0]) + '</dt><dd>' + p[1] + '</dd>'; }).join('') + '</dl>' : '')
+          + (owner ? rtGallerySeller(e, rec, owner, s) : '')
+          + '<div class="gal-item-actions" data-id="' + rtEsc(rec.id) + '" data-state="' + rtEsc(state) + '">'
+          + '<div class="gal-item-buy"></div><div class="gal-item-own"><span class="gal-item-group">Owner only</span></div><div class="gal-item-flag"></div></div>'
+          + (about ? '<p class="gal-item-about">' + rtEsc(rtRaw(rec[about.key])) + '</p>' : '')
+          + '</div></div>'
+          + '<details class="gal-item-more"><summary>All details</summary><dl class="kv">' + fields.map(function (f) {
+            return '<dt>' + rtEsc(f.name) + '</dt><dd data-field="' + rtEsc(f.key) + '">' + rtCell(e, f.key, rec, true) + '</dd>';
+          }).join('') + '</dl>'
+          + (m.status ? '<h6 class="mt-4">History</h6><ul class="timeline">' + rtHistoryHtml(e, rec.id, state) + '</ul>' : '')
+          + '</details>';
+        el.querySelector('[data-item-body]').innerHTML = html;
+        var bar = el.querySelector('.gal-item-actions'), buttons = [];
+        if (cardBar) buttons = buttons.concat(rtAll$(cardBar, '[data-poc-action]'));
+        if (extra) buttons = buttons.concat(rtAll$(extra, '[data-poc-action]'));
+        var groups = { buy: bar.querySelector('.gal-item-buy'), own: bar.querySelector('.gal-item-own'), flag: bar.querySelector('.gal-item-flag') };
+        buttons.forEach(function (b) {
+          var copy = b.cloneNode(true), label = (b.textContent || '').trim();
+          copy.classList.remove('dropdown-item', 'btn-sm');
+          if (!copy.classList.contains('btn')) copy.classList.add('btn', 'btn-outline-secondary');
+          if (rtFlagLabel.test(label)) {
+            copy.className = copy.className.replace(/\bbtn-(outline-)?\w+\b/g, '').trim();
+            copy.classList.add('btn', 'btn-link', 'btn-sm', 'gal-item-flag-link');
+            if (!copy.querySelector('.bi')) copy.insertAdjacentHTML('afterbegin', '<i class="bi bi-flag" aria-hidden="true"></i> ');
+            groups.flag.appendChild(copy);
+          } else if (b.closest('.gal-owner')) {
+            copy.classList.add('btn-sm');
+            groups.own.appendChild(copy);
+          } else {
+            if (copy.classList.contains('btn-primary')) copy.classList.add('btn-lg');
+            groups.buy.appendChild(copy);
+          }
+        });
+        rtApplyWhen(bar, state);
+        var live = function (host) { return rtAll$(host, '[data-poc-action]').some(function (b) { return !b.hidden; }); };
+        Object.keys(groups).forEach(function (k) { groups[k].hidden = !live(groups[k]); });
+        bar.hidden = !live(bar);
+        return rtShow(el);
+      }
+      var rtFlagLabel = /\b(report|flag|complain)\w*\b/i;
+      // Seller card of the item page: avatar + name, the role the field names (Created By, Seller…) and how many other
+      // records of the same person are on offer (the "live" states) — the shop's "other items from this seller".
+      function rtGallerySeller(e, rec, owner, s) {
+        var who = rtRaw(rec[owner.key]), m = rtMeta(e) || {};
+        var more = (rtRecords[e] || []).filter(function (r) {
+          if (r.id === rec.id || !rtSame(rtRaw(r[owner.key]), who)) return false;
+          var st = m.status ? rtRaw(r[m.status]) : '';
+          return !(s.live || []).length || (s.live || []).some(function (l) { return rtSame(l, st); });
+        }).length;
+        return '<div class="gal-seller"><span class="avatar">' + rtEsc(rtInitials(who)) + '</span><div class="gal-seller-text">'
+          + '<div class="gal-seller-name">' + rtEsc(who) + '</div><div class="gal-seller-sub">' + rtEsc(owner.name)
+          + (more ? ' · ' + more + ' other ' + rtEsc(rtNoun(e, more !== 1)) + ' on offer' : '') + '</div></div></div>';
+      }
+      window.pocShowGalleryItem = function (galOrId, id) {
+        var gal = typeof galOrId === 'string' ? document.getElementById(galOrId) : galOrId;
+        return gal ? rtShowGalleryItem(gal, id) : false;
+      };
+      var rtItemPass = null;
+      document.addEventListener('click', function (ev) {
+        if (!rtOn || !ev.target.closest) return;
+        var b = ev.target.closest('#pocItem .gal-item-actions [data-poc-action]');
+        if (!b || b === rtItemPass) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        var el = document.getElementById('pocItem');
+        var go = function () { rtItemPass = b; try { b.click(); } finally { rtItemPass = null; } };
+        if (el && window.bootstrap && window.bootstrap.Modal && el.classList.contains('show')) {
+          el.addEventListener('hidden.bs.modal', go, { once: true });
+          window.bootstrap.Modal.getOrCreateInstance(el).hide();
+        } else go();
+      }, true);
+      document.addEventListener('click', function (ev) {
+        if (!rtOn || !ev.target.closest) return;
+        var chip = ev.target.closest('.gallery .gal-chip');
+        if (chip) {
+          var gal = chip.closest('.gallery');
+          rtAll$(gal, '.gal-chip').forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+          rtGalleryFilter(gal);
+          return;
+        }
+        // A click on the card (not on one of its buttons) opens the record: the design's detail screen when the
+        // card's view action leads to one, else the item page.
+        var card = ev.target.closest('.gallery .gal-card[data-id]');
+        if (!card || ev.target.closest('button, a, input, select, .dropdown-menu')) return;
+        var view = card.querySelector('[data-poc-kind="view"][data-poc-open]');
+        if (view && !view.hidden) view.click();
+        else if (!rtShowGalleryItem(card.closest('.gallery'), card.getAttribute('data-id')))
+          pocShowRecord(card.closest('.gallery').getAttribute('data-poc-entity'), card.getAttribute('data-id'));
+      });
+      document.addEventListener('keydown', function (ev) {
+        var card = rtOn && ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('gal-card') ? ev.target : null;
+        if (card) { ev.preventDefault(); card.click(); }
+      });
 
       // ---------------------------------------------------------------- KPIs, charts, calendar from the store
       function rtWhere(e, where) {
@@ -394,14 +725,35 @@
         var sum = values.reduce(function (a, b) { return a + b; }, 0);
         return agg === 'sum' ? sum : Math.round((sum / values.length) * 100) / 100;
       }
+      // A KPI with a target (PocKpisBlock.GoalTone / Bullet): met → good, short by ≤ 10% → warn, else bad;
+      // the bullet's scale is 115% of the larger of value and target.
+      function rtGoalTone(value, target, lower) {
+        if (lower) return value <= target ? 'good' : value <= target * 1.1 ? 'warn' : 'bad';
+        return value >= target ? 'good' : value >= target * 0.9 ? 'warn' : 'bad';
+      }
+      function rtGoal(card, value, target, lower) {
+        if (!card || isNaN(target)) return;
+        var tone = rtGoalTone(value, target, lower);
+        [card, card.querySelector('.kpi-icon')].forEach(function (n) {
+          if (!n) return;
+          n.classList.remove('is-good', 'is-warn', 'is-bad');
+          n.classList.add('is-' + tone);
+        });
+        var scale = Math.max(value, target, 0.0001) * 1.15, pct = function (v) { return Math.min(100, Math.max(0, v / scale * 100)); };
+        var fill = card.querySelector('.kpi-bullet-fill'), mark = card.querySelector('.kpi-bullet-mark');
+        if (fill) fill.style.width = (Math.round(pct(Math.max(0, value)) * 10) / 10) + '%';
+        if (mark) mark.style.left = (Math.round(pct(target) * 10) / 10) + '%';
+      }
       function rtLive() {
         rtAll$(document, '[data-poc-metric]').forEach(function (el) {
           var spec;
           try { spec = JSON.parse(el.getAttribute('data-poc-metric')); } catch (err) { return; }
           var e = rtEntityOf(spec.object);
           if (!e || !rtRecords[e]) return;
-          var text = rtFmtNum(rtAggregate(e, spec.where, spec.aggregate, spec.field)) + (spec.suffix || '');
+          var value = rtAggregate(e, spec.where, spec.aggregate, spec.field);
+          var text = rtFmtNum(value) + (spec.suffix || '');
           if (el.textContent !== text) { el.textContent = text; rtFlash(el); }
+          if (spec.target != null) rtGoal(el.closest('.kpi'), value, +spec.target, spec.better === 'lower');
         });
         rtAll$(document, '[data-chart]').forEach(function (el) {
           var spec;
@@ -416,14 +768,19 @@
             if (v && !labels.some(function (l) { return rtSame(l, v); })) labels.push(v);
           });
           var data = labels.map(function (l) { var w = {}; w[group.key] = l; return rtAggregate(e, w, src.aggregate, src.field); });
-          if (spec.type === 'hbar') {
+          if (spec.type === 'hbar' || spec.type === 'pareto' || spec.type === 'waterfall') {   // PocChartBlock.Ranked
             var pairs = labels.map(function (l, i) { return [l, data[i]]; }).sort(function (a, b) { return b[1] - a[1]; });
             labels = pairs.map(function (p) { return p[0]; });
             data = pairs.map(function (p) { return p[1]; });
           }
-          if (JSON.stringify(data) === JSON.stringify(spec.data) && JSON.stringify(labels) === JSON.stringify(spec.labels)) return;
+          var start = spec.start, se = src.start && rtEntityOf(src.start.object);
+          if (se && rtRecords[se])
+            start = { label: (spec.start && spec.start.label) || src.start.label || 'Total', value: rtAggregate(se, src.start.where, src.start.aggregate, src.start.field) };
+          if (JSON.stringify(data) === JSON.stringify(spec.data) && JSON.stringify(labels) === JSON.stringify(spec.labels)
+            && JSON.stringify(start) === JSON.stringify(spec.start)) return;
           spec.labels = labels;
           spec.data = data;
+          if (start) spec.start = start;
           el.setAttribute('data-chart', JSON.stringify(spec));
           if (window.pocChart) window.pocChart(el, spec);
         });

@@ -16,7 +16,7 @@ namespace ICOGenerator.Tests.Poc;
 /// </summary>
 public sealed class PocWidgetBlockTests
 {
-    private static UxBlueprint Blueprint()
+    internal static UxBlueprint Blueprint()
     {
         var seat = new UxObject
         {
@@ -63,7 +63,7 @@ public sealed class PocWidgetBlockTests
         };
     }
 
-    private const string Data = """
+    internal const string Data = """
         {
           "Seat": [
             { "Seat No": "A1", "Row": 0, "Col": 0, "Status": "Free" },
@@ -74,10 +74,13 @@ public sealed class PocWidgetBlockTests
         """;
 
     // Ví dụ trong prompt là hợp đồng với agent: lấy đúng dòng đó để nó luôn qua validator và dựng được.
-    private static string PromptExample()
+    private const string SeatMapExample = "- Ví dụ sơ đồ (khung cố định): `{ \"type\": \"widget\"";
+    private const string CardGridExample = "- Ví dụ thẻ tự viết làm nội dung chính (`fit`; lưới thẻ thông thường thì dùng khối `gallery`): `{ \"type\": \"widget\"";
+
+    private static string PromptExample(string prefix = SeatMapExample)
     {
         var prompt = File.ReadAllText(Path.Combine(RepoRoot(), "Prompts", "Developer", "poc-preview-spec.v1.md"));
-        var line = prompt.Split('\n').Single(l => l.StartsWith("- Ví dụ: `{ \"type\": \"widget\"", StringComparison.Ordinal));
+        var line = prompt.Split('\n').Single(l => l.StartsWith(prefix, StringComparison.Ordinal));
         var start = line.IndexOf('{');
         return line[start..line.LastIndexOf('`')];
     }
@@ -126,6 +129,35 @@ public sealed class PocWidgetBlockTests
         Assert.Contains("## Hand-built parts", handoff);
         Assert.Contains("HAND-BUILT WIDGET", handoff);
         Assert.Contains("api.records('Seat')", handoff);
+    }
+
+    // Ví dụ lưới thẻ dùng đối tượng Listing (không có trong bản thiết kế của test) nên không dựng được ở đây — nhưng
+    // code và CSS của nó phải qua đúng luật mà validator áp cho mọi widget, và nó dạy chế độ fit + api.action.
+    [Fact]
+    public void CardGridPromptExample_PassesTheWidgetRules_AndTeachesFitAndActions()
+    {
+        var block = JsonDocument.Parse(PromptExample(CardGridExample)).RootElement;
+        Assert.True(block.GetProperty("fit").GetBoolean());
+        var script = block.GetProperty("script").GetString()!;
+        Assert.Empty(PocWidgetCode.ScriptProblems(script, "W"));
+        Assert.Empty(PocWidgetCode.StyleProblems(block.GetProperty("style").GetString()!, "W"));
+        Assert.Contains("api.actions(r.id)", script);
+        Assert.Contains("api.action(a.task, r.id)", script);
+    }
+
+    // Token sai tên không bị luật CSS bắt (vẫn là var(--…)) mà chỉ ra một màu rỗng trong khung — nên mọi token mà
+    // ví dụ của prompt dùng phải có thật trong hệ thiết kế, không thì agent chép theo một tên không tồn tại.
+    [Theory]
+    [InlineData(SeatMapExample)]
+    [InlineData(CardGridExample)]
+    public void PromptExamples_UseOnlyTokensOfTheDesignSystem(string prefix)
+    {
+        var tokens = File.ReadAllText(Path.Combine(RepoRoot(), "Prompts", "Design", "poc-shell", "styles", "tokens.css"));
+        var example = PromptExample(prefix);
+        var used = System.Text.RegularExpressions.Regex.Matches(example, @"var\((--[a-z0-9-]+)\)|token\('(--[a-z0-9-]+)'\)")
+            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Distinct().ToList();
+        Assert.NotEmpty(used);
+        Assert.All(used, t => Assert.True(tokens.Contains(t + ":", StringComparison.Ordinal), $"{t} is not a design token"));
     }
 
     // ---------------------------------------------------------------- luật code
@@ -300,6 +332,22 @@ public sealed class PocWidgetBlockTests
     }
 
     [Fact]
+    public void Render_Fit_SitsOnThePage_AndTakesHeightAsAMinimum()
+    {
+        var (_, doc) = Render(Widget(", \"object\": \"Seat\", \"fit\": true, \"title\": \"Seats\""));
+        var host = doc.QuerySelector("#seating-w.poc-widget.is-fit")!;
+        Assert.Null(doc.QuerySelector(".widget-card")); // nội dung chính: không hộp lồng hộp
+        Assert.Equal("Seats", doc.QuerySelector(".widget-fit .widget-title")!.TextContent);
+        var spec = JsonDocument.Parse(host.GetAttribute("data-widget")!).RootElement;
+        Assert.True(spec.GetProperty("fit").GetBoolean());
+        Assert.Equal(PocWidgetCode.MinHeight, spec.GetProperty("height").GetInt32());
+        Assert.NotNull(doc.QuerySelector(".viz-selection[data-viz-for='seating-w']"));
+
+        Assert.Equal(300, PocWidgetCode.HeightOf(new PocBlock { Fit = true, Height = 300 }));
+        Assert.Equal(PocWidgetCode.DefaultHeight, PocWidgetCode.HeightOf(new PocBlock()));
+    }
+
+    [Fact]
     public void Render_EscapesTheScriptInTheAttribute()
     {
         var script = "api.empty('</script><b>\"x\"</b>');";
@@ -324,6 +372,7 @@ public sealed class PocWidgetBlockTests
         Assert.Contains("| Seating | `seating-w` | interactive widget (code) | Seats are picked on the floor plan. |", handoff);
         Assert.Contains("HAND-BUILT WIDGET", handoff);
         Assert.Contains("Reads (sample data, read-only): Seat", handoff);
+        Assert.Contains("Buttons drawn inside the widget run those same row actions (api.action)", handoff);
         Assert.Contains("```js\n" + Script + "\n```", handoff.Replace("\r\n", "\n"));
         Assert.Contains("```css\nrect { fill: var(--color-surface); }\n```", handoff.Replace("\r\n", "\n"));
     }

@@ -28,6 +28,13 @@
         UxPattern.Tree => "Cây phân cấp",
         UxPattern.Timeline => "Dòng thời gian",
         UxPattern.Graph => "Sơ đồ quan hệ",
+        UxPattern.Gallery => "Lưới thẻ",
+        UxPattern.Feed => "Dòng bài đăng",
+        UxPattern.Chat => "Nhắn tin",
+        UxPattern.Profile => "Trang cá nhân",
+        UxPattern.Notifications => "Hộp thông báo",
+        UxPattern.Station => "Trạm làm việc",
+        UxPattern.Display => "Màn hiển thị",
         _ => "Màn hình"
     };
     static string TypeLabel(string type) => type switch
@@ -170,6 +177,29 @@
                                     case UxPattern.Library:
                                         <div class="w-toolbar"><i class="w-search"></i></div>
                                         <div class="w-cards"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                                        break;
+                                    case UxPattern.Gallery:
+                                        <div class="w-toolbar"><i class="w-search"></i><i class="w-btn"></i></div>
+                                        <div class="w-cards w-gallery"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                                        break;
+                                    case UxPattern.Feed:
+                                        <div class="w-feed"><i class="w-compose"></i><div class="w-post"><i class="w-who"></i><i class="w-text"></i><i class="w-photo"></i><i class="w-bar"></i></div><div class="w-post"><i class="w-who"></i><i class="w-text"></i><i class="w-bar"></i></div></div>
+                                        break;
+                                    case UxPattern.Chat:
+                                        <div class="w-chat"><div class="w-col"><i class="w-row sel"></i><i class="w-row"></i><i class="w-row"></i></div><div class="w-col w-msgs"><i class="them"></i><i class="me"></i><i class="them"></i><i class="me"></i><i class="w-input"></i></div></div>
+                                        break;
+                                    case UxPattern.Notifications:
+                                        <div class="w-tabs"><i class="on"></i><i></i></div>
+                                        <div class="w-notifs"><i class="unread"></i><i class="unread"></i><i></i><i></i></div>
+                                        break;
+                                    case UxPattern.Station:
+                                        <div class="w-station"><i class="w-state"></i><div class="w-big"><i></i><i class="ok"></i><i class="no"></i></div></div>
+                                        break;
+                                    case UxPattern.Display:
+                                        <div class="w-display"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="ok"></i><i class="warn"></i><i class="ok"></i></div>
+                                        break;
+                                    case UxPattern.Profile:
+                                        <div class="w-profile"><i class="w-cover"></i><i class="w-face"></i><i class="w-title"></i><div class="w-tabs"><i class="on"></i><i></i><i></i></div></div>
                                         break;
                                     default:
                                         <div class="w-toolbar"><i class="w-search"></i><i class="w-btn"></i></div>

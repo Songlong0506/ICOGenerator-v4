@@ -156,19 +156,25 @@
       function crudEsc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
       // The row's action cell: extra buttons from <template data-crud-row-extra>, then Edit, then Delete
       // (or Deactivate / Activate on a catalog with a status column) — each only when data-crud-actions lists it.
+      // data-crud-edit-roles / data-crud-delete-roles carry the roles that may run the button (the blueprint
+      // task's actors); they become the button's data-poc-roles so roles.js hides it for every other role.
+      function crudRolesAttr(th, which) {
+        var roles = th.getAttribute('data-crud-' + which + '-roles');
+        return roles ? ' data-poc-roles="' + crudEsc(roles) + '"' : '';
+      }
       function crudActionsHtml(th, statusField, active) {
         var list = (th.getAttribute('data-crud-actions') || 'edit,delete').split(',').map(function (a) { return a.trim(); });
         var tpl = th.querySelector('template[data-crud-row-extra]');
         var html = tpl ? tpl.innerHTML.trim() + ' ' : '';
         if (list.indexOf('edit') >= 0)
-          html += '<button type="button" class="btn btn-sm btn-link p-0 me-3" data-crud-edit><i class="bi bi-pencil me-1"></i>' +
+          html += '<button type="button" class="btn btn-sm btn-link p-0 me-3" data-crud-edit' + crudRolesAttr(th, 'edit') + '><i class="bi bi-pencil me-1"></i>' +
             crudEsc(th.getAttribute('data-crud-edit-label') || 'Edit') + '</button>';
         if (list.indexOf('delete') >= 0)
           html += statusField
             ? (active
-              ? '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-toggle><i class="bi bi-slash-circle me-1"></i>Deactivate</button>'
-              : '<button type="button" class="btn btn-sm btn-link p-0" data-crud-toggle><i class="bi bi-arrow-counterclockwise me-1"></i>Activate</button>')
-            : '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-delete><i class="bi bi-trash me-1"></i>' +
+              ? '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-toggle' + crudRolesAttr(th, 'delete') + '><i class="bi bi-slash-circle me-1"></i>Deactivate</button>'
+              : '<button type="button" class="btn btn-sm btn-link p-0" data-crud-toggle' + crudRolesAttr(th, 'delete') + '><i class="bi bi-arrow-counterclockwise me-1"></i>Activate</button>')
+            : '<button type="button" class="btn btn-sm btn-link p-0 text-danger" data-crud-delete' + crudRolesAttr(th, 'delete') + '><i class="bi bi-trash me-1"></i>' +
               crudEsc(th.getAttribute('data-crud-delete-label') || 'Delete') + '</button>';
         return html;
       }
@@ -197,6 +203,7 @@
             var td = document.createElement('td');
             if (th.hasAttribute('data-actions')) {
               td.className = 'text-end text-nowrap';
+              td.hidden = th.hidden;                       // no row action at all: the column stays out of view
               td.innerHTML = crudActionsHtml(th, statusField, active);
             } else {
               var f = th.getAttribute('data-field');

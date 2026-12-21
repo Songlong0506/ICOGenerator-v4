@@ -303,7 +303,11 @@ public static class PocTemplate
                 js = js[(openEnd + 1)..close].Trim();
         }
 
-        return js.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
+        // "</script" đóng thẻ sớm; "<!--" (kèm một "<script" phía sau) đẩy parser HTML vào trạng thái
+        // double-escaped để "</script>" của vùng script không còn đóng thẻ — script bị nuốt cả phần HTML sau.
+        // "<\!--" vẫn là "<!--" trong chuỗi, template và regex (không cờ u).
+        return js.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase)
+                 .Replace("<!--", "<\\!--", StringComparison.Ordinal);
     }
 
     // Shell customization (App Name, browser title, breadcrumb, left nav) — these live OUTSIDE the

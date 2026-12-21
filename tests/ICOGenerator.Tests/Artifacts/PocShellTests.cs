@@ -74,6 +74,25 @@ public class PocShellTests : IDisposable
     }
 
     [Fact]
+    public void InlinedScripts_CannotSwallowTheNextScriptElement()
+    {
+        // Script vỏ được nhúng inline vào <script>. "</script" đóng thẻ sớm; "<!--" (kèm một "<script" phía sau)
+        // đẩy parser HTML vào trạng thái double-escaped, "</script>" không còn đóng thẻ và script trang bị nuốt
+        // ("Unexpected token '<'", mọi màn POC đứng im). Viết "<\/" và "<\!--" thay thế.
+        var manifest = PocShell.ReadManifest(PocShellSource.Directory());
+
+        foreach (var file in manifest.Scripts.Concat(manifest.Vendor.Scripts))
+        {
+            var js = Source(file);
+            Assert.False(js.Contains("<!--", StringComparison.Ordinal), $"{file} chứa nguyên văn \"<!--\"");
+            Assert.False(js.Contains("</script", StringComparison.OrdinalIgnoreCase), $"{file} chứa nguyên văn \"</script\"");
+            // Browser Link/Hot Reload của Visual Studio chèn <script> trước "</body>" ĐẦU TIÊN của trang — nằm trong
+            // chuỗi JS của vỏ là thẻ chèn rơi vào giữa script, cả vỏ chết khi chạy app từ VS.
+            Assert.False(js.Contains("</body", StringComparison.OrdinalIgnoreCase), $"{file} chứa nguyên văn \"</body\"");
+        }
+    }
+
+    [Fact]
     public void Compose_KeepsEveryMarkerExactlyOnce()
     {
         var html = PocShellSource.Compose();

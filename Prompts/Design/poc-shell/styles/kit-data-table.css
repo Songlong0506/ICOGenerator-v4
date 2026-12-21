@@ -37,6 +37,21 @@
             flex-direction: row-reverse;
         }
 
+        /* The Actions column stays pinned to the right edge when the table is wider than its card (a list + detail
+           list, many columns): the row's buttons never sit past the edge, cut off, where nobody scrolls to. The
+           cell keeps Bootstrap's hover / selected tint (the second inset shadow). Not on the empty-state row. */
+        .table-responsive > .table > thead > tr > th[data-actions],
+        .table-responsive > .table:has(> thead th[data-actions]) > tbody > tr > td:last-child:not([colspan]) {
+            position: sticky;
+            right: 0;
+            z-index: var(--z-raised);
+            box-shadow: inset 1px 0 0 var(--color-border-subtle), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
+        }
+
+        .table-responsive > .table:has(> thead th[data-actions]) > tbody > tr > td:last-child:not([colspan]) {
+            background-color: var(--color-surface);
+        }
+
         .table-scroll {
             max-height: 70vh;
             overflow-y: auto;
@@ -88,3 +103,8 @@
             .filter-chips[hidden] {
                 display: none;
             }
+
+        /* Threshold-coloured numeric cells (table block "highlights", applied by table.js after every redraw). */
+        td.cell-tone-good { background: var(--color-success-bg); color: var(--color-success-fg); font-weight: var(--font-weight-semibold); }
+        td.cell-tone-warn { background: var(--color-warning-tint); color: var(--color-text); font-weight: var(--font-weight-semibold); }
+        td.cell-tone-bad { background: var(--color-danger-bg); color: var(--color-danger-fg); font-weight: var(--font-weight-semibold); }

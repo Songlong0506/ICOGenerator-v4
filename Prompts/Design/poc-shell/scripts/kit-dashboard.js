@@ -1,7 +1,9 @@
       // ---- Dashboard charts: window.pocChart(target, spec) ----
       // The content may not load a chart library, so the shell draws a small, dependency-free SVG set:
       //   bar (grouped, or stacked:true) · line · area · hbar (ranked categories) · donut (part of a
-      //   whole, max 6 slices — the tail folds into "Other") · spark (trend line inside a KPI tile).
+      //   whole, max 6 slices — the tail folds into "Other") · spark (trend line inside a KPI tile) ·
+      //   pareto (causes largest first + cumulative-% line + 80% line) · waterfall (start: { label, value }
+      //   stepping down by each group to the remainder; endLabel names the last bar).
       // spec = { type, labels: [...], series: [{ name, data: [...], color? }] — or data: [...] for a
       //          single series — stacked?, height?, prefix?, suffix?, format?(v), centerLabel?, title? }
       // Series take --chart-1…8 in the order given (color: n pins slot n). Calling it again redraws in
@@ -268,6 +270,115 @@
         return svg;
       }
 
+      // Pareto: categories largest first, a cumulative-% line on a 0–100% right axis and a dashed 80% line — the
+      // "which few causes make most of the loss" chart (downtime reasons by minutes, defects by count).
+      function drawPareto(host, spec, w, series) {
+        var s = series[0], labels = spec.labels || [];
+        var pairs = labels.map(function (l, i) { return [l, Math.max(0, s.data[i] || 0)]; }).sort(function (a, b) { return b[1] - a[1]; });
+        var n = pairs.length, total = pairs.reduce(function (t, p) { return t + p[1]; }, 0);
+        if (!n || !total) return null;
+        var H = spec.height || 260, mt = 18, mb = 30, mr = 40;
+        var sc = niceScale(0, pairs[0][1], Math.max(3, Math.round((H - mt - mb) / 48)));
+        var tickText = sc.ticks.map(function (t) { return chartNum(spec, t); });
+        var ml = 10 + Math.max.apply(null, tickText.map(function (t) { return t.length; })) * 6.6;
+        var pw = Math.max(10, w - ml - mr), ph = H - mt - mb, band = pw / n;
+        var y = function (v) { return mt + ph - (v - sc.lo) / (sc.hi - sc.lo) * ph; };
+        var yp = function (p) { return mt + ph - p / 100 * ph; };
+        var cx = function (j) { return ml + band * j + band / 2; };
+        var svg = svgEl('svg', { viewBox: '0 0 ' + w + ' ' + H, width: w, height: H });
+        var grid = svgEl('g', { 'class': 'grid' }, svg);
+        sc.ticks.forEach(function (t, j) {
+          var yy = Math.round(y(t)) + .5;
+          svgEl('line', { x1: ml, x2: w - mr, y1: yy, y2: yy, 'class': t === 0 ? 'zero' : null }, grid);
+          svgText(grid, ml - 8, yy + 4, tickText[j], { 'text-anchor': 'end' });
+        });
+        [0, 50, 100].forEach(function (p) { svgText(grid, w - mr + 6, yp(p) + 4, p + '%', { 'text-anchor': 'start' }); });
+        var y80 = Math.round(yp(80)) + .5;
+        svgEl('line', { x1: ml, x2: w - mr, y1: y80, y2: y80, 'class': 'pareto-ref', stroke: chartToken('--color-danger', '#e00'), 'stroke-dasharray': '4 4', 'stroke-width': 1 }, svg);
+        svgText(svg, w - mr - 4, y80 - 4, '80%', { 'text-anchor': 'end', 'class': 'val' });
+        var every = Math.max(1, Math.ceil((Math.min(14, pairs.reduce(function (m, p) { return Math.max(m, String(p[0]).length); }, 1)) * 6.4 + 8) / band));
+        var bw = Math.max(4, Math.min(40, band * 0.68)), cum = 0, line = '', points = [];
+        var marks = svgEl('g', {}, svg);
+        pairs.forEach(function (p, j) {
+          cum += p[1];
+          var pct = cum / total * 100;
+          points.push(pct);
+          svgEl('path', { d: barPath(cx(j) - bw / 2, bw, y(0), y(p[1]), true), fill: s.color, 'class': 'mark', 'data-i': j }, marks);
+          line += (j ? 'L' : 'M') + cx(j) + ',' + yp(pct);
+          if (j % every === 0) svgText(svg, cx(j), H - 10, clipText(p[0], Math.max(3, Math.min(14, Math.floor(band * every / 6.4)))), { 'text-anchor': 'middle' });
+        });
+        var lineColor = chartToken('--chart-2', '#18837e');
+        svgEl('path', { d: line, fill: 'none', stroke: lineColor, 'stroke-width': 2, 'stroke-linejoin': 'round' }, marks);
+        points.forEach(function (pct, j) { svgEl('circle', { cx: cx(j), cy: yp(pct), r: 3, fill: lineColor }, marks); });
+        pairs.forEach(function (p, j) {
+          var hit = svgEl('rect', { 'class': 'hit', x: ml + band * j, y: mt, width: band, height: ph }, svg);
+          onHover(hit, function (e) {
+            markOn(svg, 'data-i', j);
+            chartTipShow(e, String(p[0]), [
+              { color: s.color, name: s.name || spec.name || 'Value', value: chartNum(spec, p[1], true) },
+              { color: lineColor, name: 'Cumulative', value: Math.round(points[j] * 10) / 10 + '%' }
+            ]);
+          }, function () { markOff(svg); });
+        });
+        host.appendChild(svg);
+        return svg;
+      }
+
+      // Waterfall: a starting total (spec.start = { label, value }), each loss stepping down largest first, then the
+      // remainder — planned time → each downtime reason → run time. Without a start the steps build up to a total.
+      function drawWaterfall(host, spec, w, series) {
+        var s = series[0], labels = spec.labels || [], start = spec.start;
+        var steps = labels.map(function (l, i) { return [String(l), Math.max(0, s.data[i] || 0)]; })
+          .filter(function (p) { return p[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+        var sum = steps.reduce(function (t, p) { return t + p[1]; }, 0);
+        if (!steps.length && !(start && start.value)) return null;
+        var down = !!start, top = down ? Math.max(+start.value || 0, sum) : sum;
+        var bars = [];
+        if (down) bars.push({ label: start.label || 'Total', from: 0, to: +start.value || 0, kind: 'total' });
+        var level = down ? (+start.value || 0) : 0;
+        steps.forEach(function (p) {
+          var next = down ? level - p[1] : level + p[1];
+          bars.push({ label: p[0], from: level, to: next, kind: down ? 'loss' : 'gain', value: p[1] });
+          level = next;
+        });
+        bars.push({ label: down ? (spec.endLabel || 'Remaining') : (spec.endLabel || 'Total'), from: 0, to: level, kind: 'total' });
+        var H = spec.height || 260, mt = 18, mb = 30, mr = 12;
+        var lo = Math.min(0, level), sc = niceScale(lo, top, Math.max(3, Math.round((H - mt - mb) / 48)));
+        var tickText = sc.ticks.map(function (t) { return chartNum(spec, t); });
+        var ml = 10 + Math.max.apply(null, tickText.map(function (t) { return t.length; })) * 6.6;
+        var pw = Math.max(10, w - ml - mr), ph = H - mt - mb, band = pw / bars.length;
+        var y = function (v) { return mt + ph - (v - sc.lo) / (sc.hi - sc.lo) * ph; };
+        var cx = function (j) { return ml + band * j + band / 2; };
+        var svg = svgEl('svg', { viewBox: '0 0 ' + w + ' ' + H, width: w, height: H });
+        var grid = svgEl('g', { 'class': 'grid' }, svg);
+        sc.ticks.forEach(function (t, j) {
+          var yy = Math.round(y(t)) + .5;
+          svgEl('line', { x1: ml, x2: w - mr, y1: yy, y2: yy, 'class': t === 0 ? 'zero' : null }, grid);
+          svgText(grid, ml - 8, yy + 4, tickText[j], { 'text-anchor': 'end' });
+        });
+        var colors = { total: chartToken('--chart-1', '#007bc0'), loss: chartToken('--color-danger', '#e00'), gain: chartToken('--color-success', '#00884a') };
+        var bw = Math.max(4, Math.min(44, band * 0.66)), marks = svgEl('g', {}, svg);
+        var every = Math.max(1, Math.ceil((Math.min(14, bars.reduce(function (m, b) { return Math.max(m, b.label.length); }, 1)) * 6.4 + 8) / band));
+        bars.forEach(function (b, j) {
+          var y1 = y(b.from), y2 = y(b.to), hi = Math.min(y1, y2), h = Math.max(1, Math.abs(y1 - y2));
+          svgEl('rect', { x: cx(j) - bw / 2, y: hi, width: bw, height: h, rx: 3, fill: colors[b.kind], 'class': 'mark', 'data-i': j }, marks);
+          if (j < bars.length - 1) {
+            var ly = Math.round(y(b.to)) + .5;
+            svgEl('line', { x1: cx(j) + bw / 2, x2: cx(j + 1) - bw / 2, y1: ly, y2: ly, stroke: chartToken('--color-border', '#c1c7cc'), 'stroke-dasharray': '3 3' }, marks);
+          }
+          var amount = b.kind === 'total' ? b.to : b.value, text = (b.kind === 'loss' ? '−' : '') + chartNum(spec, amount);
+          if (band >= text.length * 6.6 + 4) svgText(marks, cx(j), hi - 6, text, { 'text-anchor': 'middle', 'class': 'val' });
+          if (j % every === 0) svgText(svg, cx(j), H - 10, clipText(b.label, Math.max(3, Math.min(14, Math.floor(band * every / 6.4)))), { 'text-anchor': 'middle' });
+          var hit = svgEl('rect', { 'class': 'hit', x: ml + band * j, y: mt, width: band, height: ph }, svg);
+          onHover(hit, function (e) {
+            markOn(svg, 'data-i', j);
+            chartTipShow(e, b.label, [{ color: colors[b.kind], name: b.kind === 'loss' ? 'Loss' : b.kind === 'gain' ? 'Adds' : 'Total', value: chartNum(spec, amount, true) }]);
+          }, function () { markOff(svg); });
+        });
+        host.appendChild(svg);
+        return svg;
+      }
+
       function drawDonut(host, spec, w, series) {
         var pal = chartPalette(), labels = spec.labels || [];
         var items = series[0].data.map(function (v, i) {
@@ -347,10 +458,12 @@
         host.__pocChartW = w;
         host.innerHTML = '';
         var series = chartSeries(spec), type = spec.type || 'bar';
-        var hasData = series.some(function (s) { return s.data.some(function (v) { return v != null; }); });
+        var hasData = series.some(function (s) { return s.data.some(function (v) { return v != null; }); }) || (type === 'waterfall' && spec.start && spec.start.value);
         var svg = !hasData ? null
           : type === 'donut' ? drawDonut(host, spec, w, series)
           : type === 'hbar' ? drawHbar(host, spec, w, series)
+          : type === 'pareto' ? drawPareto(host, spec, w, series)
+          : type === 'waterfall' ? drawWaterfall(host, spec, w, series)
           : type === 'spark' ? drawSpark(host, spec, w, series)
           : drawCartesian(host, spec, w, series);
         if (!svg) { host.innerHTML = '<div class="poc-chart-empty">' + escHtml(spec.empty || 'No data') + '</div>'; return; }

@@ -19,7 +19,7 @@ namespace ICOGenerator.Services.Requirements.Ux;
 ///   của <see cref="UxBlueprintLint"/> đứng trên nó.</item>
 /// </list>
 /// </summary>
-public static class UxDataModelBuilder
+public static partial class UxDataModelBuilder
 {
     public const int MaxFields = 40;
     public const int MaxOptions = 30;
@@ -308,7 +308,53 @@ public static class UxDataModelBuilder
             }
             obj.Fields = fields;
         }
+        foreach (var obj in objects)
+            EnsureIdentity(obj, objects);
         ApplyCounts(objects);
+    }
+
+    /// <summary>
+    /// Đối tượng được đối tượng khác THAM CHIẾU tới mà không có trường nào định danh được một bản ghi (mã hệ thống có
+    /// mẫu, trường tên kết thúc ID/Code/No, hay trường chữ một dòng đứng đầu như "Name") ⇒ thêm trường hệ thống
+    /// "<c>&lt;Object&gt; No</c>" (duy nhất, mẫu mã tự sinh) ở đầu. Người dùng đã xoá trường đó thì thôi.
+    ///
+    /// <para>
+    /// Ca gốc: E2E "Bosch Connect" — Post và Conversation không có mã, khoá của bản ghi rơi về trường đầu tiên là một
+    /// lựa chọn ("Post Type" = Personal / Company News, "Conversation Type" = One-to-One). Bình luận, cảm xúc, tin nhắn
+    /// trỏ tới "Company News" — bài nào? Agent POC còn thêm dấu cách vào cuối giá trị để né luật khoá không trùng, nên
+    /// Messenger ra mỗi hội thoại một tin, cùng tên "One-to-One".
+    /// </para>
+    /// </summary>
+    internal static void EnsureIdentity(UxObject obj, IReadOnlyList<UxObject> objects)
+    {
+        if (obj.Fields.Count == 0 || obj.Fields.Count >= MaxFields)
+            return;
+        var referenced = objects.Any(o => o != obj && o.Fields.Any(f => f.Type == UxFieldType.Reference && Normalize(f.Reference) == Normalize(obj.Name)));
+        if (!referenced || Identified(obj))
+            return;
+        var name = obj.Name.Trim() + " No";
+        if (obj.RemovedFields.Any(r => Normalize(r) == Normalize(name)) || obj.Fields.Any(f => Normalize(f.Name) == Normalize(name)))
+            return;
+        obj.Fields.Insert(0, new UxField { Name = name, Type = UxFieldType.Text, System = true, Unique = true, Format = CodePrefix(obj.Name) + "-####" });
+    }
+
+    private static bool Identified(UxObject obj) =>
+        obj.Fields.Any(f => f.System && !string.IsNullOrWhiteSpace(f.Format) && f.Type == UxFieldType.Text
+                            && !f.Name.Trim().Equals("Status", StringComparison.OrdinalIgnoreCase))
+        || obj.Fields.Any(f => IdName().IsMatch(f.Name.Trim()))
+        || obj.Fields[0].Type == UxFieldType.Text;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(\bID|\bCode|\bNo\.?|\bNumber|\bMã)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex IdName();
+
+    /// <summary>Tiền tố mã: chữ đầu của từng từ ("Friend Request" ⇒ FR), một từ thì bốn chữ đầu ("Conversation" ⇒ CONV).</summary>
+    internal static string CodePrefix(string objectName)
+    {
+        var words = objectName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => new string(w.Where(char.IsLetterOrDigit).ToArray())).Where(w => w.Length > 0).ToList();
+        if (words.Count == 0)
+            return "REC";
+        var prefix = words.Count == 1 ? words[0][..Math.Min(4, words[0].Length)] : string.Concat(words.Select(w => w[0]));
+        return prefix.ToUpperInvariant();
     }
 
     private static string CleanName(string? raw, int max)

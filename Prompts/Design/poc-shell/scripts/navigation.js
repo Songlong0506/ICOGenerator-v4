@@ -4,6 +4,12 @@
       var toggle = document.getElementById('sbToggle');
       if (toggle) toggle.addEventListener('click', function () { shell.classList.toggle('collapsed'); });
 
+      // On a phone (same breakpoint as responsive.css) the open sidebar covers the whole content: start collapsed
+      // to the icon rail, and fold it back after a screen is picked.
+      var smallScreen = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+      function isSmallScreen() { return !!(smallScreen && smallScreen.matches); }
+      if (shell && isSmallScreen()) shell.classList.add('collapsed');
+
       // Navigate between sidebar "pages". The content region holds one .page-view per screen
       // (its data-view === the nav label that opens it). Clicking a leaf item (top-level or sub-item)
       // marks it active, updates the breadcrumb, and reveals the matching .page-view while hiding the
@@ -61,7 +67,8 @@
       // dispatching a synthetic click (see pocNavigate for why that breaks).
       function activateNav(item) {
         if (!item) return false;
-        if (shell.classList.contains('collapsed')) shell.classList.remove('collapsed');
+        if (isSmallScreen()) shell.classList.add('collapsed');
+        else if (shell.classList.contains('collapsed')) shell.classList.remove('collapsed');
         document.querySelectorAll('.sidebar-nav .nav-item.active').forEach(function (n) { n.classList.remove('active'); });
         item.classList.add('active');
         var sub = item.closest('.nav-sub');

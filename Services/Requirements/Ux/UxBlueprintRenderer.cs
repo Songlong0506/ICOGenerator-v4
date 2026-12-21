@@ -233,6 +233,13 @@ public static class UxBlueprintRenderer
         UxPattern.Tree => "cây phân cấp / sơ đồ tổ chức (mỗi nút là một bản ghi dưới bản ghi cha của nó)",
         UxPattern.Timeline => "dòng thời gian (mỗi bản ghi là một thanh từ ngày bắt đầu đến ngày kết thúc)",
         UxPattern.Graph => "sơ đồ quan hệ (các bản ghi là nút, các tham chiếu là đường nối)",
+        UxPattern.Gallery => "lưới thẻ để duyệt/chọn (ảnh bìa, giá/con số nổi bật, trạng thái, nút hành động ngay trên thẻ)",
+        UxPattern.Feed => "dòng bài đăng kiểu mạng xã hội (ô soạn bài, thẻ bài: người đăng, giờ, nội dung, ảnh; cảm xúc, bình luận lồng, chia sẻ)",
+        UxPattern.Chat => "nhắn tin kiểu Messenger (danh sách hội thoại bên trái, luồng bong bóng + ô soạn tin bên phải)",
+        UxPattern.Profile => "trang cá nhân (ảnh bìa, ảnh đại diện, tên, nút kết bạn/nhắn tin, tab Giới thiệu + bản ghi của người đó)",
+        UxPattern.Notifications => "hộp thông báo của người dùng (dòng thông báo, chấm chưa đọc, tab All / Unread, bấm là đã đọc)",
+        UxPattern.Station => "trạm làm việc tại chỗ (tablet/kiosk ở line: chọn một line/máy, trạng thái to theo màu, vài nút cực to chạm được cả khi đeo găng)",
+        UxPattern.Display => "màn hiển thị treo tường / TV (chỉ đọc: mỗi bản ghi một ô lớn tô màu theo trạng thái, chữ số đọc được từ xa, đồng hồ thời gian ở trạng thái, chế độ toàn màn hình)",
         _ => pattern
     };
 

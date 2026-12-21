@@ -137,6 +137,16 @@ public static partial class PocAudit
     // flag a demo that builds its frame from script.
     private static readonly (string Pattern, string Block, string Fix)[] PatternBlocks =
     [
+        ("gallery", ".gal-grid",
+            "the shell's card gallery: <div class=\"gallery\"> with .gal-grid > .gal-card (cover, title, status, price, the row actions on the card) — the `gallery` block of the screen spec"),
+        ("feed", ".feed .feed-list",
+            "the shell's social feed: <div class=\"feed\"> with a composer and .feed-list > article.feed-card (author, time, text, photos, reactions, Like/Comment/Share bar, comments) — the `feed` block of the screen spec"),
+        ("chat", ".chat .chat-list",
+            "the shell's messenger: <div class=\"chat\"> with .chat-list conversations beside .chat-pane bubbles and a composer — the `chat` block of the screen spec"),
+        ("notifications", ".notif .notif-list",
+            "the shell's notification inbox: <div class=\"notif\"> with All / Unread tabs and .notif-list > li.notif-item rows (icon, title, text, time, unread dot) — the `notifications` block of the screen spec"),
+        ("profile", ".prof .prof-page",
+            "the shell's profile page: <div class=\"prof\"> with a people list and .prof-page (cover, avatar, name, actions, About + related tabs) — the `profile` block of the screen spec"),
         ("library", ".lib-grid",
             "the shell's library block: <div class=\"library\"> with an <aside class=\"lib-facets\"> filter column and a static <div class=\"lib-grid\"> the script fills with <button class=\"lib-card\"> cards that open the reading view (POC prompt, \"MÀN THƯ VIỆN\")"),
         ("list-detail", ".split .split-detail",
@@ -152,7 +162,11 @@ public static partial class PocAudit
         ("timeline", ".gantt",
             "the shell's timeline block: a `timeline` block in poc-screens.json — a static <div class=\"gantt\" id=\"…\"> drawn by window.pocTimeline(target, { items }) with each record's start and end (POC prompt, khối `timeline`)"),
         ("graph", ".rel-graph",
-            "the shell's relationship graph block: a `graph` block in poc-screens.json — a static <div class=\"rel-graph\" id=\"…\"> drawn by window.pocGraph(target, { nodes, edges }) from the reference fields (POC prompt, khối `graph`)")
+            "the shell's relationship graph block: a `graph` block in poc-screens.json — a static <div class=\"rel-graph\" id=\"…\"> drawn by window.pocGraph(target, { nodes, edges }) from the reference fields (POC prompt, khối `graph`)"),
+        ("station", ".station .station-card",
+            "the shell's work station: a `station` block in poc-screens.json — one record at a time (.station-pick), a state band in the andon colour and the on-site actions as large touch buttons, never a kanban or a table of every line (POC prompt, khối `station`)"),
+        ("display", ".tv-board .tv-tile",
+            "the shell's wall display: a `display` block in poc-screens.json — one large tile per record filled with its andon colour, a live clock and Full screen, no action buttons (POC prompt, khối `display`)")
     ];
 
     // Số trên dashboard là TỔNG HỢP (đếm theo khách, cộng tiền theo tháng) nên PocCrossScreenConsistency — vốn
@@ -191,6 +205,12 @@ public static partial class PocAudit
             var section = views.FirstOrDefault(v => PocSpec.Matches(screen.Screen, v.Label)).Element;
             if (section == null)
                 continue; // a missing screen is already an issue of CheckSpecCoverage
+
+            // Nội dung chính là lưới thẻ của shell hoặc component tự viết (widget fit, kèm lý do bắt buộc) — agent đã
+            // rời dạng màn của § 6c cho đúng ý nghĩa của màn (lưới thẻ của một chợ thay cho list-detail). Cổng này chặn
+            // việc LÙI về bảng quản trị, không chặn việc đi XA hơn; widget đã bị đếm, chạy thử và bàn giao riêng.
+            if (section.QuerySelector(".poc-widget.is-fit[data-poc-widget], .gallery .gal-grid") != null)
+                continue;
 
             if (section.QuerySelector(shape.Block) == null)
             {

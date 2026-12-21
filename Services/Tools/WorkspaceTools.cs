@@ -210,12 +210,14 @@ public class WorkspaceTools
 
     // Trần của một lượt tìm kiếm nội dung. Ba con số, ba lý do khác nhau:
     // - kích thước file: một file .min.js hay một dump SQL vài chục MB đọc hết chỉ để tìm một chuỗi là
-    //   phí, và nó gần như không bao giờ là chỗ agent cần sửa.
+    //   phí, và nó gần như không bao giờ là chỗ agent cần sửa. Trần 4 MB chứ không 1 MB: bản demo POC tự chứa
+    //   (Bootstrap + icon font + vỏ nhúng thẳng) đã nặng ~1,2 MB — ở trần cũ SearchInFiles bỏ qua chính file agent
+    //   đang sửa và trả "No match" cho cả script nghiệp vụ của nó (ca E2E "Bosch Connect", poc-demo.html 1,22 MB).
     // - số file quét: chặn thời gian chạy trên workspace đã build (node_modules/bin/obj đã bị lọc,
     //   nhưng một skeleton Angular vẫn còn vài nghìn file nguồn).
     // - số dòng khớp MỖI FILE: một từ khoá phổ biến ("Id") khớp 400 dòng trong một file sẽ đẩy hết các
     //   file còn lại ra khỏi kết quả — mà chính bề RỘNG mới là thứ agent cần để biết nên mở file nào.
-    private const long MaxSearchableFileBytes = 1024 * 1024;
+    private const long MaxSearchableFileBytes = 4 * 1024 * 1024;
     private const int MaxSearchedFiles = 5000;
     private const int MaxMatchesPerFile = 10;
     private const int MaxMatchLineChars = 240;

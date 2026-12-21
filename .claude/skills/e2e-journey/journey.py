@@ -389,8 +389,13 @@ def _wr_count(ui):
     return ui.page.evaluate(CHAT_TEXT).count("Tài liệu đã sẵn sàng")
 
 
-def wait_write(ui, before, timeout=1800):
-    """Chờ panel Write Requirement MỚI xong. Tải lại trang định kỳ (panel live có thể kẹt)."""
+def wait_write(ui, before, timeout=1800, ba_before=None):
+    """Chờ panel Write Requirement MỚI xong. Tải lại trang định kỳ (panel live có thể kẹt).
+
+    ba_before (tin BA cuối lúc bắt đầu chờ): khi có, BA HỎI LẠI trong khung chat (câu hỏi gộp / lựa chọn / cổng Write,
+    hoặc một tin mới kết thúc bằng "?") thì trả (False, "asked") ngay — vòng ghi chú Brief cho BA trả lời lượt ghi chú
+    TRƯỚC, còn chỗ hở thì nó hỏi chứ không soạn (docs/requirement-flow.md). Ca gốc: E2E "Bosch Connect", ghi chú
+    "thiếu Messenger/Profile" chờ 30 phút ra timeout rồi duyệt Brief cũ."""
     t0 = time.time()
     while time.time() - t0 < timeout:
         time.sleep(15)
@@ -403,6 +408,11 @@ def wait_write(ui, before, timeout=1800):
             return True, round(time.time() - t0)
         if ("thất bại" in tail or "Thử lại" in tail) and "Agent đang xử lý" not in tail:
             return False, clip(tail, 400)
+        if ba_before is not None and not ui.page.evaluate(BUSY):
+            w = widget(ui)
+            fresh = w.get("ba", "") != ba_before
+            if w["kind"] in ("batch", "choice") or (w["kind"] == "write" and fresh) or (w["kind"] == "free" and fresh and w.get("ba", "").rstrip().endswith("?")):
+                return False, "asked"
     return False, "timeout"
 
 
@@ -483,11 +493,34 @@ def cmd_brief_note(a):
         log(f"note saved ({kind}); total notes: {ui.page.inner_text('#briefNotesCount')}")
 
 
-def send_brief_notes(ui):
+def send_brief_notes(ui, persona=None, model=None, max_answers=6):
+    """Gửi ghi chú Brief rồi chờ bản mới. Có persona (autopilot) thì BA hỏi lại bao nhiêu lượt cũng được persona trả
+    lời (tối đa max_answers), cổng Write hiện ra thì bấm — như người dùng thật, không ngồi chờ tới timeout."""
     before = _wr_count(ui)
+    ba0 = widget(ui).get("ba", "")
     ui.page.get_by_role("button", name="✎ Gửi ghi chú cho BA sửa").click()
     mark("brief-notes-sent")
-    ok, info = wait_write(ui, before)
+    ok, info = wait_write(ui, before, ba_before=ba0 if persona else None)
+    answers = 0
+    while info == "asked" and answers < max_answers:
+        open_chat(ui)
+        w = widget(ui)
+        answers += 1
+        log(f"BA asked after the brief notes ({answers}): {clip(w.get('ba', ''), 160)}")
+        if w["kind"] == "write":
+            ui.page.get_by_role("button", name="Write Requirement").last.click()
+        else:
+            # Trả lời xong BA thường mời bấm Write ngay trong CHÍNH tin trả lời — bấm luôn, đừng chờ một tin "mới"
+            # (ca E2E "Bosch Connect" v2: cổng Write hiện ra sau câu trả lời, vòng chờ đợi đủ 30 phút rồi timeout).
+            after = _turn(ui, answer_turn(ui, w, persona, model))
+            if after["kind"] == "write":
+                ui.page.get_by_role("button", name="Write Requirement").last.click()
+        ba0 = widget(ui).get("ba", "")
+        ok, info = wait_write(ui, before, ba_before=ba0)
+    if answers:
+        mark("brief-notes-answered", answers=answers)
+    if not ok:
+        finding("brief", f"Ghi chú Brief không ra bản mới ({clip(str(info), 120)}) — bước sau đang làm việc trên Brief CŨ.")
     mark("brief-revised", ok=ok)
     log(f"brief revision: {'OK in ' + str(info) + 's' if ok else 'FAILED: ' + str(info)}")
     return ok
@@ -921,7 +954,8 @@ def ask_answerer(persona, prompt, model):
     except Exception:
         text = out.stdout.decode("utf-8", "replace")
     m = re.search(r"\{.*\}", text, re.S)
-    return json.loads(m.group(0)) if m else {}
+    # strict=False: model nhỏ hay để xuống dòng thô trong chuỗi JSON
+    return json.loads(m.group(0), strict=False) if m else {}
 
 
 def _tail():
@@ -1010,7 +1044,7 @@ def autopilot(a):
             for n in notes:
                 kind = add_brief_note(ui, n["text"], n.get("anchor"))
                 log(f"brief note ({kind}): {clip(n['text'], 120)}")
-            send_brief_notes(ui)
+            send_brief_notes(ui, persona, model)
             _dump_brief(ui)
     if stop == "brief":
         return

@@ -97,8 +97,11 @@ public sealed class PocBlock
     /// <summary>Mã tác vụ của bản thiết kế mà khối hiện thực (hành động <c>section</c> của § 6c) — tiêu đề khối = nhãn hành động.</summary>
     public string Task { get; set; } = "";
 
-    /// <summary>Khối chart: line|area|bar|hbar|donut.</summary>
+    /// <summary>Khối chart: line|area|bar|hbar|donut|pareto|waterfall.</summary>
     public string Chart { get; set; } = "";
+
+    /// <summary>Khối table: tô màu ô số theo ngưỡng (xem <see cref="PocHighlight"/>).</summary>
+    public List<PocHighlight> Highlights { get; set; } = new();
 
     /// <summary>Khối chart: trường để gom nhóm (nhãn trục / phần của donut).</summary>
     public string GroupBy { get; set; } = "";
@@ -153,8 +156,15 @@ public sealed class PocBlock
     /// <summary>Khối widget: CSS riêng của widget (chỉ token qua <c>var(--…)</c>, không giá trị màu/cỡ thô, không <c>url()</c>).</summary>
     public string Style { get; set; } = "";
 
-    /// <summary>Khối widget: chiều cao khung tính bằng px (160–800). 0 ⇒ 360.</summary>
+    /// <summary>Khối widget: chiều cao khung tính bằng px (160–800). 0 ⇒ 360 (hoặc 160 khi <see cref="Fit"/>).</summary>
     public int Height { get; set; }
+
+    /// <summary>
+    /// Khối widget: khung cao THEO NỘI DUNG (trang cuộn, khung không cuộn riêng) và không đóng khung thẻ — cho widget là
+    /// nội dung chính của màn (lưới thẻ sản phẩm, luồng tin nhắn, bảng chọn). <see cref="Height"/> khi đó là chiều cao
+    /// tối thiểu. Mặc định tắt: widget vẽ theo kích thước khung (sơ đồ, bản đồ) cần khung cố định.
+    /// </summary>
+    public bool Fit { get; set; }
 }
 
 /// <summary>Một nhóm trường có tiêu đề (nhóm của trang chi tiết, bước của wizard).</summary>
@@ -195,6 +205,36 @@ public sealed class PocKpi
 
     /// <summary>Hậu tố đơn vị khi hiển thị (vd "%", " EUR").</summary>
     public string Suffix { get; set; } = "";
+
+    /// <summary>
+    /// MỤC TIÊU của chỉ số (OEE 85, tỷ lệ phế phẩm 2). Có ⇒ thẻ hiện "Target …" + thanh tiến tới mục tiêu, và MÀU
+    /// do code tính theo khoảng cách tới mục tiêu (đạt ⇒ good, hụt ≤ 10% ⇒ warn, còn lại ⇒ bad), ghi đè <see cref="Tone"/>
+    /// — "liếc là thấy chỗ đỏ" phải đúng với số liệu, không phải màu model chọn trước.
+    /// </summary>
+    public decimal? Target { get; set; }
+
+    /// <summary>higher (mặc định — càng cao càng tốt: OEE, sản lượng) | lower (càng thấp càng tốt: phế phẩm, phút dừng).</summary>
+    public string Better { get; set; } = "";
+}
+
+/// <summary>
+/// Một luật TÔ MÀU ô số của bảng theo ngưỡng (bảng sản lượng theo giờ: dưới 90% kế hoạch đỏ, 90–99% vàng). Luật đầu
+/// tiên khớp thắng; ô không khớp luật nào giữ màu thường. Áp ở bộ dựng và lại sau mỗi lần bảng vẽ lại
+/// (<c>table.js</c>), nên số vừa nhập cũng đổi màu ngay.
+/// </summary>
+public sealed class PocHighlight
+{
+    /// <summary>Trường số của đối tượng (phải là một cột của bảng).</summary>
+    public string Field { get; set; } = "";
+
+    /// <summary>Khớp khi giá trị NHỎ HƠN số này.</summary>
+    public decimal? Below { get; set; }
+
+    /// <summary>Khớp khi giá trị LỚN HƠN HOẶC BẰNG số này.</summary>
+    public decimal? Above { get; set; }
+
+    /// <summary>good | warn | bad.</summary>
+    public string Tone { get; set; } = "";
 }
 
 /// <summary>
@@ -213,6 +253,11 @@ public static class PocBlockType
     public const string Board = "board";          // kanban theo trạng thái
     public const string Calendar = "calendar";    // lịch tháng
     public const string Library = "library";      // thư viện chỉ đọc: tìm + lưới thẻ
+    public const string Gallery = "gallery";      // lưới thẻ để duyệt/chọn/mua: ảnh bìa, giá, badge, hành động trên thẻ
+    public const string Feed = "feed";            // dòng bài đăng: ô soạn bài, story, thẻ bài, cảm xúc, bình luận lồng, chia sẻ
+    public const string Chat = "chat";            // nhắn tin: danh sách hội thoại + luồng bong bóng + ô soạn tin
+    public const string Profile = "profile";      // trang cá nhân: ảnh bìa, ảnh đại diện, nút, tab Giới thiệu / bản ghi của người đó
+    public const string Notifications = "notifications"; // hộp thông báo: dòng thông báo của tôi, chấm chưa đọc, tab All / Unread
     public const string Wizard = "wizard";        // nhập liệu nhiều bước
     public const string Tabs = "tabs";            // danh mục gom tab (master-data)
     public const string Alert = "alert";          // ghi chú nghiệp vụ trên màn
@@ -222,6 +267,8 @@ public static class PocBlockType
     public const string Graph = "graph";          // sơ đồ quan hệ: bản ghi là nút, trường tham chiếu là đường nối
     public const string Compare = "compare";      // so sánh vài bản ghi cạnh nhau theo từng trường
     public const string Widget = "widget";        // widget tương tác tự viết, chạy cô lập: chỉ dữ liệu mẫu + token, không mạng
+    public const string Station = "station";      // trạm làm việc tại hiện trường: một bản ghi, trạng thái to màu andon, nút cực to
+    public const string Display = "display";      // màn treo tường / TV: ô lớn tô màu andon mỗi bản ghi, chỉ đọc, toàn màn hình
 }
 
 /// <summary>Vùng của màn hình mà một khối đứng (<see cref="PocBlock.Region"/>). Lưu trong <c>poc-screens.json</c> — không đổi tên.</summary>
