@@ -1,8 +1,4 @@
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Domain;
-using ICOGenerator.Services.Requirements.Coverage;
-using ICOGenerator.Services.Requirements.Maps;
-using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Services.Requirements.Gates;
 

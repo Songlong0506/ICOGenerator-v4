@@ -6,7 +6,6 @@ using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
-using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using ICOGenerator.Services.Requirements.Chat;

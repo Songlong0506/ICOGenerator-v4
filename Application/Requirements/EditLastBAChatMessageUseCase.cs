@@ -1,5 +1,4 @@
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Chat;
 
 namespace ICOGenerator.Application.Requirements;

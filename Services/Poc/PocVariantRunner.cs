@@ -5,7 +5,6 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Agents;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Common;
-using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Tools;
 using Microsoft.EntityFrameworkCore;

@@ -1,5 +1,4 @@
 using ICOGenerator.Configuration;
-using ICOGenerator.Data;
 using ICOGenerator.Extensions;
 using ICOGenerator.Mcp;
 using ICOGenerator.Services.Organization;

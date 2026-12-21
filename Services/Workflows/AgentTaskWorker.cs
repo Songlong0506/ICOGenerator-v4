@@ -2,7 +2,6 @@ using ICOGenerator.Localization;
 using System.Collections.Concurrent;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
-using ICOGenerator.Domain;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Notifications;
 using Microsoft.EntityFrameworkCore;

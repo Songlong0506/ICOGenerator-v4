@@ -1,5 +1,4 @@
 using ICOGenerator.Services.Identity;
-using Microsoft.Extensions.Logging;
 
 namespace ICOGenerator.Application.UserRoles;
 

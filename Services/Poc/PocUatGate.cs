@@ -1,5 +1,4 @@
 using ICOGenerator.Localization;
-using ICOGenerator.Services.Artifacts;
 
 namespace ICOGenerator.Services.Poc;
 

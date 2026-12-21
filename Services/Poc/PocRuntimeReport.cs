@@ -1,7 +1,3 @@
-using ICOGenerator.Contracts.Requirements;
-using Microsoft.Playwright;
-using ICOGenerator.Services.Common;
-
 namespace ICOGenerator.Services.Poc;
 
 /// <summary>Ảnh chụp một màn hình POC (PNG) để tầng Visual QA (vision model) chấm bố cục/dữ liệu mẫu.</summary>

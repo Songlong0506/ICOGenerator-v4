@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using ICOGenerator.Contracts.Poc;
 using ICOGenerator.Contracts.Requirements;

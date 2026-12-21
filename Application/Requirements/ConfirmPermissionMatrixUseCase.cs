@@ -1,7 +1,6 @@
 using ICOGenerator.Localization;
 using System.Text.Json;
 using ICOGenerator.Data;
-using ICOGenerator.Services.Requirements;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Ux;

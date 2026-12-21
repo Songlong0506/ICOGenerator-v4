@@ -1,5 +1,4 @@
 using ICOGenerator.Data;
-using ICOGenerator.Services.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Configuration;
 

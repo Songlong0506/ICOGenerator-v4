@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Text.RegularExpressions;
-using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Tools.PullRequests;
 

@@ -1,5 +1,3 @@
-using ICOGenerator.Services.Requirements.Coverage;
-
 namespace ICOGenerator.Domain;
 public class Project
 {

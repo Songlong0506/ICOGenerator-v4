@@ -1,8 +1,3 @@
-using ICOGenerator.Localization;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using System.Text;
-
 namespace ICOGenerator.Services.Llm.Providers;
 
 /// <summary>Một lần chạy <c>claude -p</c>: đối số, system prompt (ghi ra file) và dòng JSON đưa vào stdin.</summary>

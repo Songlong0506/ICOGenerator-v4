@@ -1,13 +1,10 @@
 using ICOGenerator.Localization;
 using System.Text.Json;
 using System.Threading.Channels;
-using ICOGenerator.Application.Agents;
-using ICOGenerator.Application.Projects;
 using ICOGenerator.Application.Requirements;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Budget;
-using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;

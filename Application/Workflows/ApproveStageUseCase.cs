@@ -6,7 +6,6 @@ using ICOGenerator.Services.Poc.Handoff;
 using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ICOGenerator.Application.Workflows;

@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Artifacts;
 
 namespace ICOGenerator.Services.Requirements.Spec;
 

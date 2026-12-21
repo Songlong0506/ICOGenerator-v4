@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using ICOGenerator.Data;
 using ICOGenerator.Localization;
 using ICOGenerator.Services.Common;
-using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Llm.Providers;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Configuration;

@@ -3,8 +3,6 @@ using ICOGenerator.Data;
 using ICOGenerator.Domain;
 using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
-using ICOGenerator.Services.Llm;
-using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Llm.Cost;

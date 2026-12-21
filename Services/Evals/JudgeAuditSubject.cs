@@ -4,7 +4,6 @@ using ICOGenerator.Domain;
 using ICOGenerator.Services.Common;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Llm.CallLogs;
-using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Interview;
 using Microsoft.Extensions.AI;
 

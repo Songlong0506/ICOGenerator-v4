@@ -1,6 +1,5 @@
 using System.Text;
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements.Maps;
 
 namespace ICOGenerator.Services.Requirements.Spec;

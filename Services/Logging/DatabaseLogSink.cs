@@ -8,7 +8,6 @@ using Serilog.Core;
 using Serilog.Events;
 using Serilog.Formatting.Json;
 using ICOGenerator.Services.Common;
-using ICOGenerator.Services.Requirements.Sources;
 
 namespace ICOGenerator.Services.Logging;
 

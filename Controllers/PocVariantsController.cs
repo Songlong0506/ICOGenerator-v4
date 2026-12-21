@@ -1,5 +1,4 @@
 using ICOGenerator.Localization;
-using ICOGenerator.Application.Projects;
 using ICOGenerator.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using ICOGenerator.Application.Poc;

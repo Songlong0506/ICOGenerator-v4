@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using ICOGenerator.Services.Common;
-using ICOGenerator.Services.Settings;
 
 namespace ICOGenerator.Services.Tools;
 

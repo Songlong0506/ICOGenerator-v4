@@ -1,5 +1,4 @@
 using ICOGenerator.Domain;
-using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Services.Evals;

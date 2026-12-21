@@ -1,6 +1,4 @@
 using ICOGenerator.Contracts.Requirements;
-using ICOGenerator.Services.Requirements;
-using ICOGenerator.Services.Requirements.Ux;
 
 namespace ICOGenerator.Services.Requirements.Ux;
 

@@ -1,7 +1,6 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
-using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Requirements.Templates;
 using ICOGenerator.Services.Artifacts;
 using Microsoft.EntityFrameworkCore;

@@ -1,10 +1,8 @@
 using ICOGenerator.Localization;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain;
-using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Prompts;
@@ -17,9 +15,7 @@ using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Requirements.Interview;
 using ICOGenerator.Services.Requirements.Maps;
 using ICOGenerator.Services.Requirements.Sources;
-using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Llm.CallLogs;
-using ICOGenerator.Services.Llm.Providers;
 
 namespace ICOGenerator.Services.Requirements.Chat;
 

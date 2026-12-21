@@ -1,6 +1,4 @@
 using ICOGenerator.Contracts.Requirements;
-using Microsoft.Playwright;
-using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Poc;
 

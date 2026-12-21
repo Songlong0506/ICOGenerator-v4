@@ -1,5 +1,4 @@
 using ICOGenerator.Data;
-using ICOGenerator.Services.Llm;
 using ICOGenerator.Services.Llm.CallLogs;
 using Microsoft.EntityFrameworkCore;
 

@@ -1,5 +1,3 @@
-using AngleSharp.Dom;
-
 namespace ICOGenerator.Services.Poc.Spec;
 
 /// <summary>
