@@ -16,7 +16,7 @@ ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__DefaultConnection= Encrypt
 ```
 
 - `Encryption__ApiKeyKey` bắt buộc (fail-fast nếu thiếu); giá trị bất kỳ.
-- Boot xong DB tự migrate/EnsureCreated + seed: 5 agents, 2 AiModels. **Không** có OrgUnits/Associates: chúng đồng bộ từ employee-api (Hangfire), ở đây tắt bằng `EmployeeApi__SyncCron=` (rỗng). Test màn tạo project thì tự chèn một dòng `OrgUnits` (`OrgUnitCode`, `DisplayName`, `IsDelete=0`).
+- Boot xong DB tự migrate/EnsureCreated + seed: 5 agents, 1 AiModel. **Không** có OrgUnits/Associates: chúng đồng bộ từ employee-api (Hangfire), ở đây tắt bằng `EmployeeApi__SyncCron=` (rỗng). Test màn tạo project thì tự chèn một dòng `OrgUnits` (`OrgUnitCode`, `DisplayName`, `IsDelete=0`).
 - **KHÔNG có form đăng nhập**: `IdentityServer:LocalRole = HCP_IDEAAPP_API.ITA.ADMIN` (mặc định) tự phát cookie role Admin ngay tại
   `/Account/Login` (`AccountController.SignInLocalAsync`), claim `Name` = `ADMIN` (user tự tạo ở lần đầu, tên = nhãn ngắn của `IdentityServer:LocalRole`; DB cũ đã có user `Admin` thì dùng lại user đó). Nhưng nó
   **rơi mất ReturnUrl có query string** ⇒ vào một trang bất kỳ (`/`) trước để lấy cookie, rồi mới `goto`
@@ -24,7 +24,7 @@ ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__DefaultConnection= Encrypt
 
 ## LLM stub (để workflow agent chạy thật)
 
-Model seed trỏ endpoint không tồn tại (và một model có ApiKey rỗng → lỗi "Value cannot be an empty string (Parameter 'key')"). Dựng stub OpenAI-compatible rồi trỏ model vào:
+Model seed trỏ OpenAI thật với ApiKey rỗng → mọi lời gọi lỗi "Value cannot be an empty string (Parameter 'key')". Dựng stub OpenAI-compatible rồi trỏ model vào:
 
 - Stub PHẢI hỗ trợ **SSE streaming** (`stream:true`) — trả JSON thường thì agent chạy "thành công" nhưng Output rỗng.
 - `created` trong mỗi chunk là Unix **giây** (`Math.floor(Date.now()/1000)`). Trả mili giây thì MỌI lời gọi fail với `Valid values are between -62135596800 and 253402300799, inclusive. (Parameter 'seconds')` — lỗi này bị mã hoá trong `AgentModelCallLogs.ErrorMessage` (AES-GCM, key = SHA-256 của `Encryption__ApiKeyKey`) nên UI chỉ hiện lượt hỏng chung chung.

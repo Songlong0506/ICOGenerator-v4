@@ -22,7 +22,7 @@ LlmClient / AgentRunService
 - **`LlmCost`** tính chi phí = token × đơn giá model; **`ModelPriceBook`** là chỗ TRA đơn giá theo `ModelId` (+ `Endpoint` của log khi có). Cặp này là nguồn duy nhất cho trang Usage, bảng chất lượng và Budget guard. Xem [Cached input](#cached-input-token-prompt-đọc-lại-từ-cache).
 - **Không gửi `temperature`** ở bất kỳ lời gọi nào (BA, agent, eval) — model dùng giá trị mặc định của nó. Model reasoning (`gpt-5`, `gpt-6-luna`, o-series…) trả 400 `unsupported_value` với mọi giá trị khác mặc định, nên agent cũng không có trường cấu hình này.
 - **`IBudgetGuard`** kiểm tra **trước mỗi lời gọi** (cả agent lẫn BA chat): chạm trần (`Budget:*`) ⇒ từ chối gọi, ném `BudgetExceededException` với lý do.
-- **`JsonExtractor`/`JsonDefaults`** — tiện ích bóc JSON từ trả lời văn xuôi.
+- **`LlmJson`** — tiện ích bóc JSON từ trả lời văn xuôi (bỏ hàng rào ```` ``` ````, lấy object cân ngoặc) + `JsonSerializerOptions` đọc dùng chung.
 
 ### Cached input (token prompt đọc lại từ cache)
 
@@ -687,7 +687,7 @@ deploy, và eval run không biết mình đã đo phiên bản nào. Nay có m�
   `GetFileContent` luôn đọc file (baseline cho Studio). Danh mục file quét bởi `PromptFileCatalog`
   (Services/Prompts — đổi tên từ `EvalPromptCatalog` vì giờ Studio cũng dùng).
 - **UI (Controllers/PromptsController + Views/Prompts)**: danh sách template (nguồn đang dùng:
-  File / DB v{n}), trang chi tiết (editor + "Lưu & kích hoạt", lịch sử, "Kích hoạt" rollback,
+  File / DB v{n}) nằm ở tab **Prompts** của màn Agents (`Views/Agents/_PromptList.cshtml`), trang chi tiết (editor + "Lưu & kích hoạt", lịch sử, "Kích hoạt" rollback,
   "Quay về file"), trang **Diff** giữa hai mốc (mốc `0` = file; tái dùng `DocumentDiffService` +
   style diff của doc-history). Mọi thao tác ghi vào **Audit Log** (category `Prompt`).
   Cùng controller có `PocGallery` (chỉ đọc): trang gallery của design system POC ghép từ
@@ -701,5 +701,6 @@ deploy, và eval run không biết mình đã đo phiên bản nào. Nay có m�
 - **Export/Import**: mỗi phiên bản tải được về file `.md` (tên mang số phiên bản, vd
   `requirement-chat.v3.db-v2.md`) để đồng bộ ngược bản đã "chín" về repo; chiều ngược lại nút "Nạp
   từ file" đổ nội dung một file `.md` vào editor (client-side) rồi Lưu như một lần sửa bình thường.
-- Phân quyền: `PromptView`/`PromptManage` (màn hình "Prompt Studio" trong `PermissionCatalog`;
-  TeamDev được seed mặc định — sửa prompt đổi hành vi AI ngay nên chỉ giao cho role tin cậy).
+- Phân quyền: dùng chung quyền màn Agents — xem `AgentsView`, sửa/kích hoạt/quay về file cần `AgentsManage`
+  (Prompt Studio đã gộp vào màn Agents, `PermissionCatalog` không có ô riêng). Sửa prompt đổi hành vi AI
+  ngay nên chỉ giao `AgentsManage` cho role tin cậy.

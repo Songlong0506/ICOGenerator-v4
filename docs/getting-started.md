@@ -25,7 +25,7 @@ Solution có 2 project: `ICOGenerator.csproj` (web app, ở root) và `tests/ICO
 - **.NET 8 SDK**.
 - **SQL Server** — *hoặc không cần gì cả* nếu chạy chế độ Sqlite (xem [Ba kịch bản chạy](#ba-kịch-bản-chạy)).
 - **Chromium headless** cho tầng kiểm POC — *không cần cài tay*, app tự tải lần đầu (xem [Chromium cho tầng kiểm POC](#chromium-cho-tầng-kiểm-poc)).
-- **Một endpoint LLM tương thích OpenAI.** Model seed mặc định trỏ LM Studio tại `http://127.0.0.1:1234/v1` và DeepSeek (`https://api.deepseek.com`, cần điền ApiKey). Bạn có thể thêm/sửa model ở màn hình **AI Models** sau khi đăng nhập.
+- **Một endpoint LLM tương thích OpenAI.** Model seed mặc định là `gpt-6-luna` tại `https://api.openai.com/v1` với ApiKey trống (cần điền). Bạn có thể thêm/sửa model ở màn hình **AI Models** sau khi đăng nhập.
 
 ## Bí mật bắt buộc (app fail-fast nếu thiếu)
 
@@ -85,7 +85,7 @@ dotnet bin/Debug/net8.0/ICOGenerator.dll
 3. **Seed ma trận quyền** (khi bảng trống): chỉ role Admin (`HCP_IDEAAPP_API.ITA.ADMIN`) = toàn bộ quyền (cấu hình được). Role IS4 khác không được seed — chưa có quyền nào cho tới khi Admin tick ở popup Permissions.
 4. **Seed golden set Prompt Evals** (khi bảng `EvalScenarios` trống): bộ scenario mặc định phủ các prompt đánh-giá-được (xem `Services/Evals/EvalScenariosSeedData.cs`) — sửa/tắt thoải mái, không bị ghi đè ở lần khởi động sau.
 5. **Đồng bộ danh mục tool**: `ToolDiscoveryService` quét các method có `[Description]` trong các class `*Tools` → upsert bảng `ToolDefinitions`.
-6. **Seed 2 AiModels** (Qwen3.6 27B @ LM Studio, DeepSeek V4 Flash) + **5 agents** (BA/Tech Lead/Developer/Tester/UI-UX) kèm bộ tool mặc định cho từng vai — chỉ khi các bảng trống.
+6. **Seed 1 AiModel** (`gpt-6-luna` @ OpenAI, ApiKey trống) + **5 agents** (BA/Tech Lead/Developer/Tester/UI-UX) kèm bộ tool mặc định cho từng vai — chỉ khi các bảng trống.
 
 Ngay sau đó `OrganizationSyncJob.ScheduleAsync` đăng ký lịch đồng bộ OrgUnits/Associates hằng ngày (Hangfire) và, nếu hai bảng còn trống, xếp một lần chạy ngay — **không còn dữ liệu tổ chức seed sẵn** (xem [data-model.md](data-model.md#orgunits--associates--đồng-bộ-từ-employee-api)).
 
