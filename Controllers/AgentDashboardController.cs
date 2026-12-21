@@ -96,7 +96,9 @@ public class AgentDashboardController : Controller
     [RequireProjectAccess]
     public async Task<IActionResult> WorkflowStatus(Guid projectId)
     {
-        return Json(await _getWorkflowStatusQuery.ExecuteAsync(projectId));
+        // Poll 2,5 giây của dashboard không đọc events (feed sự kiện có poll riêng ở AgentActivity) ⇒ bỏ
+        // backlog tới 300 sự kiện/run khỏi mỗi lượt poll, giống requirement-workflow.js đã làm với afterSeq.
+        return Json(await _getWorkflowStatusQuery.ExecuteAsync(projectId, afterSeq: long.MaxValue));
     }
 
     // Lightweight poll for the dashboard: which agents currently have work in flight.
