@@ -371,8 +371,10 @@ public static class ModelCallLogMarkdown
         _ => (bytes / (1024d * 1024d)).ToString("N1", CultureInfo.InvariantCulture) + " MB",
     };
 
-    private static string Inline(JsonNode value) =>
-        value.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+    // Một instance dùng chung: JsonSerializerOptions mới cho MỖI node là dựng lại cache metadata mỗi lần.
+    private static readonly JsonSerializerOptions InlineJson = new() { WriteIndented = false };
+
+    private static string Inline(JsonNode value) => value.ToJsonString(InlineJson);
 
     /// <summary>Giá trị đi vào một Ô BẢNG Markdown: '|' không escape sẽ cắt hàng thành nhiều cột.</summary>
     private static string Escape(string value) =>

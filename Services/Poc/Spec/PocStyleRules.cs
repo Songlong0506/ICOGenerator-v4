@@ -25,8 +25,9 @@ public static class PocStyleRules
     /// <summary>Các khai báo <paramref name="property"/> trong CSS (đã bỏ chú thích) có giá trị không qua token.</summary>
     public static IEnumerable<string> UntokenizedValues(string css, string property)
     {
-        var declaration = new Regex($@"(?<![\w-]){Regex.Escape(property)}\s*:\s*(?<value>[^;}}]+)");
-        foreach (Match m in declaration.Matches(css))
+        // Regex.Matches tĩnh dùng bộ nhớ đệm regex của .NET (mỗi thuộc tính một mẫu, ≤ 15) thay vì dựng —
+        // và phân tích — lại mẫu ở mỗi lần audit.
+        foreach (Match m in Regex.Matches(css, $@"(?<![\w-]){Regex.Escape(property)}\s*:\s*(?<value>[^;}}]+)"))
         {
             var value = m.Groups["value"].Value.Trim().Replace("!important", string.Empty).Trim();
             if (!IsNeutral(value) && !value.Contains("var(--", StringComparison.Ordinal))

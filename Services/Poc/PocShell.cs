@@ -55,12 +55,13 @@ public static class PocShell
     public static bool Exists(string shellDirectory) =>
         File.Exists(Path.Combine(shellDirectory, ManifestFileName));
 
+    private static readonly JsonSerializerOptions ManifestJson = new() { PropertyNameCaseInsensitive = true };
+
     /// <summary>Đọc manifest — thứ tự file trong đó CHÍNH LÀ thứ tự cascade CSS / thứ tự chạy JS.</summary>
     public static PocShellManifest ReadManifest(string shellDirectory)
     {
         var path = Path.Combine(shellDirectory, ManifestFileName);
-        var manifest = JsonSerializer.Deserialize<PocShellManifest>(File.ReadAllText(path),
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var manifest = JsonSerializer.Deserialize<PocShellManifest>(File.ReadAllText(path), ManifestJson);
         if (manifest == null || string.IsNullOrWhiteSpace(manifest.DesignSystemVersion) || string.IsNullOrWhiteSpace(manifest.Shell))
             throw new InvalidOperationException($"POC shell manifest '{path}' is missing designSystemVersion or shell.");
         return manifest;

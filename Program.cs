@@ -69,7 +69,17 @@ try
     });
 
     app.UseHttpsRedirection();
-    app.UseStaticFiles();
+    // Mọi thẻ <script>/<link> của layout và view đều có asp-append-version (?v=<hash nội dung>) ⇒ file đổi là
+    // URL đổi, nên các URL đó cache được vĩnh viễn — mỗi lượt chuyển trang không còn ~8 request 304 chỉ để
+    // hỏi lại "file có đổi không". URL không có ?v giữ nguyên hành vi cũ.
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            if (ctx.Context.Request.Query.ContainsKey("v"))
+                ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+    });
     app.UseRouting();
     // Endpoint MCP debug (tắt mặc định): chặn bằng bearer token TRƯỚC xác thực cookie/SSO — xem docs/operations.md.
     app.UseDebugMcpToken();

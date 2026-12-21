@@ -24,6 +24,8 @@ namespace ICOGenerator.Controllers;
 [UiLanguage(Loc.SourceLanguage)]
 public class RequirementsController : Controller
 {
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     private readonly GetRequirementWorkspaceQuery _getRequirementWorkspaceQuery;
     private readonly GenerateRequirementDraftUseCase _generateRequirementDraftUseCase;
     private readonly ChatWithBAUseCase _chatWithBAUseCase;
@@ -640,8 +642,7 @@ public class RequirementsController : Controller
         List<BriefNote> notes;
         try
         {
-            notes = JsonSerializer.Deserialize<List<BriefNote>>(notesJson ?? "[]",
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<BriefNote>();
+            notes = JsonSerializer.Deserialize<List<BriefNote>>(notesJson ?? "[]", CaseInsensitiveJson) ?? new List<BriefNote>();
         }
         catch
         {

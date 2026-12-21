@@ -88,8 +88,10 @@ public sealed class TeamsNotificationChannel : INotificationChannel
             };
         }
 
-        return card.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        return card.ToJsonString(CardJson);
     }
+
+    private static readonly JsonSerializerOptions CardJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // Màu viền card theo loại (mã hex Bosch, không kèm '#').
     private static string ThemeColor(NotificationType type) => type switch
