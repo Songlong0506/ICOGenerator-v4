@@ -76,9 +76,14 @@ public class GetDeliveryQualityQuery
 
         var selectedYear = year is int y && availableYears.Contains(y) ? y : now.Year;
 
+        // Lọc năm bằng khoảng [01/01, 01/01 năm sau) thay vì CreatedAt.Year == …: DATEPART trên cột không
+        // dùng được index CreatedAt ⇒ quét toàn bảng AgentModelCallLogs (bảng lớn nhất) mỗi lần mở trang.
+        var yearStart = new DateTime(selectedYear, 1, 1);
+        var yearEnd = yearStart.AddYears(1);
+
         // ----- Số run của năm đang chọn theo project -----
         var runsByProject = (await _db.WorkflowRuns.AsNoTracking()
-                .Where(r => r.CreatedAt.Year == selectedYear)
+                .Where(r => r.CreatedAt >= yearStart && r.CreatedAt < yearEnd)
                 .GroupBy(r => r.ProjectId)
                 .Select(g => new { ProjectId = g.Key, Count = g.Count() })
                 .ToListAsync(cancellationToken))
@@ -87,7 +92,7 @@ public class GetDeliveryQualityQuery
 
         // ----- Độ tin cậy model: mọi call trong năm (kể cả chat BA) — đo endpoint/model, không chỉ delivery. -----
         var modelAgg = await _db.AgentModelCallLogs.AsNoTracking()
-            .Where(x => x.CreatedAt.Year == selectedYear)
+            .Where(x => x.CreatedAt >= yearStart && x.CreatedAt < yearEnd)
             .GroupBy(x => new { x.ModelId })
             .Select(g => new
             {
@@ -116,7 +121,7 @@ public class GetDeliveryQualityQuery
         // ghi chú ghim trên POC.
         var runProjectIds = runsByProject.Keys.ToList();
         var tableProjects = await _db.Projects.AsNoTracking()
-            .Where(p => p.CreatedAt.Year == selectedYear || runProjectIds.Contains(p.Id))
+            .Where(p => (p.CreatedAt >= yearStart && p.CreatedAt < yearEnd) || runProjectIds.Contains(p.Id))
             .Select(p => new { p.Id, p.Name, p.CreatedAt })
             .ToListAsync(cancellationToken);
 
