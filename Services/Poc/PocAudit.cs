@@ -107,6 +107,10 @@ public static partial class PocAudit
         var modals = string.Join(" ", dom.QuerySelectorAll(".modal").Select(m => m.TextContent));
         var script = LabelKey(scriptBody);
         var everything = LabelKey(dom.Body?.TextContent ?? string.Empty);
+        // Chuẩn hoá chữ của modal và của từng màn MỘT lần cho cả vòng (trước đây mỗi action chạy lại regex
+        // trên toàn bộ chữ modal/màn — vài chục action × trang cỡ MB). Vẫn lười như cũ: chỉ tính khi cần.
+        string? modalsKey = null;
+        var sectionKeys = new Dictionary<IElement, string>();
 
         foreach (var action in spec.Actions)
         {
@@ -115,8 +119,14 @@ public static partial class PocAudit
                 continue;
 
             var section = views.FirstOrDefault(v => PocSpec.Matches(action.Screen, v.Label)).Element;
-            var inSection = section != null && LabelKey(LabelText(section)).Contains(label, StringComparison.Ordinal);
-            if (inSection || LabelKey(modals).Contains(label, StringComparison.Ordinal) || script.Contains(label, StringComparison.Ordinal))
+            var inSection = false;
+            if (section != null)
+            {
+                if (!sectionKeys.TryGetValue(section, out var sectionKey))
+                    sectionKeys[section] = sectionKey = LabelKey(LabelText(section));
+                inSection = sectionKey.Contains(label, StringComparison.Ordinal);
+            }
+            if (inSection || (modalsKey ??= LabelKey(modals)).Contains(label, StringComparison.Ordinal) || script.Contains(label, StringComparison.Ordinal))
                 continue;
 
             if (everything.Contains(label, StringComparison.Ordinal))

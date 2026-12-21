@@ -35,6 +35,12 @@ public static class PocDom
 
     public static IHtmlDocument Parse(string? html) => Parser.ParseDocument(html ?? string.Empty);
 
+    // Phần tử ngữ cảnh <tbody> cho VisibleText — dựng MỘT lần: ParseFragment chỉ đọc ngữ cảnh (tên thẻ,
+    // namespace) chứ không gắn gì vào nó, nên dùng chung được. Trước đây mỗi lần gọi (mỗi nút/nhãn/cột khi
+    // audit) dựng nguyên một tài liệu mới chỉ để lấy phần tử này.
+    private static readonly ThreadLocal<IElement> TableBodyHost =
+        new(() => Parse("<table><tbody></tbody></table>").QuerySelector("tbody")!);
+
     /// <summary>
     /// Chữ NGƯỜI DÙNG NHÌN THẤY trong một ĐOẠN markup: nội dung các node văn bản, nối bằng KHOẢNG TRẮNG,
     /// bỏ qua <c>&lt;script&gt;</c>/<c>&lt;style&gt;</c> và mọi giá trị thuộc tính.
@@ -58,9 +64,7 @@ public static class PocDom
         if (string.IsNullOrEmpty(markup))
             return string.Empty;
 
-        var host = Parse("<table><tbody></tbody></table>").QuerySelector("tbody");
-        if (host == null)
-            return string.Empty;
+        var host = TableBodyHost.Value;
 
         var text = new StringBuilder();
         foreach (var node in Parser.ParseFragment(markup, host))

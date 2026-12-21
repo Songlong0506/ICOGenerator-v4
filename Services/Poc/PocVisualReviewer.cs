@@ -32,7 +32,8 @@ public sealed record PocVisualReport(
 public class PocVisualReviewer
 {
     // Trần ảnh gửi cho model: đủ phủ các màn chính mà không đốt token vô kiểm soát.
-    private const int MaxImages = 8;
+    // internal: PlaywrightPocRuntimeChecker chỉ chụp thật ngần ấy ảnh đầu (ScreenshotSink).
+    internal const int MaxImages = 8;
 
     private readonly AppDbContext _db;
     private readonly ILlmClient _llm;

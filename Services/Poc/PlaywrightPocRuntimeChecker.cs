@@ -109,7 +109,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         IReadOnlyList<UatScenario> uatScenarios, CancellationToken cancellationToken)
     {
         var issues = new List<string>();
-        var screenshots = new List<PocScreenshot>();
+        var screenshots = new ScreenshotSink(PocVisualReviewer.MaxImages);
         var screenTables = new List<PocScreenTable>();
         var modalShots = 0;
 
@@ -201,8 +201,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             {
                 try
                 {
-                    var png = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true });
-                    screenshots.Add(new PocScreenshot(screen, png));
+                    await screenshots.CaptureAsync(page, screen);
                 }
                 catch
                 {
@@ -316,7 +315,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         // Đứng ĐẦU danh sách: một lỗi cú pháp làm chết cả script, mọi issue khác chỉ là hệ quả của nó.
         issues.InsertRange(0, errorLocations);
         return new PocRuntimeReport(
-            true, null, issues.Take(MaxIssues).ToList(), selfTestResults, screenshots, scenarioResults,
+            true, null, issues.Take(MaxIssues).ToList(), selfTestResults, screenshots.Kept, scenarioResults,
             uatResults, screenTables);
     }
 
@@ -672,7 +671,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
     // giá trị, nên mọi ngoại lệ đều bị nuốt.
     private static async Task RunMobilePassAsync(
         IBrowser browser, string url, string[] screens, List<string> issues,
-        List<PocScreenshot> screenshots, bool captureScreenshots, CancellationToken cancellationToken)
+        ScreenshotSink screenshots, bool captureScreenshots, CancellationToken cancellationToken)
     {
         try
         {
@@ -707,8 +706,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
                 {
                     try
                     {
-                        var png = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true });
-                        screenshots.Add(new PocScreenshot($"{screen} (điện thoại {MobileWidth}px)", png));
+                        await screenshots.CaptureAsync(page, $"{screen} (điện thoại {MobileWidth}px)");
                         shots++;
                     }
                     catch
@@ -731,7 +729,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
     // Mở modal đầu tiên của màn đang active, chụp ảnh trạng thái mở (cho Visual QA), rồi đóng lại. Trả về
     // 1 nếu đã chụp được một ảnh modal, 0 nếu không có modal / không mở được (offline / lỗi). Best-effort:
     // mọi lỗi được nuốt — một ảnh tương tác không chụp được không được làm hỏng lượt runtime check.
-    private static async Task<int> TryCaptureModalAsync(IPage page, string screen, List<PocScreenshot> screenshots)
+    private static async Task<int> TryCaptureModalAsync(IPage page, string screen, ScreenshotSink screenshots)
     {
         try
         {
@@ -752,8 +750,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             var captured = 0;
             if (shown)
             {
-                var png = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true });
-                screenshots.Add(new PocScreenshot($"{screen} (hộp thoại)", png));
+                await screenshots.CaptureAsync(page, $"{screen} (hộp thoại)");
                 captured = 1;
             }
 
@@ -765,6 +762,29 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         catch
         {
             return 0;
+        }
+    }
+
+    /// <summary>
+    /// Nơi nhận ảnh chụp của một lượt check. Người đọc DUY NHẤT của ảnh là <see cref="PocVisualReviewer"/>, và nó
+    /// chỉ gửi <see cref="PocVisualReviewer.MaxImages"/> ảnh ĐẦU cho model — ảnh desktop đứng trước nên khi POC có
+    /// từ 8 màn trở lên thì ảnh modal/điện thoại phía sau luôn bị vứt. Vậy chỉ chụp thật ngần ấy ảnh đầu; các
+    /// lần "chụp" sau vẫn được ĐẾM (<see cref="Count"/>) để mọi trần MaxScreens/MaxModalShots/MaxMobileShots và
+    /// các thao tác đi kèm (mở modal, Escape, lượt điện thoại) chạy y như trước — chỉ bỏ phần mã hoá PNG
+    /// full-page (vài trăm ms + vài MB mỗi ảnh) mà không ai đọc.
+    /// </summary>
+    private sealed class ScreenshotSink(int keep)
+    {
+        public List<PocScreenshot> Kept { get; } = new();
+
+        /// <summary>Số ảnh lẽ ra đã chụp (kể cả ảnh không giữ) — thay cho <c>screenshots.Count</c> cũ.</summary>
+        public int Count { get; private set; }
+
+        public async Task CaptureAsync(IPage page, string name)
+        {
+            if (Kept.Count < keep)
+                Kept.Add(new PocScreenshot(name, await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true })));
+            Count++;
         }
     }
 
