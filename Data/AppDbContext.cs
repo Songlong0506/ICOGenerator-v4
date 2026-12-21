@@ -103,7 +103,10 @@ public class AppDbContext : DbContext
         // Audit data: Project FK Cascade, nhưng Agent FK Restrict — KHÔNG để xóa agent wipe sạch lịch sử log/hội thoại của nó.
         builder.Entity<AgentModelCallLog>().HasOne(x => x.Project).WithMany(x => x.ModelCallLogs).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<AgentModelCallLog>().HasOne(x => x.Agent).WithMany(x => x.ModelCallLogs).HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);
-        builder.Entity<AgentModelCallLog>().HasIndex(x => new { x.ProjectId, x.AgentId, x.CreatedAt });
+        // INCLUDE các cột token: GetAgentStatsQuery (poll 3 giây của Agent Dashboard) cộng token theo agent cho
+        // MỌI log của project — không include thì mỗi dòng log là một lượt key lookup về clustered index.
+        builder.Entity<AgentModelCallLog>().HasIndex(x => new { x.ProjectId, x.AgentId, x.CreatedAt })
+            .IncludeProperties(x => new { x.PromptTokens, x.CachedPromptTokens, x.CacheWritePromptTokens, x.CompletionTokens, x.TotalTokens });
         // Cột WorkflowRunId là khóa nhóm cho báo cáo chi phí "theo run"; KHÔNG khai báo FK để tránh
         // multiple-cascade-path (Project đã cascade cả CallLog lẫn WorkflowRun). Tên run lấy bằng join thủ công khi truy vấn.
         builder.Entity<AgentModelCallLog>().HasIndex(x => x.WorkflowRunId);
@@ -130,6 +133,9 @@ public class AppDbContext : DbContext
         // query lẫn Include (UI, memory, transcript, con trỏ harvest) chỉ thấy hội thoại hiện hành —
         // không đường đọc nào có thể quên lọc. Cần đọc bản lưu trữ thì dùng IgnoreQueryFilters().
         builder.Entity<AgentConversation>().HasQueryFilter(x => x.ArchivedAt == null);
+        // Mọi lần đọc hội thoại đều là WHERE ProjectId AND ArchivedAt IS NULL (global filter) ORDER BY CreatedAt —
+        // kể cả poll 2,5 giây "BA trả lời chưa" (BAChatService.GetReplyStateAsync, TOP 1 mới nhất).
+        builder.Entity<AgentConversation>().HasIndex(x => new { x.ProjectId, x.ArchivedAt, x.CreatedAt });
 
         // Checklist học được: mỗi BÀI HỌC là một dòng có Id bền (bật/tắt, sửa, truy nguồn được) — xem
         // AgentChecklistItem. Index theo (agent, bucket, trạng thái) vì mọi đường đọc đều lọc đúng bộ ba
@@ -307,8 +313,10 @@ public class AppDbContext : DbContext
             // lượt scan cả bảng log (chỉ-tăng-không-giảm). Index này biến nó thành một range-seek;
             // IncludeProperties phủ luôn các cột guard cần đọc nên khỏi lookup về clustered index
             // (SQL Server; Sqlite bỏ qua include — vẫn dùng được phần key CreatedAt).
+            // Endpoint + CachedPromptTokens: guard gom theo (project, model, endpoint) và tính cả token cache.
+            // IsSuccess: trang Delivery Quality đếm lời gọi thành công theo model trong một năm (lọc khoảng CreatedAt).
             b.HasIndex(x => x.CreatedAt)
-                .IncludeProperties(x => new { x.ProjectId, x.ModelId, x.PromptTokens, x.CompletionTokens });
+                .IncludeProperties(x => new { x.ProjectId, x.ModelId, x.Endpoint, x.PromptTokens, x.CachedPromptTokens, x.CompletionTokens, x.IsSuccess });
             // Kiểm toán trọng tài lấy mẫu / đếm log theo mục đích (WHERE Purpose = @p AND IsSuccess [AND ModelId]
             // [AND CreatedAt trong khoảng]). Bảng log chỉ-tăng; không có index này mỗi lần mở trang là một scan.
             b.HasIndex(x => new { x.Purpose, x.CreatedAt })
