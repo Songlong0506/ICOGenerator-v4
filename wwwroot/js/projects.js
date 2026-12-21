@@ -137,12 +137,11 @@
 })();
 
 // Modal "Chỉnh sửa dự án" — MỘT modal dùng chung cho cả bảng: nút bút chì ở mỗi dòng mang dữ liệu dòng đó
-// trong data-* và JS đổ vào form. Ba việc modal này lo (ngoài đổ dữ liệu):
+// trong data-* và JS đổ vào form. Hai việc modal này lo (ngoài đổ dữ liệu):
 //   • Nút "Lưu thay đổi" chỉ bật khi có thay đổi thật (và tên không rỗng).
-//   • Sửa tên ⇒ hiện cảnh báo thư mục làm việc sẽ được đổi tên theo — đổi tên là việc CÓ hệ quả trên đĩa,
-//     người dùng nên biết trước khi bấm lưu (server vẫn là chốt chặn: xem UpdateProjectUseCase).
-//   • Dự án đang chạy workflow ⇒ ô Name chuyển chỉ-đọc kèm lý do, thay vì để người dùng gõ xong mới bị
-//     server từ chối. Vẫn dùng readonly (không phải disabled) để Name còn được submit — server cần nó.
+//   • Dự án đang chạy workflow ⇒ ô Name chuyển chỉ-đọc, thay vì để người dùng gõ xong mới bị server từ
+//     chối (server vẫn là chốt chặn: xem UpdateProjectUseCase). Vẫn dùng readonly (không phải disabled)
+//     để Name còn được submit — server cần nó.
 (function () {
     var modal = document.getElementById('editProject');
     if (!modal) return;
@@ -152,8 +151,6 @@
     var orgSelect = modal.querySelector('[data-edit-orgunit]');
     var idInput = modal.querySelector('[data-edit-id]');
     var subtitle = modal.querySelector('[data-edit-subtitle]');
-    var renameNote = modal.querySelector('[data-edit-rename-note]');
-    var lockedNote = modal.querySelector('[data-edit-locked-note]');
     var saveBtn = modal.querySelector('[data-edit-save]');
 
     var original = { name: '', description: '', orgUnit: '' };
@@ -163,14 +160,10 @@
 
     function refresh() {
         var name = nameInput.value.trim();
-        var renamed = name !== original.name;
 
-        saveBtn.disabled = name === '' || !(renamed
+        saveBtn.disabled = name === '' || !(name !== original.name
             || descInput.value.trim() !== original.description
             || orgValue() !== original.orgUnit);
-
-        // Không cảnh báo khi tên đang bị khóa: lúc đó tên không thể đổi nên cảnh báo chỉ gây hoang mang.
-        if (renameNote) renameNote.classList.toggle('hidden', locked || !renamed);
     }
 
     function open(button) {
@@ -193,9 +186,6 @@
         }
 
         nameInput.readOnly = locked;
-        // Hai ghi chú là tùy chọn: View có thể không render chúng — thiếu thì bỏ qua, đừng làm sập modal.
-        if (lockedNote) lockedNote.classList.toggle('hidden', !locked);
-        if (renameNote) renameNote.classList.add('hidden');
 
         // Tên hiện tại của dự án luôn hiển thị ở đầu modal (textContent nên không dựng HTML từ dữ liệu):
         // sau khi sửa ô Name, đây là mốc để biết mình đang sửa đúng dòng nào.

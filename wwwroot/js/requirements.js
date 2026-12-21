@@ -1279,25 +1279,6 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         return last ? (last.textContent || "").trim() : "";
     }
 
-    // Băng thông báo trên khung soạn: phải NÓI RA việc vừa phục hồi, không thì người dùng gặp một ô nhập
-    // tự dưng có chữ và không hiểu vì sao (tưởng đã gửi, hoặc gửi lại lần hai).
-    // Nút "Xóa nội dung này" chỉ dọn Ô NHẬP, nên chỉ hiện khi có nội dung được đổ vào đó — phục hồi các ô
-    // trên thẻ hỏi thì người dùng sửa/xóa ngay tại từng ô, một nút xóa chung ở đây sẽ mờ nghĩa.
-    function showDraftNote(message, withDiscard) {
-        const note = document.getElementById("draftRestoredNote");
-        if (!note) return;
-        const textEl = note.querySelector(".draft-restored-text");
-        if (textEl) textEl.textContent = message;
-        const discardBtn = note.querySelector("#draftDiscardBtn");
-        if (discardBtn) discardBtn.hidden = withDiscard !== true;
-        note.hidden = false;
-    }
-
-    function hideDraftNote() {
-        const note = document.getElementById("draftRestoredNote");
-        if (note) note.hidden = true;
-    }
-
     function draftStampText(at) {
         const when = at ? new Date(at) : null;
         if (!when || isNaN(when.getTime())) return "";
@@ -1309,9 +1290,6 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     function draftRestore() {
         draftPruneStale();
 
-        let composerLead = "";
-        let stampAt = 0;
-
         const saved = draftRead();
         if (saved && typeof saved.text === "string" && saved.text.trim()) {
             // Nháp "đã gửi" mà nội dung của nó ĐÃ nằm ở lượt user cuối ⇒ lượt gửi tới đích rồi (F5 giữa
@@ -1322,32 +1300,10 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             } else if (!messageInput.value.trim()) {
                 messageInput.value = saved.text;
                 resizeMessageInput();
-                stampAt = saved.at || 0;
-                composerLead = saved.submitted
-                    ? "Lượt gửi vừa rồi không tới được máy chủ nên nội dung anh/chị đã gõ được giữ lại"
-                    : "Đã phục hồi nội dung anh/chị đang gõ dở";
             }
         }
 
-        const restoredBatch = draftBatchRestore();
-        if (restoredBatch > 0 && !stampAt) {
-            const batchSaved = draftRead(draftBatchKey);
-            stampAt = batchSaved ? (batchSaved.at || 0) : 0;
-        }
-
-        if (!composerLead && restoredBatch === 0) return;
-
-        let message;
-        if (composerLead && restoredBatch > 0) {
-            message = `${composerLead}, kèm ${restoredBatch} câu trả lời trên thẻ hỏi`;
-        } else if (composerLead) {
-            message = composerLead;
-        } else {
-            message = `Đã phục hồi ${restoredBatch} câu trả lời anh/chị đang gõ dở trên thẻ hỏi`;
-        }
-
-        showDraftNote(message + draftStampText(stampAt) + ". Anh/chị xem lại rồi bấm gửi.",
-            composerLead !== "");
+        draftBatchRestore();
     }
 
     // Một mục nháp, đọc về dạng {picks, other}. Nháp lưu TRƯỚC khi chip tách khỏi ô là một chuỗi câu trả
@@ -1403,20 +1359,6 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") draftFlush();
     });
-
-    // "Xóa nội dung này": người dùng có thể đã gõ lại câu khác ở nơi khác, hoặc chỉ muốn ô nhập sạch — cho
-    // họ một cú bấm để dứt điểm thay vì phải bôi đen xóa cả đoạn dài.
-    const draftNoteEl = document.getElementById("draftRestoredNote");
-    if (draftNoteEl) {
-        draftNoteEl.addEventListener("click", function (e) {
-            if (!e.target.closest("#draftDiscardBtn")) return;
-            messageInput.value = "";
-            resizeMessageInput();
-            draftClear();
-            hideDraftNote();
-            messageInput.focus();
-        });
-    }
 
     draftRestore();
 
@@ -2081,9 +2023,6 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
         // Đã nghiệm thu ⇒ hội thoại đứng yên; server sẽ trả 409 cho mọi lượt, nên đừng gửi đi để rồi
         // hiện một lỗi stream khó hiểu. Biển báo lý do đã nằm ngay trên ô nhập.
         if (pocLocked) return;
-
-        // Băng "đã phục hồi nháp" nói về nội dung đang nằm trong ô nhập — bấm gửi là hết chuyện.
-        hideDraftNote();
 
         // Có ảnh đã đính kèm chờ gửi → gửi ảnh (kèm ghi chú đang gõ trong ô nhập, nếu có) qua luồng
         // UploadSource thay vì gửi tin nhắn chat. Ảnh có thể gửi mà không cần ghi chú.

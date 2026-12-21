@@ -25,7 +25,7 @@ cả response nên không frame nào về, đồng hồ canh bắn abort sau 45s
 ghi lượt user vô điều kiện và `BAChatTurnTracker` chỉ loại trừ hai nhánh chạy lại một lượt ĐÃ CÓ
 (`retry` và `regenerate`). Reload phủ trọn cả hai khả
 năng: lượt đã tới đích thì trang hiện bản đã lưu (và `ChatReplyStatus` lo phần còn lại), lượt chưa tới thì
-nháp "đã gửi" không khớp lượt user cuối nên `draftRestore` đổ lại nội dung vào ô nhập kèm lời giải thích.
+nháp "đã gửi" không khớp lượt user cuối nên `draftRestore` đổ lại nội dung vào ô nhập.
 
 **Không lượt nào được phép "treo"** — hội thoại luôn kết thúc bằng một lượt assistant, và UI luôn có
 đường thoát. Lượt user được lưu TRƯỚC khi gọi LLM, nên nếu phần sau vỡ mà không ai đóng lượt thì hội
