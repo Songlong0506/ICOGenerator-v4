@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -104,7 +105,7 @@ public static class SpreadsheetTextExtractor
         if (workbookPart?.Workbook?.Sheets == null)
             return string.Empty;
 
-        var sharedStrings = workbookPart.SharedStringTablePart?.SharedStringTable;
+        var sharedStrings = SharedStrings.From(workbookPart.SharedStringTablePart?.SharedStringTable);
 
         var allSheets = workbookPart.Workbook.Sheets.Elements<Sheet>().ToList();
         var sheets = new List<SheetTable>();
@@ -164,7 +165,7 @@ public static class SpreadsheetTextExtractor
     /// Ô không có <c>CellReference</c> (một số bộ sinh file, và các .xlsx dựng trong test) ⇒ rơi về vị trí
     /// tuần tự ngay sau ô trước đó.
     /// </summary>
-    private static string[] RowCells(Row row, SharedStringTable? sharedStrings)
+    private static string[] RowCells(Row row, SharedStrings? sharedStrings)
     {
         var cells = new string[MaxCols];
         var next = 0;
@@ -197,7 +198,7 @@ public static class SpreadsheetTextExtractor
         return letters == 0 ? null : index - 1;
     }
 
-    private static string CellText(Cell cell, SharedStringTable? sharedStrings)
+    private static string CellText(Cell cell, SharedStrings? sharedStrings)
     {
         // Ô INLINE STRING (<c t="inlineStr"><is><t>…</t></is></c>) không có <v>: chữ nằm trong <is>. Excel
         // tự lưu thì dùng shared string, nhưng nhiều bộ xuất file của hệ thống khác (và openpyxl) ghi kiểu
@@ -207,13 +208,41 @@ public static class SpreadsheetTextExtractor
             : cell.CellValue?.InnerText ?? string.Empty;
         if (cell.DataType?.Value == CellValues.SharedString
             && int.TryParse(value, out var idx)
-            && sharedStrings != null
-            && idx >= 0 && idx < sharedStrings.ChildElements.Count)
+            && sharedStrings?.TryGet(idx) is { } shared)
         {
-            value = sharedStrings.ChildElements[idx].InnerText;
+            value = shared;
         }
         value = value.Replace("\r", " ").Replace("\n", " ").Trim();
         return TextClip.Ellipsize(value, MaxCellChars);
+    }
+
+    /// <summary>
+    /// Bảng shared string đọc theo chỉ số trong O(1). <c>SharedStringTable.ChildElements[i]</c> và
+    /// <c>.Count</c> của OpenXML SDK đều DUYỆT danh sách con từ đầu mỗi lần gọi, nên đọc từng ô qua đó là
+    /// O(số ô × số shared string): file 8.000 dòng × 10 cột (~54.000 chuỗi) mất cả phút rưỡi lúc tải lên.
+    /// Chụp danh sách con thành mảng MỘT lần, chữ của từng mục lấy khi có ô trỏ tới (nhớ lại cho lần sau).
+    /// Chỉ số đếm trên MỌI phần tử con như trước — kết quả từng ô giữ nguyên.
+    /// </summary>
+    private sealed class SharedStrings
+    {
+        private readonly OpenXmlElement[] _items;
+        private readonly string?[] _texts;
+
+        private SharedStrings(OpenXmlElement[] items)
+        {
+            _items = items;
+            _texts = new string?[items.Length];
+        }
+
+        public static SharedStrings? From(SharedStringTable? table) =>
+            table == null ? null : new SharedStrings(table.ChildElements.ToArray());
+
+        public string? TryGet(int index)
+        {
+            if (index < 0 || index >= _items.Length)
+                return null;
+            return _texts[index] ??= _items[index].InnerText;
+        }
     }
 
     private static string ExtractCsv(byte[] bytes)

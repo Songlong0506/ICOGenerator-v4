@@ -52,6 +52,45 @@ public class SpreadsheetTextExtractorTests
         Assert.DoesNotContain('﻿', text!);
     }
 
+    // Bảng shared string lớn (mỗi ô một chuỗi riêng): mọi ô vẫn đọc đúng chữ theo chỉ số. Trước đây mỗi ô duyệt lại bảng từ đầu (O(ô × chuỗi)) — 6.000 dòng
+    // kiểu này mất cỡ chục giây; giờ đọc một lượt.
+    [Fact]
+    public void ExtractXlsx_LargeSharedStringTable_ReadsEveryCellByIndex()
+    {
+        var rows = new List<string[]> { new[] { "Mã", "Tên", "Ghi chú" } };
+        for (var i = 0; i < 6000; i++)
+            rows.Add(new[] { $"M{i:D5}", $"Tên {i}", $"Ghi chú {i}" });
+        var bytes = BuildXlsx("Dữ liệu", rows.ToArray());
+
+        var text = SpreadsheetTextExtractor.Extract(bytes, "lon.xlsx");
+
+        Assert.NotNull(text);
+        Assert.Contains("Mã | Tên | Ghi chú", text);
+        Assert.Contains("M00000 | Tên 0 | Ghi chú 0", text);
+        Assert.Contains("6000", text);
+    }
+
+    [Fact]
+    public void ExtractXlsx_SharedStringIndexPastTheTable_KeepsTheRawValue()
+    {
+        var bytes = BuildXlsx("S", new[] { "A", "B" }, new[] { "x", "y" });
+        using var ms = new MemoryStream();
+        ms.Write(bytes);
+        using (var doc = SpreadsheetDocument.Open(ms, true))
+        {
+            var worksheet = doc.WorkbookPart!.WorksheetParts.First().Worksheet!;
+            worksheet.Descendants<Cell>().Last().CellValue = new CellValue("999");
+            worksheet.Save();
+        }
+
+        var text = SpreadsheetTextExtractor.Extract(ms.ToArray(), "s.xlsx");
+
+        Assert.NotNull(text);
+        Assert.Contains("A | B", text);
+        // Chỉ số không có trong bảng ⇒ giữ nguyên giá trị thô của ô, như trước giờ.
+        Assert.Contains("x | 999", text);
+    }
+
     [Fact]
     public void ExtractXlsx_ReadsSheetNameHeadersAndSharedStrings()
     {
