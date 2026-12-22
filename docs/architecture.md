@@ -83,18 +83,22 @@ Application/             # Use case theo khu vực màn hình:
   UserRoles/             # Gán/thu hồi vai qua IdentityServer, tìm user LDAP (UserRolesController gọi các use case này)
   Workflows/             # Thao tác trên pipeline (duyệt/từ chối/yêu cầu sửa/chạy lại bước, trạng thái workflow)
   DebugInspection/       # Query chỉ đọc cho endpoint MCP debug
+  Shared/                # View model dùng chung nhiều màn: PagerModel (partial Shared/_Pager), CommandBarModel
 Services/
   Agents/                # Vòng lặp agent: AgentRunService, AgentPromptBuilder,
                          #   InvokerBackedAIFunction (middleware bọc tool)
   Artifacts/             # Workspace & sản phẩm: WorkspacePathResolver, LocalArtifactStorage,
                          #   ProjectArtifactCatalog, ImplementationSourcePackager
   Budget/                # BudgetGuard/BudgetPolicy — trần chi phí LLM theo USD
+  Builds/                # Cổng biên dịch của bước Implementation: ImplementationBuildVerifier (app tự build code agent sinh),
+                         #   BuildCommandPlanner, BuildVerdictParser, BuildOutputDigest, NodeScripts
   Common/                # Helper không thuộc nghiệp vụ nào: TextClip (cắt chuỗi), TextSimilarity, SafeFile (dọn file tạm),
                          #   DocumentDiffService, ProcessRunner (chỗ duy nhất tự chạy tiến trình ngoài: timeout, kill, trần output),
                          #   QueuePollingWorker (khung chung của các worker nhặt hàng đợi trong DB)
   Diagnostics/           # Nút Test Environment: EnvironmentDiagnostics + Checks/ (mỗi nhóm một IEnvironmentCheck)
   Evals/                 # Prompt eval harness: EvalRunnerService, EvalRunWorker, EvalJudgeParser, EvalScenariosSeedData
   Feedback/              # FeedbackAttachmentStore (lưu file đính kèm)
+  Identity/              # IdentityServerService (REST API quản trị IS4: role, tra user LDAP, gán/thu hồi), UserDisplayNameResolver
   Logging/               # DatabaseLogSink (sink Serilog → hàng đợi) + DatabaseLogWriter (ghi lô vào SystemLogs)
   Llm/                   # Lõi gọi model + interface: LlmClient, ILlmClient, IModelCallLogger, MaxOutputTokenResolver...
     Providers/           #   OpenAIChatClientFactory, AnthropicVertexChatClient, ClaudeCodeChatClient/ClaudeCodeCli, EndpointQuirks
