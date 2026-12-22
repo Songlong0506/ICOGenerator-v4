@@ -99,18 +99,4 @@ public sealed class ModelPriceBook
     /// <summary>Quy token của một (nhóm) lời gọi ra USD. Model không có giá ⇒ 0.</summary>
     public decimal CostFor(string? modelId, long promptTokens, long cachedPromptTokens, long completionTokens, string? endpoint = null)
         => LlmCost.Usd(promptTokens, cachedPromptTokens, completionTokens, PriceFor(modelId, endpoint));
-
-    private sealed class ModelEndpointComparer : IEqualityComparer<(string ModelId, string Endpoint)>
-    {
-        public static readonly ModelEndpointComparer Instance = new();
-
-        public bool Equals((string ModelId, string Endpoint) x, (string ModelId, string Endpoint) y)
-            => StringComparer.OrdinalIgnoreCase.Equals(x.ModelId, y.ModelId)
-               && StringComparer.OrdinalIgnoreCase.Equals(x.Endpoint, y.Endpoint);
-
-        public int GetHashCode((string ModelId, string Endpoint) obj)
-            => HashCode.Combine(
-                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.ModelId),
-                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Endpoint));
-    }
 }

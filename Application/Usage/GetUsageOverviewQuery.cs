@@ -160,7 +160,7 @@ public class GetUsageOverviewQuery
         // ----- Theo (model, endpoint) (toàn thời gian); cũng là nguồn cộng ra tổng token + tổng chi phí -----
         // So khớp không phân biệt hoa thường — cùng cách ModelPriceBook tra đơn giá.
         var models = logRaw
-            .GroupBy(x => (ModelId: x.ModelId ?? string.Empty, Endpoint: (x.Endpoint ?? string.Empty).Trim()), ModelEndpointKeyComparer.Instance)
+            .GroupBy(x => (ModelId: x.ModelId ?? string.Empty, Endpoint: (x.Endpoint ?? string.Empty).Trim()), ModelEndpointComparer.Instance)
             .Select(g =>
             {
                 var modelId = g.Key.ModelId;
@@ -364,19 +364,5 @@ public class GetUsageOverviewQuery
             .ThenByDescending(n => n.TotalTokens)
             .ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
-
-    private sealed class ModelEndpointKeyComparer : IEqualityComparer<(string ModelId, string Endpoint)>
-    {
-        public static readonly ModelEndpointKeyComparer Instance = new();
-
-        public bool Equals((string ModelId, string Endpoint) x, (string ModelId, string Endpoint) y)
-            => StringComparer.OrdinalIgnoreCase.Equals(x.ModelId, y.ModelId)
-               && StringComparer.OrdinalIgnoreCase.Equals(x.Endpoint, y.Endpoint);
-
-        public int GetHashCode((string ModelId, string Endpoint) obj)
-            => HashCode.Combine(
-                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.ModelId),
-                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Endpoint));
     }
 }
