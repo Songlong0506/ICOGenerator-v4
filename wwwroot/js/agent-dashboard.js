@@ -694,11 +694,11 @@ document.addEventListener('keydown', e => {
     const current = tabs.indexOf(e.target);
     if (current < 0) return;
 
-    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (next === undefined) return;
+    const next = tablistKeyTarget(e.key, current, tabs.length);
+    if (next === -1) return;
 
     e.preventDefault();
-    const target = tabs[(next + tabs.length) % tabs.length];
+    const target = tabs[next];
     target.focus();
     target.click();
 });

@@ -240,11 +240,7 @@
     tabs.forEach(function (t, i) {
         t.addEventListener('click', function () { select(t.dataset.tab); });
         t.addEventListener('keydown', function (e) {
-            let next = -1;
-            if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
-            else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
-            else if (e.key === 'Home') next = 0;
-            else if (e.key === 'End') next = tabs.length - 1;
+            const next = tablistKeyTarget(e.key, i, tabs.length);
             if (next === -1) return;
             e.preventDefault();
             select(tabs[next].dataset.tab, true);

@@ -117,12 +117,8 @@
         tab.addEventListener('click', function () { select(tab.getAttribute('data-usage-tab')); });
         // Mũi tên trái/phải, Home/End chuyển tab — mẫu tablist chuẩn của WAI-ARIA.
         tab.addEventListener('keydown', function (e) {
-            var next = null;
-            if (e.key === 'ArrowRight') { next = tabs[(i + 1) % tabs.length]; }
-            else if (e.key === 'ArrowLeft') { next = tabs[(i - 1 + tabs.length) % tabs.length]; }
-            else if (e.key === 'Home') { next = tabs[0]; }
-            else if (e.key === 'End') { next = tabs[tabs.length - 1]; }
-            if (next) { e.preventDefault(); select(next.getAttribute('data-usage-tab'), true); }
+            var next = tablistKeyTarget(e.key, i, tabs.length);
+            if (next !== -1) { e.preventDefault(); select(tabs[next].getAttribute('data-usage-tab'), true); }
         });
     });
 

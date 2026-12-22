@@ -43,6 +43,17 @@ function whenPageVisible() {
     });
 }
 
+// Phím của mẫu tablist WAI-ARIA: ←/→ chuyển vòng, Home/End về đầu/cuối. Trả chỉ số tab đích trong `count`
+// tab, hoặc -1 khi phím không thuộc mẫu (để caller bỏ qua, không preventDefault). Mọi thanh tab dùng chung
+// hàm này — trước đây bốn file mỗi nơi tự viết một bản.
+function tablistKeyTarget(key, index, count) {
+    if (key === "ArrowRight") return (index + 1) % count;
+    if (key === "ArrowLeft") return (index - 1 + count) % count;
+    if (key === "Home") return 0;
+    if (key === "End") return count - 1;
+    return -1;
+}
+
 // Thời điểm UTC từ server → chuỗi giờ địa phương của trình duyệt; giá trị hỏng → chuỗi rỗng.
 function formatLocalTime(utc) {
     const d = new Date(utc);
