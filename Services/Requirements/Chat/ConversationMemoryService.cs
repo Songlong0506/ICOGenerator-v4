@@ -188,8 +188,7 @@ public class ConversationMemoryService
         // Lượt ⚠️ (lời gọi LLM lỗi) bị bỏ: gộp nó là khắc chi tiết lỗi hạ tầng vào bộ nhớ DÀI HẠN của
         // buổi phỏng vấn — xem ConversationTurnRenderer.IsFailureTurn. Cặp hỏi–đáp ngoài phạm vi cũng bị bỏ
         // (CarriesNoRequirement). Con trỏ vẫn dời qua chúng như thường.
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine("- " + ConversationTurnRenderer.Render(t));
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         var messages = new List<ChatMessage>
         {

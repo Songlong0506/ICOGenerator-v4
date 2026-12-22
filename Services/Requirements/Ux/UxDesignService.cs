@@ -403,28 +403,15 @@ public class UxDesignService
             sb.AppendLine(reports.Trim());
         }
 
-        var coverage = CoverageMapParser.Parse(project.RequirementCoverageMap);
-        foreach (var (key, title) in new[]
-                 {
-                     (CoverageGroupKey.Roles, "Đối tượng người dùng & vai trò"),
-                     (CoverageGroupKey.Data, "Dữ liệu / danh mục chính"),
-                     (CoverageGroupKey.Lifecycle, "Vòng đời & trạng thái"),
-                     (CoverageGroupKey.Rules, "Quy tắc nghiệp vụ")
-                 })
-        {
-            var known = coverage.FirstOrDefault(x => x.Key == key)?.Known ?? Array.Empty<string>();
-            if (known.Count == 0)
-                continue;
-            sb.AppendLine();
-            sb.AppendLine($"## Điều đã ghi nhận về «{title}»");
-            foreach (var k in known)
-                sb.AppendLine("- " + k);
-        }
+        CoverageMapParser.AppendKnownGroups(sb, CoverageMapParser.Parse(project.RequirementCoverageMap),
+            (CoverageGroupKey.Roles, "Đối tượng người dùng & vai trò"),
+            (CoverageGroupKey.Data, "Dữ liệu / danh mục chính"),
+            (CoverageGroupKey.Lifecycle, "Vòng đời & trạng thái"),
+            (CoverageGroupKey.Rules, "Quy tắc nghiệp vụ"));
 
         sb.AppendLine();
         sb.AppendLine("## Hội thoại");
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine($"- {ConversationTurnRenderer.Render(t)}");
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         return sb.ToString();
     }

@@ -91,16 +91,14 @@ public class ReportMapDraftService
         var sb = new StringBuilder();
         // Phần bản đồ đã ghi nhận về nhóm: với buổi phỏng vấn dài, đây là bản cô đọng những gì người dùng đã
         // chọn — model đối chiếu nó với hội thoại thay vì tự lọc lại từ đầu thứ nào là báo cáo.
-        var known = CoverageMapParser.Parse(project.RequirementCoverageMap)
-            .FirstOrDefault(x => x.Key == CoverageGroupKey.Reports)?.Known ?? Array.Empty<string>();
+        var known = CoverageMapParser.KnownOf(CoverageMapParser.Parse(project.RequirementCoverageMap), CoverageGroupKey.Reports);
         sb.AppendLine("## Điều đã ghi nhận về nhóm «Báo cáo / thống kê»");
         sb.AppendLine(known.Count > 0 ? string.Join("\n", known.Select(k => "- " + k)) : "(chưa ghi gì)");
         sb.AppendLine();
         sb.AppendLine("## Hội thoại");
         // Lượt ⚠️ (lời gọi LLM lỗi) và cặp hỏi–đáp ngoài phạm vi không chở nhu cầu nào — xem
         // ConversationTurnRenderer.CarriesNoRequirement.
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine($"- {ConversationTurnRenderer.Render(t)}");
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         var messages = new List<ChatMessage>
         {

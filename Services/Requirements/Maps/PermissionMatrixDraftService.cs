@@ -132,8 +132,7 @@ public class PermissionMatrixDraftService
             sb.AppendLine(flows.Trim());
         }
 
-        var roles = CoverageMapParser.Parse(project.RequirementCoverageMap)
-            .FirstOrDefault(x => x.Key == CoverageGroupKey.Roles)?.Known ?? Array.Empty<string>();
+        var roles = CoverageMapParser.KnownOf(CoverageMapParser.Parse(project.RequirementCoverageMap), CoverageGroupKey.Roles);
         sb.AppendLine();
         sb.AppendLine("## Điều đã ghi nhận về «Đối tượng người dùng & vai trò»");
         sb.AppendLine(roles.Count > 0 ? string.Join("\n", roles.Select(k => "- " + k)) : "(chưa ghi gì)");
@@ -142,8 +141,7 @@ public class PermissionMatrixDraftService
         sb.AppendLine("## Hội thoại");
         // Lượt ⚠️ (lời gọi LLM lỗi) và cặp hỏi–đáp ngoài phạm vi không chở yêu cầu nào — xem
         // ConversationTurnRenderer.CarriesNoRequirement.
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine($"- {ConversationTurnRenderer.Render(t)}");
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         return sb.ToString();
     }

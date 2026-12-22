@@ -209,6 +209,29 @@ public static class CoverageMapParser
         return sb.ToString().TrimEnd('\n');
     }
 
+    /// <summary>Các mẩu đã ghi nhận của một nhóm (khoá <see cref="CoverageGroupKey"/>); nhóm không có trên bản đồ ⇒ danh sách rỗng.</summary>
+    public static IReadOnlyList<string> KnownOf(IReadOnlyList<CoverageMapItem> items, string key) =>
+        items.FirstOrDefault(x => x.Key == key)?.Known ?? Array.Empty<string>();
+
+    /// <summary>
+    /// Khối ngữ cảnh "điều đã ghi nhận" cho các bản soạn ngầm (bản thiết kế UX, mô hình dữ liệu): mỗi nhóm có
+    /// mẩu thì một mục <c>## Điều đã ghi nhận về «tiêu đề»</c> + gạch đầu dòng; nhóm trống thì bỏ hẳn.
+    /// </summary>
+    public static void AppendKnownGroups(StringBuilder sb, IReadOnlyList<CoverageMapItem> items,
+        params (string Key, string Title)[] groups)
+    {
+        foreach (var (key, title) in groups)
+        {
+            var known = KnownOf(items, key);
+            if (known.Count == 0)
+                continue;
+            sb.AppendLine();
+            sb.AppendLine($"## Điều đã ghi nhận về «{title}»");
+            foreach (var k in known)
+                sb.AppendLine("- " + k);
+        }
+    }
+
     /// <summary>Tiến độ khai thác của bản đồ — cho thanh + dòng "Đã rõ x/y nhóm" của panel.</summary>
     public static CoverageProgress Progress(IReadOnlyList<CoverageMapItem> items) => new(
         Clear: items.Count(x => x.Status == CoverageStatus.Clear),

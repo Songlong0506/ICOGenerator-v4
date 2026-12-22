@@ -145,8 +145,7 @@ public class FlowMapDraftService
         sb.AppendLine("## Hội thoại");
         // Lượt ⚠️ (lời gọi LLM lỗi) và cặp hỏi–đáp ngoài phạm vi không chở yêu cầu nào — xem
         // ConversationTurnRenderer.CarriesNoRequirement.
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine($"- {ConversationTurnRenderer.Render(t)}");
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         return sb.ToString().TrimEnd();
     }

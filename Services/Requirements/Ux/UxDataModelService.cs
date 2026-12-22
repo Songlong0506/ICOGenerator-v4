@@ -158,26 +158,13 @@ public class UxDataModelService
                 sb.AppendLine("  - " + Describe(field));
         }
 
-        var coverage = CoverageMapParser.Parse(project.RequirementCoverageMap);
-        foreach (var (key, title) in new[]
-                 {
-                     (CoverageGroupKey.Data, "Dữ liệu / danh mục chính"),
-                     (CoverageGroupKey.Rules, "Quy tắc nghiệp vụ")
-                 })
-        {
-            var known = coverage.FirstOrDefault(x => x.Key == key)?.Known ?? Array.Empty<string>();
-            if (known.Count == 0)
-                continue;
-            sb.AppendLine();
-            sb.AppendLine($"## Điều đã ghi nhận về «{title}»");
-            foreach (var k in known)
-                sb.AppendLine("- " + k);
-        }
+        CoverageMapParser.AppendKnownGroups(sb, CoverageMapParser.Parse(project.RequirementCoverageMap),
+            (CoverageGroupKey.Data, "Dữ liệu / danh mục chính"),
+            (CoverageGroupKey.Rules, "Quy tắc nghiệp vụ"));
 
         sb.AppendLine();
         sb.AppendLine("## Hội thoại");
-        foreach (var t in turns.Where(t => !ConversationTurnRenderer.CarriesNoRequirement(t)))
-            sb.AppendLine($"- {ConversationTurnRenderer.Render(t)}");
+        ConversationTurnRenderer.AppendRequirementTurns(sb, turns);
 
         return sb.ToString();
     }

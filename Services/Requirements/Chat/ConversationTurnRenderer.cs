@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Domain;
@@ -50,6 +51,18 @@ public static class ConversationTurnRenderer
     /// </para>
     /// </summary>
     public static bool CarriesNoRequirement(AgentConversation turn) => turn.OffTopic || IsFailureTurn(turn);
+
+    /// <summary>
+    /// Ghi các lượt CHỞ yêu cầu (bỏ lượt <see cref="CarriesNoRequirement"/>) vào ngữ cảnh gửi model, mỗi lượt một
+    /// dòng <c>- {Render}</c>. Đây là khuôn chung của mọi bản soạn ngầm từ hội thoại (bảng luồng, bảng báo cáo,
+    /// bảng phân quyền, bản thiết kế UX, mô hình dữ liệu, bản đồ bao phủ, tóm tắt hội thoại) — trước đây mỗi nơi
+    /// tự chép vòng lặp này, và một nơi quên phép lọc là lượt ⚠️ lọt lên model.
+    /// </summary>
+    public static void AppendRequirementTurns(StringBuilder sb, IEnumerable<AgentConversation> turns)
+    {
+        foreach (var t in turns.Where(t => !CarriesNoRequirement(t)))
+            sb.AppendLine($"- {Render(t)}");
+    }
 
     /// <summary>
     /// Nhãn vai + nội dung lượt, và với lượt BA có gợi ý thì kèm danh sách lựa chọn đã đưa ra (đánh số để
