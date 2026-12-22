@@ -73,9 +73,9 @@ public class WorkflowGateConcurrencyTests : IDisposable
         await using (var check = NewDb())
         {
             // Bên thua không được để lại task bước kế nào (seed có sẵn một task POC Completed) —
-            // task TechnicalDocs trùng là chính lỗi double-approve cũ.
+            // task ArchitectureDesign trùng là chính lỗi double-approve cũ.
             Assert.Equal(0, await check.AgentTasks.CountAsync(
-                t => t.WorkflowRunId == runId && t.Type == AgentTaskType.TechnicalDocs));
+                t => t.WorkflowRunId == runId && t.Type == AgentTaskType.ArchitectureDesign));
             // Trạng thái của bên thắng được giữ nguyên.
             Assert.Equal(WorkflowRunStatus.Queued, (await check.WorkflowRuns.FirstAsync(x => x.Id == runId)).Status);
         }
@@ -96,7 +96,7 @@ public class WorkflowGateConcurrencyTests : IDisposable
 
         await using (var check = NewDb())
             Assert.Equal(1, await check.AgentTasks.CountAsync(
-                t => t.WorkflowRunId == runId && t.Type == AgentTaskType.TechnicalDocs));
+                t => t.WorkflowRunId == runId && t.Type == AgentTaskType.ArchitectureDesign));
     }
 
     // Duyệt bản demo mở hàng đợi học từ ghi chú POC. Cổng duyệt chỉ BẬT CỜ (chạy đồng bộ trong request
@@ -179,12 +179,12 @@ public class WorkflowGateConcurrencyTests : IDisposable
 
         await using var db = NewDb();
 
-        // ApproveStage ở cổng POC enqueue bước kế (TechnicalDocs — vai BA) nên cần sẵn agent BA + model.
-        if (!await db.Agents.AnyAsync(a => a.RoleKey == AgentRoleKey.BusinessAnalyst))
+        // ApproveStage ở cổng POC enqueue bước kế (ArchitectureDesign — vai Tech Lead) nên cần sẵn agent Tech Lead + model.
+        if (!await db.Agents.AnyAsync(a => a.RoleKey == AgentRoleKey.TechLead))
         {
             var model = new AiModel { ModelId = "m", Endpoint = "http://localhost", ApiKey = "" };
             db.AiModels.Add(model);
-            db.Agents.Add(new Agent { RoleKey = AgentRoleKey.BusinessAnalyst, AiModelId = model.Id });
+            db.Agents.Add(new Agent { RoleKey = AgentRoleKey.TechLead, AiModelId = model.Id });
         }
 
         db.Projects.Add(new Project { Id = projectId, Name = "P" });

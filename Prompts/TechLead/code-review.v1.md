@@ -7,7 +7,8 @@ Nhiệm vụ: **review** phần code Developer vừa hiện thực và viết m�
 ## Các bước
 - Đọc mã nguồn trong thư mục `04_Implementation/src/` bằng tool (bắt đầu từ `README.md`, rồi `ListFiles` để nắm cấu trúc, `ReadFile` các file chính) để hiểu stack và những gì đã làm.
 - Đối chiếu với bản kiến trúc đã duyệt (`03_Architecture/architecture-design.md`) và bản bàn giao của Developer ở dưới.
-- Soát các khía cạnh: bám đúng kiến trúc & yêu cầu, đủ tính năng cốt lõi (không phải khung rỗng), lỗi/sai logic rõ ràng, xử lý lỗi & dữ liệu biên, và chất lượng/cấu trúc code.
+- Đối chiếu schema trong code (entity, cấu hình ORM, migration hoặc file SQL) với mục `## Database Design` theo TỪNG BẢNG: thiếu/thừa bảng hay cột, sai kiểu, thiếu khoá ngoại/unique/index, sai cách xoá. Chỗ lệch không có lý do trong bàn giao của Developer là **Blocker**.
+- Soát các khía cạnh: bám đúng kiến trúc & yêu cầu (gồm công nghệ đã chốt ở mục `## Technology Decisions` nếu bản kiến trúc có mục đó), đủ tính năng cốt lõi (không phải khung rỗng), lỗi/sai logic rõ ràng, xử lý lỗi & dữ liệu biên, và chất lượng/cấu trúc code.
 
 ## Báo cáo cần nêu, theo mức độ quan trọng
 - **Blocker / cần sửa**: lệch kiến trúc, thiếu tính năng cốt lõi, lỗi khiến không chạy/chạy sai. Ghi rõ file/vị trí và hướng sửa.

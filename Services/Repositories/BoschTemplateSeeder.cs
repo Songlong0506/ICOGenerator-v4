@@ -1,10 +1,11 @@
+using ICOGenerator.Localization;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Repositories;
 
 /// <summary>
 /// Đổ NỘI DUNG bộ khung chuẩn Bosch (cấu hình ở section <c>BoschTemplate</c>) vào các repo đích của
-/// project để làm skeleton cho bước Implementation, khi project chọn "Use Bosch Template".
+/// project để làm skeleton cho bước Architecture và Implementation, khi project chọn "Use Bosch Template".
 /// Backend → <c>04_Implementation/src/backend</c>; frontend → <c>04_Implementation/src/frontend</c>.
 ///
 /// <para>
@@ -29,6 +30,9 @@ public class BoschTemplateSeeder
     public const string BackendFolderName = "backend";
     public const string FrontendFolderName = "frontend";
 
+    private const string BackendUrlKey = "BoschTemplate:BackendRepoUrl";
+    private const string FrontendUrlKey = "BoschTemplate:FrontendRepoUrl";
+
     public BoschTemplateSeeder(IConfiguration configuration, WorkspacePathResolver workspacePathResolver)
     {
         _configuration = configuration;
@@ -38,7 +42,7 @@ public class BoschTemplateSeeder
     /// <summary>
     /// Đổ skeleton backend + frontend cho project (theo <paramref name="projectKey"/> — folder key
     /// duy nhất, xem <see cref="WorkspacePathResolver.GetWorkspaceFolder"/>). Trả về tóm tắt dạng đọc được.
-    /// Ném ngoại lệ nếu một lệnh clone đã cấu hình bị fail, để worker đánh dấu task thất bại rõ ràng
+    /// Ném ngoại lệ nếu repo đích còn trống mà chưa cấu hình URL template, hoặc lệnh clone bị fail, để worker đánh dấu task thất bại rõ ràng
     /// thay vì âm thầm cho Developer code vào skeleton rỗng.
     /// </summary>
     public async Task<string> SeedAsync(string projectKey, CancellationToken cancellationToken)
@@ -46,25 +50,37 @@ public class BoschTemplateSeeder
         var srcPath = _workspacePathResolver.GetImplementationSourcePath(projectKey);
         Directory.CreateDirectory(srcPath);
 
+        // Thiếu template thì dừng TRƯỚC khi clone bất cứ thứ gì, và nêu đủ mọi key còn thiếu trong một lần.
+        // Repo đích đã có code (dự án chạy tiếp trên repo sẵn có) thì không cần template.
+        var missing = new[]
+            {
+                (Key: BackendUrlKey, Folder: BackendFolderName),
+                (Key: FrontendUrlKey, Folder: FrontendFolderName)
+            }
+            .Where(t => string.IsNullOrWhiteSpace(_configuration[t.Key]) && !HasContent(Path.Combine(srcPath, t.Folder)))
+            .Select(t => t.Key)
+            .ToList();
+        if (missing.Count > 0)
+            throw new InvalidOperationException(
+                Loc.T("BoschTemplateSeeder.MissingTemplateUrl", string.Join(", ", missing)));
+
         var branch = _configuration["BoschTemplate:Branch"];
 
-        var backend = await CopyIfConfiguredAsync(
-            "BoschTemplate:BackendRepoUrl", Path.Combine(srcPath, BackendFolderName), branch, "backend", cancellationToken);
-        var frontend = await CopyIfConfiguredAsync(
-            "BoschTemplate:FrontendRepoUrl", Path.Combine(srcPath, FrontendFolderName), branch, "frontend", cancellationToken);
+        var backend = await CopyIfEmptyAsync(
+            BackendUrlKey, Path.Combine(srcPath, BackendFolderName), branch, "backend", cancellationToken);
+        var frontend = await CopyIfEmptyAsync(
+            FrontendUrlKey, Path.Combine(srcPath, FrontendFolderName), branch, "frontend", cancellationToken);
 
         return $"{backend} | {frontend}";
     }
 
-    private async Task<string> CopyIfConfiguredAsync(
+    private async Task<string> CopyIfEmptyAsync(
         string urlKey, string targetDir, string? branch, string label, CancellationToken cancellationToken)
     {
-        var url = _configuration[urlKey];
-        if (string.IsNullOrWhiteSpace(url))
-            return $"{label}: chưa cấu hình repo template ({urlKey}) — bỏ qua";
-
         if (HasContent(targetDir))
             return $"{label}: skeleton đã có sẵn — bỏ qua";
+
+        var url = _configuration[urlKey]!; // SeedAsync đã chặn ca trống
 
         Directory.CreateDirectory(targetDir);
 

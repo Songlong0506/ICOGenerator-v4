@@ -1,5 +1,7 @@
+using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Repositories;
+using ICOGenerator.Services.Workflows.TaskHandlers;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -7,9 +9,10 @@ namespace ICOGenerator.Tests.Artifacts;
 
 public class BoschTemplateSeederTests
 {
-    // No BoschTemplate:*RepoUrl configured → both skeletons are skipped and git is never invoked.
+    // Chưa cấu hình template mà repo đích còn trống → dừng rõ ràng, nêu đủ các key thiếu, thay vì để agent
+    // thiết kế và code vào một thư mục rỗng.
     [Fact]
-    public async Task SeedAsync_SkipsBoth_WhenNoTemplateReposConfigured()
+    public async Task SeedAsync_Throws_NamingEveryMissingKey_WhenTargetsAreEmpty()
     {
         using var root = new TempDir();
         var config = BuildConfig(new Dictionary<string, string?>
@@ -18,36 +21,46 @@ public class BoschTemplateSeederTests
         });
         var seeder = new BoschTemplateSeeder(config, new WorkspacePathResolver(config));
 
-        var summary = await seeder.SeedAsync("proj-key", CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => seeder.SeedAsync("proj-key", CancellationToken.None));
 
-        Assert.Contains("backend", summary);
-        Assert.Contains("frontend", summary);
-        Assert.Contains("bỏ qua", summary);
+        Assert.Contains("BoschTemplate:BackendRepoUrl", ex.Message);
+        Assert.Contains("BoschTemplate:FrontendRepoUrl", ex.Message);
     }
 
-    // A backend skeleton already on disk must be left untouched (so retries never clobber agent edits),
-    // and the seeder returns the "already present" note without invoking git.
+    // Repo đích đã có code thì giữ nguyên (retry không ghi đè code agent đã sửa) và không đòi URL template.
     [Fact]
-    public async Task SeedAsync_SkipsBackend_WhenSkeletonAlreadyPresent()
+    public async Task SeedAsync_KeepsExistingCode_AndNeedsNoTemplateUrl()
     {
         using var root = new TempDir();
         var config = BuildConfig(new Dictionary<string, string?>
         {
-            ["AgentWorkspace:RootPath"] = root.Path,
-            ["BoschTemplate:BackendRepoUrl"] = "https://example.com/backend.git"
+            ["AgentWorkspace:RootPath"] = root.Path
         });
         var resolver = new WorkspacePathResolver(config);
+        foreach (var folder in new[] { BoschTemplateSeeder.BackendFolderName, BoschTemplateSeeder.FrontendFolderName })
+        {
+            var dir = Path.Combine(resolver.GetImplementationSourcePath("proj-key"), folder);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "marker.txt"), "x");
+        }
 
-        var backendDir = Path.Combine(
-            resolver.GetImplementationSourcePath("proj-key"), BoschTemplateSeeder.BackendFolderName);
-        Directory.CreateDirectory(backendDir);
-        File.WriteAllText(Path.Combine(backendDir, "marker.txt"), "x");
-
-        var seeder = new BoschTemplateSeeder(config, resolver);
-        var summary = await seeder.SeedAsync("proj-key", CancellationToken.None);
+        var summary = await new BoschTemplateSeeder(config, resolver).SeedAsync("proj-key", CancellationToken.None);
 
         Assert.Contains("backend: skeleton đã có sẵn", summary);
+        Assert.Contains("frontend: skeleton đã có sẵn", summary);
     }
+
+    // Khung phải có từ bước Architecture (Tech Lead đọc nó), không đợi tới Implementation.
+    [Theory]
+    [InlineData(AgentTaskType.ArchitectureDesign, true, true)]
+    [InlineData(AgentTaskType.Implementation, true, true)]
+    [InlineData(AgentTaskType.PullRequest, true, false)]
+    [InlineData(AgentTaskType.PocPreview, true, false)]
+    [InlineData(AgentTaskType.ArchitectureDesign, false, false)]
+    [InlineData(AgentTaskType.Implementation, false, false)]
+    public void NeedsBoschTemplate_FromArchitectureOn_OnlyInBoschMode(AgentTaskType type, bool useBosch, bool expected) =>
+        Assert.Equal(expected, AgentRunTaskHandler.NeedsBoschTemplate(type, useBosch));
 
     private static IConfiguration BuildConfig(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();

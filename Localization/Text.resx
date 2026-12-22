@@ -2262,4 +2262,7 @@ Cần làm rõ</value>
   <data name="DesignPreparationService.DataModelMissing" xml:space="preserve">
     <value>Chưa soạn được trường dữ liệu cho {0} — tài liệu vẫn được soạn, trường sẽ được soạn lại ở lần bấm sau (hoặc anh/chị tự thêm ở «Xem bảng dữ liệu»).</value>
   </data>
+  <data name="BoschTemplateSeeder.MissingTemplateUrl" xml:space="preserve">
+    <value>Chưa cấu hình repo khung Bosch: {0}. Điền URL repo template (appsettings.json hoặc biến môi trường) rồi khởi động lại app và Thử lại bước này, hoặc chuyển Generation Mode sang "Let TechLead Define".</value>
+  </data>
 </root>

@@ -52,11 +52,14 @@ public static class DeliveryPipeline
         // của gateway) + SetPocScript(audit: true) + FixPocAndAudit cho mỗi vòng sửa — prompt nhắm ~8–10 bước. 18 là TRẦN, giữ rộng làm
         // dư địa cho model vẫn chia nhỏ hơn hướng dẫn, chứ không phải mức tiêu.
         new PipelineStep(WorkflowStageKey.PocPreview,         AgentRoleKey.Developer,       AgentTaskType.PocPreview,        PipelineInputSource.DesignSpec,     18),
-        // Sinh tài liệu kỹ thuật (BRD/SRS/FSD/UserStories) từ Product Brief + AI Design Spec đã duyệt.
+        // TẠM TẮT bước tài liệu kỹ thuật (BRD/SRS/FSD/UserStories) để đi thẳng từ POC sang kiến trúc và sinh code:
+        // không bước nào phía sau đọc bộ tài liệu này (Architecture nhận AI Design Spec, Implementation nhận
+        // output của Architecture). Handler, prompt và giá trị enum vẫn giữ — bật lại = bỏ comment dòng dưới.
         // BA chạy qua RequirementDocsService (đọc context project), không qua agent+prompt chung — vì vậy
         // MaxSteps ở đây không được tiêu thụ (worker xử lý nhánh riêng); InputSource giữ DesignSpec cho nhất quán.
-        new PipelineStep(WorkflowStageKey.TechnicalDocs,      AgentRoleKey.BusinessAnalyst, AgentTaskType.TechnicalDocs, PipelineInputSource.DesignSpec, 8),
-        new PipelineStep(WorkflowStageKey.ArchitectureDesign, AgentRoleKey.TechLead,        AgentTaskType.ArchitectureDesign, PipelineInputSource.DesignSpec,  8),
+        // new PipelineStep(WorkflowStageKey.TechnicalDocs,      AgentRoleKey.BusinessAnalyst, AgentTaskType.TechnicalDocs, PipelineInputSource.DesignSpec, 8),
+        // 12 bước: với khung Bosch, Tech Lead phải đọc skeleton thật trước khi viết bản thiết kế.
+        new PipelineStep(WorkflowStageKey.ArchitectureDesign, AgentRoleKey.TechLead,        AgentTaskType.ArchitectureDesign, PipelineInputSource.DesignSpec, 12),
         // Implementation sinh dự án thật nhiều file. Mỗi bước = 1 lần gọi LLM = 1 action, nên budget phải đủ rộng;
         // agent nên dùng WriteFiles (ghi nhiều file/lần) để khỏi tiêu hết bước cho từng file lẻ. Nếu vẫn cạn,
         // AgentRunService còn một lượt "chốt kết quả" cuối để giữ phần đã làm thay vì fail trắng.

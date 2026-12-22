@@ -18,7 +18,7 @@ User tạo Project
                  ├► Product Brief được chốt thành V{n}
                  ├► BA sinh AI Design Spec (bản kỹ thuật) ở một run nền riêng
                  └► Delivery Pipeline khởi động, chạy nền với CỔNG DUYỆT giữa mỗi bước:
-                      POC HTML → Tài liệu kỹ thuật (BRD/SRS/FSD/UserStories) → Kiến trúc
+                      POC HTML → Kiến trúc
                       → Code đầy đủ → Code Review → Testing (tự sửa lỗi khi FAIL) → Pull Request
 ```
 

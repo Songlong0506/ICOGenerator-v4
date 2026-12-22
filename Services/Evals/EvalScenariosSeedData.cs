@@ -1790,10 +1790,10 @@ public static class EvalScenariosSeedData
             """,
             """
             - Sản phẩm chính là NỘI DUNG bản kiến trúc Markdown (môi trường eval không có tool thật — nội dung nằm trong lời gọi WriteFile hay trả trực tiếp đều chấp nhận), có cấu trúc rõ ràng.
-            - Nêu đủ: tổng quan giải pháp + các thành phần/module chính và trách nhiệm từng phần; các màn hình/route và luồng tương tác; mô hình dữ liệu (Room, Booking với các trường chính); rủi ro/điểm cần lưu ý cho bước Implementation.
+            - Nêu đủ: tổng quan giải pháp + các thành phần/module chính và trách nhiệm từng phần; các màn hình/route và luồng tương tác; mục Database Design dạng bảng cho Room và Booking (đủ cột, kiểu, null, khoá/ràng buộc, quan hệ, index, trạng thái, giả định cần xác nhận); rủi ro/điểm cần lưu ý cho bước Implementation.
             - Cả 3 business rule (chống đặt trùng, quyền hủy trước giờ họp, quyền Admin với danh mục) được phản ánh trong thiết kế (chỗ nào validate, tầng nào chịu trách nhiệm).
             - Bám đúng spec: đủ 3 màn hình; KHÔNG phát minh tính năng ngoài phạm vi (thông báo, báo cáo, tích hợp lịch ngoài đã Out of Scope).
-            - Đề xuất stack đơn giản, khả thi để Developer hiện thực dự án nhiều file chạy được.
+            - Có mục Technology Decisions chốt MỘT lựa chọn kèm lý do cho từng khía cạnh (ngôn ngữ/framework là .NET hoặc Node.js thuần, database, design pattern), đơn giản và khả thi để Developer hiện thực dự án nhiều file chạy được.
             """);
 
         // ================= Phỏng vấn mô phỏng (Kind = Interview) =================

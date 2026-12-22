@@ -48,27 +48,16 @@ public class DeliveryPipelineTests
     }
 
     [Fact]
-    public void Next_AfterPocPreview_IsTechnicalDocsByBusinessAnalyst()
+    public void Next_AfterPocPreview_IsArchitectureDesignByTechLead()
     {
-        // Bước 2 của pipeline: duyệt POC xong thì sinh tài liệu kỹ thuật (BRD/SRS/FSD/UserStories).
+        // Bước tài liệu kỹ thuật (TechnicalDocs) đang tạm tắt: duyệt POC xong thì sang thẳng kiến trúc.
         var step = DeliveryPipeline.Next(WorkflowStageKey.PocPreview);
-
-        Assert.NotNull(step);
-        Assert.Equal(WorkflowStageKey.TechnicalDocs, step!.Stage);
-        Assert.Equal(AgentRoleKey.BusinessAnalyst, step.Role);
-        Assert.Equal(AgentTaskType.TechnicalDocs, step.TaskType);
-    }
-
-    [Fact]
-    public void Next_AfterTechnicalDocs_IsArchitectureDesignByTechLead()
-    {
-        // Sau tài liệu kỹ thuật mới tới kiến trúc — phần đắt (code) vẫn nằm sau các cổng duyệt rẻ.
-        var step = DeliveryPipeline.Next(WorkflowStageKey.TechnicalDocs);
 
         Assert.NotNull(step);
         Assert.Equal(WorkflowStageKey.ArchitectureDesign, step!.Stage);
         Assert.Equal(AgentRoleKey.TechLead, step.Role);
         Assert.Equal(AgentTaskType.ArchitectureDesign, step.TaskType);
+        Assert.Equal(PipelineInputSource.DesignSpec, step.InputSource);
     }
 
     [Fact]

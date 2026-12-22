@@ -2,6 +2,9 @@ using System.Net;
 using ICOGenerator.Data;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Requirements.Templates;
+using Markdig;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 using Microsoft.EntityFrameworkCore;
 
 namespace ICOGenerator.Application.Documents;
@@ -80,7 +83,8 @@ public class GetDocumentPreviewQuery
         if (!File.Exists(fullPath))
             return null;
 
-        var html = BuildHtml(fullPath, ReadWorkspaceContent(fullPath));
+        var content = ReadWorkspaceContent(fullPath);
+        var html = IsMarkdown(fullPath) ? RenderMarkdown(content) : BuildHtml(fullPath, content);
 
         if (string.IsNullOrWhiteSpace(html))
             html = "<p class=\"doc-empty\">No document yet</p>";
@@ -89,6 +93,46 @@ public class GetDocumentPreviewQuery
     }
 
     private const int PreviewChars = 12000;
+
+    // Tài liệu .md trong workspace (bản kiến trúc kèm Database Design, báo cáo review/test) là thứ người duyệt
+    // phải đọc TRỌN ở cổng duyệt, nên trần rộng hơn hẳn file code; trần này chỉ chặn file bất thường.
+    private const int MarkdownPreviewChars = 200_000;
+
+    // DisableHtml: nội dung do model viết và trang gán vào innerHTML — HTML thô phải hiện ra như chữ.
+    private static readonly MarkdownPipeline MarkdownPreviewPipeline =
+        new MarkdownPipelineBuilder().UsePipeTables().DisableHtml().Build();
+
+    private static bool IsMarkdown(string path) =>
+        Path.GetExtension(path).Equals(".md", StringComparison.OrdinalIgnoreCase);
+
+    internal static string RenderMarkdown(string content)
+    {
+        var document = Markdown.Parse(content, MarkdownPreviewPipeline);
+
+        // DisableHtml không chặn được liên kết "javascript:" và ảnh trỏ ra ngoài: chỉ giữ liên kết http(s) và neo
+        // trong trang, còn lại bỏ đích (chữ vẫn hiện).
+        foreach (var link in document.Descendants<LinkInline>())
+        {
+            var url = link.Url ?? string.Empty;
+            var safe = !link.IsImage
+                       && (url.StartsWith('#')
+                           || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                           || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
+            if (!safe)
+                link.Url = string.Empty;
+        }
+
+        // Autolink (<scheme:...>) là một loại inline riêng, cũng nhận mọi scheme.
+        foreach (var link in document.Descendants<AutolinkInline>())
+        {
+            if (!link.IsEmail
+                && !link.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                && !link.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                link.Url = string.Empty;
+        }
+
+        return document.ToHtml(MarkdownPreviewPipeline);
+    }
 
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -108,13 +152,14 @@ public class GetDocumentPreviewQuery
 
         try
         {
-            // Chỉ đọc đủ 12.000 ký tự (+1 để biết còn nữa không) thay vì cả file — preview không bao giờ hiện
+            // Chỉ đọc đủ trần (+1 để biết còn nữa không) thay vì cả file — preview không bao giờ hiện
             // quá ngần đó. StreamReader mặc định = cùng cách dò encoding/BOM với File.ReadAllText.
+            var limit = IsMarkdown(fullPath) ? MarkdownPreviewChars : PreviewChars;
             using var reader = new StreamReader(fullPath);
-            var buffer = new char[PreviewChars + 1];
+            var buffer = new char[limit + 1];
             var read = reader.ReadBlock(buffer, 0, buffer.Length);
-            return read > PreviewChars
-                ? new string(buffer, 0, PreviewChars) + "\n...[truncated]"
+            return read > limit
+                ? new string(buffer, 0, limit) + "\n...[truncated]"
                 : new string(buffer, 0, read);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

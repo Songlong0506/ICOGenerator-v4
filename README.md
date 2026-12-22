@@ -9,7 +9,7 @@ User tạo Project
        └► "Write Requirement" → Product Brief (ngôn ngữ đời thường, sửa được nhiều lần)
             └► "Approve" → AI Design Spec (bản kỹ thuật)
                  └► Delivery Pipeline chạy nền, CỔNG DUYỆT giữa mỗi bước:
-                      POC HTML → Tài liệu kỹ thuật → Kiến trúc → Code đầy đủ
+                      POC HTML → Kiến trúc → Code đầy đủ
                       → Code Review → Testing (tự sửa lỗi khi FAIL) → Pull Request
 ```
 

@@ -69,17 +69,27 @@ Pipeline là **dữ liệu khai báo** ở `Services/Workflows/DeliveryPipeline.
 |---|---|---|---|---|---|---|
 | 1 | `PocPreview` | Developer | `PocPreview` | AI Design Spec | 18, **nới theo số màn hình** của spec\*\* | `Developer/poc-preview.v1.md`; ở [định dạng spec](workspace-and-poc.md#định-dạng-spec-đặc-tả-màn-hình-ir) là `Developer/poc-preview-spec.v1.md` (cả khối UAT fix cũng nối sau prompt này) |
 |   | ↳ *cổng kịch bản nghiệm thu* | — | — | — | — | máy chạy bộ UAT, xem [Cổng kịch bản nghiệm thu](#cổng-kịch-bản-nghiệm-thu-poc-chỉ-tới-tay-người-dùng-khi-bộ-uat-đạt) |
-| 2 | `TechnicalDocs` | BA | `TechnicalDocs` | AI Design Spec | (8, không tiêu thụ*) | `BusinessAnalyst/technical-docs.v1.md` |
-| 3 | `ArchitectureDesign` | Tech Lead | `ArchitectureDesign` | AI Design Spec | 8 | `TechLead/architecture-design[-bosch].v1.md` |
-| 4 | `Implementation` | Developer | `Implementation` | Output bước trước | 40 | `Developer/implementation[-bosch].v1.md` |
+| 2 | `ArchitectureDesign` | Tech Lead | `ArchitectureDesign` | AI Design Spec | 12 | `TechLead/architecture-design[-bosch].v1.md` |
+| 3 | `Implementation` | Developer | `Implementation` | Output bước trước | 40 | `Developer/implementation[-bosch].v1.md` |
 |   | ↳ *cổng biên dịch* | — | — | — | — | máy chạy build, xem [Cổng biên dịch](#cổng-biên-dịch-implementation--buildfix) |
-| 5 | `CodeReview` | Tech Lead | `CodeReview` | Output bước trước | 12 | `TechLead/code-review.v1.md` |
-| 6 | `Testing` | Tester | `Testing` | Output bước trước | 8 | `Tester/testing.v1.md` |
-| 7 | `PullRequest` | Developer | `PullRequest` | Output bước trước | 6 | `Developer/pull-request.v1.md` |
+| 4 | `CodeReview` | Tech Lead | `CodeReview` | Output bước trước | 12 | `TechLead/code-review.v1.md` |
+| 5 | `Testing` | Tester | `Testing` | Output bước trước | 8 | `Tester/testing.v1.md` |
+| 6 | `PullRequest` | Developer | `PullRequest` | Output bước trước | 6 | `Developer/pull-request.v1.md` |
 
 \*\* Mọi vòng của POC đi agent loop (đường dựng một lượt `PocOneShotBuilder` đã gỡ vì lời gọi dài vượt trần thời gian của gateway). Prompt nhắm ~8–10 bước (gom 2–3 màn mỗi `AppendPocContent`, script tự audit, mỗi vòng sửa là một `FixPocAndAudit` — xem [workspace-and-poc.md](workspace-and-poc.md#dựng-poc-bằng-agent-nhiều-bước-gom-việc-vào-ít-lượt)), nhưng số call nối nội dung vẫn tăng theo số màn hình khi model không gom, nên trần ngân sách bước suy từ số màn hình spec khai báo — `DeliveryPipeline.PocStepBudget` (≈ `10 + 1.5×số màn hình`, trần `PocMaxStepsCeiling = 30`). Chỉ NỚI, không siết dưới con số khai báo: `MaxSteps` là trần chứ không phải mức tiêu.
 
-\* Bước TechnicalDocs **không** chạy qua agent + prompt chung: worker xử lý nhánh riêng, gọi `RequirementDocsService.GenerateTechnicalDocsAsync` (BA cần đọc context project) — sinh BRD/SRS/FSD/UserStories từ Product Brief + AI Design Spec đã duyệt.
+**Bước `TechnicalDocs` đang tạm tắt** (dòng của nó trong `DeliveryPipeline.Steps` được comment lại): duyệt POC xong là sang thẳng `ArchitectureDesign`. Không bước nào phía sau đọc BRD/SRS/FSD/UserStories, nên việc sinh code không bị ảnh hưởng. Handler (`TechnicalDocsTaskHandler` → `RequirementDocsService.GenerateTechnicalDocsAsync`, không qua agent + prompt chung), prompt `BusinessAnalyst/technical-docs.v1.md` và giá trị enum vẫn giữ; bật lại bằng cách bỏ comment dòng đó, giữa `PocPreview` và `ArchitectureDesign`. Đừng tắt/bật khi còn run dừng ở `TechnicalDocs`: stage không có trong `Steps` thì `Next` trả `null` và run bị coi là hoàn tất.
+
+**Bước Architecture làm gì tuỳ Generation Mode:**
+
+- *Use Bosch Template* — công nghệ đã chốt (.NET 8 + Angular). Bộ khung được đổ vào workspace **trước** bước này (`AgentRunTaskHandler.NeedsBoschTemplate`), Tech Lead đọc khung thật rồi ánh xạ yêu cầu vào từng tầng. Chưa cấu hình URL template thì task fail ngay ở đây — xem [workspace-and-poc.md](workspace-and-poc.md#khung-bosch--tải-source).
+- *Let TechLead Define* — Tech Lead chốt ngôn ngữ, database, design pattern, thư viện và cấu trúc thư mục ở mục `## Technology Decisions`; Developer làm đúng theo đó, Code Review đối chiếu lại. Ngôn ngữ giới hạn ở .NET hoặc Node.js thuần vì [cổng biên dịch](#cổng-biên-dịch-implementation--buildfix) chỉ chấm được hai loại này.
+
+Ở cả hai mode, bản kiến trúc bắt buộc có mục riêng `## Database Design` (quan hệ, từng bảng, index, bước chuyển trạng thái, vòng đời dữ liệu, giả định cần xác nhận; khung Bosch thêm phần thay đổi so với schema của khung). Đây là chỗ chốt database trước khi sinh code: chưa ổn thì **Request revision**, không cần một bước pipeline riêng vì database, API và phân quyền phụ thuộc nhau. Developer tạo schema đúng mục này, Code Review đối chiếu từng bảng.
+
+Người duyệt đọc bản kiến trúc ở danh sách tài liệu của Agent Dashboard (`03_Architecture`): `GetDocumentPreviewQuery` vẽ file `.md` trong workspace thành HTML (bảng thật, HTML thô bị vô hiệu) với trần 200.000 ký tự; các loại file khác vẫn là chữ thô, cắt ở 12.000.
+
+Developer đọc bản kiến trúc từ **file** `03_Architecture/architecture-design.md`, không chỉ từ `{{input}}`: sau một vòng chỉnh sửa, output của task mới nhất chỉ là danh sách thay đổi (theo `Shared/revision.v1.md`), không phải toàn bộ thiết kế.
 
 Ngoài chuỗi tuyến tính còn **hai** bước sửa lỗi, cả hai cố tình không nằm trong `Steps` vì chúng là CHU TRÌNH chứ không phải hand-off:
 
@@ -153,7 +163,7 @@ Implementation xong ──► CỔNG BUILD ──ĐỎ──► BuildFix (Develo
 (xem [workspace-and-poc.md](workspace-and-poc.md#repo-đích-của-dự-án)): `.sln` nông nhất → `dotnet build`
 (truyền TÊN FILE, vì thư mục hai `.csproj` thì `dotnet build` trần báo "found more than one project");
 không có `.sln` thì `.csproj`; `package.json` **có script `build` thật** thì `npm install` + `npm run build`.
-Dò bằng nội dung chứ không khai cứng vì prompt cho agent tự chọn stack, còn dự án khung Bosch luôn là
+Dò bằng nội dung chứ không khai cứng vì ở mode *Let TechLead Define* stack do Tech Lead chốt theo từng dự án, còn dự án khung Bosch luôn là
 .NET + Angular — một danh sách cứng sẽ hoặc chạy `dotnet build` trong cây Node, hoặc bỏ sót hẳn frontend.
 
 Ba kết luận, và **fail-open có chủ đích** ở hai trong ba:

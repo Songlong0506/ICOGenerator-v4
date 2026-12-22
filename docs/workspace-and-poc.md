@@ -389,7 +389,7 @@ reset ở giây ~305), và model ra ~135 token/giây — nên mỗi lượt gi�
 
 ## Khung Bosch & tải source
 
-- `Project.IsUseBoschTemplate = true` (mặc định) ⇒ `BoschTemplateSeeder` clone repo khung chuẩn (backend .NET + Angular) từ `BoschTemplate:BackendRepoUrl/FrontendRepoUrl` rồi **chép nội dung** (bỏ `.git`) vào repo đích làm skeleton (idempotent — thư mục đã có file ngoài `.git` thì bỏ qua; URL trống cũng bỏ qua). Pipeline dùng prompt bản `-bosch`.
+- `Project.IsUseBoschTemplate = true` (mặc định) ⇒ `BoschTemplateSeeder` clone repo khung chuẩn (backend .NET + Angular) từ `BoschTemplate:BackendRepoUrl/FrontendRepoUrl` rồi **chép nội dung** (bỏ `.git`) vào repo đích làm skeleton (idempotent — thư mục đã có file ngoài `.git` thì bỏ qua). Chạy từ bước **Architecture** để Tech Lead thiết kế trên khung thật, và lặp lại ở Implementation. Repo đích còn trống mà URL template chưa cấu hình ⇒ **ném lỗi** nêu key còn thiếu, thay vì để agent code vào thư mục rỗng. Pipeline dùng prompt bản `-bosch`.
 - **Tải code sinh ra**: `GET /Projects/DownloadSource?projectId=` — `ImplementationSourcePackager` nén `04_Implementation/src/` thành zip.
 
 ### Repo đích của dự án
@@ -403,7 +403,7 @@ Thư mục gốc workspace **không phải** git repo. Các repo nằm dưới `
 | Khung Bosch | `04_Implementation/src/backend` + `04_Implementation/src/frontend` | `Project.BackendGitUrl` / `FrontendGitUrl` |
 | Không dùng khung Bosch | `04_Implementation/src` (agent sinh cả cây code vào đây) | `Project.BackendGitUrl` |
 
-`ProjectRepositorySeeder` chạy **trước bước Implementation** và **một lần nữa ở bước Pull Request** để mỗi
+`ProjectRepositorySeeder` chạy **trước bước Implementation** (khung Bosch: từ bước Architecture, vì skeleton đổ vào repo đích) và **một lần nữa ở bước Pull Request** để mỗi
 repo đích: là git repo thật, có remote trỏ về repo CỦA DỰ ÁN, và có `user.name`/`user.email` để
 `git commit` không fail vì thiếu danh tính (chỉ đặt — `ICOGenerator` / `icogenerator@localhost` — khi máy
 chủ chưa cấu hình sẵn `git config --global user.name/user.email`). Clone dùng tài khoản Git của dự án nếu có
@@ -412,7 +412,7 @@ chủ chưa cấu hình sẵn `git config --global user.name/user.email`). Clone
 
 - Thư mục **trống** + đã có Git URL ⇒ `git clone` repo dự án. Nhánh feature mọc từ lịch sử của chính repo
   đích nên PR là một diff đọc được, không phải hai lịch sử không liên quan. Clone fail ⇒ **ném lỗi**, task
-  dừng ngay ở Implementation thay vì để agent sinh 40 file rồi mới phát hiện không có chỗ nào để bàn giao.
+  dừng ngay ở bước đó thay vì để agent sinh 40 file rồi mới phát hiện không có chỗ nào để bàn giao.
 - Thư mục **có sẵn file** nhưng chưa phải repo (workspace tạo trước cơ chế này) ⇒ `git init` **tại chỗ**,
   giữ nguyên code.
 - **Chưa có Git URL** ⇒ vẫn `git init` để commit được; cổng duyệt chỉ đòi URL ngay trước bước Pull Request

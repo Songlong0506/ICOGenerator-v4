@@ -43,6 +43,10 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
         _pipeline = pipeline;
     }
 
+    /// <summary>Bước nào cần bộ khung Bosch có sẵn trên đĩa trước khi agent chạy.</summary>
+    internal static bool NeedsBoschTemplate(AgentTaskType taskType, bool useBoschTemplate) =>
+        useBoschTemplate && taskType is (AgentTaskType.ArchitectureDesign or AgentTaskType.Implementation);
+
     public async Task HandleAsync(AgentTaskContext context, CancellationToken cancellationToken)
     {
         var (scope, db, task, notifier, gateProgress) = context;
@@ -175,12 +179,18 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
         // Nhánh đích + tài khoản Git của dự án (popup Config delivery) — dùng chung cho seeder và GitTools.
         var gitSettings = ProjectGitSettings.From(project);
 
-        // DỰNG repo (git init/clone + remote + danh tính commit) thì chỉ ở bước Implementation (agent
-        // sắp ghi code vào đó) và kiểm lại ở bước Pull Request — hai lý do cho lần kiểm thứ hai:
+        // Khung Bosch phải có trên đĩa TỪ bước Architecture: Tech Lead ánh xạ yêu cầu vào đúng khung đó nên
+        // phải đọc được nó. Bước Implementation chạy lại y hệt (idempotent) cho run đã qua Architecture
+        // trước khi có luật này.
+        var seedBoschTemplate = NeedsBoschTemplate(task.Type, useBoschTemplate);
+
+        // DỰNG repo (git init/clone + remote + danh tính commit) ở bước đầu tiên đụng tới thư mục code —
+        // Architecture với khung Bosch (skeleton đổ VÀO repo đích nên repo phải có trước), Implementation với
+        // dự án thường — và kiểm lại ở bước Pull Request. Hai lý do cho lần kiểm cuối:
         // workspace tạo trước khi có cơ chế này chưa có repo nào, và Git URL chỉ bị cổng duyệt đòi ở
         // ngay trước bước PR nên nó có thể vừa mới được điền sau khi code đã sinh xong. Seeder
         // idempotent nên lần hai gần như miễn phí.
-        if (task.Type is AgentTaskType.Implementation or AgentTaskType.PullRequest)
+        if (seedBoschTemplate || task.Type is AgentTaskType.Implementation or AgentTaskType.PullRequest)
         {
             var workspaceKey = WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name);
 
@@ -191,10 +201,10 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
             scope.ServiceProvider.GetRequiredService<GitTools>().SetProjectGit(gitSettings);
             _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.12", repoSummary));
 
-            // Bosch template: đổ bộ khung chuẩn (.NET + Angular) vào repo còn TRỐNG, để bước
-            // Implementation code THÊM vào skeleton thay vì dựng khung từ đầu. Chạy SAU seeder repo:
+            // Bosch template: đổ bộ khung chuẩn (.NET + Angular) vào repo còn TRỐNG, để Tech Lead thiết kế
+            // trên khung thật và bước Implementation code THÊM vào skeleton thay vì dựng khung từ đầu. Chạy SAU seeder repo:
             // skeleton là nội dung đổ vào repo của dự án, không phải repo thay thế nó.
-            if (task.Type == AgentTaskType.Implementation && useBoschTemplate)
+            if (seedBoschTemplate)
             {
                 _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.13"));
                 var seedSummary = await scope.ServiceProvider.GetRequiredService<BoschTemplateSeeder>()

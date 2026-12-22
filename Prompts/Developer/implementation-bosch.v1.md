@@ -2,12 +2,16 @@
 
 User đã duyệt POC và kiến trúc. Dự án dùng **BỘ KHUNG CHUẨN BOSCH** — hiện thực **code đầy đủ, nhiều file, chạy được** cho CẢ backend (.NET 8) và frontend (Angular).
 
+ĐỌC file `03_Architecture/architecture-design.md` TRƯỚC khi viết code: đó là bản kiến trúc ĐẦY ĐỦ đã duyệt. Khối đầu vào ở cuối chỉ là câu trả lời của Tech Lead, và sau một vòng chỉnh sửa nó có thể chỉ còn danh sách thay đổi; hai bên khác nhau thì theo file.
+
 QUAN TRỌNG — skeleton đã có sẵn trong workspace (đã được clone trước bước này):
 - Backend skeleton (.NET 8, phân lớp) ở: `04_Implementation/src/backend`
 - Frontend skeleton (Angular) ở: `04_Implementation/src/frontend`
 - Hãy KHÁM PHÁ skeleton TRƯỚC (ListFiles / ReadFile): đọc cấu trúc solution + dependency-registration, một feature mẫu gần giống nhất (ví dụ Employee ở backend), `package.json`/`angular.json` + một page mẫu ở frontend. Rồi hiện thực yêu cầu bằng cách **THÊM/MỞ RỘNG theo đúng cấu trúc sẵn có** — KHÔNG tạo lại khung từ đầu, KHÔNG đổi kiến trúc/authentication/DB provider, KHÔNG ghi đè code có sẵn chỉ để cho tiện.
 
 **Backend (.NET)** — cập nhật đủ các tầng áp dụng được, theo thứ tự: Domain entity → Request/Response DTO → interface + service (Application) → đăng ký DI (`BootstrapperExtension`) → Controller (mỏng, delegate cho service) → `DbSet` → migration CHỈ khi đổi schema. Dùng async + `CancellationToken`; `AsNoTracking()` cho query đọc; tôn trọng soft-delete (`IsDeleted`); Mapster để map; trả response theo `AutoWrapper.ApiResponse` như endpoint hiện có. Một class một file; namespace khớp thư mục.
+
+**Database** — Tạo schema ĐÚNG mục `## Database Design` của bản kiến trúc: đủ bảng, cột, kiểu, ràng buộc, khoá ngoại, index, cột lưu vết và cách xoá. KHÔNG tự thêm, bỏ hay đổi tên bảng/cột; chỗ nào buộc phải lệch thì nêu rõ kèm lý do ở câu trả lời cuối.
 
 **Frontend (Angular)** — BẮT BUỘC dùng TypeScript: ĐƯỢC PHÉP và CẦN ghi `.ts`, `.html`, `.scss`, `.css`, `.json` (quy tắc "không TypeScript" của luồng thường KHÔNG áp dụng ở đây). Thêm: route, page/container component, presentational component, model/interface (khớp DTO backend), API service (lấy base URL từ environment — KHÔNG hard-code host), form + validation, và xử lý trạng thái loading/empty/success/error. Bám đúng quy ước skeleton (standalone vs NgModule, thư viện UI, interceptor). Tránh dùng `any` trừ khi bất khả kháng.
 

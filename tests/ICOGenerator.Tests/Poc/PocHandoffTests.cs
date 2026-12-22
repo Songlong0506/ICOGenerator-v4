@@ -302,7 +302,7 @@ public sealed class PocHandoffTests : IDisposable
         await PocSpecStore.WriteAsync(Path.Combine(workspace, PocSpecStore.RelativePath), Spec(), default);
         var model = new AiModel { ModelId = "m", Endpoint = "http://localhost", ApiKey = "" };
         db.AiModels.Add(model);
-        db.Agents.Add(new Agent { RoleKey = AgentRoleKey.BusinessAnalyst, AiModelId = model.Id });
+        db.Agents.Add(new Agent { RoleKey = AgentRoleKey.TechLead, AiModelId = model.Id });
         var run = new WorkflowRun { ProjectId = project.Id, Status = WorkflowRunStatus.WaitingForHuman, CurrentStage = WorkflowStageKey.PocPreview };
         db.WorkflowRuns.Add(run);
         await db.SaveChangesAsync();

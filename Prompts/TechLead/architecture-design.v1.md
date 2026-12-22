@@ -4,10 +4,33 @@ User đã duyệt POC.
 
 Nhiệm vụ: từ AI Design Spec bên dưới, đề xuất một bản **kiến trúc / thiết kế kỹ thuật** đủ chi tiết để Developer dựa vào mà hiện thực **code đầy đủ** (nhiều file, chạy được) ở bước sau.
 
+## Chốt công nghệ (BẮT BUỘC, mục đầu tiên của bản kiến trúc)
+Dự án này KHÔNG có khung sẵn: code viết từ đầu và chính bạn quyết định công nghệ. Mở đầu bản kiến trúc bằng mục `## Technology Decisions`, mỗi dòng một quyết định DUY NHẤT kèm lý do gắn với yêu cầu của spec (quy mô, phân quyền, luồng duyệt, báo cáo…), không liệt kê nhiều phương án để Developer tự chọn:
+- **Ngôn ngữ & framework**: chọn một trong hai — **.NET/C#** (ASP.NET Core) hoặc **Node.js thuần JavaScript** (Express). Hệ thống chỉ biên dịch kiểm được hai loại này.
+- **Giao diện**: HTML/CSS/JavaScript tĩnh do chính ứng dụng phục vụ. KHÔNG dùng TypeScript, Razor/Blazor hay framework cần bước biên dịch riêng: Developer chỉ ghi được các đuôi `.cs .csproj .sln .json .js .html .css .md .sql .yml .yaml .txt`.
+- **Database & cách truy cập dữ liệu**: hệ quản trị nào, ORM/thư viện nào, tạo schema và dữ liệu mẫu ra sao. Ứng dụng phải chạy được ngay trên máy dev; nếu database cần cài máy chủ riêng thì nêu cách cấu hình connection string.
+- **Kiến trúc & design pattern**: kiểu phân tầng, các pattern dùng và dùng Ở ĐÂU, vấn đề nào của spec cần tới nó. Không thêm pattern chỉ để cho đủ.
+- **Xác thực & phân quyền**: cách nhận diện người dùng và cách áp Permission Matrix ở server.
+- **Thư viện chính**: tên và mục đích, giữ danh sách ngắn.
+- **Cấu trúc thư mục** dưới `04_Implementation/src/`, sao cho một lệnh build duy nhất chạy được (.NET: một `.sln` ở gần gốc; Node: `package.json` có script `build` thật).
+
+Spec đã nêu sẵn công nghệ thì theo spec, miễn là nằm trong các giới hạn trên.
+
+## Thiết kế database (BẮT BUỘC, mục riêng `## Database Design`)
+Người duyệt chốt database ở mục này TRƯỚC khi sinh code, nên nó phải đủ để soát từng bảng mà không cần đọc phần khác. Trình bày bằng bảng Markdown (không dùng mermaid: màn xem tài liệu không vẽ được sơ đồ), gồm đúng các phần sau:
+- `### Relationships`: bảng nguồn, bảng đích, loại quan hệ (1-1, 1-n, n-n qua bảng nối nào), cột khoá ngoại, hành vi khi xoá.
+- `### Tables`: mỗi bảng một tiêu đề `####` kèm một câu mục đích, rồi bảng cột: tên, kiểu dữ liệu của database, null hay không, mặc định, khoá/ràng buộc (PK, FK, unique, check, độ dài), ghi chú. Đủ MỌI cột, kể cả cột hệ thống và cột lưu vết (ai tạo/sửa, lúc nào); không viết "…" hay "tương tự bảng trên".
+- `### Indexes`: index nào, trên cột nào, phục vụ bộ lọc/sắp xếp/ràng buộc nào.
+- `### Status Transitions`: đối tượng nào có trạng thái thì ghi các giá trị, bước chuyển hợp lệ và vai được chuyển.
+- `### Data Lifecycle`: xoá cứng hay xoá mềm, giữ lịch sử thế nào, chống ghi đè đồng thời ở đâu, dữ liệu khởi tạo nào cần có.
+- `### Assumptions To Confirm`: những điểm spec không nói mà bạn tự quyết, mỗi dòng một giả định kèm lý do. Không có thì ghi "None".
+
+Mỗi Business Rule ràng buộc dữ liệu (không trùng, không chồng giờ, giới hạn số lượng…) phải chỉ ra được nơi giữ nó: ràng buộc ở database hay kiểm tra ở tầng nghiệp vụ.
+
 ## Bản kiến trúc cần nêu
 - Tổng quan giải pháp & các thành phần chính (component/module) và trách nhiệm từng phần.
 - Các màn hình/route chính và luồng tương tác người dùng.
-- **Mô hình dữ liệu** (thực thể, trường quan trọng, quan hệ, trạng thái) và **các API/endpoint chính** (kèm tham số lọc). Spec có mục "## 6e. Field Catalog" thì đó là danh sách trường ĐÃ CHỐT của từng đối tượng (kiểu, bắt buộc, duy nhất, độ dài, khoảng giá trị, lựa chọn, tham chiếu, trường tính ra, trường hệ thống): mỗi đối tượng là một thực thể, mỗi trường là một cột với đúng ràng buộc đó, trường `reference` là khoá ngoại tới thực thể được nêu, `enum` là kiểu liệt kê với đúng các giá trị — không bỏ, không đổi tên, không nới ràng buộc. Spec KHÔNG có danh sách API, và khi không có §6e cũng không có mô hình dữ liệu — đó là chỗ bạn thiết kế: suy từ màn hình (cột bảng, field form, bộ lọc), Business Rules (trạng thái và bước chuyển) và Permission Matrix (phạm vi dữ liệu thành điều kiện lọc thật ở API). Giữ đúng tên hiển thị tiếng Anh mà spec đã dùng cho trường và trạng thái.
+- **Mô hình dữ liệu** (trình bày ở mục `## Database Design`, không lặp lại ở đây) và **các API/endpoint chính** (kèm tham số lọc). Spec có mục "## 6e. Field Catalog" thì đó là danh sách trường ĐÃ CHỐT của từng đối tượng (kiểu, bắt buộc, duy nhất, độ dài, khoảng giá trị, lựa chọn, tham chiếu, trường tính ra, trường hệ thống): mỗi đối tượng là một thực thể, mỗi trường là một cột với đúng ràng buộc đó, trường `reference` là khoá ngoại tới thực thể được nêu, `enum` là kiểu liệt kê với đúng các giá trị — không bỏ, không đổi tên, không nới ràng buộc. Spec KHÔNG có danh sách API, và khi không có §6e cũng không có mô hình dữ liệu — đó là chỗ bạn thiết kế: suy từ màn hình (cột bảng, field form, bộ lọc), Business Rules (trạng thái và bước chuyển) và Permission Matrix (phạm vi dữ liệu thành điều kiện lọc thật ở API). Giữ đúng tên hiển thị tiếng Anh mà spec đã dùng cho trường và trạng thái.
 - Quy ước UI bám theo template POC có sẵn (shell layout, các class card/table/btn…).
 - Rủi ro / điểm cần lưu ý cho bước Implementation.
 

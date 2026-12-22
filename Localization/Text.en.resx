@@ -1469,4 +1469,7 @@
   <data name="TestAiModelPromptCacheUseCase.NotAvailable" xml:space="preserve">
     <value>n/a</value>
   </data>
+  <data name="BoschTemplateSeeder.MissingTemplateUrl" xml:space="preserve">
+    <value>The Bosch template repository is not configured: {0}. Set the template repo URL (appsettings.json or environment variables), restart the app and retry this step, or switch Generation Mode to "Let TechLead Define".</value>
+  </data>
 </root>

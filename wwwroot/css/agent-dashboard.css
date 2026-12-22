@@ -96,9 +96,9 @@
 .doc-render h3 { font-size: 17px; margin: 16px 0 8px; font-weight: 700; }
 .doc-render h4, .doc-render h5, .doc-render h6 { font-size: 15px; margin: 14px 0 6px; font-weight: 700; }
 .doc-render p { margin: 8px 0; }
-.doc-render table.doc-table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13px; }
-.doc-render table.doc-table td { border: 1px solid var(--slate-300); padding: 8px 12px; vertical-align: top; text-align: left; }
-.doc-render table.doc-table tr:first-child td { background: var(--slate-100); font-weight: 600; }
+.doc-render table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13px; }
+.doc-render th, .doc-render td { border: 1px solid var(--slate-300); padding: 8px 12px; vertical-align: top; text-align: left; }
+.doc-render th, .doc-render table.doc-table tr:first-child td { background: var(--slate-100); font-weight: 600; }
 .doc-empty, .doc-loading { color: var(--slate-400); font-style: italic; }
 
 .activity-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; font-size: 13px; color: var(--slate-600); }
