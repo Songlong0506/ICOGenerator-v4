@@ -8,7 +8,6 @@ using ICOGenerator.Services.Budget;
 using ICOGenerator.Services.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using ICOGenerator.Application.Poc;
 using ICOGenerator.Application.Documents;
 using ICOGenerator.Application.Workflows;
 using ICOGenerator.Services.Requirements.Chat;
@@ -55,8 +54,7 @@ public class RequirementsController : Controller
     private readonly ChangeScreenPatternUseCase _changeScreenPatternUseCase;
     private readonly GetDataModelQuery _getDataModelQuery;
     private readonly BAChatTurnTracker _chatTurnTracker;
-    private readonly PocAcceptanceGate _pocAcceptanceGate;
-    private readonly IProjectAccessGuard _projectAccessGuard;
+    private readonly RequirementChatWriteGate _chatWriteGate;
     private readonly ILogger<RequirementsController> _logger;
 
     // SSE frames are hand-serialized, so match the camelCase the polling JSON (and client) already use.
@@ -97,8 +95,7 @@ public class RequirementsController : Controller
        ChangeScreenPatternUseCase changeScreenPatternUseCase,
        GetDataModelQuery getDataModelQuery,
        BAChatTurnTracker chatTurnTracker,
-       PocAcceptanceGate pocAcceptanceGate,
-       IProjectAccessGuard projectAccessGuard,
+       RequirementChatWriteGate chatWriteGate,
        ILogger<RequirementsController> logger)
     {
         _getRequirementWorkspaceQuery = getRequirementWorkspaceQuery;
@@ -130,19 +127,15 @@ public class RequirementsController : Controller
         _changeScreenPatternUseCase = changeScreenPatternUseCase;
         _getDataModelQuery = getDataModelQuery;
         _chatTurnTracker = chatTurnTracker;
-        _pocAcceptanceGate = pocAcceptanceGate;
-        _projectAccessGuard = projectAccessGuard;
+        _chatWriteGate = chatWriteGate;
         _logger = logger;
     }
 
-    // CHỈ CHỦ PROJECT GHI ĐƯỢC VÀO HỘI THOẠI BA. [RequireProjectAccess] cho người có ProjectsViewAll
-    // (Admin/TeamDev…) vào trang của project bất kỳ — họ vẫn XEM được hội thoại, nhưng dù được gán đủ mọi
-    // quyền cũng không chat thay chủ. Áp cho đúng bốn cửa ghi vào transcript — cùng phạm vi với khoá nghiệm
-    // thu: ChatStream (gửi/thử lại/sửa/soạn lại), UploadSource (📎), ReviseBrief (ghi chú trên Brief), NewChat.
-    private Task<bool> IsChatOwnerAsync(Guid projectId) =>
-        _projectAccessGuard.IsProjectOwnerAsync(User, projectId, HttpContext.RequestAborted);
-
-    private static string ChatOwnerOnlyMessage => Loc.T("RequirementsController.ChatOwnerOnly");
+    // Chỉ chủ project ghi được vào hội thoại BA, và không ghi được khi bản demo đã nghiệm thu — hai luật nằm ở
+    // RequirementChatWriteGate, áp cho đúng các cửa ghi vào transcript: ChatStream (gửi/thử lại/sửa/soạn lại),
+    // UploadSource (📎), ChangeScreenPattern, ReviseBrief (ghi chú trên Brief), NewChat.
+    private Task<ChatWriteDenial> ChatWriteDenialAsync(Guid projectId) =>
+        _chatWriteGate.CheckAsync(User, projectId, HttpContext.RequestAborted);
 
     // Mọi action của controller này đều thao tác trong phạm vi MỘT project/tài liệu nên đều mang
     // [RequireProjectAccess] — chặn truy cập chéo (user thường chỉ được đụng project mình tạo; xem
@@ -156,8 +149,8 @@ public class RequirementsController : Controller
         if (result == null)
             return RedirectToAction("Index", "Projects");
 
-        // Người xem chéo (ProjectsViewAll) vào được trang nhưng chỉ ĐỌC hội thoại — xem IsChatOwnerAsync.
-        return View(result with { CanChat = await IsChatOwnerAsync(projectId) });
+        // Người xem chéo (ProjectsViewAll) vào được trang nhưng chỉ ĐỌC hội thoại — xem RequirementChatWriteGate.
+        return View(result with { CanChat = await _chatWriteGate.IsOwnerAsync(User, projectId, HttpContext.RequestAborted) });
     }
 
     // Chat BA dạng STREAMING — đường ghi DUY NHẤT của khung chat: một request POST xử lý trọn lượt chat
@@ -187,24 +180,17 @@ public class RequirementsController : Controller
         // dưới, nên gọi tên nhóm đó một lần ở đây thay vì lặp `retry || regenerate` ở ba chỗ.
         var rerunsExistingTurn = retry || regenerate;
 
-        // CHỈ CHỦ PROJECT được chat — chặn trước khi mở stream (403 chứ không phải frame done, cùng lý do
-        // với khoá nghiệm thu ngay dưới).
-        if (!await IsChatOwnerAsync(projectId))
-        {
-            Response.StatusCode = StatusCodes.Status403Forbidden;
-            Response.ContentType = "text/plain; charset=utf-8";
-            await Response.WriteAsync(ChatOwnerOnlyMessage, HttpContext.RequestAborted);
-            return;
-        }
-
-        // KHOÁ SAU NGHIỆM THU: bản demo đã được "Approve POC" thì hội thoại đứng yên cho tới khi người
-        // dùng bấm "Withdraw Approve" (xem PocAcceptanceGate). Chặn TRƯỚC khi mở stream — trả 409 chứ
+        // CHỈ CHỦ PROJECT được chat (403), và KHOÁ SAU NGHIỆM THU: bản demo đã được "Approve POC" thì hội thoại
+        // đứng yên cho tới khi người dùng bấm "Withdraw Approve" (409). Chặn TRƯỚC khi mở stream — trả mã lỗi chứ
         // không phải một frame done, vì client coi mọi frame done là "lượt đã chạy" và sẽ ghi nó vào màn hình.
-        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
+        var denial = await ChatWriteDenialAsync(projectId);
+        if (denial != ChatWriteDenial.None)
         {
-            Response.StatusCode = StatusCodes.Status409Conflict;
+            Response.StatusCode = denial == ChatWriteDenial.NotOwner
+                ? StatusCodes.Status403Forbidden
+                : StatusCodes.Status409Conflict;
             Response.ContentType = "text/plain; charset=utf-8";
-            await Response.WriteAsync(PocAcceptanceGate.LockedMessage, HttpContext.RequestAborted);
+            await Response.WriteAsync(RequirementChatWriteGate.MessageFor(denial), HttpContext.RequestAborted);
             return;
         }
 
@@ -438,15 +424,10 @@ public class RequirementsController : Controller
     {
         // Đính kèm tài liệu là nút 📎 NGAY TRONG khung chat và kết thúc bằng một lượt BA đọc/tóm tắt
         // (AcknowledgeSourcesAsync) — cùng phạm vi khoá với ô nhập bên cạnh nó.
-        if (!await IsChatOwnerAsync(projectId))
+        var denial = await ChatWriteDenialAsync(projectId);
+        if (denial != ChatWriteDenial.None)
         {
-            TempData["Error"] = ChatOwnerOnlyMessage;
-            return RedirectToAction(nameof(Index), new { projectId });
-        }
-
-        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
-        {
-            TempData["Error"] = PocAcceptanceGate.LockedMessage;
+            TempData["Error"] = RequirementChatWriteGate.MessageFor(denial);
             return RedirectToAction(nameof(Index), new { projectId });
         }
 
@@ -606,11 +587,9 @@ public class RequirementsController : Controller
     [RequireProjectAccess(Denial = ProjectAccessDenial.JsonError)]
     public async Task<IActionResult> ChangeScreenPattern(Guid projectId, [FromForm] Guid documentId, [FromForm] string screenId, [FromForm] string pattern)
     {
-        if (!await IsChatOwnerAsync(projectId))
-            return Json(new { ok = false, error = ChatOwnerOnlyMessage });
-
-        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
-            return Json(new { ok = false, error = PocAcceptanceGate.LockedMessage });
+        var denial = await ChatWriteDenialAsync(projectId);
+        if (denial != ChatWriteDenial.None)
+            return Json(new { ok = false, error = RequirementChatWriteGate.MessageFor(denial) });
 
         var result = await _changeScreenPatternUseCase.ExecuteAsync(projectId, documentId, screenId, pattern, HttpContext.RequestAborted);
         return result.Pattern.Length > 0
@@ -633,11 +612,9 @@ public class RequirementsController : Controller
         // Ghi chú trên bản xem trước Brief đi vào ĐÚNG transcript mà khung chat ghi (một lượt user rồi
         // chạy lại vòng soạn draft), nên nó nằm trong cùng phạm vi khoá — bỏ sót là để hở một cửa ghi
         // ngay cạnh cửa vừa khoá.
-        if (!await IsChatOwnerAsync(projectId))
-            return Json(new { ok = false, error = ChatOwnerOnlyMessage });
-
-        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
-            return Json(new { ok = false, error = PocAcceptanceGate.LockedMessage });
+        var denial = await ChatWriteDenialAsync(projectId);
+        if (denial != ChatWriteDenial.None)
+            return Json(new { ok = false, error = RequirementChatWriteGate.MessageFor(denial) });
 
         List<BriefNote> notes;
         try
@@ -771,15 +748,10 @@ public class RequirementsController : Controller
     {
         // Mở hội thoại mới cũng là GHI vào hội thoại — khoá sau nghiệm thu chặn luôn, nếu không thì
         // "chat bị khoá" chỉ đúng với ô nhập còn nút này vẫn xoá sạch được ngữ cảnh đang khoá.
-        if (!await IsChatOwnerAsync(projectId))
+        var denial = await ChatWriteDenialAsync(projectId);
+        if (denial != ChatWriteDenial.None)
         {
-            TempData["Error"] = ChatOwnerOnlyMessage;
-            return RedirectToAction(nameof(Index), new { projectId });
-        }
-
-        if (await _pocAcceptanceGate.IsLockedAsync(projectId, HttpContext.RequestAborted))
-        {
-            TempData["Error"] = PocAcceptanceGate.LockedMessage;
+            TempData["Error"] = RequirementChatWriteGate.MessageFor(denial);
             return RedirectToAction(nameof(Index), new { projectId });
         }
 

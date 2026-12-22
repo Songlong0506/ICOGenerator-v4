@@ -468,6 +468,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<GetDocumentDownloadQuery>();
         services.AddScoped<GenerateRequirementDraftUseCase>();
         services.AddScoped<ChatWithBAUseCase>();
+        services.AddScoped<RequirementChatWriteGate>();
         services.AddScoped<RetryBAChatTurnUseCase>();
         services.AddScoped<EditLastBAChatMessageUseCase>();
         services.AddScoped<RegenerateBAChatReplyUseCase>();

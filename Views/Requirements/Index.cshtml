@@ -32,7 +32,7 @@
     // Nút «Xem bảng dữ liệu» + popup của nó: quyền gác hai endpoint DataModel / ConfirmDataModel.
     var canEditDataModel = await Permissions.HasPermissionAsync(User, AppPermission.RequirementsManage);
     // CHỈ CHỦ PROJECT CHAT ĐƯỢC: người xem chéo (ProjectsViewAll — Admin/TeamDev…) chỉ đọc hội thoại, dù được
-    // gán đủ quyền. Server chặn thật ở RequirementsController.IsChatOwnerAsync; ở đây chỉ để ô nhập và các nút
+    // gán đủ quyền. Server chặn thật ở RequirementChatWriteGate; ở đây chỉ để ô nhập và các nút
     // ghi vào hội thoại hiện rõ là không dùng được. chatLocked = mọi lý do khiến hội thoại không nhận thay đổi.
     var readOnlyChat = !Model.CanChat;
     var chatLocked = pocLocked || readOnlyChat;

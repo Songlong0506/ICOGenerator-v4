@@ -587,11 +587,12 @@ Bấm Approve là **chốt nội dung lại**: từ lúc đó cả hai phía đ�
 | Bị khoá | Endpoint |
 |---|---|
 | Chat BA, mở chat mới, đính kèm tài liệu cho BA | `ChatStream`, `NewChat`, `UploadSource` |
-| Ghi chú trên bản xem trước Product Brief (ghi vào cùng transcript) | `ReviseBrief` |
+| Ghi chú trên bản xem trước Product Brief (ghi vào cùng transcript), đổi dạng một màn trên tab Trực quan | `ReviseBrief`, `ChangeScreenPattern` |
 | Ghim / thu hồi / mở lại ghi chú POC, kể cả qua link chia sẻ | `AddPocComment`, `WithdrawPocComment`, `ReopenPocComment`, `poc-share/{token}/comments` (+ `/send`, `/{id}/delete` của khách) |
 | Gửi ghi chú đi xử lý (khởi động vòng sửa POC hoặc vòng sửa tài liệu) | `DispatchPocFeedback` |
 
-Chốt nằm ở **tầng use case** (`PocAcceptanceGate`), không ở controller và càng không ở JavaScript: đường
+Chốt nằm ở **tầng Application** (`PocAcceptanceGate`; phía Requirements đi qua `RequirementChatWriteGate`, gộp
+luật chủ project với khoá này), không ở controller và càng không ở JavaScript: đường
 ghim ghi chú có cửa thứ hai là link chia sẻ cho khách ẩn danh — khách không thấy nút khoá nào, nên khoá
 chỉ ở giao diện là khoá giả. Giao diện (ô nhập `disabled`, biển báo trên khung chat, ẩn nút "Báo lỗi kịch
 bản", `data-annotatable="false"` cho bản draft) chỉ để người dùng biết **vì sao** không gõ được thay vì gõ
