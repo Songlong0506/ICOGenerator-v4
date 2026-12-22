@@ -356,22 +356,4 @@ public static partial class UxDataModelBuilder
         var prefix = words.Count == 1 ? words[0][..Math.Min(4, words[0].Length)] : string.Concat(words.Select(w => w[0]));
         return prefix.ToUpperInvariant();
     }
-
-    private static string CleanName(string? raw, int max)
-        => Clip(string.Join(' ', OneLine(raw).Split(' ', StringSplitOptions.RemoveEmptyEntries)), max).Trim();
-
-    private static List<string> CleanList(IEnumerable<string>? values, int cap, int max)
-    {
-        var result = new List<string>();
-        foreach (var raw in values ?? Enumerable.Empty<string>())
-        {
-            var value = CleanName(raw, max);
-            if (value.Length == 0 || result.Any(x => Normalize(x) == Normalize(value)))
-                continue;
-            result.Add(value);
-            if (result.Count >= cap)
-                break;
-        }
-        return result;
-    }
 }

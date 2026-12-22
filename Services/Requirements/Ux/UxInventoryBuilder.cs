@@ -426,24 +426,6 @@ public static partial class UxInventoryBuilder
         return contains.Count == 1 ? contains[0] : null;
     }
 
-    private static string CleanName(string? raw, int max)
-        => Clip(string.Join(' ', OneLine(raw).Split(' ', StringSplitOptions.RemoveEmptyEntries)), max).Trim();
-
-    private static List<string> CleanList(IEnumerable<string>? values, int cap, int max)
-    {
-        var result = new List<string>();
-        foreach (var raw in values ?? Enumerable.Empty<string>())
-        {
-            var value = CleanName(raw, max);
-            if (value.Length == 0 || result.Any(x => Normalize(x) == Normalize(value)))
-                continue;
-            result.Add(value);
-            if (result.Count >= cap)
-                break;
-        }
-        return result;
-    }
-
     /// <summary>
     /// Số kế tiếp cho ID dạng "T-07"/"S-03": lớn hơn mọi ID đang có VÀ lớn hơn <paramref name="lastNumber"/>
     /// (số lớn nhất từng cấp — xem <see cref="UxBlueprint.LastTaskNumber"/>), nên ID đã bỏ không bị dùng lại.

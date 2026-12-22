@@ -2,7 +2,7 @@ using ICOGenerator.Services.Common;
 namespace ICOGenerator.Services.Requirements;
 
 /// <summary>
-/// Hai phép biến đổi chuỗi mà luồng yêu cầu dùng đi dùng lại: chuẩn hóa để SO KHỚP và ép về một dòng.
+/// Các phép biến đổi chuỗi mà luồng yêu cầu dùng đi dùng lại: chuẩn hóa để SO KHỚP, ép về một dòng, làm sạch tên mục.
 /// Trước đây mỗi bảng chốt (<c>*MapBuilder</c>, <c>PermissionMatrixBuilder</c>) tự giữ một bản sao <c>private static</c>
 /// giống hệt nhau — và chúng đã bắt đầu trôi lệch: ba bản có chốt null, ba bản không, nên cùng một dữ liệu
 /// vào hai bảng khác nhau lại cho kết quả khớp/không khớp khác nhau. Gộp về một chỗ, lấy bản an toàn null.
@@ -32,5 +32,31 @@ public static class RequirementText
 
         return string.Join(" ", value.Replace("\r", " ").Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(x => x.Trim())).Trim();
+    }
+
+    /// <summary>
+    /// Tên một mục do model đặt (đối tượng dữ liệu, trường, màn, tác vụ…) đã làm sạch để lưu vào bản thiết kế:
+    /// một dòng, gộp khoảng trắng, cắt ở <paramref name="max"/> ký tự.
+    /// </summary>
+    public static string CleanName(string? raw, int max)
+        => TextClip.Clip(string.Join(' ', OneLine(raw).Split(' ', StringSplitOptions.RemoveEmptyEntries)), max).Trim();
+
+    /// <summary>
+    /// Danh sách tên đã làm sạch (<see cref="CleanName"/>): bỏ mục rỗng và mục trùng theo <see cref="Normalize"/>,
+    /// giữ thứ tự xuất hiện, dừng ở <paramref name="cap"/> mục.
+    /// </summary>
+    public static List<string> CleanList(IEnumerable<string>? values, int cap, int max)
+    {
+        var result = new List<string>();
+        foreach (var raw in values ?? Enumerable.Empty<string>())
+        {
+            var value = CleanName(raw, max);
+            if (value.Length == 0 || result.Any(x => Normalize(x) == Normalize(value)))
+                continue;
+            result.Add(value);
+            if (result.Count >= cap)
+                break;
+        }
+        return result;
     }
 }
