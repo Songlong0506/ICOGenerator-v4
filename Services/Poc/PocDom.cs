@@ -64,7 +64,7 @@ public static class PocDom
         if (string.IsNullOrEmpty(markup))
             return string.Empty;
 
-        var host = TableBodyHost.Value;
+        var host = TableBodyHost.Value!;
 
         var text = new StringBuilder();
         foreach (var node in Parser.ParseFragment(markup, host))
