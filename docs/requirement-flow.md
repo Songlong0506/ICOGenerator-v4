@@ -1473,7 +1473,7 @@ Nay thứ được rút ngắn là **số vòng đi-về**, không phải độ 
 
 **Chuẩn `[RÕ]` được siết ở `BusinessAnalyst/requirement-coverage.v5.md`.** Lượt gộp làm người dùng dễ trả lời ngắn hơn, nên "giám khảo" của cổng phải khắt khe hơn ở đúng chỗ một câu khẳng định chung chung có thể trôi qua: ngoại lệ phải có **một tình huống hỏng cụ thể kèm cách xử lý** — nhưng "ít nhất một" là SÀN cho ca người dùng tự kể, không phải giấy phép đóng nhóm khi chính câu hỏi của BA đã **nêu đích danh mấy ca** mà câu đáp chỉ xử lý một phần (mỗi ca nêu tên là một vế, và mỗi vế còn treo là một câu hỏi riêng gọi TÊN đúng ca đó); quy tắc nghiệp vụ phải có **điều kiện và hệ quả**; vòng đời phải **gọi tên các trạng thái** và điều kiện chuyển; thông báo thì KHÔNG có chuẩn nào để chấm — nhóm chỉ ghi điều người dùng tự kể (xem [Nhóm thông báo không chốt ở buổi phỏng vấn](#nhóm-thông-báo-không-chốt-ở-buổi-phỏng-vấn)); phân quyền phải rõ **vai nào làm/xem được gì** ("phân quyền theo vai trò" là nhắc lại tên nhóm, không phải câu trả lời) và các thao tác của **người dùng cuối** còn phải rõ **ai đủ điều kiện làm**; *Dữ liệu / danh mục chính* có thêm một chuẩn **CÓ ĐIỀU KIỆN KÍCH HOẠT** — người dùng đã nêu một hệ thống/file mà dữ liệu đang nằm sẵn ở đó thì phải rõ **vào app bằng đường nào** và **cập nhật khi nào**, còn chưa ai nhắc tới nguồn thì mặc định app tự quản lý và dòng KHÔNG được giữ `[MỘT PHẦN]` vì chuyện đó. Thêm ba điều **không được tính là căn cứ**: (1) lời của BA mà người dùng chưa xác nhận — mọi phần tử `known` phải lấy từ lượt của NGƯỜI DÙNG hoặc tài liệu nguồn, vì một dòng `[RÕ]` sai thì BA sẽ không bao giờ hỏi lại nhóm đó nữa; (2) một tiếng "có/không" trả lời cho một câu hỏi MỞ; (3) lượt người dùng nói họ **không hiểu câu hỏi** — lượt đó không chứa dữ kiện nào, và lượt BA kế tiếp mở đầu bằng *"giờ mình đã rõ: …"* là BA tự trả lời hộ. Hai chuẩn cũ (định lượng phải có ví dụ số, luồng/trạng thái phải có chuỗi bước xác nhận) giữ nguyên.
 
-**Ba chuẩn cắt ngang** (áp cho mọi dòng, không riêng nhóm nào) chặn đúng loại lỗ hổng mà tài liệu vẫn trông đầy đủ: **tham số của một quy tắc phải có nguồn** (biết công thức mà không biết sĩ số tối đa được nhập ở đâu ⇒ bản kỹ thuật tự đẻ ra một màn hình cấu hình chưa ai yêu cầu); **danh mục dùng để kiểm tra dữ liệu phải có người quản lý** (bộ cột của file upload KHÔNG thay được cho câu hỏi này); **dữ kiện mồ côi thì chưa xong** — một trường/tham số được nhắc tới mà không quy tắc nào dùng tới là dấu hiệu còn một luật chưa được hỏi, không phải chi tiết thừa.
+**Bốn chuẩn cắt ngang** (áp cho mọi dòng, không riêng nhóm nào) chặn đúng loại lỗ hổng mà tài liệu vẫn trông đầy đủ: **tham số của một quy tắc phải có nguồn** (biết công thức mà không biết sĩ số tối đa được nhập ở đâu ⇒ bản kỹ thuật tự đẻ ra một màn hình cấu hình chưa ai yêu cầu); **danh mục dùng để kiểm tra dữ liệu phải có người quản lý** (bộ cột của file upload KHÔNG thay được cho câu hỏi này); **dữ kiện mồ côi thì chưa xong** — một trường/tham số được nhắc tới mà không quy tắc nào dùng tới là dấu hiệu còn một luật chưa được hỏi, không phải chi tiết thừa; **mỗi bước duyệt phải có đường từ chối** (bị từ chối thì ai biết, làm lại từ đâu, có hạn không). Ngoài ra mọi vai và mọi nỗi đau người dùng kể ở **tin mở đầu** đều phải có chỗ trong bản đồ, và mỗi vai phải biết vào ứng dụng làm việc gì.
 
 ### Hình dạng bản đồ: JSON, năm trường bậc nhất — và câu hỏi ở một cột khác
 
@@ -1626,10 +1626,14 @@ sách câu hỏi trước, ÁP bất biến sau.**
    rỗng nghĩa, tường thuật trạng thái) theo phán quyết của [lượt trọng tài](#lượt-trọng-tài-interviewjudge).
 2. `CoverageUnaskedGroupGuard` — ép nhóm không-hỏi về trạng thái không chặn và xoá câu hỏi của nó.
 3. `CoveragePendingGuard` — hạ `[RÕ]` của nhóm còn câu hỏi `MỞ`.
+4. `CoverageRejectPathGuard` — có bước duyệt mà không chỗ nào trong bản đồ hay danh sách câu hỏi nhắc tới từ chối, trong
+   khi nhóm «Luồng ngoại lệ» sắp được coi là xong ⇒ thêm **một** câu hỏi và mở lại nhóm đó. Chỉ chạy ở đường distill. Đây
+   là lưới đỡ của chuẩn "đường từ chối": nhóm ngoại lệ lên `[RÕ]` nhờ một tình huống hỏng bất kỳ, và bản đặc tả tự nghĩ
+   ra phần còn lại.
 
 Ba lớp 1–3 (`ApplyGuards`) chạy cả trên đường fail-open/sửa chữa vì bản cũ cũng là bản mà cổng readiness sắp
 đọc — ở đường đó không có phán quyết nên lớp 1 chỉ còn phần hình dạng. Hai lớp đầu có quyền xoá câu hỏi,
-nên lớp cuối phải đứng CUỐI: hạ một dòng vì một câu sắp bị xoá là hạ oan. Chi tiết từng lớp ở các mục dưới.
+nên lớp 3 phải đứng sau chúng: hạ một dòng vì một câu sắp bị xoá là hạ oan. Chi tiết từng lớp ở các mục dưới.
 
 **Chốt chặn `[RÕ]` ⇄ câu hỏi còn mở (`CoveragePendingGuard`).** Một nhóm không được đứng `[RÕ]` khi danh
 sách vẫn còn một mục `MỞ` gắn đúng nhóm đó. Prompt đã ghi luật, và từ khi hai danh sách ra đời trong cùng
@@ -2137,6 +2141,12 @@ khay hiện "(4)" ngay cạnh nút trông như thể chúng đã được ghi nh
 Chặn hẳn chứ **đừng đổi thành `confirm()`**: cảnh báo hợp lý khi cả hai lựa chọn đều có ca dùng đúng,
 còn ở đây "approve kèm ghi chú chưa gửi" không có ca dùng đúng nào. Ai đổi ý thì xoá ghi chú bằng nút
 thùng rác ở từng dòng — bỏ ghi chú thành một hành động có ý thức thay vì một mất mát âm thầm.
+
+**Ghi chú đã gửi mà Brief chưa được soạn lại thì phải xác nhận mới approve được.** Gửi ghi chú xong, BA có thể hỏi lại thay
+vì soạn ngay — lúc đó Brief trên màn hình vẫn là bản CŨ và Approve sẽ dựng POC từ bản đó. `BriefNoteFreshness` xem có
+lượt soạn nào chạy xong sau ghi chú mới nhất chưa; chưa có thì màn hình hiện dải cảnh báo, nút Approve hỏi xác nhận, và
+server trả `PendingBriefNotes` nếu lời gọi không mang `acceptStaleBrief`. Ở đây xác nhận là đủ (khác khay chưa gửi ở
+trên): ghi chú không mất, và người dùng có thể đã trả lời BA rằng thôi không cần sửa.
 
 **Ghi chú chưa gửi sống qua F5.** Mỗi lần thêm/xoá, khay ghi lại vào `localStorage` dưới khoá
 `briefNotes:{Id bản draft}:{data-draft-stamp}` và nạp lại khi mở trang; gửi thành công thì xoá. Trước đây

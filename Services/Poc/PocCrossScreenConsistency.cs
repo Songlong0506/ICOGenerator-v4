@@ -16,7 +16,9 @@ namespace ICOGenerator.Services.Poc;
 /// <para>
 /// Nguyên tắc để KHÔNG báo động giả: chỉ so những khoá <b>duy nhất trong từng bảng</b> (khoá lặp lại trong
 /// cùng một bảng thì đó là dữ liệu giao dịch — một khách hàng có nhiều đơn — chứ không phải định danh của
-/// bản ghi), chỉ so các cột trùng tên, và bỏ qua ô rỗng.
+/// bản ghi), chỉ so các cột trùng tên, và bỏ qua ô rỗng. Cột mang tên CHUNG CHUNG ("Status", "Date", "Type")
+/// thì trùng tên chưa đủ: danh sách công nhân (Active) và bảng chứng chỉ (Expired) cùng khoá bằng mã công nhân
+/// nhưng "Status" là trạng thái của hai đối tượng khác nhau — xem <see cref="SameObject"/>.
 /// </para>
 /// </summary>
 public static class PocCrossScreenConsistency
@@ -35,7 +37,7 @@ public static class PocCrossScreenConsistency
         // (khoá bản ghi, tên cột) → danh sách (màn hình, giá trị hiển thị). Chỉ nạp từ các bảng mà khoá
         // thật sự là định danh (xuất hiện đúng một lần trong bảng đó). Khoá/cột được chuẩn hoá để so, còn
         // bản NGUYÊN VĂN được giữ riêng — thông báo phải đọc được như người dùng thấy trên màn hình.
-        var index = new Dictionary<(string Key, string Column), List<(string Screen, string Value)>>();
+        var index = new Dictionary<(string Key, string Column), List<(string Screen, string Value, PocScreenTable Table)>>();
         var display = new Dictionary<(string Key, string Column), (string Key, string Column)>();
 
         foreach (var table in tables)
@@ -67,10 +69,10 @@ public static class PocCrossScreenConsistency
 
                     if (!index.TryGetValue((key, column), out var list))
                     {
-                        index[(key, column)] = list = new List<(string, string)>();
+                        index[(key, column)] = list = new List<(string, string, PocScreenTable)>();
                         display[(key, column)] = ((row[0] ?? string.Empty).Trim(), (table.Headers[col] ?? string.Empty).Trim());
                     }
-                    list.Add((table.Screen, value));
+                    list.Add((table.Screen, value, table));
                 }
             }
         }
@@ -92,6 +94,11 @@ public static class PocCrossScreenConsistency
             if (distinctValues.Count < 2)
                 continue;
 
+            if (GenericColumns.Contains(column) && !occurrences.Any(a => occurrences.Any(b =>
+                    a.Screen != b.Screen && NormalizeValue(a.Value) != NormalizeValue(b.Value)
+                    && SameObject(a.Table, b.Table, column))))
+                continue;
+
             var detail = string.Join(" ≠ ", occurrences
                 .GroupBy(o => o.Screen, StringComparer.Ordinal)
                 .Select(g => $"màn '{g.Key}': {g.First().Value}"));
@@ -104,6 +111,33 @@ public static class PocCrossScreenConsistency
         }
 
         return issues;
+    }
+
+    private static readonly HashSet<string> GenericColumns = new(StringComparer.Ordinal)
+    {
+        "status", "state", "type", "date", "result", "level", "note", "notes", "reason",
+        "trạng thái", "loại", "ngày", "kết quả", "mức", "ghi chú", "lý do"
+    };
+
+    /// <summary>
+    /// Hai bảng nói về CÙNG một đối tượng: bảng ít cột hơn nằm trọn trong bảng kia, hoặc hai cột
+    /// <paramref name="column"/> dùng chung ít nhất một giá trị (cùng bộ từ vựng, vd cả hai đều có "Pending").
+    /// </summary>
+    private static bool SameObject(PocScreenTable a, PocScreenTable b, string column)
+    {
+        var headersA = Headers(a);
+        var headersB = Headers(b);
+        return headersA.IsSubsetOf(headersB) || headersB.IsSubsetOf(headersA) || Values(a).Overlaps(Values(b));
+
+        static HashSet<string> Headers(PocScreenTable t) =>
+            t.Headers.Skip(1).Select(NormalizeKey).Where(h => !IsActionColumn(h)).ToHashSet(StringComparer.Ordinal);
+
+        HashSet<string> Values(PocScreenTable t)
+        {
+            var at = t.Headers.Select(NormalizeKey).ToList().IndexOf(column);
+            return t.Rows.Where(r => at >= 0 && at < r.Count).Select(r => NormalizeValue(r[at]))
+                .Where(v => v.Length > 0).ToHashSet(StringComparer.Ordinal);
+        }
     }
 
     private static bool IsActionColumn(string column) =>

@@ -1,6 +1,7 @@
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Data;
 using ICOGenerator.Domain.Enums;
+using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,15 +40,19 @@ public record WorkflowStatusVm(
     // Run Failed: số bước agent đã xong mà "Thử lại" sẽ GIỮ (chạy tiếp từ checkpoint của task hỏng). 0 = không
     // có gì để nối, thử lại là chạy lại cả bước. UI dựa vào đây để gọi đúng tên nút và hiện thêm lựa chọn
     // "Chạy lại từ đầu".
-    int ResumableSteps = 0);
+    int ResumableSteps = 0,
+    // Đang chờ duyệt: điều người duyệt phải thấy trước khi bấm (code chưa được kiểm, giả định nghiệp vụ tự quyết).
+    IReadOnlyList<DeliveryGateNotice>? GateNotices = null);
 
 public class GetWorkflowStatusQuery
 {
     private readonly AppDbContext _db;
     private readonly IWorkflowProgressReporter _progress;
+    private readonly DeliveryGateNotices? _gateNotices;
 
-    public GetWorkflowStatusQuery(AppDbContext db, IWorkflowProgressReporter progress)
+    public GetWorkflowStatusQuery(AppDbContext db, IWorkflowProgressReporter progress, DeliveryGateNotices? gateNotices = null)
     {
+        _gateNotices = gateNotices;
         _db = db;
         _progress = progress;
     }
@@ -177,12 +182,19 @@ public class GetWorkflowStatusQuery
                 .FirstOrDefaultAsync() ?? 0
             : 0;
 
+        IReadOnlyList<DeliveryGateNotice>? gateNotices = null;
+        if (isWaiting && currentStep != null && _gateNotices != null)
+        {
+            var projectName = await _db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.Name).FirstAsync();
+            gateNotices = await _gateNotices.LoadAsync(WorkspacePathResolver.GetWorkspaceFolder(projectId, projectName), run.CurrentStage);
+        }
+
         return new WorkflowStatusVm(
             true, run.Name, run.Status.ToString(),
             isTerminal, run.Status == WorkflowRunStatus.Completed,
             tasks, events, lastSeq, runKind,
             run.Id, run.CurrentStage.ToString(), nextStep?.Title, pocReady, needsMoreInfo, pipeline,
-            revisionRoundsUsed, DeliveryPipeline.MaxRevisionRounds, resumableSteps);
+            revisionRoundsUsed, DeliveryPipeline.MaxRevisionRounds, resumableSteps, gateNotices);
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using ICOGenerator.Services.Poc;
 using ICOGenerator.Services.Poc.Handoff;
 using ICOGenerator.Services.Poc.Spec;
 using ICOGenerator.Services.Requirements;
+using ICOGenerator.Services.Requirements.Spec;
 using ICOGenerator.Services.Requirements.Ux;
 using ICOGenerator.Services.Workflows;
 using Microsoft.EntityFrameworkCore;
@@ -103,7 +104,9 @@ public record PocReviewPage(
     // bản đồ component — xem PocHandoffService). Bản demo viết HTML thì không có gì ngoài chính bản demo.
     bool HasScreenSpec = false,
     // Đặc tả đã được chốt khi duyệt cổng POC — gói tải về là bản đã duyệt, không phải bản nháp.
-    bool ScreenSpecApproved = false);
+    bool ScreenSpecApproved = false,
+    // Giả định nghiệp vụ BA tự đưa khi viết spec (dòng [Business] của §10) — người nghiệm thu gật/lắc trước khi Approve.
+    IReadOnlyList<string>? BusinessAssumptions = null);
 
 /// <summary>
 /// Dữ liệu cho trang review POC (Projects/PocReview): tên project, POC đã tồn tại chưa, bộ kịch bản
@@ -190,7 +193,8 @@ public class GetPocReviewQuery
             project.PocAcceptedAtUtc, project.PocAcceptedBy,
             uxBlueprint.Screens.Count > 0 ? uxBlueprint : null,
             File.Exists(Path.Combine(workspacePath, PocSpecStore.RelativePath)),
-            File.Exists(Path.Combine(workspacePath, PocHandoffService.ApprovedSpecRelativePath)));
+            File.Exists(Path.Combine(workspacePath, PocHandoffService.ApprovedSpecRelativePath)),
+            BusinessAssumptions.Extract(specContent));
     }
 
     private const int MaxReportChars = 1500;

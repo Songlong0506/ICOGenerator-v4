@@ -87,6 +87,57 @@ public class ApproveRequirementTurnMarkTests : IDisposable
         Assert.Equal("V1", project.PendingChecklistHarvestVersion);
     }
 
+    // Gửi ghi chú xong mà BA còn hỏi lại (lượt soạn kết thúc bằng NeedsMoreInfo) thì bản nháp vẫn là bản CŨ.
+    [Fact]
+    public async Task ExecuteAsync_StopsWhenSentNotesAreNotInTheDraftYet()
+    {
+        var sentAt = DateTime.UtcNow;
+        await using (var db = NewDb())
+        {
+            db.PocComments.Add(new PocComment
+            {
+                ProjectId = _projectId, Target = PocCommentTarget.Brief, BriefVersion = "draft", Comment = "thiếu màn X", CreatedAt = sentAt
+            });
+            AddDraftRun(db, sentAt.AddSeconds(1), ICOGenerator.Contracts.Requirements.RequirementDraftMarkers.NeedsMoreInfo);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewDb())
+            Assert.Equal(ApproveRequirementResult.PendingBriefNotes, await NewSut(db).ExecuteAsync(_projectId));
+        await using (var db = NewDb())
+            Assert.Equal("draft", (await db.ProjectDocuments.SingleAsync()).VersionName);
+
+        // Lượt soạn sau đó chạy xong ⇒ ghi chú đã vào bản nháp ⇒ duyệt được bình thường.
+        await using (var db = NewDb())
+        {
+            AddDraftRun(db, sentAt.AddMinutes(5), "xong");
+            await db.SaveChangesAsync();
+        }
+        await using (var db = NewDb())
+            Assert.Equal(ApproveRequirementResult.Approved, await NewSut(db).ExecuteAsync(_projectId));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_AcceptsTheOldDraft_WhenTheUserConfirms()
+    {
+        await using var db = NewDb();
+        db.PocComments.Add(new PocComment { ProjectId = _projectId, Target = PocCommentTarget.Brief, BriefVersion = "draft", Comment = "x" });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(ApproveRequirementResult.Approved, await NewSut(db).ExecuteAsync(_projectId, acceptStaleBrief: true));
+    }
+
+    private void AddDraftRun(AppDbContext db, DateTime createdAt, string output)
+    {
+        var run = new WorkflowRun { ProjectId = _projectId, Status = WorkflowRunStatus.Completed };
+        db.WorkflowRuns.Add(run);
+        db.AgentTasks.Add(new AgentTask
+        {
+            WorkflowRunId = run.Id, ProjectId = _projectId, Type = AgentTaskType.RequirementAnalysis,
+            Status = AgentTaskStatus.Completed, Title = "t", Output = output, CreatedAt = createdAt
+        });
+    }
+
     private ApproveRequirementUseCase NewSut(AppDbContext db)
     {
         var config = new ConfigurationBuilder()

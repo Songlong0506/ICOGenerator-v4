@@ -115,7 +115,10 @@ class Ui:
 
     def goto(self, path):
         self.page.goto(BASE + path)
-        self.page.wait_for_load_state("networkidle")
+        try:
+            self.page.wait_for_load_state("networkidle", timeout=8000)
+        except PwTimeout:
+            pass  # trang có poll/SSE thì không bao giờ "networkidle" — đã load xong là đủ
         time.sleep(1)
 
     def shot(self, name):
@@ -395,8 +398,11 @@ def wait_write(ui, before, timeout=1800, ba_before=None):
     ba_before (tin BA cuối lúc bắt đầu chờ): khi có, BA HỎI LẠI trong khung chat (câu hỏi gộp / lựa chọn / cổng Write,
     hoặc một tin mới kết thúc bằng "?") thì trả (False, "asked") ngay — vòng ghi chú Brief cho BA trả lời lượt ghi chú
     TRƯỚC, còn chỗ hở thì nó hỏi chứ không soạn (docs/requirement-flow.md). Ca gốc: E2E "Bosch Connect", ghi chú
-    "thiếu Messenger/Profile" chờ 30 phút ra timeout rồi duyệt Brief cũ."""
-    t0 = time.time()
+    "thiếu Messenger/Profile" chờ 30 phút ra timeout rồi duyệt Brief cũ.
+
+    Không dựa riêng vào "tin BA có MỚI không": ba_before đọc sau khi bấm thì có thể đã là chính câu BA vừa hỏi. Khung
+    chat đứng yên 4 nhịp liền (~1 phút), không lượt soạn nào đang chạy, nghĩa là đang chờ người dùng."""
+    t0, idle = time.time(), 0
     while time.time() - t0 < timeout:
         time.sleep(15)
         open_chat(ui)
@@ -408,7 +414,11 @@ def wait_write(ui, before, timeout=1800, ba_before=None):
             return True, round(time.time() - t0)
         if ("thất bại" in tail or "Thử lại" in tail) and "Agent đang xử lý" not in tail:
             return False, clip(tail, 400)
-        if ba_before is not None and not ui.page.evaluate(BUSY):
+        busy = ui.page.evaluate(BUSY) or "Agent đang xử lý" in tail
+        idle = 0 if busy else idle + 1
+        if ba_before is not None and idle >= 4:
+            return False, "asked"
+        if ba_before is not None and not busy:
             w = widget(ui)
             fresh = w.get("ba", "") != ba_before
             if w["kind"] in ("batch", "choice") or (w["kind"] == "write" and fresh) or (w["kind"] == "free" and fresh and w.get("ba", "").rstrip().endswith("?")):
@@ -538,6 +548,10 @@ def cmd_approve_brief(a):
     with Ui() as ui:
         open_chat(ui)
         _open_brief(ui)
+        # App hỏi lại bằng confirm() khi ghi chú chưa vào bản nháp, mà Ui tự bấm OK mọi hộp thoại ⇒ phải tự dừng ở đây.
+        if ui.page.locator(".brief-stale-note").count() and not getattr(a, "accept_stale", False):
+            finding("brief", "Ghi chú đã gửi CHƯA vào bản nháp — dừng, không duyệt Brief cũ.")
+            sys.exit("approve-brief: Brief is stale (BA still asking). Answer the BA, or pass --accept-stale.")
         ui.page.get_by_role("button", name="Approve this requirement").click()
         time.sleep(3)
         mark("brief-approved")
@@ -712,7 +726,14 @@ def cmd_poc_note(a):
             ui.page.get_by_role("button", name="Add Note").click()
             dlg = ui.page.locator(".modal:visible").last
             if a.screen:
-                dlg.locator("#pocNoteScreen").select_option(label=a.screen)
+                # poc-screens.md đặt tiêu đề "Tên màn (as Vai)" — người trả lời hay chép cả đuôi.
+                screen = re.sub(r"\s*\(as [^)]*\)\s*$", "", a.screen).strip()
+                labels = dlg.locator("#pocNoteScreen option").all_inner_texts()
+                match = next((l for l in labels if l.strip().lower() == screen.lower()), None)
+                if match:
+                    dlg.locator("#pocNoteScreen").select_option(label=match)
+                else:
+                    log(f"screen «{screen}» not in the list — note saved without a screen")
             dlg.locator("#pocCommentText").fill(a.text)
             dlg.get_by_role("button", name="Save note").click()
         else:
@@ -782,15 +803,18 @@ def cmd_send_notes(a):
     with Ui() as ui:
         _review(ui)
         ui.page.get_by_role("button", name=re.compile("Send note", re.I)).click()
-        time.sleep(4)
         dlg = ui.page.locator(".modal:visible").last
+        # Bảng phân nhóm chỉ hiện sau khi model triage xong; bấm sớm hơn là không thấy nút nào để chuyển.
+        dlg.locator(".poc-dispatch-item").first.wait_for(timeout=180000)
         if a.all_fix:
-            for _ in range(30):
-                btn = dlg.locator("button.poc-dispatch-move[data-group=fix]")
+            btn = dlg.locator("button.poc-dispatch-move[data-group=fix]")
+            for _ in range(60):
                 if not btn.count():
                     break
                 btn.first.click()
-                time.sleep(0.8)
+                time.sleep(0.4)
+            if btn.count():
+                finding("poc", f"{btn.count()} ghi chú không chuyển được sang nhóm sửa POC — có thể kéo theo soạn lại Brief.")
         groups = [l for l in dlg.inner_text().splitlines() if re.match(r"^\s*(🛠|🧭|↩)", l)]
         log("triage: " + " | ".join(g.strip() for g in groups))
         dlg.locator("button.btn-primary:visible, button.btn.primary:visible").last.click()
@@ -836,12 +860,64 @@ FAIL_SQL = """SELECT Purpose, HttpStatusCode, DurationMs / 1000 AS secs FROM Age
  WHERE ProjectId = '{pid}' AND IsSuccess = 0 ORDER BY CreatedAt"""
 
 
+# ---------------------------------------------------------------- delivery pipeline (sau Approve POC)
+
+def cmd_delivery(a):
+    """Agent Dashboard: status | approve | mode-techlead | retry | wait <stage[,stage]> — các bước sau cổng POC."""
+    with Ui() as ui:
+        s, p = _status(ui), ui.page
+        if a.action == "status":
+            log(f"run={s.get('runStatus')} stage={s.get('currentStage')} next={s.get('nextStageTitle')}")
+            for n in s.get("gateNotices") or []:
+                log(f"  ! {n['title']}" + "".join(f"\n    - {clip(i, 300)}" for i in n["items"]))
+            for t in s.get("tasks", []):
+                log(f"  {t['type']}: {t['status']}" + (f" — {clip(t['error'], 300)}" if t.get("error") else ""))
+            return
+        if a.action == "wait":
+            want, t0, last = (a.stages or "").split(","), time.time(), None
+            while time.time() - t0 < a.timeout:
+                s = _status(ui)
+                sig = (s.get("runStatus"), s.get("currentStage"))
+                if sig != last:
+                    log(f"  [{round(time.time() - t0)}s] run={sig[0]} stage={sig[1]}")
+                    last = sig
+                if sig[0] in ("Failed", "Completed", "Canceled") or (sig[0] == "WaitingForHuman" and sig[1] in want):
+                    mark("gate-" + str(sig[1]), status=sig[0])
+                    if sig[0] == "Failed":
+                        err = " | ".join(t["error"] for t in s.get("tasks", []) if t.get("error"))
+                        finding("delivery", f"{sig[1]} thất bại: {clip(err, 400)}")
+                        sys.exit(2)
+                    return
+                time.sleep(15)
+            sys.exit(f"delivery wait: timeout at {last}")
+
+        ui.goto(f"/AgentDashboard?projectId={pid_()}")
+        time.sleep(3)  # nút cổng do lượt poll đầu bật
+        if a.action == "approve":
+            p.locator("#dg-approve-form button").click()
+        elif a.action == "retry":
+            p.locator("#dg-retry-btn").click()
+        elif a.action == "mode-techlead":
+            p.click("button[aria-label='Edit delivery configuration']")
+            p.check("#generation-mode-techlead")
+            p.locator("#delivery-config-modal button[type=submit]").click()
+        time.sleep(3)
+        for m in p.locator(".alert:visible, .toast:visible, .flash:visible").all_inner_texts():
+            log("  " + clip(m, 300))
+        s = _status(ui)
+        mark(f"delivery-{a.action}", stage=s.get("currentStage"))
+        log(f"{a.action}: run={s.get('runStatus')} stage={s.get('currentStage')}")
+
+
 def db_query(sql):
     """SQL Server (sqlcmd, theo appsettings) hoặc Sqlite (connection string rỗng). Trả list[dict] hoặc None."""
     conn = os.environ.get("E2E_DB")
     if conn is None:
         try:
-            cfg = json.loads((REPO / "appsettings.json").read_text(encoding="utf-8-sig"))
+            # .NET chấp nhận chú thích // và dấu phẩy thừa trong appsettings.json, json của Python thì không.
+            raw = (REPO / "appsettings.json").read_text(encoding="utf-8-sig")
+            raw = re.sub(r"^\s*//.*$", "", raw, flags=re.M)
+            cfg = json.loads(re.sub(r",(\s*[}\]])", r"\1", raw))
             conn = cfg.get("ConnectionStrings", {}).get("DefaultConnection", "")
         except Exception:
             conn = ""
@@ -1108,7 +1184,7 @@ def main():
     sub.add_parser("brief").set_defaults(f=cmd_brief)
     s = sub.add_parser("brief-note"); s.add_argument("--anchor"); s.add_argument("--text", required=True); s.set_defaults(f=cmd_brief_note)
     sub.add_parser("brief-send").set_defaults(f=cmd_brief_send)
-    sub.add_parser("approve-brief").set_defaults(f=cmd_approve_brief)
+    s = sub.add_parser("approve-brief"); s.add_argument("--accept-stale", action="store_true"); s.set_defaults(f=cmd_approve_brief)
     sub.add_parser("perm").set_defaults(f=cmd_perm)
     s = sub.add_parser("wait-poc"); s.add_argument("--timeout", type=int, default=7200); s.add_argument("--revision", action="store_true"); s.set_defaults(f=cmd_wait_poc)
     s = sub.add_parser("retry"); s.add_argument("--scratch", action="store_true"); s.set_defaults(f=cmd_retry)
@@ -1119,6 +1195,9 @@ def main():
     s = sub.add_parser("guest-note"); s.add_argument("--link"); s.add_argument("--screen"); s.add_argument("--text", required=True); s.set_defaults(f=cmd_guest_note)
     s = sub.add_parser("send-notes"); s.add_argument("--all-fix", action="store_true"); s.set_defaults(f=cmd_send_notes)
     sub.add_parser("approve-poc").set_defaults(f=cmd_approve_poc)
+    s = sub.add_parser("delivery"); s.add_argument("action", choices=["status", "approve", "mode-techlead", "retry", "wait"])
+    s.add_argument("stages", nargs="?", help="wait: ArchitectureDesign, Implementation, CodeReview, Testing…"); s.add_argument("--timeout", type=int, default=7200)
+    s.set_defaults(f=cmd_delivery)
     sub.add_parser("report").set_defaults(f=cmd_report)
     s = sub.add_parser("autopilot"); s.add_argument("scenario")
     s.add_argument("--model", default=os.environ.get("E2E_ANSWER_MODEL", "claude-haiku-4-5"))

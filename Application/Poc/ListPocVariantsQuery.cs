@@ -39,7 +39,8 @@ public record PocVariantMetrics(
             summary.UatCovered,
             summary.UatDriveResults.Count,
             summary.UatDriveResults.Count(PocCheckLine.IsPass),
-            summary.SelfTestResults.Count,
+            // Rule không thể hiện trong demo không thuộc mẫu số: nó chưa được kiểm, không phải trượt.
+            summary.SelfTestResults.Count(line => !PocCheckLine.IsSkip(line)),
             summary.SelfTestResults.Count(PocCheckLine.IsPass),
             summary.GetScenariosOutsideUat()?.Count,
             summary.GetScenariosOutsideUat()?.Count(PocCheckLine.IsPass),

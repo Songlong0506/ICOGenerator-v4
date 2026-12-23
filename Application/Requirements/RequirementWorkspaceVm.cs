@@ -41,6 +41,9 @@ public sealed record RequirementWorkspaceVm
     // là một cờ: hai cột JSON nặng không được kéo về trang, partial của tab nạp riêng (GetBriefVisualQuery).
     public required IReadOnlySet<Guid> BriefsWithVisual { get; init; }
 
+    /// <summary>Ghi chú đã gửi chưa vào bản nháp — nút Approve phải hỏi lại, xem <see cref="BriefNoteFreshness"/>.</summary>
+    public bool BriefNotesPending { get; init; }
+
     /// <summary>Cổng tạo tài liệu (nút "Write Requirement") — luật ở <see cref="WriteRequirementGate.Resolve"/>.</summary>
     public required WriteRequirementGate.State WriteGate { get; init; }
 

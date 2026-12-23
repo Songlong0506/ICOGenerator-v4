@@ -13,7 +13,7 @@ namespace ICOGenerator.Services.Poc;
 /// mặc định bật) để máy mới chỉ cần clone source là chạy được. Browser được giữ lại dùng chung (singleton)
 /// vì audit chạy tới 3 vòng mỗi POC — mỗi lần launch lại tốn ~nửa giây.
 /// </summary>
-public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowserProbe, IAsyncDisposable
+public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowserProbe, IGeneratedAppBrowser, IAsyncDisposable
 {
     private const int MaxScreens = 20;
     private const int MaxIssues = 20;
@@ -32,6 +32,10 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
     // tác (dừng sớm ngay khi trang phản ứng), tức vài giây cho cả bộ.
     private const int MaxUatScenarios = Requirements.UatScenarioService.MaxScenarios;
     private const int MaxUatSteps = 12;
+    // Số kịch bản lái CÙNG LÚC, mỗi cái một context riêng. Thời gian của lượt lái gần như toàn là chờ trang phản
+    // ứng chứ không phải CPU, nên chạy lần lượt là để máy ngồi không; quá nhiều thì trang chậm và "chưa kịp đổi"
+    // bị chấm nhầm thành nút chết.
+    private const int UatParallelism = 4;
 
     // Trích bảng cho phép đối chiếu chéo màn hình: đủ để bắt dữ liệu mẫu lệch nhau, không đủ để phình bộ nhớ.
     private const int MaxTablesPerScreen = 3;
@@ -114,9 +118,10 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         var modalShots = 0;
 
         // Viewport desktop cố định để ảnh chụp phản ánh đúng bố cục enterprise dashboard mà spec yêu cầu.
-        await using var context = await browser.NewContextAsync(captureScreenshots
+        var contextOptions = captureScreenshots
             ? new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 1440, Height = 900 } }
-            : null);
+            : null;
+        await using var context = await browser.NewContextAsync(contextOptions);
         // Bắt VỊ TRÍ lỗi JS (dòng/cột trong tài liệu) — PageError của Playwright chỉ có thông điệp, mà lỗi cú
         // pháp thì không có cả stack. Chạy trước mọi script của trang, ở mọi lần tải lại. Xem PocScriptErrorLocator.
         await context.AddInitScriptAsync(ErrorCaptureScript);
@@ -126,20 +131,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         // (Bootstrap nạp từ CDN — môi trường offline sẽ fail các request đó nhưng không phải lỗi của POC).
         var errors = new List<string>();
         var currentScreen = PocJsErrors.PageLoadScreen;
-        page.PageError += (_, message) =>
-        {
-            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.UncaughtTag, TextClip.FirstLine(message)));
-        };
-        page.Console += (_, msg) =>
-        {
-            if (msg.Type != "error")
-                return;
-            var text = msg.Text;
-            if (text.Contains("Failed to load resource", StringComparison.OrdinalIgnoreCase)
-                || text.Contains("net::ERR", StringComparison.OrdinalIgnoreCase))
-                return;
-            lock (errors) errors.Add(PocJsErrors.Line(currentScreen, PocJsErrors.ConsoleErrorTag, TextClip.FirstLine(text)));
-        };
+        CollectJsErrors(page, errors, () => currentScreen);
 
         var url = new Uri(Path.GetFullPath(pocHtmlPath)).AbsoluteUri;
         await page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = GotoTimeoutMs });
@@ -233,7 +225,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
                 try { result = window.pocSelfTest(); }
                 catch (e) { return ['FAIL|pocSelfTest|ném lỗi khi chạy: ' + (e && e.message ? e.message : e)]; }
                 if (!Array.isArray(result)) return ['FAIL|pocSelfTest|không trả về mảng [{rule, pass, detail}]'];
-                return result.map(x => (x && x.pass ? 'PASS' : 'FAIL') + '|' + String((x && x.rule) || '?') + '|' + String((x && x.detail) || ''));
+                return result.map(x => (x && x.skipped ? 'SKIP' : x && x.pass ? 'PASS' : 'FAIL') + '|' + String((x && x.rule) || '?') + '|' + String((x && x.detail) || ''));
             }");
 
         var selfTestResults = new List<string>();
@@ -242,11 +234,10 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
             foreach (var entry in selfTest)
             {
                 var parts = entry.Split('|', 3);
-                var pass = parts[0] == PocCheckLine.Pass;
                 var rule = parts.Length > 1 ? parts[1] : "?";
                 var detail = parts.Length > 2 ? parts[2] : string.Empty;
-                selfTestResults.Add(PocCheckLine.Format(pass, rule, detail));
-                if (!pass)
+                selfTestResults.Add(PocCheckLine.FormatRule(parts[0], rule, detail));
+                if (parts[0] == PocCheckLine.Fail)
                     issues.Add($"Self-test business rule FAIL: {rule}{(detail.Length > 0 ? $" — {detail}" : "")}. Sửa logic trong SetPocScript cho tới khi assertion này pass (đừng sửa assertion cho pass giả).");
             }
         }
@@ -285,7 +276,7 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
         // bước, tìm đúng nút/điều khiển mà bước đó nhắc tới rồi CLICK. Đây là tầng duy nhất kiểm POC bằng
         // thao tác của NGƯỜI DÙNG thay vì bằng assertion do chính agent viết — nên nó bắt được đúng lớp lỗi
         // hay làm hỏng buổi demo: nhãn trong kịch bản không tồn tại trên màn hình, và nút bấm không làm gì cả.
-        var uatResults = await DriveUatScenariosAsync(page, url, uatScenarios, errors, label => currentScreen = label, cancellationToken);
+        var uatResults = await DriveUatScenariosAsync(browser, contextOptions, page, url, uatScenarios, errors, label => currentScreen = label, cancellationToken);
 
         // LƯỢT CLICK MENU: bấm THẬT vào từng mục menu đang hiển thị và xem <main> có đổi đúng màn không.
         // Vòng đi màn hình ở trên gọi window.pocNavigate() bằng JS nên nó MÙ với lớp lỗi "click menu chết":
@@ -537,95 +528,203 @@ public sealed class PlaywrightPocRuntimeChecker : IPocRuntimeChecker, IPocBrowse
     //     so sánh vì shell tự toast cho mọi .btn, kể cả nút chưa nối logic.
     // Bộ kịch bản có kế hoạch thao tác (UatScenario.StepActions) thì máy làm ĐÚNG các thao tác đó — mở màn,
     // bấm, GÕ giá trị vào ô theo nhãn, chọn, nhìn. Bộ cũ chỉ có câu chữ thì lùi về đoán một điều khiển mỗi bước.
+    //
+    // Các kịch bản độc lập (mỗi cái đã bắt đầu từ trang mới) nên chạy song song, mỗi cái một context riêng. Riêng
+    // kịch bản CUỐI chạy trên chính `page`: lượt click menu ngay sau đó cần thấy trang ở trạng thái SAU khi đã
+    // đổi vai/thao tác, đúng như khi còn chạy lần lượt.
     private static async Task<List<PocUatDriveResult>> DriveUatScenariosAsync(
-        IPage page, string url, IReadOnlyList<UatScenario> scenarios,
+        IBrowser browser, BrowserNewContextOptions? contextOptions, IPage page, string url, IReadOnlyList<UatScenario> scenarios,
         List<string> errors, Action<string> setCurrentScreen, CancellationToken cancellationToken)
     {
-        var results = new List<PocUatDriveResult>();
-        if (scenarios.Count == 0)
-            return results;
+        var count = Math.Min(scenarios.Count, MaxUatScenarios);
+        if (count == 0)
+            return new List<PocUatDriveResult>();
+
+        var results = new PocUatDriveResult[count];
+        var scenarioErrors = new List<string>[count];
+        await Parallel.ForEachAsync(Enumerable.Range(0, count - 1),
+            new ParallelOptions { MaxDegreeOfParallelism = UatParallelism, CancellationToken = cancellationToken },
+            async (index, token) =>
+            {
+                scenarioErrors[index] = new List<string>();
+                results[index] = await DriveInOwnContextAsync(browser, contextOptions, url, scenarios[index], index, scenarioErrors[index], token);
+            });
+        // Gộp theo thứ tự kịch bản để báo cáo không đổi theo việc cái nào xong trước.
+        lock (errors)
+            for (var i = 0; i < count - 1; i++)
+                errors.AddRange(scenarioErrors[i]);
 
         // Mức trang (không phải context): chỉ các lần tải trang của lượt lái này cần bộ lái.
         await page.AddInitScriptAsync(PocUatDriver.Script);
+        setCurrentScreen($"UAT: {scenarios[count - 1].Title}");
+        results[count - 1] = await DriveScenarioAsync(page, url, scenarios[count - 1], count - 1, errors, cancellationToken);
+        return results.ToList();
+    }
 
-        for (var index = 0; index < scenarios.Count && index < MaxUatScenarios; index++)
+    private static async Task<PocUatDriveResult> DriveInOwnContextAsync(
+        IBrowser browser, BrowserNewContextOptions? contextOptions, string url, UatScenario scenario, int index,
+        List<string> errors, CancellationToken cancellationToken)
+    {
+        await using var context = await browser.NewContextAsync(contextOptions);
+        await context.AddInitScriptAsync(ErrorCaptureScript);
+        await context.AddInitScriptAsync(PocUatDriver.Script);
+        var page = await context.NewPageAsync();
+        // Người dùng thật bấm OK ở hộp confirm(); để mặc thì Playwright tự bấm Cancel và nút Delete/Approve hoá "chết".
+        page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
+        var label = $"UAT: {scenario.Title}";
+        CollectJsErrors(page, errors, () => label);
+        return await DriveScenarioAsync(page, url, scenario, index, errors, cancellationToken);
+    }
+
+    private static async Task<PocUatDriveResult> DriveScenarioAsync(
+        IPage page, string url, UatScenario scenario, int index, List<string> errors, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        int errorsBefore;
+        lock (errors) errorsBefore = errors.Count;
+        var drive = new UatScenarioDrive(scenario.Title, () => { lock (errors) return errors.Count; });
+        string? crash = null;
+
+        try
         {
-            var scenario = scenarios[index];
-            cancellationToken.ThrowIfCancellationRequested();
-            setCurrentScreen($"UAT: {scenario.Title}");
+            // Trạng thái sạch cho mỗi kịch bản: một kịch bản "duyệt đơn" chạy sau kịch bản "gửi đơn"
+            // mà không reset thì đang kiểm trên dữ liệu đã bị kịch bản trước làm biến dạng.
+            await page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = GotoTimeoutMs });
+            await page.WaitForTimeoutAsync(250);
 
-            int errorsBefore;
-            lock (errors) errorsBefore = errors.Count;
-            var drive = new UatScenarioDrive(scenario.Title, () => { lock (errors) return errors.Count; });
-            string? crash = null;
-
-            try
+            // Bộ cũ: mở sẵn màn chính để lượt đoán theo câu có chỗ bám. Bộ có kế hoạch thì KHÔNG — kế hoạch
+            // tự chọn vai và mở màn từ trang người dùng thấy đầu tiên, đúng đường họ sẽ đi.
+            if (!scenario.HasActionPlan && !string.IsNullOrWhiteSpace(scenario.Screen))
             {
-                // Trạng thái sạch cho mỗi kịch bản: một kịch bản "duyệt đơn" chạy sau kịch bản "gửi đơn"
-                // mà không reset thì đang kiểm trên dữ liệu đã bị kịch bản trước làm biến dạng.
-                await page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = GotoTimeoutMs });
-                await page.WaitForTimeoutAsync(250);
+                await page.EvaluateAsync(
+                    "(label) => { try { if (typeof window.pocNavigate === 'function') window.pocNavigate(label); } catch {} }",
+                    scenario.Screen);
+                await page.WaitForTimeoutAsync(120);
+            }
 
-                // Bộ cũ: mở sẵn màn chính để lượt đoán theo câu có chỗ bám. Bộ có kế hoạch thì KHÔNG — kế hoạch
-                // tự chọn vai và mở màn từ trang người dùng thấy đầu tiên, đúng đường họ sẽ đi.
-                if (!scenario.HasActionPlan && !string.IsNullOrWhiteSpace(scenario.Screen))
+            for (var i = 0; i < scenario.Steps.Count && i < MaxUatSteps && drive.Failure == null; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var step = scenario.Steps[i];
+                // Neo do agent khai báo (data-uat="{kịch bản}.{bước}") là đích CHÍNH XÁC của bước này.
+                var anchor = UatAnchor.Token(index, i);
+                var actions = scenario.ActionsOf(i);
+
+                // Bước ngoài phần mềm: không có gì để làm trên trang, và trang cũng không đổi — không
+                // đoán theo câu chữ (đường đó dành cho bộ cũ, và từng bấm nhầm một vai được nhắc trong câu).
+                if (scenario.IsOffAppStep(i))
+                    continue;
+
+                if (actions.Count == 0)
                 {
-                    await page.EvaluateAsync(
-                        "(label) => { try { if (typeof window.pocNavigate === 'function') window.pocNavigate(label); } catch {} }",
-                        scenario.Screen);
-                    await page.WaitForTimeoutAsync(120);
+                    drive.RecordLegacyStep(i, step, await RunLegacyStepAsync(page, step, anchor));
+                    continue;
                 }
 
-                for (var i = 0; i < scenario.Steps.Count && i < MaxUatSteps && drive.Failure == null; i++)
+                // Neo của bước chỉ gắn được cho MỘT phần tử: bước có đúng một thao tác bấm thì neo là của nó;
+                // bước bấm nhiều thứ thì đi theo nhãn từng thao tác.
+                var clicks = actions.Count(a => a.Kind == UatActionKind.Click);
+                foreach (var action in actions)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var step = scenario.Steps[i];
-                    // Neo do agent khai báo (data-uat="{kịch bản}.{bước}") là đích CHÍNH XÁC của bước này.
-                    var anchor = UatAnchor.Token(index, i);
-                    var actions = scenario.ActionsOf(i);
-
-                    // Bước ngoài phần mềm: không có gì để làm trên trang, và trang cũng không đổi — không
-                    // đoán theo câu chữ (đường đó dành cho bộ cũ, và từng bấm nhầm một vai được nhắc trong câu).
-                    if (scenario.IsOffAppStep(i))
-                        continue;
-
-                    if (actions.Count == 0)
-                    {
-                        drive.RecordLegacyStep(i, step, await RunLegacyStepAsync(page, step, anchor));
-                        continue;
-                    }
-
-                    // Neo của bước chỉ gắn được cho MỘT phần tử: bước có đúng một thao tác bấm thì neo là của nó;
-                    // bước bấm nhiều thứ thì đi theo nhãn từng thao tác.
-                    var clicks = actions.Count(a => a.Kind == UatActionKind.Click);
-                    foreach (var action in actions)
-                    {
-                        var actionAnchor = action.Kind == UatActionKind.Click && clicks == 1 ? anchor : null;
-                        drive.RecordAction(i, step, action, await RunUatActionAsync(page, action, actionAnchor));
-                        if (drive.Failure != null)
-                            break;
-                    }
+                    var actionAnchor = action.Kind == UatActionKind.Click && clicks == 1 ? anchor : null;
+                    drive.RecordAction(i, step, action, await RunUatActionAsync(page, action, actionAnchor));
+                    if (drive.Failure != null)
+                        break;
                 }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                crash = $"không lái được kịch bản ({TextClip.FirstLine(ex.Message)})";
-            }
-
-            // Lỗi JS phát sinh TRONG lúc lái (khi trạng thái còn tin được) là bằng chứng mạnh nhất: người dùng
-            // bấm đúng kịch bản thì trang vỡ. Không tự sinh issue — xem PocUatCoverage.Check: kết quả này được
-            // gộp với mục pocScenarios() của cùng kịch bản thành MỘT issue.
-            string[] snapshot;
-            lock (errors) snapshot = errors.ToArray();
-            results.Add(drive.Finish(snapshot, errorsBefore, crash));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            crash = $"không lái được kịch bản ({TextClip.FirstLine(ex.Message)})";
         }
 
-        return results;
+        // Lỗi JS phát sinh TRONG lúc lái (khi trạng thái còn tin được) là bằng chứng mạnh nhất: người dùng
+        // bấm đúng kịch bản thì trang vỡ. Không tự sinh issue — xem PocUatCoverage.Check: kết quả này được
+        // gộp với mục pocScenarios() của cùng kịch bản thành MỘT issue.
+        string[] snapshot;
+        lock (errors) snapshot = errors.ToArray();
+        return drive.Finish(snapshot, errorsBefore, crash);
     }
+
+    // pageerror (exception chưa bắt) + console.error KHÔNG PHẢI lỗi tải tài nguyên, gắn nhãn màn đang kiểm.
+    private static void CollectJsErrors(IPage page, List<string> errors, Func<string> screen)
+    {
+        page.PageError += (_, message) =>
+        {
+            lock (errors) errors.Add(PocJsErrors.Line(screen(), PocJsErrors.UncaughtTag, TextClip.FirstLine(message)));
+        };
+        page.Console += (_, msg) =>
+        {
+            if (msg.Type != "error")
+                return;
+            var text = msg.Text;
+            if (text.Contains("Failed to load resource", StringComparison.OrdinalIgnoreCase)
+                || text.Contains("net::ERR", StringComparison.OrdinalIgnoreCase))
+                return;
+            lock (errors) errors.Add(PocJsErrors.Line(screen(), PocJsErrors.ConsoleErrorTag, TextClip.FirstLine(text)));
+        };
+    }
+
+    /// <inheritdoc/>
+    public async Task<GeneratedAppPageReport?> OpenAppAsync(string baseUrl, CancellationToken cancellationToken)
+    {
+        var browser = await GetBrowserAsync();
+        if (browser == null)
+            return null;
+
+        await using var context = await browser.NewContextAsync(AppContextOptions);
+        var page = await context.NewPageAsync();
+        var errors = new List<string>();
+        var screen = PocJsErrors.PageLoadScreen;
+        CollectJsErrors(page, errors, () => screen);
+        page.Response += (_, response) =>
+        {
+            // 5xx luôn là lỗi của app; 404 chỉ tính cho file giao diện của chính app (sai đường dẫn js/css).
+            var own = response.Url.StartsWith(baseUrl, StringComparison.OrdinalIgnoreCase);
+            var asset = response.Request.ResourceType is "script" or "stylesheet";
+            if (own && (response.Status >= 500 || (response.Status == 404 && asset)))
+                lock (errors) errors.Add(PocJsErrors.Line(screen, "HTTP " + response.Status + ":", response.Url[baseUrl.Length..]));
+        };
+
+        await page.GotoAsync(baseUrl, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = GotoTimeoutMs });
+        await page.WaitForTimeoutAsync(800);
+        var textLength = await page.EvaluateAsync<int>("() => (document.body.innerText || '').trim().length");
+        if (textLength < 20)
+            errors.Add(PocJsErrors.Line(screen, "Trang trắng:", "trang đầu không hiện nội dung nào"));
+
+        var links = await page.EvaluateAsync<string[]>(
+            "() => [...new Set([...document.querySelectorAll('nav a[href], aside a[href], [role=navigation] a[href]')]"
+            + ".map(a => a.href).filter(h => h.startsWith(location.origin) && !/logout|signout|download|export/i.test(h)))]");
+        foreach (var link in links.Take(MaxScreens))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            screen = link[Math.Min(baseUrl.Length, link.Length)..];
+            await page.GotoAsync(link, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = GotoTimeoutMs });
+            await page.WaitForTimeoutAsync(400);
+        }
+
+        lock (errors)
+            return new GeneratedAppPageReport(Math.Min(links.Length, MaxScreens),
+                errors.DistinctBy(PocJsErrors.WithoutScreen, StringComparer.Ordinal).Take(MaxIssues).ToList());
+    }
+
+    /// <inheritdoc/>
+    public async Task<PocUatDriveResult?> DriveAppScenarioAsync(
+        string baseUrl, UatScenario scenario, int index, CancellationToken cancellationToken)
+    {
+        var browser = await GetBrowserAsync();
+        return browser == null
+            ? null
+            : await DriveInOwnContextAsync(browser, AppContextOptions, baseUrl, scenario, index, new List<string>(), cancellationToken);
+    }
+
+    private static readonly BrowserNewContextOptions AppContextOptions =
+        new() { ViewportSize = new ViewportSize { Width = 1440, Height = 900 } };
 
     private static async Task<UatDriveOutcome> RunUatActionAsync(IPage page, UatAction action, string? anchor)
     {

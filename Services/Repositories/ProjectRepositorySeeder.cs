@@ -1,4 +1,5 @@
 using ICOGenerator.Services.Artifacts;
+using ICOGenerator.Services.Common;
 
 namespace ICOGenerator.Services.Repositories;
 
@@ -41,11 +42,38 @@ public class ProjectRepositorySeeder
     {
         var workspacePath = _workspacePathResolver.GetProjectWorkspacePath(projectKey);
 
+        await RemoveEmptyNestedRepositoriesAsync(workspacePath, slots, cancellationToken);
+
         var results = new List<string>();
         foreach (var slot in slots)
             results.Add($"{slot.Label}: {await EnsureRepositoryAsync(workspacePath, slot, git, cancellationToken)}");
 
         return string.Join(" | ", results);
+    }
+
+    /// <summary>
+    /// Đổi Generation Mode từ khung Bosch sang "Let TechLead Define" thì repo đích đổi từ hai thư mục con
+    /// <c>src/backend</c> + <c>src/frontend</c> sang chính <c>src</c>. Hai repo con còn RỖNG (dựng ở lượt Bosch chưa
+    /// kịp đổ code) nằm lại trong đó làm <c>git add .</c> hỏng hẳn ("does not have a commit checked out"), tức bước
+    /// Pull Request hỏng sau khi đã trả tiền cho mọi bước trước. Chỉ gỡ repo KHÔNG có file nào và KHÔNG có commit
+    /// nào: repo có lịch sử hay có code thì là sản phẩm của ai đó, không phải rác của app.
+    /// </summary>
+    private async Task RemoveEmptyNestedRepositoriesAsync(
+        string workspacePath, IReadOnlyList<ProjectRepositorySlot> slots, CancellationToken cancellationToken)
+    {
+        if (!slots.Any(s => s.RelativePath == ProjectRepositoryLayout.SourceRelativePath))
+            return;
+
+        foreach (var relative in new[] { ProjectRepositoryLayout.BackendRelativePath, ProjectRepositoryLayout.FrontendRelativePath })
+        {
+            var dir = _workspacePathResolver.GetSafeFullPath(workspacePath, relative);
+            if (!IsGitRepository(dir) || BoschTemplateSeeder.HasContent(dir))
+                continue;
+
+            var (_, objects) = await GitCli.RunAsync(["rev-list", "--all", "--max-count=1"], dir, cancellationToken);
+            if (string.IsNullOrWhiteSpace(objects))
+                SafeFile.TryDeleteDirectory(dir);
+        }
     }
 
     private async Task<string> EnsureRepositoryAsync(
@@ -90,8 +118,27 @@ public class ProjectRepositorySeeder
 
         var remoteNote = await EnsureRemoteAsync(dir, slot, cancellationToken);
         await EnsureCommitterIdentityAsync(dir, cancellationToken);
+        if (slot.RelativePath == ProjectRepositoryLayout.SourceRelativePath)
+            await EnsureGitIgnoreAsync(dir, cancellationToken);
         return $"{outcome}, {remoteNote}";
     }
+
+    /// <summary>
+    /// Bước Pull Request chạy <c>git add .</c>, còn cổng biên dịch đã build/cài gói ngay trong thư mục đó: thiếu
+    /// <c>.gitignore</c> thì bin/obj/node_modules và file database chạy thử đi thẳng vào PR. Khung Bosch mang sẵn
+    /// file này; dự án Tech Lead tự chốt stack thì không ai viết, vì tool ghi file của agent không nhận đuôi đó.
+    /// Có sẵn (repo dự án vừa clone về) thì giữ nguyên.
+    /// </summary>
+    private static async Task EnsureGitIgnoreAsync(string dir, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(dir, ".gitignore");
+        if (!File.Exists(path))
+            await File.WriteAllTextAsync(path, DefaultGitIgnore, cancellationToken);
+    }
+
+    private const string DefaultGitIgnore =
+        "bin/\nobj/\nnode_modules/\ndist/\n.angular/\n.vs/\nTestResults/\nLogs/\n*.user\n"
+        + "*.db\n*.db-shm\n*.db-wal\n*.sqlite\n*.sqlite3\n.env\n";
 
     private static async Task InitRepositoryAsync(string dir, string baseBranch, CancellationToken cancellationToken)
     {

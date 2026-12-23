@@ -25,7 +25,8 @@ public class ApproveRequirementUseCase
         _logger = logger;
     }
 
-    public async Task<ApproveRequirementResult> ExecuteAsync(Guid projectId)
+    /// <param name="acceptStaleBrief">Người dùng đã xác nhận duyệt bản nháp dù ghi chú gửi đi chưa vào bản đó.</param>
+    public async Task<ApproveRequirementResult> ExecuteAsync(Guid projectId, bool acceptStaleBrief = false)
     {
         var project = await _db.Projects
             .Include(x => x.Documents)
@@ -46,6 +47,9 @@ public class ApproveRequirementUseCase
         var productBrief = draftDocs.FirstOrDefault(x => x.FileName == _artifactCatalog.ProductBrief.FileName);
         if (productBrief == null)
             return ApproveRequirementResult.MissingProductBrief;
+
+        if (!acceptStaleBrief && await BriefNoteFreshness.HasPendingNotesAsync(_db, projectId))
+            return ApproveRequirementResult.PendingBriefNotes;
 
         var nextVersion = project.Documents
             .Where(x => x.VersionName.StartsWith("V"))

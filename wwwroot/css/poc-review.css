@@ -616,6 +616,16 @@ details.uat-scenario[open] > summary::before { content: "▾"; }
     color: #9a3412;
 }
 
+.poc-assumptions {
+    margin: 10px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--warning-border);
+    border-radius: 8px;
+    background: #fffbeb;
+    font-size: 13px;
+}
+.poc-assumptions ul { margin: 6px 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+
 .poc-accepted {
     margin: 10px 0;
     padding: 8px 10px;

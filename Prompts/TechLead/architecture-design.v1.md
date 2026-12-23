@@ -23,9 +23,24 @@ Người duyệt chốt database ở mục này TRƯỚC khi sinh code, nên nó
 - `### Indexes`: index nào, trên cột nào, phục vụ bộ lọc/sắp xếp/ràng buộc nào.
 - `### Status Transitions`: đối tượng nào có trạng thái thì ghi các giá trị, bước chuyển hợp lệ và vai được chuyển.
 - `### Data Lifecycle`: xoá cứng hay xoá mềm, giữ lịch sử thế nào, chống ghi đè đồng thời ở đâu, dữ liệu khởi tạo nào cần có.
-- `### Assumptions To Confirm`: những điểm spec không nói mà bạn tự quyết, mỗi dòng một giả định kèm lý do. Không có thì ghi "None".
+- `### Assumptions To Confirm`: những điểm spec không nói mà bạn tự quyết, mỗi dòng một giả định kèm lý do. Giả định đổi cách TÍNH, cách DUYỆT hay QUYỀN của ai thì viết lên đầu, bắt đầu dòng bằng `[Business]` — người duyệt thấy các dòng này ngay ở cổng duyệt. Không có thì ghi "None".
 
 Mỗi Business Rule ràng buộc dữ liệu (không trùng, không chồng giờ, giới hạn số lượng…) phải chỉ ra được nơi giữ nó: ràng buộc ở database hay kiểm tra ở tầng nghiệp vụ.
+
+## Ví dụ tính tay cho luật tính toán (BẮT BUỘC, mục riêng `## Worked Examples`)
+Code biên dịch sạch vẫn tính sai được, và chỉ con số tính tay mới bắt được điều đó. Với MỖI luật có tính toán (giờ công, tiền, hệ số, hạn mức, đếm ngày, xếp hạng…), lập một bảng: mã BR, tình huống (đủ dữ liệu vào), kết quả ĐÚNG, cách tính từng bước.
+- Chép nguyên mọi ví dụ số mà spec/Brief đã nêu; con số người dùng đã xác nhận là chuẩn, luật diễn giải khác thì sửa cách diễn giải chứ không sửa con số.
+- Thêm ca BIÊN cho từng luật: đúng bằng ngưỡng, ngay trên và ngay dưới ngưỡng; khoảng thời gian VẮT QUA nửa đêm, qua cuối tuần, qua ngày lễ, qua cuối tháng; hai luật cùng áp vào một khoảng (phần nào hưởng hệ số nào).
+- Spec chưa đủ rõ để ra một con số duy nhất thì ghi cách hiểu đã chọn vào `### Assumptions To Confirm`.
+Developer viết mỗi dòng của bảng thành một test tự động.
+
+## Giới hạn của bản demo KHÔNG phải yêu cầu (BẮT BUỘC, mục riêng `## Demo vs Production`)
+Spec được viết để dựng POC chạy trong một file HTML, nên lẫn trong nó có những giới hạn chỉ của bản demo: chọn vai bằng VIEW AS, "hôm nay" cố định, vài chuyền/bộ phận mẫu, giới hạn khai sẵn không có màn sửa, email chỉ ghi nhận chứ không gửi. Đừng chép chúng thành kiến trúc. Lập bảng: giới hạn trong spec, thiết kế cho bản chạy thật, cách giữ lại để trình diễn. Tối thiểu phải có:
+- **Đăng nhập**: bản thật nhận diện người dùng qua đăng nhập doanh nghiệp (OIDC/Windows, cấu hình được), vai và phạm vi dữ liệu (chuyền, bộ phận) lấy từ hồ sơ người dùng ở server. Header/ô chọn vai chỉ bật ở môi trường Development; môi trường khác phải bị từ chối chứ không âm thầm nhận.
+- **Thời gian**: giờ hệ thống thật, theo múi giờ nhà máy; đồng hồ giả chỉ qua một giao diện thay được khi test.
+- **Danh mục và ngưỡng** (chuyền, trạm, hệ số, hạn mức): nằm trong dữ liệu, có chỗ sửa hoặc nêu rõ ai sửa bằng cách nào; không viết cứng một chuyền hay một ngưỡng trong code.
+- **Database**: chọn theo số người dùng đồng thời của bản thật. SQLite chỉ hợp cho máy dev; chọn nó thì nêu đường chuyển sang máy chủ database.
+- **Email**: có bộ gửi thật qua SMTP cấu hình được, bản Development ghi ra log.
 
 ## Bản kiến trúc cần nêu
 - Tổng quan giải pháp & các thành phần chính (component/module) và trách nhiệm từng phần.

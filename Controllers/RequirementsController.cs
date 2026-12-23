@@ -640,9 +640,9 @@ public class RequirementsController : Controller
     [ValidateAntiForgeryToken]
     [RequirePermission(AppPermission.RequirementsManage)]
     [RequireProjectAccess(Denial = ProjectAccessDenial.RedirectToProjects)]
-    public async Task<IActionResult> Approve(Guid projectId)
+    public async Task<IActionResult> Approve(Guid projectId, bool acceptStaleBrief = false)
     {
-        var result = await _approveRequirementUseCase.ExecuteAsync(projectId);
+        var result = await _approveRequirementUseCase.ExecuteAsync(projectId, acceptStaleBrief);
 
         if (result == ApproveRequirementResult.ProjectNotFound)
             return RedirectToAction("Index", "Projects");
@@ -655,6 +655,12 @@ public class RequirementsController : Controller
 
         if (result == ApproveRequirementResult.NoDraftDocuments)
             return RedirectToAction(nameof(Index), new { projectId });
+
+        if (result == ApproveRequirementResult.PendingBriefNotes)
+        {
+            TempData["Error"] = Loc.T("RequirementsController.Approve.4");
+            return RedirectToAction(nameof(Index), new { projectId });
+        }
 
         if (result == ApproveRequirementResult.PromotionFailed)
         {

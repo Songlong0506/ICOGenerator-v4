@@ -29,6 +29,23 @@ public static class BuildVerdictParser
     /// <summary>Dựng dòng kết luận để nối vào output.</summary>
     public static string Format(BuildVerdict verdict) => $"BUILD: {verdict.ToString().ToUpperInvariant()}";
 
+    /// <summary>Dòng kết luận của phần CHẠY THỬ ứng dụng (<see cref="GeneratedAppRuntimeVerifier"/>).</summary>
+    public static string FormatRuntime(BuildVerdict verdict) => $"RUNTIME: {verdict.ToString().ToUpperInvariant()}";
+
+    /// <summary>Kết luận đầu tiên của phần <paramref name="kind"/> ("BUILD" hoặc "RUNTIME"); null khi báo cáo không có phần đó.</summary>
+    public static BuildVerdict? ReadVerdict(string? report, string kind)
+    {
+        var line = Lines(report).FirstOrDefault(l => l.StartsWith(kind + ": ", StringComparison.Ordinal));
+        return line != null && Enum.TryParse<BuildVerdict>(line[(kind.Length + 2)..], ignoreCase: true, out var verdict) ? verdict : null;
+    }
+
+    /// <summary>Câu tóm tắt đứng ngay sau dòng kết luận của phần <paramref name="kind"/>; rỗng khi không có.</summary>
+    public static IReadOnlyList<string> ReadSummary(string? report, string kind) =>
+        Lines(report).SkipWhile(l => !l.StartsWith(kind + ": ", StringComparison.Ordinal)).Skip(1)
+            .Where(l => l.Length > 0).Take(1).ToList();
+
+    private static IEnumerable<string> Lines(string? report) => (report ?? string.Empty).Split('\n').Select(l => l.Trim());
+
     /// <summary>
     /// Bỏ khối báo cáo mà cổng biên dịch đã nối vào một output, giữ lại phần BÀN GIAO do agent viết.
     /// <para>

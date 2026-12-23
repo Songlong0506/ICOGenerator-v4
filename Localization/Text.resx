@@ -24,6 +24,9 @@
   <data name="AgentDashboardController.ApproveStage" xml:space="preserve">
     <value>Không tìm thấy agent cho bước kế tiếp. Hãy kiểm tra cấu hình agent.</value>
   </data>
+  <data name="AgentDashboardController.ApproveStage.3" xml:space="preserve">
+    <value>Máy chủ chưa cấu hình repo khung Bosch nên chưa chạy được bước Architecture. Hãy mở cấu hình delivery và chuyển Generation Mode sang "Let TechLead Define", hoặc nhờ quản trị viên điền BoschTemplate:BackendRepoUrl và BoschTemplate:FrontendRepoUrl.</value>
+  </data>
   <data name="AgentDashboardController.ApproveStage.2" xml:space="preserve">
     <value>Chưa nhập Git URL của repo đích. Hãy điền cấu hình delivery ở Agent Dashboard trước khi tạo Pull Request (khung Bosch cần cả Backend lẫn Frontend Git; không dùng khung Bosch thì chỉ cần Backend Git).</value>
   </data>
@@ -92,6 +95,9 @@
   </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.16" xml:space="preserve">
     <value>Agent đạt giới hạn số bước mà chưa hoàn tất bước '{0}' (chưa gọi tool ghi kết quả).</value>
+  </data>
+  <data name="AgentTaskWorker.QuotaPause" xml:space="preserve">
+    <value>Model đã hết hạn mức gọi. Bước này tự chạy tiếp lúc {0}, phần đã làm được giữ nguyên.</value>
   </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.17" xml:space="preserve">
     <value>Task thất bại.</value>
@@ -1583,6 +1589,12 @@ Cần làm rõ</value>
   </data>
   <data name="RequirementsController.Approve.2" xml:space="preserve">
     <value>Không thể chuyển tài liệu draft sang phiên bản đã duyệt (file có thể đang bị mở/khóa). Đóng file đang mở rồi thử lại.</value>
+  </data>
+  <data name="RequirementsController.Approve.4" xml:space="preserve">
+    <value>Ghi chú anh/chị đã gửi chưa được đưa vào bản mô tả này: BA còn câu hỏi trong khung chat hoặc chưa soạn xong. Trả lời BA rồi bấm "Write Requirement" để có bản mới, hoặc mở lại bản nháp và xác nhận nếu vẫn muốn duyệt bản cũ.</value>
+  </data>
+  <data name="CoverageRejectPathGuard.Question" xml:space="preserve">
+    <value>ở ứng dụng mới, khi người duyệt từ chối thì đơn đi đâu tiếp và người gửi làm được gì (sửa rồi gửi lại, hủy, hay chuyển cấp khác)</value>
   </data>
   <data name="RequirementsController.Approve.3" xml:space="preserve">
     <value>Tài liệu đã được duyệt nhưng không khởi động được workflow sinh AI Design Spec / tạo POC. Vui lòng thử lại.</value>

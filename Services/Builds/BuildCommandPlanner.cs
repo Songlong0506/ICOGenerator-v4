@@ -14,7 +14,8 @@ namespace ICOGenerator.Services.Builds;
 /// Lệnh cài phụ thuộc (<c>npm install</c>): thất bại ở đây KHÔNG phải lỗi code của agent (thường là
 /// mạng/registry), nên cổng build báo là SKIPPED chứ không bắt Developer đi sửa một lỗi không phải của nó.
 /// </param>
-public record BuildCommand(string Label, IReadOnlyList<string> Args, string WorkingDirectory, bool IsInstall = false);
+/// <param name="IsTest">Lệnh chạy test tự động của chính dự án — hỏng là test đỏ, không phải lỗi biên dịch.</param>
+public record BuildCommand(string Label, IReadOnlyList<string> Args, string WorkingDirectory, bool IsInstall = false, bool IsTest = false);
 
 /// <summary>
 /// Suy ra "phải chạy lệnh gì để biết code vừa sinh có biên dịch được không" từ CHÍNH nội dung workspace.
@@ -48,6 +49,7 @@ public static class BuildCommandPlanner
                 continue;
 
             commands.AddRange(PlanDotnet(workspaceRoot, slotPath, slot.Label));
+            commands.AddRange(PlanDotnetTests(workspaceRoot, slotPath, slot.Label));
             commands.AddRange(PlanNode(workspaceRoot, slotPath, slot.Label));
         }
 
@@ -76,6 +78,27 @@ public static class BuildCommandPlanner
             ToRelative(workspaceRoot, Path.GetDirectoryName(file)!));
     }
 
+    // Project test (.NET): chạy sau khi build — luật tính toán sai vẫn biên dịch sạch, chỉ test mới thấy. Chạy thẳng
+    // file .csproj của test vì solution có thể quên thêm nó vào.
+    private static IEnumerable<BuildCommand> PlanDotnetTests(string workspaceRoot, string slotPath, string label)
+    {
+        List<string> projects;
+        try
+        {
+            projects = WorkspaceFileFilter.EnumerateFiles(slotPath, "*.csproj")
+                .Where(f => Depth(slotPath, f) <= MaxProbeDepth
+                            && File.ReadAllText(f).Contains("Microsoft.NET.Test.Sdk", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (IOException) { yield break; }
+
+        foreach (var project in projects)
+            yield return new BuildCommand($"{label} (dotnet test)",
+                ["dotnet", "test", Path.GetFileName(project), "--nologo"],
+                ToRelative(workspaceRoot, Path.GetDirectoryName(project)!), IsTest: true);
+    }
+
     // Node: chỉ dựng lệnh khi package.json có script "build" thật. Không có script đó thì chạy
     // "npm install" một mình chẳng chứng minh được gì về code vừa sinh, chỉ tốn vài phút mỗi vòng.
     private static IEnumerable<BuildCommand> PlanNode(string workspaceRoot, string slotPath, string label)
@@ -95,6 +118,11 @@ public static class BuildCommandPlanner
         // --no-audit --no-fund: hai bước phụ chỉ in báo cáo ra log, không đổi kết quả cài.
         yield return new BuildCommand($"{label} (npm install)", ["npm", "install", "--no-audit", "--no-fund"], workingDirectory, IsInstall: true);
         yield return new BuildCommand($"{label} (npm run build)", ["npm", "run", "build"], workingDirectory);
+
+        // "npm init" sinh sẵn script test chỉ in lỗi rồi thoát mã 1 — đó không phải bộ test.
+        var test = NodeScripts.Get(content, "test");
+        if (test != null && !test.Contains("no test specified", StringComparison.OrdinalIgnoreCase))
+            yield return new BuildCommand($"{label} (npm test)", ["npm", "test"], workingDirectory, IsTest: true);
     }
 
     // File khớp mẫu NÔNG NHẤT (ít cấp thư mục nhất, rồi tới thứ tự tên) trong giới hạn độ sâu — cây

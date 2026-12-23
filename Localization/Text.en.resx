@@ -24,6 +24,9 @@
   <data name="AgentDashboardController.ApproveStage" xml:space="preserve">
     <value>No agent found for the next step. Check the agent configuration.</value>
   </data>
+  <data name="AgentDashboardController.ApproveStage.3" xml:space="preserve">
+    <value>The Bosch template repository is not configured on this server, so the Architecture step cannot start. Open the delivery configuration and switch Generation Mode to "Let TechLead Define", or ask the administrator to set BoschTemplate:BackendRepoUrl and BoschTemplate:FrontendRepoUrl.</value>
+  </data>
   <data name="AgentDashboardController.ApproveStage.2" xml:space="preserve">
     <value>The target repo Git URL is not set. Fill in the delivery configuration on the Agent Dashboard before creating a Pull Request (the Bosch template needs both Backend and Frontend Git; without the Bosch template only Backend Git is needed).</value>
   </data>
@@ -92,6 +95,9 @@
   </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.16" xml:space="preserve">
     <value>The agent hit the step limit without completing step '{0}' (the result-writing tool was not called).</value>
+  </data>
+  <data name="AgentTaskWorker.QuotaPause" xml:space="preserve">
+    <value>The model quota is used up. This step resumes on its own at {0}; the work done so far is kept.</value>
   </data>
   <data name="AgentTaskWorker.ProcessClaimedTaskAsync.17" xml:space="preserve">
     <value>Task failed.</value>

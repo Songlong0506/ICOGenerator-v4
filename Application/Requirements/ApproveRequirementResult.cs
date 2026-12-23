@@ -13,5 +13,9 @@ public enum ApproveRequirementResult
 
     // Documents WERE approved and persisted, but kicking off the background AI Design Spec workflow
     // failed. The approval stands; only the spec/POC pipeline didn't start, so retry without re-approving.
-    WorkflowStartFailed
+    WorkflowStartFailed,
+
+    // Ghi chú đã gửi chưa được BA đưa vào bản nháp (BA đang hỏi lại, hoặc lượt soạn chưa xong/hỏng). Chưa
+    // duyệt gì cả; người dùng vẫn duyệt được bản cũ nếu xác nhận.
+    PendingBriefNotes
 }

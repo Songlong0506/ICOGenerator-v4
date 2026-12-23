@@ -79,6 +79,32 @@ public class PocCrossScreenConsistencyTests
         Assert.Empty(PocCrossScreenConsistency.Check(tables));
     }
 
+    // "Status" của công nhân và "Status" của chứng chỉ: cùng khoá, cùng tên cột, hai đối tượng khác nhau.
+    [Fact]
+    public void SameNamedStatus_OfDifferentObjects_IsNotAConflict()
+    {
+        var tables = new[]
+        {
+            Table("Worker List", ["Employee ID", "Line", "Status"], ["HC10250", "Line 07", "Active"], ["HC10251", "Line 07", "Inactive"]),
+            Table("Skill Matrix", ["Employee ID", "Station", "Status"], ["HC10250", "Dán keo", "Expired"], ["HC10251", "Hàn", "Valid"])
+        };
+
+        Assert.Empty(PocCrossScreenConsistency.Check(tables));
+    }
+
+    // Cùng bộ trạng thái thì vẫn là một đối tượng: lệch là lỗi thật.
+    [Fact]
+    public void SameStatusVocabulary_StillReportsTheConflict()
+    {
+        var tables = new[]
+        {
+            Table("Leave List", ["Leave No", "Employee", "Status"], ["LV-001", "An", "Pending"], ["LV-002", "Bình", "Approved"]),
+            Table("Approval Queue", ["Leave No", "Requested By", "Status"], ["LV-001", "An", "Approved"])
+        };
+
+        Assert.Contains("LV-001", Assert.Single(PocCrossScreenConsistency.Check(tables)));
+    }
+
     [Fact]
     public void SingleTable_ReportsNothing()
     {

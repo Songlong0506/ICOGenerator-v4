@@ -49,6 +49,7 @@ python $J down
 | `poc-check [--shots]` | đi mọi vai × menu: lỗi JS lúc tải, kết quả tự kiểm, chữ từng màn → file |
 | `poc-note --role --screen --target "<chữ>\|css:<sel>" --text` · `poc-note --general --screen --text` | ghim / ghi chú POC |
 | `share --to "<tên>"` · `guest-note --screen --text` · `send-notes [--all-fix]` · `approve-poc` | chia sẻ, khách ghi chú, gửi Dev, nghiệm thu |
+| `delivery status` · `delivery approve` · `delivery wait <bước> [--timeout s]` · `delivery retry` · `delivery mode-techlead` | các bước SAU POC trên Agent Dashboard (kiến trúc → sinh code → review → test) |
 
 ## Lưu ý môi trường
 
@@ -56,6 +57,9 @@ python $J down
   đọc lỗi; đổi model của agent là đổi cấu hình DÙNG CHUNG — hỏi người dùng trước.
 - Sau ghi chú Brief, BA có thể HỎI LẠI trong khung chat thay vì soạn ngay: autopilot cho persona trả lời (tối đa 6
   lượt, bấm "Write Requirement" khi cổng hiện) rồi chờ bản mới; vẫn không ra bản mới thì `report.md` ghi phát hiện
-  "Brief CŨ" — đọc nó trước khi tin kết quả POC.
+  "Brief CŨ" và autopilot DỪNG ở approve-brief (app cũng chặn). Trả lời BA rồi chạy tiếp bằng lệnh rời.
+- Sau `approve-poc` muốn đi tới sinh code: `delivery mode-techlead` (máy chưa có URL khung Bosch) → `delivery approve` →
+  `delivery wait ArchitectureDesign` → `delivery approve` → `delivery wait Implementation`. `delivery status` in cả
+  cảnh báo ở cổng (code chưa kiểm, giả định nghiệp vụ). Hết hạn mức model (429) thì app tự chạy tiếp khi hạn mức mở lại.
 - Link `share` gắn với một nhân viên THẬT trong danh bạ; xong test thì Revoke ở POC Review.
 - Project test để lại trong DB dùng chung — đặt tên dễ nhận ra.

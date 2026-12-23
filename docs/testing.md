@@ -31,6 +31,9 @@ Approve → POC → ghim ghi chú / Share / khách ghi chú / gửi Dev sửa �
 kiểm POC (đọc thẳng `AgentModelCallLogs`). Khác `verify` (stub LLM, kiểm một thay đổi): skill này đo **chất
 lượng và giới hạn** của cả tuyến trên một đề bài nghiệp vụ thật.
 
+Sau khi duyệt POC, `delivery status|approve|mode-techlead|retry|wait` lái tiếp các cổng của Agent Dashboard (Architecture,
+Implementation…) qua HTTP; không nằm trong `autopilot` vì các bước này đắt.
+
 Hai điểm thiết kế để lặp lại nhiều lần mà rẻ:
 
 - **Người dùng giả lập** là một model nhỏ chạy qua `claude -p` (tắt tool/setting/MCP, system prompt riêng ⇒ ~450

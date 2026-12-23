@@ -28,6 +28,22 @@ public class BoschTemplateSeederTests
         Assert.Contains("BoschTemplate:FrontendRepoUrl", ex.Message);
     }
 
+    // Cổng duyệt hỏi trước khi chạy: chỉ thiếu khi cả template, Git URL của dự án lẫn code trên đĩa đều không có.
+    [Fact]
+    public void MissingTemplateKeys_OnlyNamesReposWithNoSourceAtAll()
+    {
+        using var root = new TempDir();
+        var config = BuildConfig(new Dictionary<string, string?>
+        {
+            ["AgentWorkspace:RootPath"] = root.Path,
+            ["BoschTemplate:FrontendRepoUrl"] = "https://git.example.com/fe.git"
+        });
+        var seeder = new BoschTemplateSeeder(config, new WorkspacePathResolver(config));
+
+        Assert.Equal(["BoschTemplate:BackendRepoUrl"], seeder.MissingTemplateKeys("proj-key", null, null));
+        Assert.Empty(seeder.MissingTemplateKeys("proj-key", "https://git.example.com/be.git", null));
+    }
+
     // Repo đích đã có code thì giữ nguyên (retry không ghi đè code agent đã sửa) và không đòi URL template.
     [Fact]
     public async Task SeedAsync_KeepsExistingCode_AndNeedsNoTemplateUrl()

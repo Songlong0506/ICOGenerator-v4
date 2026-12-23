@@ -48,6 +48,7 @@ public class UiLanguageTests
         "ConfirmPermissionMatrixUseCase",
         "CoverageGroup",
         "CoverageMapItem",
+        "CoverageRejectPathGuard",
         "Cues",
         "DesignPreparationService",
         "FlowKind",

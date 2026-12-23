@@ -252,12 +252,17 @@
     const acceptWarning = checkFailing > 0
         ? ` Warning: the automated check still reports ${checkFailing} failing item(s) (broken scenario, page-load error, layout issue or sample data that disagrees across screens) — see Technical details before approving.`
         : "";
+    // Panel giả định nằm dưới khung demo, còn nút Approve ở đầu trang ⇒ nhắc lại ở hộp xác nhận.
+    const assumptionCount = document.querySelectorAll(".poc-assumptions li").length;
+    const assumptionWarning = assumptionCount > 0
+        ? ` The BA decided ${assumptionCount} business point(s) without asking you — they are listed below the demo, please check them first.`
+        : "";
 
     bindAcceptanceButton(
         "pocAcceptBtn",
         root.dataset.acceptUrl,
         "Approve this demo?",
-        "After approval, POC notes and the BA chat on the Requirement screen are locked until you click \"Withdraw Approve\"." + acceptWarning,
+        "After approval, POC notes and the BA chat on the Requirement screen are locked until you click \"Withdraw Approve\"." + acceptWarning + assumptionWarning,
         "Approve POC");
 
     bindAcceptanceButton(

@@ -1469,7 +1469,10 @@ pollAgentStats();
             // (PocGateUsesPocReview). Các cổng sau vẫn đủ ba nút, tới khi hết số vòng chỉnh sửa.
             const isPocGate = data.currentStage === 'PocPreview';
             const canRevise = setReviseRounds(data.revisionRoundsUsed || 0, data.revisionRoundsLimit || 0, !isPocGate);
-            bannerEl.innerHTML = '';
+            // Code chưa được kiểm / còn gãy, giả định nghiệp vụ tự quyết: phải thấy TRƯỚC khi bấm Approve.
+            bannerEl.innerHTML = (data.gateNotices || []).map(n =>
+                `<div class="dg-msg ${['fail', 'ok'].includes(n.level) ? n.level : 'wait'}"><b>${escapeHtml(n.title)}</b>${n.items.length
+                    ? `<ul class="dg-notice">${n.items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : ''}</div>`).join('');
             setForms(true, !isPocGate, false, canRevise && !isPocGate);
             setPocReviewNote(isPocGate);
         } else if (data.runStatus === 'Failed') {

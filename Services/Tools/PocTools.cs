@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Poc;
+using ICOGenerator.Services.Poc.Spec;
 
 namespace ICOGenerator.Services.Tools;
 
@@ -427,7 +428,8 @@ public partial class PocTools
         {
             sb.Append("RUNTIME CHECK (headless browser): OK — no JS errors, all screens open");
             sb.Append(runtime.SelfTestResults.Count > 0
-                ? $", self-test {runtime.SelfTestResults.Count} rule(s) PASS."
+                ? $", self-test {runtime.SelfTestResults.Count(PocCheckLine.IsPass)} rule(s) PASS, "
+                  + $"{runtime.SelfTestResults.Count(PocCheckLine.IsSkip)} not demonstrated in the POC (shown to the reviewer as such)."
                 : ". (window.pocSelfTest() not defined — no per-rule assertions were executed.)");
             // Kịch bản FAIL không nằm trong runtime.Issues (PocUatCoverage gộp chúng theo kịch bản ở mục
             // SCENARIO ISSUES bên dưới) — nên ở đây phải nói đúng số PASS, không mặc định là tất cả.
@@ -474,10 +476,13 @@ public partial class PocTools
         // (không cần browser) trên vùng POC_CONTENT — shell không mang neo nào nên xét cả file chỉ tổ nhận
         // nhầm chữ trong comment hướng dẫn của template.
         var pocContent = PocTemplate.GetContentBody(current);
-        var anchorIssues = PocUatAnchors.Check(_pocUat, pocContent);
+        // POC dựng từ đặc tả màn hình: HTML do renderer sinh, agent không có chỗ gắn thuộc tính — đòi neo là một
+        // issue vĩnh viễn không ai sửa được. Trang review khi đó tìm phần tử theo nhãn như bản demo cũ.
+        var fromScreenSpec = File.Exists(GetSafeFullPath(PocSpecStore.RelativePath));
+        var anchorIssues = fromScreenSpec ? [] : PocUatAnchors.Check(_pocUat, pocContent);
         // Vùng nội dung rỗng (agent chưa viết gì) ⇒ im lặng: cổng độ phủ màn hình đã la rồi, và một dòng
         // "NEO CHỈ CHỖ: OK" trên một POC trắng là báo cáo sai.
-        if (_pocUat is { Scenarios.Count: > 0 } && !string.IsNullOrWhiteSpace(pocContent))
+        if (!fromScreenSpec && _pocUat is { Scenarios.Count: > 0 } && !string.IsNullOrWhiteSpace(pocContent))
         {
             sb.AppendLine();
             if (anchorIssues.Count == 0)

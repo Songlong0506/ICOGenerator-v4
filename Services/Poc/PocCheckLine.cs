@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace ICOGenerator.Services.Poc;
 
 /// <summary>
@@ -17,6 +19,25 @@ public static class PocCheckLine
     public const string Pass = "PASS";
     public const string Fail = "FAIL";
 
+    /// <summary>
+    /// Rule KHÔNG được thể hiện trong bản demo (không có màn, nút chưa thiết kế, giới hạn khai sẵn). Không đỏ — demo
+    /// không hỏng — nhưng cũng không được tính là đã kiểm: trước đây agent ghi PASS kèm "no screen in demo", và người
+    /// duyệt đọc "58/58 PASS" như thể mọi rule đã chạy thật.
+    /// </summary>
+    public const string Skip = "SKIP";
+
+    // Lời thú nhận ngay trong phần chi tiết của một dòng PASS. Cố ý hẹp: "Employee has no button Approve" là một phép
+    // kiểm quyền THẬT, không phải rule chưa làm.
+    private static readonly Regex AdmitsNotShown = new(
+        @"not (?:designed|implemented|demonstrated)|no (?:\w+ ){0,2}screen in (?:the )?(?:demo|poc)|not (?:shown|available|included|part of|in) (?:in )?(?:the )?(?:demo|poc)|chưa (?:được )?(?:dựng|thiết kế|hiện thực)|không có màn[^.;]{0,30}(?:demo|poc)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Dòng của một rule tự kiểm: bỏ qua khi agent khai <c>skipped</c>, hoặc khi PASS mà chi tiết tự nhận là chưa làm.</summary>
+    public static string FormatRule(string state, string name, string? detail)
+        => state == Skip || (state == Pass && AdmitsNotShown.IsMatch(detail ?? string.Empty))
+            ? $"{Skip} {name}{(string.IsNullOrEmpty(detail) ? string.Empty : DetailSeparator + detail)}"
+            : Format(state == Pass, name, detail);
+
     /// <summary>Ranh giới giữa tên mục kiểm và phần chi tiết.</summary>
     public const string DetailSeparator = " — ";
 
@@ -27,11 +48,13 @@ public static class PocCheckLine
 
     public static bool IsFail(string? line) => Trimmed(line).StartsWith(Fail, StringComparison.Ordinal);
 
-    /// <summary>Phần sau chữ PASS/FAIL: <c>"&lt;tên&gt; — chi tiết"</c>.</summary>
+    public static bool IsSkip(string? line) => Trimmed(line).StartsWith(Skip, StringComparison.Ordinal);
+
+    /// <summary>Phần sau chữ PASS/FAIL/SKIP: <c>"&lt;tên&gt; — chi tiết"</c>.</summary>
     public static string Body(string? line)
     {
         var text = Trimmed(line);
-        return IsPass(text) || IsFail(text) ? text[Pass.Length..].Trim() : text;
+        return IsPass(text) || IsFail(text) || IsSkip(text) ? text[Pass.Length..].Trim() : text;
     }
 
     /// <summary>Tên mục kiểm (rule / kịch bản), không kèm chi tiết.</summary>

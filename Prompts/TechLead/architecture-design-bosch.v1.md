@@ -23,9 +23,19 @@ Người duyệt chốt database ở mục này TRƯỚC khi sinh code, nên nó
 - `### Status Transitions`: đối tượng nào có trạng thái thì ghi các giá trị, bước chuyển hợp lệ và vai được chuyển.
 - `### Data Lifecycle`: xoá cứng hay xoá mềm, giữ lịch sử thế nào, chống ghi đè đồng thời ở đâu, dữ liệu khởi tạo nào cần có.
 - `### Changes To The Template Schema`: bảng/entity nào của khung được dùng lại (kèm đường dẫn file), bảng nào thêm mới, bảng nào sửa, và các migration cần tạo. Kiểu khoá chính, cột lưu vết và xoá mềm theo base entity của khung.
-- `### Assumptions To Confirm`: những điểm spec không nói mà bạn tự quyết, mỗi dòng một giả định kèm lý do. Không có thì ghi "None".
+- `### Assumptions To Confirm`: những điểm spec không nói mà bạn tự quyết, mỗi dòng một giả định kèm lý do. Giả định đổi cách TÍNH, cách DUYỆT hay QUYỀN của ai thì viết lên đầu, bắt đầu dòng bằng `[Business]` — người duyệt thấy các dòng này ngay ở cổng duyệt. Không có thì ghi "None".
 
 Mỗi Business Rule ràng buộc dữ liệu (không trùng, không chồng giờ, giới hạn số lượng…) phải chỉ ra được nơi giữ nó: ràng buộc ở database hay kiểm tra ở tầng nghiệp vụ.
+
+## Ví dụ tính tay cho luật tính toán (BẮT BUỘC, mục riêng `## Worked Examples`)
+Code biên dịch sạch vẫn tính sai được, và chỉ con số tính tay mới bắt được điều đó. Với MỖI luật có tính toán (giờ công, tiền, hệ số, hạn mức, đếm ngày, xếp hạng…), lập một bảng: mã BR, tình huống (đủ dữ liệu vào), kết quả ĐÚNG, cách tính từng bước.
+- Chép nguyên mọi ví dụ số mà spec/Brief đã nêu; con số người dùng đã xác nhận là chuẩn, luật diễn giải khác thì sửa cách diễn giải chứ không sửa con số.
+- Thêm ca BIÊN cho từng luật: đúng bằng ngưỡng, ngay trên và ngay dưới ngưỡng; khoảng thời gian VẮT QUA nửa đêm, qua cuối tuần, qua ngày lễ, qua cuối tháng; hai luật cùng áp vào một khoảng (phần nào hưởng hệ số nào).
+- Spec chưa đủ rõ để ra một con số duy nhất thì ghi cách hiểu đã chọn vào `### Assumptions To Confirm`.
+Developer viết mỗi dòng của bảng thành một test tự động.
+
+## Giới hạn của bản demo KHÔNG phải yêu cầu (BẮT BUỘC, mục riêng `## Demo vs Production`)
+Spec được viết để dựng POC trong một file HTML: chọn vai bằng VIEW AS, "hôm nay" cố định, vài chuyền/bộ phận mẫu, giới hạn khai sẵn không có màn sửa, email chỉ ghi nhận. Đừng chép chúng thành thiết kế: vai và phạm vi dữ liệu lấy từ người đăng nhập theo cơ chế sẵn có của khung, thời gian là giờ thật, danh mục và ngưỡng nằm trong database, email gửi thật. Lập bảng: giới hạn trong spec, thiết kế cho bản chạy thật.
 
 ## Bản thiết kế cần nêu rõ, theo từng tầng
 - **Khung hiện có**: tóm tắt cấu trúc đã đọc, feature mẫu để Developer làm theo (kèm đường dẫn file), và phần có sẵn được tái dùng thay vì viết mới.

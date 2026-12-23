@@ -229,6 +229,7 @@ public static class PocVerification
                 .Select(SplitResultLine)
                 .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First().Pass, StringComparer.OrdinalIgnoreCase);
+            var skippedNow = after.Where(PocCheckLine.IsSkip).Select(PocCheckLine.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             foreach (var (name, passedBefore) in before.Select(SplitResultLine))
             {
@@ -236,6 +237,8 @@ public static class PocVerification
                     continue;
                 if (!afterByName.TryGetValue(name, out var passesNow))
                     regressions.Add($"{label} '{name}' đã PASS ở vòng kiểm trước nhưng vòng này KHÔNG CÒN được kiểm — khôi phục assertion đó (xoá assertion không phải là cách sửa).");
+                else if (skippedNow.Contains(name))
+                    regressions.Add($"{label} '{name}' đã PASS ở vòng kiểm trước nhưng vòng này khai là không thể hiện trong demo — khôi phục phép kiểm (khai skipped không phải là cách sửa).");
                 else if (!passesNow)
                     regressions.Add($"{label} '{name}' đã PASS ở vòng kiểm trước nhưng vòng này FAIL — bản sửa vừa rồi làm gãy thứ đang chạy, sửa lại cho cả hai cùng pass.");
             }

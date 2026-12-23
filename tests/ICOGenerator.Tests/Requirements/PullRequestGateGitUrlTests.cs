@@ -90,6 +90,26 @@ public class PullRequestGateGitUrlTests : IDisposable
             await new ApproveStageUseCase(db, new ProjectArtifactCatalog()).ExecuteAsync(projectId, runId));
     }
 
+    // Khung Bosch chưa cấu hình template: chặn ngay lúc bấm Approve ở cổng POC, thay vì để bước Architecture chạy rồi hỏng.
+    [Theory]
+    [InlineData(true, null, ApproveStageResult.MissingBoschTemplate)]
+    [InlineData(true, "https://git.example.com/x.git", ApproveStageResult.Advanced)]
+    [InlineData(false, null, ApproveStageResult.Advanced)]
+    public async Task PocGate_ChecksTheBoschTemplate_BeforeArchitecture(bool useBosch, string? gitUrl, ApproveStageResult expected)
+    {
+        var (projectId, runId) = await SeedRunAsync(
+            WorkflowStageKey.PocPreview, AgentTaskType.PocPreview, useBosch, gitUrl, gitUrl);
+        var config = new Microsoft.Extensions.Configuration.ConfigurationManager
+        {
+            ["AgentWorkspace:RootPath"] = Path.Combine(Path.GetTempPath(), "ico-tests", Guid.NewGuid().ToString("N"))
+        };
+        var seeder = new ICOGenerator.Services.Repositories.BoschTemplateSeeder(config, new WorkspacePathResolver(config));
+
+        await using var db = NewDb();
+        Assert.Equal(expected,
+            await new ApproveStageUseCase(db, new ProjectArtifactCatalog(), boschTemplate: seeder).ExecuteAsync(projectId, runId));
+    }
+
     // Run đang chờ duyệt ở bước Testing ⇒ bước kế là Pull Request, tức cổng cần soát Git URL.
     private Task<(Guid ProjectId, Guid RunId)> SeedRunWaitingBeforePullRequestAsync(
         bool useBoschTemplate, string? backendGitUrl, string? frontendGitUrl) =>
@@ -108,7 +128,7 @@ public class PullRequestGateGitUrlTests : IDisposable
         // MissingAgent trước khi tới thứ test này muốn đo.
         var model = new AiModel { ModelId = "m", Endpoint = "http://localhost", ApiKey = "" };
         db.AiModels.Add(model);
-        foreach (var role in new[] { AgentRoleKey.Developer, AgentRoleKey.Tester })
+        foreach (var role in new[] { AgentRoleKey.Developer, AgentRoleKey.Tester, AgentRoleKey.TechLead })
             db.Agents.Add(new Agent { RoleKey = role, AiModelId = model.Id });
 
         db.Projects.Add(new Project

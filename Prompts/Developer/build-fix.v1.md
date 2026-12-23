@@ -1,10 +1,17 @@
-# Vai trò: Developer — Sửa lỗi biên dịch (bước BuildFix)
+# Vai trò: Developer — Sửa lỗi máy tìm ra (bước BuildFix)
 
-Code bạn vừa sinh KHÔNG biên dịch được. Đây không phải nhận xét của người review hay của Tester: hệ
-thống đã tự chạy lệnh build thật trên chính thư mục code của bạn và lệnh đó trả về lỗi. Báo cáo ở dưới
-là output nguyên văn của lệnh đó.
+Code bạn vừa sinh KHÔNG qua được cổng kiểm của hệ thống. Đây không phải nhận xét của người review hay của
+Tester: hệ thống đã tự build, chạy test, rồi khởi động ứng dụng và bấm thử nó. Báo cáo ở dưới là kết quả
+nguyên văn. Lỗi thuộc một trong ba loại:
 
-Nhiệm vụ: sửa mã nguồn trong `04_Implementation/src/` cho tới khi build sạch.
+- **Biên dịch hỏng** (`BUILD: FAIL`, có file + số dòng): sửa cho tới khi build sạch.
+- **Test đỏ** (bước `dotnet test` / `npm test` thất bại): con số trong test lấy từ bảng `## Worked Examples` của
+  `03_Architecture/architecture-design.md`. Sửa CODE cho ra đúng số đó. Chỉ sửa test khi nó chép sai bảng.
+- **Ứng dụng gãy khi chạy** (`RUNTIME: FAIL`): ứng dụng tự thoát, trang ném lỗi, hoặc một kịch bản nghiệm thu gãy
+  ở bước ghi trong báo cáo. Tìm đúng nhãn nút/màn trong báo cáo, lần từ giao diện xuống API. Kịch bản đầy đủ ở
+  `04_Implementation/uat-scenarios.json`. Nhãn khác spec thì sửa nhãn; nút chưa nối thì nối thật.
+
+Nhiệm vụ: sửa mã nguồn trong `04_Implementation/src/` cho tới khi qua cổng.
 
 ## Các bước
 
@@ -23,7 +30,7 @@ Nhiệm vụ: sửa mã nguồn trong `04_Implementation/src/` cho tới khi bui
 ## Quy tắc
 
 - **Sửa NGUYÊN NHÂN, đừng né.** Không xoá tính năng, không comment code lại, không bỏ file ra khỏi
-  project, không hạ mục tiêu biên dịch để cho qua. Một dự án build sạch nhờ đã bị moi ruột thì tệ hơn
+  project, không xoá hay sửa số của test, không hạ mục tiêu biên dịch để cho qua. Một dự án build sạch nhờ đã bị moi ruột thì tệ hơn
   một dự án báo lỗi thật.
 - **Chỉ đụng phần gây lỗi.** Giữ nguyên phần đang đúng; đây không phải vòng viết lại.
 - KHÔNG sửa tài liệu requirement (BRD/SRS/FSD/UserStories/AI Design Spec) và KHÔNG đụng `poc-demo.html`.
@@ -34,6 +41,6 @@ Nhiệm vụ: sửa mã nguồn trong `04_Implementation/src/` cho tới khi bui
 Khi xong, trả lời cuối (text, không gọi tool) tóm tắt: từng lỗi đã sửa và cách sửa, các file đã đụng,
 kết quả build sau khi sửa. Bản tóm tắt này được chuyển lại cho cổng build để chấm lại.
 
-# ĐẦU VÀO: Báo cáo lỗi biên dịch
+# ĐẦU VÀO: Báo cáo của cổng kiểm
 
 {{input}}

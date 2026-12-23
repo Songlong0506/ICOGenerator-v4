@@ -23,7 +23,9 @@ public static class BuildOutputDigest
     // Roslyn ("error CS0103:"), TypeScript/Angular ("error TS2307:", "ERROR in"), npm ("npm ERR!").
     private static readonly string[] ErrorMarkers =
     [
-        "error CS", "error TS", "error NU", "error MSB", "ERROR in", "npm ERR!", ": error", "error:"
+        "error CS", "error TS", "error NU", "error MSB", "ERROR in", "npm ERR!", ": error", "error:",
+        // Test tự động ("Failed Tên.Test [3 ms]", "Expected: 20.6", "Actual:   10.4") và ứng dụng chết lúc khởi động.
+        "Failed ", "Assert.", "Expected:", "Actual:", "Unhandled exception", "Exception:"
     ];
 
     public static string Extract(string? output)

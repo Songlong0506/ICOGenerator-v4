@@ -284,6 +284,21 @@
                 </div>
             }
 
+            @* Điều BA tự quyết mà Brief không nói và làm đổi kết quả nghiệp vụ — nằm cuối spec thì không ai đọc. *@
+            @if (!pocAccepted && Model.BusinessAssumptions is { Count: > 0 } assumptions)
+            {
+                <details class="poc-assumptions" open>
+                    <summary><b>Please check @assumptions.Count business assumption(s)</b> — the BA decided these without asking you</summary>
+                    <ul>
+                        @foreach (var assumption in assumptions)
+                        {
+                            <li>@assumption</li>
+                        }
+                    </ul>
+                    <div class="muted poc-panel-hint">Something wrong? Add a note before you approve.</div>
+                </details>
+            }
+
             @await Html.PartialAsync("_PocNotesTable", (Model.Screens, false, pocAccepted, (string?)null))
 
             @* MỘT đường đóng vòng thay cho hai nút cũ ("nhờ Dev chỉnh bản demo" / "gửi về Requirement").
@@ -454,6 +469,9 @@
                 @if (Model.Verification is { } verif)
                 {
                     var selfPass = verif.SelfTestResults.Count(PocCheckLine.IsPass);
+                    // Rule máy KHÔNG kiểm được vì bản demo không thể hiện nó — nêu riêng, không gộp vào PASS.
+                    var notShown = verif.SelfTestResults.Where(PocCheckLine.IsSkip).Select(PocCheckLine.Body).ToList();
+                    var selfTested = verif.SelfTestResults.Count - notShown.Count;
                     // Chỉ luồng NGOÀI bộ UAT: luồng khớp UAT đã có dòng "Kịch bản trong hướng dẫn sử dụng" riêng.
                     var outsideUat = verif.GetScenariosOutsideUat() ?? Array.Empty<string>();
                     var scenarioPass = outsideUat.Count(PocCheckLine.IsPass);
@@ -463,8 +481,22 @@
                         {
                             @if (verif.SelfTestResults.Any())
                             {
-                                <li class="@(selfPass == verif.SelfTestResults.Count ? "poc-verif-ok" : "poc-verif-bad")">
-                                    Business rule self-tests: @selfPass/@verif.SelfTestResults.Count PASS
+                                <li class="@(selfPass == selfTested ? "poc-verif-ok" : "poc-verif-bad")">
+                                    Business rule self-tests: @selfPass/@selfTested PASS
+                                </li>
+                            }
+                            @if (notShown.Any())
+                            {
+                                <li>
+                                    <details>
+                                        <summary><b>@notShown.Count business rule(s) not demonstrated</b> — the demo cannot show them, so nobody has verified them yet</summary>
+                                        <ul>
+                                            @foreach (var rule in notShown)
+                                            {
+                                                <li>@rule</li>
+                                            }
+                                        </ul>
+                                    </details>
                                 </li>
                             }
                             @if (outsideUat.Any())

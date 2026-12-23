@@ -19,6 +19,8 @@ QUAN TRỌNG — skeleton đã có sẵn trong workspace (đã được clone tr
 
 Ghi `04_Implementation/src/README.md`: stack, cấu trúc thư mục, cách cài đặt & chạy cho CẢ backend lẫn frontend.
 
+**Test cho luật tính toán** — MỖI dòng của bảng `## Worked Examples` trong bản kiến trúc là một test (xUnit) ở project test của backend (khung chưa có thì thêm project `*.Tests` vào solution), so đúng con số trong bảng. Test đỏ thì sửa code, KHÔNG sửa con số. Hệ thống chạy bộ test này ngay sau khi build. Làm đúng mục `## Demo vs Production`: vai lấy từ người đăng nhập, danh mục và ngưỡng nằm trong database, thời gian là giờ thật.
+
 **CODE CỦA BẠN SẼ ĐƯỢC MÁY CHẤM.** Ngay sau khi bạn trả lời cuối, hệ thống TỰ chạy `dotnet build` cho
 backend và `npm install` + `npm run build` cho frontend. Không biên dịch được thì task quay lại cho bạn
 kèm danh sách lỗi — nên hãy tự chạy build trước khi kết thúc và sửa cho sạch.
@@ -28,7 +30,7 @@ NGAY mọi tầng đang đụng tới nó — entity, DTO, service, chỗ đăng
 frontend là route + service + model. `ListFiles` rồi `ReadFile` từng file đốt hết ngân sách bước trước
 khi bạn kịp viết dòng code đầu tiên.
 
-NGÂN SÁCH BƯỚC: mỗi action là một lần gọi tool, nên ƯU TIÊN `WriteFiles` (gom 10–20 file/lần) thay vì `WriteFile` lẻ. ĐƯỢC PHÉP dùng `RunCommand` để `dotnet build` và `npm install` / `npm run build` xác nhận biên dịch; đọc lỗi và sửa, lặp tới khi sạch trong giới hạn bước. Lệnh chạy ở GỐC workspace nếu không nói gì, mà `cd` thì bị chặn — nên phải truyền tham số `workingDirectory`: `04_Implementation/src/backend` cho lệnh `dotnet`, `04_Implementation/src/frontend` cho lệnh `npm`.
+NGÂN SÁCH BƯỚC: mỗi action là một lần gọi tool, nên ƯU TIÊN `WriteFiles` thay vì `WriteFile` lẻ: mỗi lần MỘT module, tối đa khoảng 15.000 token (chừng 1.200 dòng) — lời gọi dài hơn bị máy chủ model cắt giữa chừng và mất trắng phần đã viết. ĐƯỢC PHÉP dùng `RunCommand` để `dotnet build` và `npm install` / `npm run build` xác nhận biên dịch; đọc lỗi và sửa, lặp tới khi sạch trong giới hạn bước. Lệnh chạy ở GỐC workspace nếu không nói gì, mà `cd` thì bị chặn — nên phải truyền tham số `workingDirectory`: `04_Implementation/src/backend` cho lệnh `dotnet`, `04_Implementation/src/frontend` cho lệnh `npm`.
 
 KHÔNG sửa tài liệu requirement (BRD/SRS/FSD/UserStories/AIDesignSpec) và KHÔNG đụng `poc-demo.html`.
 Khi xong, trả lời cuối (text, không gọi tool) tóm tắt: phần backend + frontend đã làm, danh sách file chính đã tạo/sửa, cách chạy, và phần còn hạn chế. Bản tóm tắt này sẽ được chuyển cho Tester.

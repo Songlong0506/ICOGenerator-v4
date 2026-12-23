@@ -29,6 +29,23 @@ public class PocCheckLineTests
         Assert.Equal("Duyệt JD", PocCheckLine.Name(line));
     }
 
+    // Rule không thể hiện trong demo là trạng thái THỨ BA: agent khai, hoặc PASS mà chi tiết tự nhận chưa làm.
+    [Theory]
+    [InlineData("SKIP", "chạy nền ban đêm", "SKIP")]
+    [InlineData("PASS", "Seeded limits (no rule screen in demo)", "SKIP")]
+    [InlineData("PASS", "button not designed", "SKIP")]
+    [InlineData("PASS", "Employee has no button Approve", "PASS")]
+    [InlineData("PASS", "expected 20.6, got 20.6", "PASS")]
+    [InlineData("FAIL", "button not designed", "FAIL")]
+    public void FormatRule_SeparatesNotDemonstratedFromPassed(string state, string detail, string expected)
+    {
+        var line = PocCheckLine.FormatRule(state, "BR-7", detail);
+
+        Assert.StartsWith(expected + " BR-7", line);
+        Assert.Equal(expected == "SKIP", PocCheckLine.IsSkip(line));
+        Assert.Equal("BR-7", PocCheckLine.Name(line));
+    }
+
     [Fact]
     public void ReadsLinesStoredBeforeTheHelperExisted()
     {

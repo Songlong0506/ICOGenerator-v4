@@ -1255,6 +1255,14 @@
             <ul class="brief-notes-list" id="briefNotesList"></ul>
         </div>
 
+        @if (selectedVersion == "draft" && Model.BriefNotesPending)
+        {
+            <p class="brief-stale-note" role="status">
+                <b>Bản này chưa có các ghi chú bạn vừa gửi.</b>
+                BA còn câu hỏi trong khung chat hoặc chưa soạn xong bản mới — trả lời BA rồi bấm “Write Requirement” trước khi duyệt.
+            </p>
+        }
+
         <div class="modal-footer">
             @if (selectedVersion == "draft")
             {
@@ -1283,10 +1291,15 @@
                         title="Gom các ghi chú và nhờ BA sửa lại bản mô tả">
                     @ScreenText.SendNotesToBa
                 </button>
-                <form asp-action="Approve" method="post" id="briefApproveForm">
+                <form asp-action="Approve" method="post" id="briefApproveForm"
+                      onsubmit="@(Model.BriefNotesPending ? "return confirm('Ghi chú bạn đã gửi CHƯA có trong bản này (BA còn hỏi lại hoặc chưa soạn xong). Vẫn duyệt bản cũ?');" : null)">
                     <input type="hidden"
                            name="projectId"
                            value="@project.Id" />
+                    @if (Model.BriefNotesPending)
+                    {
+                        <input type="hidden" name="acceptStaleBrief" value="true" />
+                    }
 
                     <button class="btn approve">
                         Approve this requirement

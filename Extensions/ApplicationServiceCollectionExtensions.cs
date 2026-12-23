@@ -811,6 +811,7 @@ public static class ApplicationServiceCollectionExtensions
         // Cùng MỘT instance với checker: nút Test Environment phải hỏi đúng browser (và đúng lỗi đã cache) mà
         // audit POC đang dùng, không phải một bản khởi động riêng.
         services.AddSingleton<IPocBrowserProbe>(sp => sp.GetRequiredService<PlaywrightPocRuntimeChecker>());
+        services.AddSingleton<IGeneratedAppBrowser>(sp => sp.GetRequiredService<PlaywrightPocRuntimeChecker>());
         // Kiểm/tự tải Chromium ngay lúc khởi động thay vì đợi vòng audit POC đầu tiên (Poc:RuntimeCheck:WarmUpOnStartup).
         services.AddHostedService<PocBrowserWarmup>();
         // Tầng Visual QA: agent UI/UX (vision) chấm ảnh chụp POC; scoped vì dùng DbContext + LLM. Fail-open
@@ -834,6 +835,9 @@ public static class ApplicationServiceCollectionExtensions
         // Cổng biên dịch của bước Implementation: chạy build thật trên code vừa sinh rồi tự kết luận.
         // Scoped vì dùng chung instance CommandTools/WorkspaceTools (đang giữ workspace) của lượt chạy.
         services.AddScoped<ImplementationBuildVerifier>();
+        services.AddScoped<DeliveryGateNotices>();
+        // Sau khi biên dịch sạch: khởi động ứng dụng vừa sinh và lái bộ kịch bản nghiệm thu trên nó.
+        services.AddScoped<GeneratedAppRuntimeVerifier>();
         return services;
     }
 

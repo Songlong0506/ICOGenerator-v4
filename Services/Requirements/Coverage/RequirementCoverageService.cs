@@ -169,6 +169,8 @@ public class RequirementCoverageService
 
         var rejected = await JudgeQuestionsAsync(project, items, questions, previousQuestions, ba, model, cancellationToken);
         ApplyGuards(items, questions, rejected);
+        // Chỉ ở đường có lượt MỚI: đường sửa chữa chạy lại trên bản đã qua guard này rồi.
+        CoverageRejectPathGuard.Apply(items, questions);
         Cap(items);
 
         project.RequirementCoverageMap = CoverageMapParser.Serialize(items);

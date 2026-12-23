@@ -10,26 +10,29 @@ namespace ICOGenerator.Services.Builds;
 /// </summary>
 public static class NodeScripts
 {
-    public static bool HasBuildScript(string? packageJsonContent)
+    public static bool HasBuildScript(string? packageJsonContent) => Get(packageJsonContent, "build") != null;
+
+    /// <summary>Nội dung một script; null khi không có, rỗng, hoặc file sai cú pháp.</summary>
+    public static string? Get(string? packageJsonContent, string name)
     {
         if (string.IsNullOrWhiteSpace(packageJsonContent))
-            return false;
+            return null;
 
         try
         {
             using var doc = JsonDocument.Parse(packageJsonContent);
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                return false;
+                return null;
             if (!doc.RootElement.TryGetProperty("scripts", out var scripts) || scripts.ValueKind != JsonValueKind.Object)
-                return false;
-            if (!scripts.TryGetProperty("build", out var build) || build.ValueKind != JsonValueKind.String)
-                return false;
+                return null;
+            if (!scripts.TryGetProperty(name, out var script) || script.ValueKind != JsonValueKind.String)
+                return null;
 
-            return !string.IsNullOrWhiteSpace(build.GetString());
+            return string.IsNullOrWhiteSpace(script.GetString()) ? null : script.GetString();
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
     }
 }

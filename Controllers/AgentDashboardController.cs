@@ -219,6 +219,7 @@ public class AgentDashboardController : Controller
         {
             ApproveStageResult.MissingAgent => Loc.T("AgentDashboardController.ApproveStage"),
             ApproveStageResult.MissingGitUrls => Loc.T("AgentDashboardController.ApproveStage.2"),
+            ApproveStageResult.MissingBoschTemplate => Loc.T("AgentDashboardController.ApproveStage.3"),
             _ => null
         };
 

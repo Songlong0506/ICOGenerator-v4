@@ -27,6 +27,10 @@ public class AgentTaskWorker : QueuePollingWorker
     private readonly ConcurrentDictionary<Guid, Task> _inFlight = new();
     private readonly ConcurrentDictionary<Guid, byte> _busyProjects = new();
 
+    // Task đang đợi hạn mức gọi model mở lại (HTTP 429): mốc được chạy tiếp + số lần đã đợi. Chỉ trong bộ nhớ — app
+    // khởi động lại thì task (vẫn Queued) chạy ngay, gặp 429 nữa thì lại đợi; không mất gì.
+    private readonly ConcurrentDictionary<Guid, (DateTime ResumeAtUtc, int Count)> _quotaPauses = new();
+
     public AgentTaskWorker(IServiceScopeFactory scopeFactory, ILogger<AgentTaskWorker> logger, IWorkflowProgressReporter progress, IConfiguration configuration)
         : base(logger)
     {
@@ -95,12 +99,13 @@ public class AgentTaskWorker : QueuePollingWorker
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var busyProjects = _busyProjects.Keys.ToArray();
+        var paused = _quotaPauses.Where(x => x.Value.ResumeAtUtc > DateTime.UtcNow).Select(x => x.Key).ToArray();
 
         // Lấy dư một chút (slots × 4) rồi mới gom một-task-mỗi-project trong RAM: một project dồn nhiều
         // task Queued liên tiếp sẽ không chiếm hết danh sách ứng viên của các project khác.
         var rows = await db.AgentTasks
             .AsNoTracking()
-            .Where(x => x.Status == AgentTaskStatus.Queued && !busyProjects.Contains(x.ProjectId))
+            .Where(x => x.Status == AgentTaskStatus.Queued && !busyProjects.Contains(x.ProjectId) && !paused.Contains(x.Id))
             .OrderBy(x => x.CreatedAt)
             .Select(x => new { x.Id, x.ProjectId })
             .Take(slots * 4)
@@ -203,6 +208,7 @@ public class AgentTaskWorker : QueuePollingWorker
             var handler = scope.ServiceProvider.GetKeyedService<IAgentTaskHandler>(task.Type)
                           ?? scope.ServiceProvider.GetRequiredService<AgentRunTaskHandler>();
             await handler.HandleAsync(new AgentTaskContext(scope, db, task, notifier, gateProgress), cancellationToken);
+            _quotaPauses.TryRemove(task.Id, out _);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -212,12 +218,49 @@ public class AgentTaskWorker : QueuePollingWorker
         }
         catch (Exception ex)
         {
+            // Hết hạn mức: task đã về lại hàng đợi, checkpoint giữ nguyên các bước đã xong.
+            if (await TryPauseForQuotaAsync(task.Id, task.WorkflowRunId, ex))
+                return;
+            _quotaPauses.TryRemove(task.Id, out _);
+
             // Mark Failed in a FRESH scope: the run's DbContext may already be faulted (e.g. the
             // exception was a DbUpdateException), so reusing it to save the failure could itself throw
             // and leave the task stuck non-terminal. Mốc "error" phát SAU khi đã ghi Failed để UI đọc lại
             // status là thấy đúng trạng thái cuối (xem DeferredProgress).
             await MarkTaskFailedAsync(task.Id, ex.Message);
             _progress.Report(task.WorkflowRunId, "error", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.17"), ex.Message);
+        }
+    }
+
+    // Hết hạn mức gọi model: trả task về Queued và hẹn giờ chạy tiếp thay vì đánh Failed (xem LlmQuotaPause). Scope mới
+    // vì lý do như MarkTaskFailedAsync. Không hẹn được (không phải 429, đợi quá lâu, quá số lần) ⇒ false, đi đường Failed.
+    internal async Task<bool> TryPauseForQuotaAsync(Guid taskId, Guid runId, Exception error)
+    {
+        var count = _quotaPauses.TryGetValue(taskId, out var pause) ? pause.Count : 0;
+        if (count >= LlmQuotaPause.MaxPauses || LlmQuotaPause.WaitFor(error.ToString(), DateTimeOffset.Now) is not { } wait)
+            return false;
+
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var task = await db.AgentTasks.Include(x => x.WorkflowRun).FirstOrDefaultAsync(x => x.Id == taskId);
+            if (task is not { Status: AgentTaskStatus.Running })
+                return false;
+
+            var resumeAt = DateTime.UtcNow + wait;
+            _quotaPauses[taskId] = (resumeAt, count + 1); // trước khi lưu: nhịp dispatch kế không được nhặt task ngay
+            task.Status = AgentTaskStatus.Queued;
+            task.StartedAt = null;
+            task.WorkflowRun.Status = WorkflowRunStatus.Queued;
+            await db.SaveChangesAsync(CancellationToken.None);
+            _progress.Report(runId, "info", Loc.T("AgentTaskWorker.QuotaPause", resumeAt.ToLocalTime().ToString("HH:mm")));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not pause agent task {TaskId} for the model quota.", taskId);
+            return false;
         }
     }
 

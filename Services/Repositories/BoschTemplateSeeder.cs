@@ -51,18 +51,7 @@ public class BoschTemplateSeeder
         Directory.CreateDirectory(srcPath);
 
         // Thiếu template thì dừng TRƯỚC khi clone bất cứ thứ gì, và nêu đủ mọi key còn thiếu trong một lần.
-        // Repo đích đã có code (dự án chạy tiếp trên repo sẵn có) thì không cần template.
-        var missing = new[]
-            {
-                (Key: BackendUrlKey, Folder: BackendFolderName),
-                (Key: FrontendUrlKey, Folder: FrontendFolderName)
-            }
-            .Where(t => string.IsNullOrWhiteSpace(_configuration[t.Key]) && !HasContent(Path.Combine(srcPath, t.Folder)))
-            .Select(t => t.Key)
-            .ToList();
-        if (missing.Count > 0)
-            throw new InvalidOperationException(
-                Loc.T("BoschTemplateSeeder.MissingTemplateUrl", string.Join(", ", missing)));
+        ThrowIfMissing(MissingTemplateKeys(projectKey, backendGitUrl: null, frontendGitUrl: null));
 
         var branch = _configuration["BoschTemplate:Branch"];
 
@@ -72,6 +61,36 @@ public class BoschTemplateSeeder
             FrontendUrlKey, Path.Combine(srcPath, FrontendFolderName), branch, "frontend", cancellationToken);
 
         return $"{backend} | {frontend}";
+    }
+
+    /// <summary>
+    /// Các key URL template còn thiếu cho một dự án dùng khung Bosch — rỗng nghĩa là chạy được. Một repo đích
+    /// KHÔNG cần template khi đã có code trên đĩa, hoặc khi dự án khai Git URL cho nó (repo thật sẽ được clone về,
+    /// có code hay không thì chỉ biết sau khi clone — <see cref="SeedAsync"/> chấm lại lúc đó).
+    /// Cổng duyệt gọi hàm này để báo thiếu cấu hình TRƯỚC khi enqueue bước Architecture; worker gọi lại TRƯỚC khi
+    /// dựng repo, để một lượt chắc chắn hỏng không để lại repo rỗng trong workspace.
+    /// </summary>
+    public IReadOnlyList<string> MissingTemplateKeys(string projectKey, string? backendGitUrl, string? frontendGitUrl)
+    {
+        var srcPath = _workspacePathResolver.GetImplementationSourcePath(projectKey);
+        return new[]
+            {
+                (Key: BackendUrlKey, Folder: BackendFolderName, GitUrl: backendGitUrl),
+                (Key: FrontendUrlKey, Folder: FrontendFolderName, GitUrl: frontendGitUrl)
+            }
+            .Where(t => string.IsNullOrWhiteSpace(_configuration[t.Key])
+                        && string.IsNullOrWhiteSpace(t.GitUrl)
+                        && !HasContent(Path.Combine(srcPath, t.Folder)))
+            .Select(t => t.Key)
+            .ToList();
+    }
+
+    /// <summary>Ném lỗi nêu đủ các key còn thiếu; danh sách rỗng thì không làm gì.</summary>
+    public static void ThrowIfMissing(IReadOnlyList<string> missingKeys)
+    {
+        if (missingKeys.Count > 0)
+            throw new InvalidOperationException(
+                Loc.T("BoschTemplateSeeder.MissingTemplateUrl", string.Join(", ", missingKeys)));
     }
 
     private async Task<string> CopyIfEmptyAsync(
@@ -114,7 +133,7 @@ public class BoschTemplateSeeder
 
     // "Có nội dung" = có bất kỳ thứ gì NGOÀI .git: thư mục đích thường đã là một repo trống vừa được
     // ProjectRepositorySeeder dựng, và một repo trống thì vẫn phải được đổ skeleton vào.
-    private static bool HasContent(string dir) =>
+    internal static bool HasContent(string dir) =>
         Directory.Exists(dir)
         && Directory.EnumerateFileSystemEntries(dir)
             .Any(entry => !string.Equals(Path.GetFileName(entry), ".git", StringComparison.Ordinal));

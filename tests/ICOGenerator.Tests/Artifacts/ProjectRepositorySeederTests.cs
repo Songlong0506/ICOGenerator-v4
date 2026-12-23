@@ -124,6 +124,49 @@ public class ProjectRepositorySeederTests : IDisposable
         Assert.Equal("https://git.example.com/fe.git", await RemoteUrlAsync(SlotPath(slots[1])));
     }
 
+    // Đổi từ khung Bosch sang "Let TechLead Define": hai repo con còn rỗng làm `git add .` ở src hỏng hẳn.
+    [Fact]
+    public async Task SeedAsync_RemovesLeftoverEmptyNestedRepos_SoGitAddWorks()
+    {
+        var bosch = ProjectRepositoryLayout.Resolve(useBoschTemplate: true, null, null).ToArray();
+        foreach (var slot in bosch)
+            PrepareSlotDirectory(slot, withCode: false);
+        await NewSeeder().SeedAsync("proj-key", bosch, ProjectGitSettings.Default, CancellationToken.None);
+        Assert.True(Directory.Exists(Path.Combine(SlotPath(bosch[0]), ".git")));
+        // Repo con có code là sản phẩm của ai đó — không được đụng.
+        File.WriteAllText(Path.Combine(SlotPath(bosch[1]), "app.js"), "x");
+
+        var source = SourceSlot(null);
+        await NewSeeder().SeedAsync("proj-key", [source], ProjectGitSettings.Default, CancellationToken.None);
+
+        Assert.False(Directory.Exists(SlotPath(bosch[0])));
+        Assert.True(File.Exists(Path.Combine(SlotPath(bosch[1]), "app.js")));
+
+        Directory.Delete(SlotPath(bosch[1]), recursive: true);
+        File.WriteAllText(Path.Combine(SlotPath(source), "Program.cs"), "// code");
+        var (exit, output) = await GitCli.RunAsync(["add", "."], SlotPath(source), CancellationToken.None);
+        Assert.True(exit == 0, output);
+    }
+
+    // Cổng biên dịch build ngay trong thư mục repo ⇒ không có .gitignore thì bin/obj đi thẳng vào Pull Request.
+    [Fact]
+    public async Task SeedAsync_WritesDefaultGitIgnore_ButKeepsTheProjectsOwn()
+    {
+        var slot = SourceSlot(null);
+        var dir = PrepareSlotDirectory(slot);
+        Directory.CreateDirectory(Path.Combine(dir, "bin"));
+        File.WriteAllText(Path.Combine(dir, "bin", "App.dll"), "x");
+
+        await NewSeeder().SeedAsync("proj-key", [slot], ProjectGitSettings.Default, CancellationToken.None);
+        var (_, status) = await GitCli.RunAsync(["status", "--porcelain"], dir, CancellationToken.None);
+        Assert.Contains("Program.cs", status);
+        Assert.DoesNotContain("bin/", status);
+
+        File.WriteAllText(Path.Combine(dir, ".gitignore"), "own");
+        await NewSeeder().SeedAsync("proj-key", [slot], ProjectGitSettings.Default, CancellationToken.None);
+        Assert.Equal("own", File.ReadAllText(Path.Combine(dir, ".gitignore")));
+    }
+
     private static ProjectRepositorySlot SourceSlot(string? remoteUrl) =>
         new("src", ProjectRepositoryLayout.SourceRelativePath, remoteUrl);
 

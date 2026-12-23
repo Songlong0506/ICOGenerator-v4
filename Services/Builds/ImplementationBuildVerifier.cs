@@ -1,4 +1,5 @@
 using System.Text;
+using ICOGenerator.Contracts.Requirements;
 using ICOGenerator.Services.Artifacts;
 using ICOGenerator.Services.Repositories;
 using ICOGenerator.Services.Tools;
@@ -38,24 +39,28 @@ public class ImplementationBuildVerifier
     private readonly WorkspaceTools _workspaceTools;
     private readonly WorkspacePathResolver _pathResolver;
     private readonly ILogger<ImplementationBuildVerifier> _logger;
+    private readonly GeneratedAppRuntimeVerifier? _runtime;
 
     public ImplementationBuildVerifier(
         CommandTools commandTools,
         WorkspaceTools workspaceTools,
         WorkspacePathResolver pathResolver,
-        ILogger<ImplementationBuildVerifier> logger)
+        ILogger<ImplementationBuildVerifier> logger,
+        GeneratedAppRuntimeVerifier? runtime = null)
     {
         _commandTools = commandTools;
         _workspaceTools = workspaceTools;
         _pathResolver = pathResolver;
         _logger = logger;
+        _runtime = runtime;
     }
 
     public async Task<BuildVerificationResult> VerifyAsync(
         string projectKey,
         IReadOnlyList<ProjectRepositorySlot> slots,
         Action<string, string, string?>? onProgress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<UatScenario>? uatScenarios = null)
     {
         // Cùng instance scoped mà agent run vừa dùng, nhưng set lại cho tường minh: cổng này cũng chạy
         // được ngoài một agent run (task BuildFix đầu vòng), và CommandTools giải mọi đường dẫn tương
@@ -68,17 +73,17 @@ public class ImplementationBuildVerifier
 
         if (commands.Count == 0)
         {
-            const string reason = "Không dò ra dự án nào build được trong `04_Implementation/src` (không có `.sln`/`.csproj`, và không có `package.json` khai script `build`).";
+            const string reason = "Nothing to build was found in `04_Implementation/src` (no `.sln`/`.csproj`, and no `package.json` with a `build` script).";
             return await FinishAsync(projectKey, BuildVerdict.Skipped, reason, [], cancellationToken);
         }
 
         var steps = new List<StepOutcome>();
         var verdict = BuildVerdict.Pass;
-        string summary = $"Biên dịch sạch ({commands.Count} lệnh).";
+        string summary = $"Build and tests are clean ({commands.Count} commands).";
 
         foreach (var command in commands)
         {
-            onProgress?.Invoke("build", $"Cổng biên dịch: đang chạy `{string.Join(' ', command.Args)}` trong `{command.WorkingDirectory}`…", null);
+            onProgress?.Invoke("build", $"Build check: running `{string.Join(' ', command.Args)}` in `{command.WorkingDirectory}`…", null);
 
             var result = await _commandTools.RunArgsAsync(command.Args, command.WorkingDirectory, _commandTools.BuildTimeoutSeconds);
             steps.Add(new StepOutcome(command, result.Succeeded, result.Output));
@@ -91,26 +96,46 @@ public class ImplementationBuildVerifier
             if (command.IsInstall)
             {
                 verdict = BuildVerdict.Skipped;
-                summary = $"Bỏ qua cổng biên dịch: `{command.Label}` không chạy được (thường là mạng/registry), không kết luận được về code.";
+                // "npm hỏng trên máy chủ" (npm không hợp phiên bản Node…) khác hẳn "mạng chập chờn": thử lại không
+                // bao giờ hết, và mọi dự án có frontend đều đi qua mà không được kiểm — phải nói đúng tên.
+                var probe = await _commandTools.RunArgsAsync(["npm", "--version"], command.WorkingDirectory, 60);
+                summary = probe.Succeeded
+                    ? $"The code was not checked: `{command.Label}` could not run (usually the network or the package registry)."
+                    : "The code was not checked: `npm` is broken on the server (usually npm and Node versions do not match). An administrator must fix Node/npm — until then no project with a frontend is checked.";
                 _logger.LogWarning("Build gate skipped for workspace {ProjectKey}: dependency install step {Label} failed.", projectKey, command.Label);
                 break;
             }
 
             verdict = BuildVerdict.Fail;
-            summary = $"Biên dịch THẤT BẠI ở `{command.Label}`.";
+            summary = command.IsTest
+                ? $"The build is clean, but the automated tests failed at `{command.Label}`."
+                : $"The build failed at `{command.Label}`.";
             break; // lỗi đầu tiên đã đủ để giao lại — chạy nốt các lệnh sau chỉ tốn thời gian.
         }
 
-        return await FinishAsync(projectKey, verdict, summary, steps, cancellationToken);
+        // Biên dịch sạch rồi mới chạy thử được: khởi động ứng dụng thật và lái bộ kịch bản nghiệm thu.
+        AppRuntimeResult? runtime = null;
+        if (verdict == BuildVerdict.Pass && _runtime != null)
+        {
+            runtime = await _runtime.VerifyAsync(workspaceRoot, slots.Select(s => s.RelativePath).ToList(),
+                uatScenarios ?? [], onProgress, cancellationToken);
+            summary += " " + runtime.Summary;
+        }
+
+        return await FinishAsync(projectKey, verdict, summary, steps, cancellationToken, runtime);
     }
 
     private async Task<BuildVerificationResult> FinishAsync(
         string projectKey, BuildVerdict verdict, string summary, IReadOnlyList<StepOutcome> steps,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, AppRuntimeResult? runtime = null)
     {
         var report = BuildReport(verdict, summary, steps);
+        if (runtime != null)
+            report = report.TrimEnd() + Environment.NewLine + Environment.NewLine + runtime.Report + Environment.NewLine;
         await TryWriteReportAsync(projectKey, report, cancellationToken);
-        return new BuildVerificationResult(verdict, report, summary);
+        // Ứng dụng chạy mà gãy cũng quay lại Developer như biên dịch hỏng — cùng chu trình, cùng trần vòng.
+        return new BuildVerificationResult(
+            runtime?.Verdict == BuildVerdict.Fail ? BuildVerdict.Fail : verdict, report, summary);
     }
 
     private static string BuildReport(BuildVerdict verdict, string summary, IReadOnlyList<StepOutcome> steps)

@@ -82,10 +82,10 @@ Pipeline là **dữ liệu khai báo** ở `Services/Workflows/DeliveryPipeline.
 
 **Bước Architecture làm gì tuỳ Generation Mode:**
 
-- *Use Bosch Template* — công nghệ đã chốt (.NET 8 + Angular). Bộ khung được đổ vào workspace **trước** bước này (`AgentRunTaskHandler.NeedsBoschTemplate`), Tech Lead đọc khung thật rồi ánh xạ yêu cầu vào từng tầng. Chưa cấu hình URL template thì task fail ngay ở đây — xem [workspace-and-poc.md](workspace-and-poc.md#khung-bosch--tải-source).
+- *Use Bosch Template* — công nghệ đã chốt (.NET 8 + Angular). Bộ khung được đổ vào workspace **trước** bước này (`AgentRunTaskHandler.NeedsBoschTemplate`), Tech Lead đọc khung thật rồi ánh xạ yêu cầu vào từng tầng. Chưa cấu hình URL template thì nút Approve ở cổng POC đã chặn (`ApproveStageResult.MissingBoschTemplate`) và bảo đổi Generation Mode hoặc cấu hình template, thay vì mở một bước chắc chắn hỏng — xem [workspace-and-poc.md](workspace-and-poc.md#khung-bosch--tải-source).
 - *Let TechLead Define* — Tech Lead chốt ngôn ngữ, database, design pattern, thư viện và cấu trúc thư mục ở mục `## Technology Decisions`; Developer làm đúng theo đó, Code Review đối chiếu lại. Ngôn ngữ giới hạn ở .NET hoặc Node.js thuần vì [cổng biên dịch](#cổng-biên-dịch-implementation--buildfix) chỉ chấm được hai loại này.
 
-Ở cả hai mode, bản kiến trúc bắt buộc có mục riêng `## Database Design` (quan hệ, từng bảng, index, bước chuyển trạng thái, vòng đời dữ liệu, giả định cần xác nhận; khung Bosch thêm phần thay đổi so với schema của khung). Đây là chỗ chốt database trước khi sinh code: chưa ổn thì **Request revision**, không cần một bước pipeline riêng vì database, API và phân quyền phụ thuộc nhau. Developer tạo schema đúng mục này, Code Review đối chiếu từng bảng.
+Ở cả hai mode, bản kiến trúc bắt buộc có mục riêng `## Database Design` (quan hệ, từng bảng, index, bước chuyển trạng thái, vòng đời dữ liệu, giả định cần xác nhận; khung Bosch thêm phần thay đổi so với schema của khung). Đây là chỗ chốt database trước khi sinh code: chưa ổn thì **Request revision**, không cần một bước pipeline riêng vì database, API và phân quyền phụ thuộc nhau. Developer tạo schema đúng mục này, Code Review đối chiếu từng bảng. Mục `## Demo vs Production` tách thứ chỉ có trong bản demo (đổi vai bằng dropdown, dữ liệu mẫu) khỏi thứ bản thật phải làm (đăng nhập, dữ liệu gốc), để Developer không chép đồ của demo vào sản phẩm.
 
 Người duyệt đọc bản kiến trúc ở danh sách tài liệu của Agent Dashboard (`03_Architecture`): `GetDocumentPreviewQuery` vẽ file `.md` trong workspace thành HTML (bảng thật, HTML thô bị vô hiệu) với trần 200.000 ký tự; các loại file khác vẫn là chữ thô, cắt ở 12.000.
 
@@ -108,6 +108,20 @@ Mỗi bước chạy xong, run **dừng** ở `WaitingForHuman`. Trên **Agent D
 | **Retry this step** | `RetryWorkflowUseCase` | Đẩy lại đúng task Failed vào hàng đợi; lượt agent của nó **chạy tiếp từ bước bị hỏng**, không làm lại từ đầu — xem [Thử lại là chạy tiếp](#thử-lại-là-chạy-tiếp-checkpoint-của-lượt-agent). Nút phụ **Chạy lại từ đầu** (`restart = true`) bỏ phần đã làm |
 
 Triết lý: *xem trước rẻ (POC) → chốt từng cổng → mới đầu tư bước đắt (full code)*. Kết quả chỉ *gần* đúng thì đừng Reject — dùng "Request revision", rẻ hơn nhiều.
+
+### Điều người duyệt phải biết trước khi bấm Approve
+
+`DeliveryGateNotices` rút từ sản phẩm của bước đang chờ duyệt những điều không được để chìm trong tài liệu dài, và
+`GetWorkflowStatusQuery` đưa chúng lên ngay trên nút duyệt của Agent Dashboard:
+
+| Cổng | Nói gì |
+|---|---|
+| Architecture | các giả định mang nhãn `[Business]` trong bản kiến trúc — điều Tech Lead tự quyết về **nghiệp vụ** mà chưa ai xác nhận |
+| Implementation | code đã được kiểm tới đâu, đọc từ `build-report.md`: chạy được và qua kịch bản / build xanh nhưng app gãy / build xanh nhưng chưa ai chạy thử / **chưa hề được kiểm** |
+
+Lý do: [cổng biên dịch](#cổng-biên-dịch-implementation--buildfix) cố ý cho qua khi không đo được, nên thiếu dòng này thì
+"đã kiểm và đạt" với "chưa hề kiểm" trông giống hệt nhau. Chỉ báo, không chặn. Cổng POC có bản tương ứng ở trang POC
+Review — xem [workspace-and-poc.md](workspace-and-poc.md#poc-demo).
 
 ### Học từ nhận xét ở cổng duyệt
 
@@ -163,6 +177,10 @@ Implementation xong ──► CỔNG BUILD ──ĐỎ──► BuildFix (Develo
 (xem [workspace-and-poc.md](workspace-and-poc.md#repo-đích-của-dự-án)): `.sln` nông nhất → `dotnet build`
 (truyền TÊN FILE, vì thư mục hai `.csproj` thì `dotnet build` trần báo "found more than one project");
 không có `.sln` thì `.csproj`; `package.json` **có script `build` thật** thì `npm install` + `npm run build`.
+Rồi tới **test tự động do Developer viết kèm**: mỗi project test .NET chạy `dotnet test`, `package.json` có script
+`test` thật (không phải câu mặc định "no test specified") thì `npm test`. Prompt kiến trúc bắt Tech Lead ghi mục
+`## Worked Examples` (ví dụ số có đáp án) và prompt sinh code bắt mỗi ví dụ thành một test — nên test đỏ nghĩa là một
+quy tắc nghiệp vụ tính sai, không chỉ là code lỗi.
 Dò bằng nội dung chứ không khai cứng vì ở mode *Let TechLead Define* stack do Tech Lead chốt theo từng dự án, còn dự án khung Bosch luôn là
 .NET + Angular — một danh sách cứng sẽ hoặc chạy `dotnet build` trong cây Node, hoặc bỏ sót hẳn frontend.
 
@@ -170,12 +188,14 @@ Ba kết luận, và **fail-open có chủ đích** ở hai trong ba:
 
 | Kết luận | Khi nào | Hệ quả |
 |---|---|---|
-| `PASS` | mọi lệnh build exit 0 | đi tiếp tới cổng duyệt |
-| `FAIL` | một lệnh build (không phải lệnh cài) exit khác 0 | còn ngạch ⇒ enqueue `BuildFix`; hết ngạch ⇒ vẫn sang cổng duyệt, kèm mốc tiến độ nói rõ là còn đỏ — code đã sinh vẫn có giá trị và **người duyệt** là người quyết định |
+| `PASS` | mọi lệnh build và test exit 0, [chạy thử ứng dụng](#chạy-thử-ứng-dụng-vừa-sinh) không gãy | đi tiếp tới cổng duyệt |
+| `FAIL` | một lệnh build/test (không phải lệnh cài) exit khác 0, hoặc ứng dụng chạy thử bị gãy | còn ngạch ⇒ enqueue `BuildFix`; hết ngạch ⇒ vẫn sang cổng duyệt, kèm mốc tiến độ nói rõ là còn đỏ — code đã sinh vẫn có giá trị và **người duyệt** là người quyết định |
 | `SKIPPED` | không dò ra dự án nào build được, hoặc bước **cài phụ thuộc** hỏng (`npm install` trượt thường là mạng/registry) | đi tiếp như khi chưa có cổng |
 
 Lý do của cột `SKIPPED`: một chốt chặn chỉ được phép chặn khi nó **thật sự đo được** cái gì đó. Bắt
-Developer đi sửa một lỗi `npm install` là giao một việc nằm ngoài tầm với của nó. Cùng tinh thần đó,
+Developer đi sửa một lỗi `npm install` là giao một việc nằm ngoài tầm với của nó. Khi bước cài hỏng, cổng thử thêm
+`npm --version`: lệnh này cũng hỏng nghĩa là npm trên máy chủ hỏng hẳn (không phải mạng chập chờn), và báo cáo nói
+đúng tên đó — thử lại không bao giờ hết, mọi dự án có frontend đều đi qua mà không được kiểm. Cùng tinh thần đó,
 cổng lỗi vì lý do của CHÍNH NÓ (ngoại lệ không lường trước) chỉ ghi log rồi cho đi tiếp: một chốt chặn
 tự làm gãy run thì tệ hơn là không có chốt — cả bước Implementation mất trắng vì một lỗi hạ tầng.
 
@@ -189,6 +209,22 @@ Ba đường ra của mỗi lượt chấm:
 3. **Dòng `BUILD: PASS|FAIL|SKIPPED` nối vào `AgentTask.Output`** (`BuildVerdictParser`) — bước Tech Lead
    review nhận nó trong phần bàn giao. Khác `VERDICT:` của Tester ở một điểm quan trọng: dòng này do
    **chính app ghi** sau một tiến trình build thật, không phải lời tự khai của model.
+
+### Chạy thử ứng dụng vừa sinh
+
+Biên dịch được chưa nói lên ứng dụng dùng được: một app mở lên trắng trang vẫn `PASS`. Nên khi build và test đều xanh,
+`GeneratedAppRuntimeVerifier` khởi động app thật, mở từng trang trên menu, rồi lái **đúng bộ kịch bản UAT mà bản POC đã
+phải đạt** (`PocUatDriver.js` ở chế độ app).
+
+- **Cách khởi động** do `AppLaunchPlan` dò (web .NET hoặc script `start` của Node), trên cổng trống của máy.
+- **Mỗi kịch bản một bản sao** của app trong thư mục tạm, không kèm file database: app tự tạo lại dữ liệu mẫu, nên các
+  kịch bản không làm bẩn dữ liệu của nhau và workspace không bị đụng tới. Ba bản chạy song song.
+- **Chỉ `FAIL` khi đã đo được**: app tự thoát lúc khởi động, trang ném lỗi, hoặc một kịch bản gãy khi mọi thao tác trước
+  đó đều làm được. Kết quả đỏ đi vào cùng chu trình `BuildFix`, cùng trần vòng.
+- **`SKIPPED`** khi không kết luận được gì: không dò ra app web, dự án hai repo (khung Bosch: app chưa tự khởi
+  động được hai phần cùng lúc), app đòi máy chủ database không có ở đây, máy không có trình duyệt, quá giờ. Khi đó kết luận của
+  build giữ nguyên.
+- Kết quả là khối `RUNTIME: PASS|FAIL|SKIPPED` trong cùng `build-report.md`. Tắt bằng `Commands:AppRuntimeCheck`.
 
 **Bàn giao phải sống sót qua chu trình.** Cổng duyệt resolve input bằng *"output của task Completed mới
 nhất trong run"*, nên sau một vòng sửa lỗi biên dịch thì task mới nhất là `BuildFix` — mà tóm tắt của
@@ -265,8 +301,16 @@ Remote luôn là `origin` (`ProjectGitSettings.RemoteName` — chính seeder g�
 Queued ──worker nhặt──► Running ──xong──► Completed
                           │                └► (còn bước kế? run = WaitingForHuman : run = Completed)
                           ├─lỗi──► Failed (run Failed; RetryWorkflow enqueue lại)
+                          ├─hết hạn mức model (429)──► Queued, tự chạy tiếp khi hạn mức mở lại
                           └─app restart──► DbInitializer re-queue (Attempt++ trước đó; quá 3 lần ⇒ Failed)
 ```
+
+### Hết hạn mức model thì đợi, không hỏng
+
+Lỗi 429 không có gì để sửa, chỉ phải đợi. `AgentTaskWorker.TryPauseForQuotaAsync` trả task về `Queued` và không nhặt lại
+trước giờ hẹn; feed tiến độ ghi giờ chạy tiếp. Giờ hẹn do `LlmQuotaPause` đọc từ thông báo lỗi ("resets 2:30pm"), không có thì
+5 phút. Phải đợi quá 6 giờ, hoặc đã đợi 6 lần, thì task `Failed` như mọi lỗi khác. Lượt chạy tiếp dùng checkpoint dưới đây.
+Giờ hẹn chỉ nằm trong bộ nhớ: app restart thì task được nhặt ngay, gặp lại 429 thì hẹn lại.
 
 ### Thử lại là chạy tiếp: checkpoint của lượt agent
 
@@ -377,11 +421,14 @@ nó là **cổng**:
   báo thì một chỗ gãy thành 2–3 "điểm chưa đạt" — số đếm trên POC Review và bảng so sánh biến thể phồng
   lên, và hai bản demo gãy cùng một kịch bản lệch nhau chỉ vì bản kia còn bấm được nút. Hàm
   `pocScenarios()` chưa định nghĩa ⇒ một issue tĩnh cho cả bộ, không lặp "thiếu mục" theo từng kịch bản.
+- **Các kịch bản được lái song song**, mỗi kịch bản một ngữ cảnh trình duyệt riêng, nên không thấy dữ liệu của nhau.
 - **Bộ UAT là điều kiện để bản demo tới tay người dùng** — xem
   [Cổng kịch bản nghiệm thu](#cổng-kịch-bản-nghiệm-thu-poc-chỉ-tới-tay-người-dùng-khi-bộ-uat-đạt).
 - `PocCrossScreenConsistency` bắt lớp lỗi mà mọi cổng khác mù vì cổng nào cũng xét từng màn riêng:
   cùng một bản ghi hiện ở hai màn với con số/trạng thái khác nhau. Chỉ so khoá **duy nhất trong từng
-  bảng** để "một khách hàng có nhiều đơn" không thành báo động giả.
+  bảng** để "một khách hàng có nhiều đơn" không thành báo động giả. Cột tên chung chung ("Status", "Type", "Date"…)
+  chỉ được so khi hai bảng nói về cùng một đối tượng (bảng này chứa trọn cột của bảng kia, hoặc hai cột có chung ít nhất
+  một giá trị): trạng thái công nhân và trạng thái chứng chỉ cùng khoá mã công nhân nhưng là hai chuyện khác nhau.
 - **Số TỔNG HỢP của dashboard thì `PocCrossScreenConsistency` mù** — dòng "Ford" của bảng trễ hạn theo
   khách và các dòng claim của danh sách không chung khoá nào (ca thật: dashboard ghi Ford 1 claim trễ, danh
   sách có nhiều claim Ford trễ 19–31 ngày, self-test vẫn 33/33 PASS). So tổng hợp tất định thì phải đoán

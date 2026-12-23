@@ -194,6 +194,11 @@ internal sealed class AgentRunTaskHandler : IAgentTaskHandler
         {
             var workspaceKey = WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name);
 
+            // Khung Bosch chưa cấu hình ⇒ dừng TRƯỚC khi dựng repo: hỏng sau đó sẽ để lại hai repo rỗng.
+            if (seedBoschTemplate)
+                BoschTemplateSeeder.ThrowIfMissing(scope.ServiceProvider.GetRequiredService<BoschTemplateSeeder>()
+                    .MissingTemplateKeys(workspaceKey, project.BackendGitUrl, project.FrontendGitUrl));
+
             _progress.Report(task.WorkflowRunId, "setup", Loc.T("AgentTaskWorker.ProcessClaimedTaskAsync.11"));
             var repoSummary = await scope.ServiceProvider.GetRequiredService<ProjectRepositorySeeder>()
                 .SeedAsync(workspaceKey, repositories, gitSettings, cancellationToken);

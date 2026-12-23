@@ -7,6 +7,7 @@ using ICOGenerator.Services.Builds;
 using ICOGenerator.Services.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ICOGenerator.Services.Repositories;
+using ICOGenerator.Services.Requirements;
 
 namespace ICOGenerator.Services.Workflows;
 
@@ -81,10 +82,13 @@ internal sealed class DeliveryPipelineAdvancer
         BuildVerificationResult result;
         try
         {
+            // Cùng bộ kịch bản mà bản POC đã phải đạt — code thật phải đi qua đúng những đường đó.
+            var uat = await scope.ServiceProvider.GetRequiredService<UatScenarioService>()
+                .LoadAsync(project.Id, project.Name, cancellationToken);
             result = await scope.ServiceProvider.GetRequiredService<ImplementationBuildVerifier>()
                 .VerifyAsync(projectKey, repositories,
                     (kind, message, detail) => _progress.Report(task.WorkflowRunId, kind, message, detail),
-                    cancellationToken);
+                    cancellationToken, uat.Scenarios);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -45,6 +45,32 @@ public class BuildCommandPlannerTests : IDisposable
         Assert.Equal("04_Implementation/src", command.WorkingDirectory);
     }
 
+    // Luật tính toán sai vẫn biên dịch sạch — project test của dự án phải được chạy, kể cả khi .sln quên thêm nó.
+    [Fact]
+    public void Runs_The_Generated_Test_Project_After_The_Build()
+    {
+        Write("04_Implementation/src/App.sln");
+        Write("04_Implementation/src/App.Tests/App.Tests.csproj", """<PackageReference Include="Microsoft.NET.Test.Sdk" />""");
+
+        var plan = BuildCommandPlanner.Plan(_root, [SingleSlot()]);
+
+        Assert.Equal(2, plan.Count);
+        Assert.False(plan[0].IsTest);
+        Assert.True(plan[1].IsTest);
+        Assert.Equal("test", plan[1].Args[1]);
+        Assert.Equal("04_Implementation/src/App.Tests", plan[1].WorkingDirectory);
+    }
+
+    [Theory]
+    [InlineData("node --test", true)]
+    [InlineData("echo \\\"Error: no test specified\\\" && exit 1", false)]
+    public void Runs_Npm_Test_Only_When_It_Is_A_Real_Suite(string script, bool runs)
+    {
+        Write("04_Implementation/src/package.json", $$"""{"scripts": {"build":"node build.js","test":"{{script}}" } }""");
+
+        Assert.Equal(runs, BuildCommandPlanner.Plan(_root, [SingleSlot()]).Any(c => c.IsTest));
+    }
+
     // Không có .sln thì build .csproj — và truyền TÊN FILE, vì thư mục có hai .csproj thì "dotnet build"
     // trần báo lỗi "found more than one project": một lỗi hạ tầng đội lốt lỗi biên dịch.
     [Fact]

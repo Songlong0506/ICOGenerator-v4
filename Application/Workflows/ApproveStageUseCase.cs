@@ -16,7 +16,8 @@ public enum ApproveStageResult
     Completed,            // không còn bước kế → workflow hoàn tất
     NoPendingStage,       // không có workflow nào đang chờ duyệt
     MissingAgent,         // không tìm thấy agent cho vai của bước kế
-    MissingGitUrls        // bước kế (Pull Request) cần Git URL cho MỌI repo đích nhưng còn thiếu
+    MissingGitUrls,       // bước kế (Pull Request) cần Git URL cho MỌI repo đích nhưng còn thiếu
+    MissingBoschTemplate  // khung Bosch được chọn nhưng chưa cấu hình URL repo template
 }
 
 /// <summary>
@@ -29,6 +30,7 @@ public class ApproveStageUseCase
     private readonly AppDbContext _db;
     private readonly IProjectArtifactCatalog _artifactCatalog;
     private readonly PocHandoffService? _handoff;
+    private readonly BoschTemplateSeeder? _boschTemplate;
     private readonly ILogger<ApproveStageUseCase> _logger;
 
     // handoff/logger tuỳ chọn: test dựng use case không cần workspace; DI luôn truyền đủ.
@@ -36,11 +38,13 @@ public class ApproveStageUseCase
         AppDbContext db,
         IProjectArtifactCatalog artifactCatalog,
         PocHandoffService? handoff = null,
-        ILogger<ApproveStageUseCase>? logger = null)
+        ILogger<ApproveStageUseCase>? logger = null,
+        BoschTemplateSeeder? boschTemplate = null)
     {
         _db = db;
         _artifactCatalog = artifactCatalog;
         _handoff = handoff;
+        _boschTemplate = boschTemplate;
         _logger = logger ?? NullLogger<ApproveStageUseCase>.Instance;
     }
 
@@ -177,12 +181,18 @@ public class ApproveStageUseCase
     private async Task<ApproveStageResult?> ValidateDeliveryConfigAsync(Guid projectId, WorkflowStageKey nextStage)
     {
         var project = await _db.Projects.AsNoTracking()
-            .Select(p => new { p.Id, p.IsUseBoschTemplate, p.BackendGitUrl, p.FrontendGitUrl })
+            .Select(p => new { p.Id, p.Name, p.IsUseBoschTemplate, p.BackendGitUrl, p.FrontendGitUrl })
             .FirstOrDefaultAsync(p => p.Id == projectId);
         if (project == null)
             return null; // project biến mất là tình huống bất thường khác; để luồng còn lại xử lý.
 
-        // Generation Mode (IsUseBoschTemplate) luôn có giá trị true/false nên không cần cổng chặn ở đây nữa.
+        // Khung Bosch là mặc định của dự án mới, nên "chưa cấu hình URL template" là ca thường gặp: chặn ngay ở
+        // cổng để người duyệt đổi Generation Mode, thay vì enqueue một bước Architecture chắc chắn hỏng.
+        if (nextStage == WorkflowStageKey.ArchitectureDesign && project.IsUseBoschTemplate && _boschTemplate != null
+            && _boschTemplate.MissingTemplateKeys(
+                WorkspacePathResolver.GetWorkspaceFolder(project.Id, project.Name),
+                project.BackendGitUrl, project.FrontendGitUrl).Count > 0)
+            return ApproveStageResult.MissingBoschTemplate;
 
         // Git URL chỉ cần ở bước cuối — push code và tạo Pull Request. Cần MẤY url thì hỏi
         // ProjectRepositoryLayout: khung Bosch tách backend/frontend thành hai repo nên phải đủ cả hai,

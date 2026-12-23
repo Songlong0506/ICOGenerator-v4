@@ -25,15 +25,35 @@
   // textContent — nếu không thì đúng các màn hình vừa được gom nhóm lại biến mất khỏi tầm nhìn của lượt lái.
   // aria-label/title: nút chỉ có icon. Mục MENU đọc đúng .nav-label: mục có thể mang số việc đang chờ
   // (.nav-badge của pocNavBadge) nằm ngoài nhãn, và "Approval Queue 3" không còn khớp nguyên văn tên màn.
+  // ── Hai loại trang ───────────────────────────────────────────────────────────
+  // POC có vỏ cố định (section.page-view, .view-as-item…). ỨNG DỤNG THẬT do bước Implementation sinh thì không:
+  // cùng bộ kịch bản, cùng nhãn, nhưng khung trang tự do và dữ liệu về sau một lượt gọi server. Mọi chỗ khác nhau
+  // đều rẽ theo isPoc(); nhánh POC giữ nguyên hành vi.
+  const isPoc = () => !!document.querySelector('section.page-view');
+  const APP_NAV = 'nav a, aside a, [role=navigation] a, nav button, aside button';
+  const appRoleSelect = () => document.querySelector('select[data-view-as]')
+    || Array.from(document.querySelectorAll('select')).find(s => fieldLabels(s).some(l => l === 'view as'));
+
   const navLabelOf = el => {
+    if (!isPoc() && el.matches && el.matches(APP_NAV) && el.querySelector('.badge')) {
+      const c = el.cloneNode(true); c.querySelectorAll('.badge').forEach(b => b.remove()); return c.textContent;
+    }
     const l = el.matches && el.matches('.sidebar-nav .nav-item') ? el.querySelector('.nav-label') : null;
     return l ? l.textContent : '';
   };
   const labelOf = el => normLabel(navLabelOf(el) || el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '');
 
   // ── Vùng đang tương tác ───────────────────────────────────────────────────────────────────────────
-  const activeSection = () => document.querySelector('section.page-view.active');
-  const currentView = () => { const a = activeSection(); return a ? (a.dataset.view || '') : ''; };
+  const activeSection = () => isPoc() ? document.querySelector('section.page-view.active')
+    : (document.querySelector('main, [role=main]') || document.body);
+  const currentView = () => {
+    if (!isPoc()) {
+      const on = navLeaves().find(e => e.getAttribute('aria-current') === 'page' || e.classList.contains('active'));
+      const h = activeSection().querySelector('h1, h2');
+      return on ? labelOf(on) : (h ? h.innerText.trim() : '');
+    }
+    const a = activeSection(); return a ? (a.dataset.view || '') : '';
+  };
   const openModals = () => Array.from(document.querySelectorAll('.modal.show, dialog[open], .offcanvas.show')).filter(visible);
   // Thứ tự ưu tiên khi tìm: modal đang mở (backdrop chặn phần còn lại) → màn đang mở → cả trang (sidebar…).
   const scopes = () => {
@@ -45,7 +65,7 @@
     out.push(document.body);
     return out;
   };
-  const screenNames = () => Array.from(document.querySelectorAll('section.page-view')).map(s => norm(s.dataset.view || ''));
+  const screenNames = () => !isPoc() ? navLeaves().map(labelOf) : Array.from(document.querySelectorAll('section.page-view')).map(s => norm(s.dataset.view || ''));
 
   const CLICKABLE = 'button, a, [role=button], [role=tab], [role=menuitem], [role=option], [role=link], '
     + 'input[type=submit], input[type=button], .btn, [data-crud-add], .sidebar-nav .nav-item, .view-as-item, '
@@ -55,7 +75,7 @@
   // MỤC MENU là <div class="nav-item"> (PocTemplate.RenderNav). Tiêu đề NHÓM bị loại vì nó chỉ xổ/thu, không
   // mở màn nào; mục con của nhóm chưa xổ vẫn tính là bấm được (shell bắt click bằng delegation rồi tự mở
   // nhóm). Chỉ vai không được xem mới thật sự nằm ngoài tầm với — applyRoleToNav đặt display:none.
-  const navLeaves = () => Array.from(document.querySelectorAll('.sidebar-nav .nav-item'))
+  const navLeaves = () => !isPoc() ? Array.from(document.querySelectorAll(APP_NAV)).filter(el => labelOf(el).length >= 2) : Array.from(document.querySelectorAll('.sidebar-nav .nav-item'))
     .filter(el => !(el.parentElement && el.parentElement.classList.contains('nav-group')))
     .filter(el => el.style.display !== 'none'
               && !(el.closest('.nav-group') && el.closest('.nav-group').style.display === 'none'))
@@ -94,6 +114,17 @@
     openModals().forEach(m => { m.querySelectorAll('.modal-body').forEach(b => parts.push(b.scrollTop)); });
     return parts.map(x => Math.round(x)).join(',');
   };
+  // Ứng dụng thật: nút "về tuần này" khi đang ở tuần này gọi server rồi vẽ lại y nguyên — nội dung không đổi nhưng
+  // nút KHÔNG chết. Đếm thêm số lần DOM bị ghi và số lượt gọi mạng để phân biệt với nút chưa nối logic.
+  let mutations = 0;
+  const watchApp = () => {
+    if (watchApp.on || isPoc()) return;
+    watchApp.on = true;
+    performance.setResourceTimingBufferSize(5000);
+    new MutationObserver(() => mutations++).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  };
+  const pulse = () => { if (isPoc()) return 0; watchApp(); return mutations + performance.getEntriesByType('resource').length; };
+
   const snapshot = () => {
     const active = activeSection();
     const modals = openModals();
@@ -102,20 +133,40 @@
     html += '|' + document.documentElement.className + '|' + document.body.className;
     return {
       view: active ? (active.dataset.view || '') : '', hash: hashOf(html), modals: modals.length,
-      loc: location.hash, scroll: scrollSignature()
+      loc: location.hash, scroll: scrollSignature(), pulse: pulse()
     };
   };
-  const differs = (a, b) => a.view !== b.view || a.hash !== b.hash || a.modals !== b.modals || a.loc !== b.loc || a.scroll !== b.scroll;
+  const differs = (a, b) => a.view !== b.view || a.hash !== b.hash || a.modals !== b.modals || a.loc !== b.loc || a.scroll !== b.scroll || a.pulse !== b.pulse;
   // Chờ tới khi trang phản ứng (tối đa ~1,2s — đủ cho hiệu ứng fade của Bootstrap), dừng sớm khi đã đổi rồi
   // chờ thêm một nhịp cho hiệu ứng ổn định, để thao tác kế không tìm trong một modal còn đang mở dở.
   const settle = async (before, extra) => {
+    if (!isPoc()) {
+      // Ứng dụng thật đổi màn hai nhịp (khung chờ → dữ liệu): đợi tới khi trang đứng yên 300ms.
+      for (let t = 0; t < 30; t++) {
+        await sleep(100);
+        if (!differs(before, snapshot()) && !(extra && extra())) continue;
+        let last = snapshot(), still = 0;
+        for (let k = 0; k < 30 && still < 3; k++) {
+          await sleep(100);
+          const now = snapshot(); still = differs(last, now) ? 0 : still + 1; last = now;
+        }
+        return true;
+      }
+      return false;
+    }
     for (let t = 0; t < 12; t++) {
       await sleep(100);
       if (differs(before, snapshot()) || (extra && extra())) { await sleep(150); return true; }
     }
     return false;
   };
-  const roleNow = () => (typeof window.pocRole === 'function') ? norm(window.pocRole()) : null;
+  // Ứng dụng thật: thứ cần tìm có thể chưa về tới trang — thử lại một lúc trước khi kết luận là không có.
+  const eventually = async find => {
+    let hit = find();
+    for (let t = 0; !hit && !isPoc() && t < 15; t++) { await sleep(100); hit = find(); }
+    return hit;
+  };
+  const roleNow = () => !isPoc() ? norm((appRoleSelect() || {}).value) : (typeof window.pocRole === 'function') ? norm(window.pocRole()) : null;
 
   const out = (status, label, note) => JSON.stringify({ status, label: label || '', note: note || '', view: currentView() });
 
@@ -225,11 +276,16 @@
   // Mọi nhãn một ô có thể mang: <label for>, <label> bọc ngoài, aria-label/aria-labelledby, placeholder,
   // name/title, và nhãn của khối nhóm gần nhất chỉ chứa ĐÚNG ô này (mẫu Bootstrap .mb-3 > label + input
   // không có for).
+  // Nhãn BỌC ô chọn: innerText của nó kéo theo tên mọi lựa chọn ("VIEW AS Admin HR…"), không còn khớp nhãn.
+  const labelText = l => {
+    if (!l.querySelector('select, textarea, option')) return l.innerText;
+    const c = l.cloneNode(true); c.querySelectorAll('select, textarea').forEach(f => f.remove()); return c.textContent;
+  };
   function fieldLabels(el) {
     const out = [];
-    if (el.id) document.querySelectorAll('label[for="' + CSS.escape(el.id) + '"]').forEach(l => out.push(l.innerText));
+    if (el.id) document.querySelectorAll('label[for="' + CSS.escape(el.id) + '"]').forEach(l => out.push(labelText(l)));
     const wrap = el.closest('label');
-    if (wrap) out.push(wrap.innerText);
+    if (wrap) out.push(labelText(wrap));
     ['aria-label', 'placeholder', 'title', 'name'].forEach(a => { const v = el.getAttribute(a); if (v) out.push(v); });
     const by = el.getAttribute('aria-labelledby');
     if (by) by.split(/\s+/).forEach(id => { const n = document.getElementById(id); if (n) out.push(n.innerText); });
@@ -286,11 +342,14 @@
   }
 
   async function fill(target, value) {
-    const field = findField(target, f => !checkable(f));
+    const field = await eventually(() => findField(target, f => !checkable(f)));
     if (!field) return out('unresolved', target, 'không tìm thấy ô nhập mang nhãn này');
     if (field.tagName === 'SELECT') return chooseOption(field, value, target);
     field.focus && field.focus();
     if (field.isContentEditable) { field.textContent = value; fire(field, 'input'); return out('ok', target); }
+    // Kịch bản viết ngày như người dùng đọc (20/12/2026); ô type=date chỉ nhận dạng ISO.
+    const dmy = field.type === 'date' && /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(String(value).trim());
+    if (dmy) value = dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
     setNativeValue(field, value);
     fire(field, 'input'); fire(field, 'change');
     // Ô không nhận giá trị (ô ngày nhận chữ "hôm nay", ô số nhận chữ) ⇒ không làm được, KHÔNG phải lỗi POC.
@@ -330,6 +389,17 @@
 
   // ── Đổi vai, mở màn, bấm, nhìn ────────────────────────────────────────────────────────────────────
   async function role(target) {
+    if (!isPoc()) {
+      const sel = await eventually(appRoleSelect);
+      if (!sel) return out('unresolved', target, 'ứng dụng không có ô chọn VIEW AS');
+      await eventually(() => sel.options.length > 0);
+      if (roleNow() === norm(target)) return out('ok', target, 'vai đang chọn sẵn');
+      const before = snapshot();
+      const chosen = JSON.parse(chooseOption(sel, target, target));
+      if (chosen.status !== 'ok') return out('missing', target, 'không có vai này ở VIEW AS');
+      await settle(before);
+      return out(roleNow() === norm(target) ? 'ok' : 'dead', target);
+    }
     const items = Array.from(document.querySelectorAll('.view-as-item'));
     if (!items.length) return out('unresolved', target, 'POC không có khối VIEW AS');
     const nq = normLabel(target);
@@ -352,7 +422,7 @@
 
   async function open(target) {
     const nq = normLabel(target);
-    const leaf = navLeaves().find(el => labelOf(el) === nq);
+    const leaf = await eventually(() => navLeaves().find(el => labelOf(el) === nq));
     if (leaf) {
       if (norm(currentView()) === nq) return out('ok', target, 'màn đang mở sẵn');
       const before = snapshot();
@@ -360,6 +430,7 @@
       await settle(before, () => norm(currentView()) === nq);
       return out(norm(currentView()) === nq ? 'ok' : 'dead', target);
     }
+    if (!isPoc()) return out('unresolved', target, 'màn không có trên menu của vai đang chọn');
     const section = Array.from(document.querySelectorAll('section.page-view')).find(s => norm(s.dataset.view) === nq);
     if (!section) return out('missing', target, 'POC không có màn hình này');
     // Màn không có trên menu (của vai đang chọn): mở thẳng để còn đi tiếp, nhưng ngữ cảnh (bản ghi đang chọn…)
@@ -370,7 +441,7 @@
   }
 
   async function click(target, anchor) {
-    let el = anchoredControl(anchor, target) || findControl(target);
+    let el = await eventually(() => anchoredControl(anchor, target) || findControl(target));
     if (!el && revealRow(target)) el = findControl(target);
     let guessed = false;
     if (!el) { el = rowFallback(target); guessed = !!el; }
@@ -409,7 +480,7 @@
         case 'click': return await click(target, anchor);
         case 'fill': return await fill(target, value);
         case 'select': return await select(target, value);
-        case 'check': return check(target);
+        case 'check': await eventually(() => focusText().includes(normLabel(target))); return check(target);
         default: return out('unresolved', target, 'loại thao tác lạ: ' + kind);
       }
     } catch (e) {

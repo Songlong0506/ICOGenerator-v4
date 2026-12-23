@@ -4,6 +4,7 @@ using ICOGenerator.Domain.Enums;
 using ICOGenerator.Services.Requirements;
 using ICOGenerator.Services.Requirements.Chat;
 using ICOGenerator.Services.Requirements.Coverage;
+using ICOGenerator.Services.Requirements.Documents;
 using ICOGenerator.Services.Requirements.Gates;
 using ICOGenerator.Services.Requirements.Interview;
 using ICOGenerator.Services.Requirements.Maps;
@@ -159,6 +160,7 @@ public class GetRequirementWorkspaceQuery
             Coverage = coverage,
             CoverageProgress = CoverageMapParser.Progress(coverage),
             BriefsWithVisual = briefsWithVisual,
+            BriefNotesPending = briefExists && await BriefNoteFreshness.HasPendingNotesAsync(_db, project.Id),
             WriteGate = WriteRequirementGate.Resolve(conversations, workflowRuns, briefExists),
             HiddenInviteTurnId = RequirementReadinessGate.InviteTurnToHide(conversations)?.Id,
             SavedColumnMaps = savedColumnMaps,

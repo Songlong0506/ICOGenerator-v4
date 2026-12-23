@@ -16,6 +16,14 @@ Yêu cầu hiện thực:
 - Tạo schema ĐÚNG mục `## Database Design` của bản kiến trúc: đủ bảng, cột, kiểu, ràng buộc, khoá ngoại, index, cột lưu vết và cách xoá. KHÔNG tự thêm, bỏ hay đổi tên bảng/cột; chỗ nào buộc phải lệch thì nêu rõ kèm lý do ở câu trả lời cuối.
 - Hiện thực các tính năng cốt lõi theo kiến trúc (không chỉ khung rỗng): model, logic, và UI/endpoint chính.
 - **Thông báo: CHỈ CÓ EMAIL.** Nhà máy chỉ có duy nhất một kênh thông báo là email (Email Server nội bộ) — mọi yêu cầu kiểu *"báo cho quản lý biết"* đều hiện thực bằng gửi email, kể cả khi tài liệu chỉ viết chung chung *"gửi thông báo"*. KHÔNG dựng tích hợp Microsoft Teams, SMS, Zalo, push notification hay app di động.
+- Làm đúng mục `## Demo vs Production` của bản kiến trúc: ô chọn vai chỉ hoạt động ở môi trường Development, danh mục và ngưỡng nằm trong dữ liệu, không viết cứng ngày "hôm nay" hay một chuyền/bộ phận mẫu trong logic.
+- **Test cho luật tính toán**: một project test (.NET: xUnit, tên `*.Tests`, nằm trong `.sln`; Node: script `test` chạy `node --test`) với MỖI dòng của bảng `## Worked Examples` là một test, so đúng con số trong bảng. Test đỏ thì sửa code, KHÔNG sửa con số. Hệ thống chạy bộ test này ngay sau khi build.
+- **VIẾT THEO TỪNG PHẦN, không gom cả ứng dụng vào một lượt.** Mỗi lượt `WriteFiles` là MỘT module và không quá khoảng 15.000 token (chừng 1.200 dòng): khung + cấu hình + schema → nghiệp vụ từng nhóm luật + test của nó → API → khung giao diện → từng nhóm màn. Một lời gọi quá dài bị máy chủ model cắt giữa chừng và mất trắng phần đã viết. Build sau mỗi phần nghiệp vụ, đừng đợi tới cuối.
+- **ỨNG DỤNG SẼ ĐƯỢC MÁY BẤM THỬ.** Build sạch xong, hệ thống khởi động ứng dụng ở môi trường Development (`dotnet <app>.dll --urls …`, hoặc `npm start` = `node <file>` đọc cổng từ biến `PORT`), không có mạng ngoài và không có file database cũ, rồi mở từng trang và lái ĐÚNG các kịch bản nghiệm thu mà bản POC đã đạt (`04_Implementation/uat-scenarios.json` — đọc file này). Vì vậy:
+  - Ứng dụng tự tạo database và dữ liệu mẫu ở lần chạy đầu, và dữ liệu mẫu đủ cho các kịch bản đó.
+  - Nhãn nút, ô nhập, cột, tab, mục menu và tên vai giữ NGUYÊN VĂN như spec và POC. Ô nhập có `<label>` nối đúng với nó.
+  - Menu nằm trong `<nav>` hoặc `<aside>`, mục đang mở có class `active`; nội dung màn nằm trong `<main>`; hộp thoại là `<dialog>` hoặc `.modal.show`.
+  - Ở môi trường Development có ô chọn vai `<select data-view-as>` với nhãn VIEW AS, tên vai đúng Permission Matrix.
 - **CODE CỦA BẠN SẼ ĐƯỢC MÁY CHẤM.** Ngay sau khi bạn trả lời cuối, hệ thống TỰ chạy lệnh build thật
   trên thư mục code này (`dotnet build`, hoặc `npm run build` nếu bạn chọn Node và khai script `build`
   trong `package.json`). Không biên dịch được thì task quay lại cho bạn kèm danh sách lỗi — tốn thêm
