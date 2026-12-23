@@ -27,9 +27,9 @@ public class GetPermissionMatrixQuery
 
     /// <summary>
     /// Các dòng của bảng (màn hình × chức năng, mỗi dòng đủ mọi vai) và bộ vai trò = CỘT của bảng, theo đúng
-    /// thứ tự đã lưu. Cả hai rỗng khi dự án chưa có bảng (hoặc không tồn tại).
+    /// thứ tự đã lưu, kèm các vai chưa có quyền riêng nào để popup nhắc. Tất cả rỗng khi dự án chưa có bảng (hoặc không tồn tại).
     /// </summary>
-    public sealed record Result(List<PermissionMatrixRow> Rows, List<string> Roles);
+    public sealed record Result(List<PermissionMatrixRow> Rows, List<string> Roles, List<string> IdleRoles);
 
     public async Task<Result> ExecuteAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
@@ -39,6 +39,7 @@ public class GetPermissionMatrixQuery
             .Select(p => p.PermissionMatrix)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return new Result(PermissionMatrixBuilder.Parse(json), PermissionMatrixBuilder.Roles(json));
+        return new Result(PermissionMatrixBuilder.Parse(json), PermissionMatrixBuilder.Roles(json),
+            PermissionMatrixBuilder.RolesWithoutOwnPermission(json));
     }
 }

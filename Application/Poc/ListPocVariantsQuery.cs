@@ -21,6 +21,8 @@ public record PocVariantMetrics(
     int UatCovered,
     int UatDriveTotal,
     int UatDrivePass,
+    // Trong số UatDrivePass: kịch bản máy chỉ chấm được phần đầu (PocCheckLine.IsPartial).
+    int UatDrivePartial,
     int SelfTestTotal,
     int SelfTestPass,
     // Luồng end-to-end NGOÀI bộ UAT (các mục pocScenarios() khớp kịch bản UAT đã nằm ở UatCovered — đếm
@@ -39,6 +41,7 @@ public record PocVariantMetrics(
             summary.UatCovered,
             summary.UatDriveResults.Count,
             summary.UatDriveResults.Count(PocCheckLine.IsPass),
+            summary.UatDriveResults.Count(PocCheckLine.IsPartial),
             // Rule không thể hiện trong demo không thuộc mẫu số: nó chưa được kiểm, không phải trượt.
             summary.SelfTestResults.Count(line => !PocCheckLine.IsSkip(line)),
             summary.SelfTestResults.Count(PocCheckLine.IsPass),

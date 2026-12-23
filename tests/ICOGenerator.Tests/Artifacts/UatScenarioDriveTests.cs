@@ -48,6 +48,9 @@ public class UatScenarioDriveTests
         Assert.Null(drive.Failure);
         Assert.Contains("không kết luận được từ bước 1", result.Detail);
         Assert.Contains("không tìm thấy ô nhập", result.Detail);
+        // Không gãy, nhưng cũng không được đếm như đã chấm trọn — cả trên kết quả lẫn trên dòng đã lưu.
+        Assert.True(result.Partial);
+        Assert.True(PocCheckLine.IsPartial(PocCheckLine.Format(result.Pass, result.Title, result.Detail)));
     }
 
     [Fact]

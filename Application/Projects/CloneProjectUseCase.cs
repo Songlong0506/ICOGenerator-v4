@@ -161,6 +161,7 @@ public class CloneProjectUseCase
 
         // Bốn bảng của dự án (luồng, thiết kế UX, báo cáo do BA ráp; phân quyền BA soạn, người dùng sửa được).
         PermissionMatrix = source.PermissionMatrix,
+        PermissionMatrixRemovedRoles = source.PermissionMatrixRemovedRoles,
         FlowMap = source.FlowMap,
         UxBlueprint = source.UxBlueprint,
         ReportMap = source.ReportMap,

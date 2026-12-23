@@ -1625,6 +1625,47 @@ public class PocRuntimeCheckerTests : IAsyncLifetime
         Assert.Contains("nút chưa nối logic", driven.Detail);
     }
 
+    // Kịch bản viết ngày giờ như người đọc; ô ngày giờ của trình duyệt chỉ nhận ISO. Ca thật: "2026-12-27 17:00" bị ô
+    // datetime-local chuẩn hoá thành "2026-12-27T17:00", so chữ thấy khác nên máy ngừng chấm cả phần sau của kịch bản.
+    [Fact]
+    public async Task PlanDrive_FillsNativeDateAndTimeFields_FromHumanReadableValues()
+    {
+        const string form = """
+            <section class="page-view active" data-view="Danh mục">
+              <h2 class="h4">Danh mục</h2>
+              <label for="d">Ngày</label><input id="d" type="date">
+              <label for="a">Bắt đầu</label><input id="a" type="datetime-local">
+              <label for="b">Kết thúc</label><input id="b" type="datetime-local">
+              <label for="t">Giờ họp</label><input id="t" type="time">
+              <label for="m">Kỳ lương</label><input id="m" type="month">
+              <button class="btn btn-primary" onclick="document.getElementById('out').textContent=['d','a','b','t','m'].map(function(i){return document.getElementById(i).value}).join('|')">Lưu</button>
+              <p id="out"></p>
+            </section>
+            """;
+        var html = RealShellPoc(["HR"], [new PocNavItem { Label = "Danh mục" }], form);
+        var report = await DriveAsync(html,
+            Plan("Nhập đủ", ("Nhập rồi lưu",
+            [
+                Do(UatActionKind.Fill, "Ngày", "20/12/2026"),
+                Do(UatActionKind.Fill, "Bắt đầu", "2026-12-27 17:00"),
+                Do(UatActionKind.Fill, "Kết thúc", "27/12/2026 8:30 PM"),
+                Do(UatActionKind.Fill, "Giờ họp", "9:05"),
+                Do(UatActionKind.Fill, "Kỳ lương", "12/2026"),
+                Do(UatActionKind.Click, "Lưu"),
+                Do(UatActionKind.Check, "2026-12-20|2026-12-27T17:00|2026-12-27T20:30|09:05|2026-12")
+            ])),
+            // Ô ngày-giờ mà kịch bản chỉ ghi ngày: máy không tự bịa giờ, và nói ra là chỉ chấm được một phần.
+            Plan("Thiếu giờ", ("Nhập", [Do(UatActionKind.Fill, "Bắt đầu", "27/12/2026")])));
+        if (!RanWhenConfigured(report))
+            return;
+
+        var full = report.UatDriveResults.Single(r => r.Title == "Nhập đủ");
+        Assert.True(full.Pass, full.Detail);
+        Assert.False(full.Partial, full.Detail);
+        Assert.DoesNotContain("chưa thấy", full.Detail);
+        Assert.True(report.UatDriveResults.Single(r => r.Title == "Thiếu giờ").Partial);
+    }
+
     // Máy không làm được một thao tác (ô "Ghi chú" không có) ⇒ trang có thể không ở trạng thái kịch bản giả
     // định: điều khiển "thiếu" ở bước sau KHÔNG được kết luận là khuyết tật.
     [Fact]

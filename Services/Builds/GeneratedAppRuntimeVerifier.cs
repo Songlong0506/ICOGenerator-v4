@@ -118,9 +118,10 @@ public class GeneratedAppRuntimeVerifier
     internal static AppRuntimeResult Compose(GeneratedAppPageReport pages, IReadOnlyList<PocUatDriveResult> scenarios, int scenarioCount)
     {
         var failed = scenarios.Count(s => !s.Pass);
+        var partial = scenarios.Count(s => s.Partial);
         var verdict = pages.Issues.Count > 0 || failed > 0 ? BuildVerdict.Fail : BuildVerdict.Pass;
         var summary = verdict == BuildVerdict.Pass
-            ? $"The app runs: {pages.PagesOpened} pages opened, {scenarios.Count}/{scenarioCount} acceptance scenarios run, none broke."
+            ? $"The app runs: {pages.PagesOpened} pages opened, {scenarios.Count}/{scenarioCount} acceptance scenarios run, none broke{(partial > 0 ? $" ({partial} only partially checked)" : string.Empty)}."
             : $"The app runs but still breaks: {pages.Issues.Count} page errors, {failed}/{scenarioCount} acceptance scenarios broke.";
 
         var sb = Heading(verdict).AppendLine(summary);
@@ -134,7 +135,7 @@ public class GeneratedAppRuntimeVerifier
         {
             sb.AppendLine().AppendLine("### Kịch bản nghiệm thu (UAT)");
             foreach (var s in scenarios)
-                sb.AppendLine($"- {(s.Pass ? "ĐẠT" : "GÃY")} — {s.Title}: {s.Detail}");
+                sb.AppendLine($"- {(!s.Pass ? "GÃY" : s.Partial ? "ĐẠT MỘT PHẦN" : "ĐẠT")} — {s.Title}: {s.Detail}");
         }
         return new AppRuntimeResult(verdict, sb.ToString().TrimEnd(), summary);
     }

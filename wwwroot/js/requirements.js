@@ -910,6 +910,15 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
             </div>`;
     }
 
+    // Vai chưa có quyền riêng nào (server tính: PermissionMatrixBuilder.RolesWithoutOwnPermission) trông y như mọi cột
+    // khác giữa một bảng dài — gọi tên nó ngay lúc mở.
+    function noteIdleRoles(idle) {
+        const msgEl = document.getElementById("permissionMatrixMsg");
+        if (msgEl && Array.isArray(idle) && idle.length > 0) {
+            msgEl.textContent = `Vai trò chưa có quyền riêng nào: ${idle.join(", ")} — anh/chị cấp quyền cho vai này, hoặc xóa vai nếu không dùng.`;
+        }
+    }
+
     // MỞ popup: đọc bảng tươi rồi mới dựng. Chưa có bảng ⇒ nói ra thay vì một popup trống: bảng chỉ được
     // soạn ở bước "Write Requirement" (DesignPreparationService), nên trước lần bấm đầu tiên popup luôn rỗng.
     async function openPermissionModal() {
@@ -925,6 +934,7 @@ if (chatForm && messageInput && chatMessages && thinkingBox) {
                 return;
             }
             renderPermissionMatrix(data.rows, data.roles);
+            noteIdleRoles(data.idleRoles);
         } catch (err) {
             permMapPanel.innerHTML = `<p class="permmap-msg">Chưa tải được bảng phân quyền — anh/chị đóng popup rồi mở lại giúp mình nhé.</p>`;
         }

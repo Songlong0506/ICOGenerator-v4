@@ -60,7 +60,16 @@
     const CRITERIA = [
         { label: "Screens covered per spec", better: "high", cell: r => r.metrics ? ratio(r.metrics.coveredScreens, r.metrics.specScreens) : null },
         { label: "UAT scenarios with a PASS item", better: "high", cell: r => r.metrics ? ratio(r.metrics.uatCovered, r.metrics.uatTotal) : null },
-        { label: "Automated scenario click-through", better: "high", cell: r => r.metrics ? ratio(r.metrics.uatDrivePass, r.metrics.uatDriveTotal) : null },
+        {
+            // Kịch bản máy chỉ chấm được một phần vẫn tính là không gãy, nhưng phải nói ra — 8/8 trơ là hứa quá tay.
+            label: "Automated scenario click-through", better: "high",
+            cell: r => {
+                if (!r.metrics) return null;
+                const cell = ratio(r.metrics.uatDrivePass, r.metrics.uatDriveTotal);
+                if (r.metrics.uatDrivePartial > 0) cell.text += ` (${r.metrics.uatDrivePartial} partial)`;
+                return cell;
+            }
+        },
         { label: "Business rule (self-test) PASS", better: "high", cell: r => r.metrics ? ratio(r.metrics.selfTestPass, r.metrics.selfTestTotal) : null },
         // Chỉ các luồng NGOÀI bộ UAT — luồng khớp UAT đã được đếm ở dòng "UAT scenarios with a PASS item".
         { label: "End-to-end flows outside the UAT set PASS", better: "high", cell: r => r.metrics ? ratio(r.metrics.outsideUatScenarioPass, r.metrics.outsideUatScenarioTotal) : null },

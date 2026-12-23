@@ -237,7 +237,7 @@ public class AgentTaskWorker : QueuePollingWorker
     internal async Task<bool> TryPauseForQuotaAsync(Guid taskId, Guid runId, Exception error)
     {
         var count = _quotaPauses.TryGetValue(taskId, out var pause) ? pause.Count : 0;
-        if (count >= LlmQuotaPause.MaxPauses || LlmQuotaPause.WaitFor(error.ToString(), DateTimeOffset.Now) is not { } wait)
+        if (count >= LlmQuotaPause.MaxPauses || LlmQuotaPause.WaitFor(error, DateTimeOffset.Now) is not { } wait)
             return false;
 
         try

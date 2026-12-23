@@ -33,16 +33,20 @@ public sealed class ClaudeCodeCli : IClaudeCodeRunner, IDisposable
 
     /// <summary>
     /// Đường dẫn lệnh <c>claude</c>, hoặc null khi không thấy. Thứ tự: cấu hình → PATH → các chỗ trình cài hay
-    /// đặt → bản đi kèm extension Claude Code của VS Code (extension không tự thêm vào PATH). Trên Windows ưu
-    /// tiên <c>claude.exe</c> hơn <c>claude.cmd</c>: đối số đi qua cmd.exe bị hỏng dấu ngoặc kép.
+    /// đặt → bản đi kèm extension Claude Code của VS Code (extension không tự thêm vào PATH).
+    /// <para>
+    /// Trên Windows <c>claude.cmd</c> (cài bằng npm) là lựa chọn CUỐI: đối số đi qua cmd.exe bị hỏng dấu ngoặc kép, nên
+    /// <c>--json-schema</c> tới CLI là JSON vỡ và mọi lời gọi structured output hỏng. Gặp nó — kể cả khi cấu hình trỏ
+    /// thẳng vào nó — thì chạy <c>claude.exe</c> mà nó bọc (<see cref="NativeBinaryBehind"/>).
+    /// </para>
     /// </summary>
     public static string? FindBinary(string? configuredPath)
     {
         var own = Environment.ExpandEnvironmentVariables(configuredPath?.Trim().Trim('"') ?? string.Empty);
         if (own.Length > 0)
-            return File.Exists(own) ? own : null;
+            return File.Exists(own) ? NativeBinaryBehind(own) ?? own : null;
 
-        var names = OperatingSystem.IsWindows() ? new[] { "claude.exe", "claude.cmd" } : new[] { "claude" };
+        var name = OperatingSystem.IsWindows() ? "claude.exe" : "claude";
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         var dirs = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
@@ -61,10 +65,15 @@ public sealed class ClaudeCodeCli : IClaudeCodeRunner, IDisposable
             if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } root)
                 dirs.Add(Path.Combine(root, "npm"));
 
-        foreach (var name in names)
-            foreach (var dir in dirs)
-                if (SafeExists(Path.Combine(dir, name)))
-                    return Path.Combine(dir, name);
+        foreach (var dir in dirs)
+            if (SafeExists(Path.Combine(dir, name)))
+                return Path.Combine(dir, name);
+
+        var scripts = OperatingSystem.IsWindows()
+            ? dirs.Select(dir => Path.Combine(dir, "claude.cmd")).Where(SafeExists).ToList()
+            : new List<string>();
+        if (scripts.Select(NativeBinaryBehind).FirstOrDefault(path => path != null) is { } native)
+            return native;
 
         var bundled = new List<string>();
         foreach (var editor in new[] { ".vscode", ".vscode-insiders", ".cursor", ".windsurf" })
@@ -73,11 +82,25 @@ public sealed class ClaudeCodeCli : IClaudeCodeRunner, IDisposable
             if (!Directory.Exists(extensions))
                 continue;
             foreach (var extension in Directory.EnumerateDirectories(extensions, "anthropic.claude-code-*"))
-                foreach (var name in names)
-                    if (SafeExists(Path.Combine(extension, "resources", "native-binary", name)))
-                        bundled.Add(Path.Combine(extension, "resources", "native-binary", name));
+                if (SafeExists(Path.Combine(extension, "resources", "native-binary", name)))
+                    bundled.Add(Path.Combine(extension, "resources", "native-binary", name));
         }
-        return bundled.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+        return bundled.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() ?? scripts.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// <c>claude.exe</c> thật nằm sau một <c>claude.cmd</c> do npm sinh (cài toàn cục, hoặc <c>node_modules/.bin</c> của
+    /// một project); null khi file không phải <c>.cmd</c> hoặc gói npm đời cũ không kèm bản native.
+    /// </summary>
+    internal static string? NativeBinaryBehind(string path)
+    {
+        if (!Path.GetExtension(path).Equals(".cmd", StringComparison.OrdinalIgnoreCase)
+            || Path.GetDirectoryName(Path.GetFullPath(path)) is not { } dir)
+            return null;
+
+        var package = Path.Combine("@anthropic-ai", "claude-code", "bin", "claude.exe");
+        return new[] { Path.Combine(dir, "node_modules", package), Path.GetFullPath(Path.Combine(dir, "..", package)) }
+            .FirstOrDefault(SafeExists);
     }
 
     /// <summary>

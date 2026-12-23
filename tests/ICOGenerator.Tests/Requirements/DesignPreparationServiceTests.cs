@@ -776,8 +776,50 @@ public class DesignPreparationServiceTests : IDisposable
         Assert.Contains("Các tác vụ MỚI cần thêm dòng", llm.PermissionDraftInput);
         await using var fresh = NewDb();
         var rows = PermissionMatrixBuilder.Parse((await fresh.Projects.SingleAsync(p => p.Id == _projectId)).PermissionMatrix);
-        Assert.Equal(PermissionScope.Unit, rows.Single(r => r.TaskId == "T-01").Grants.Single().Scope);
-        Assert.Equal(PermissionScope.Own, rows.Single(r => r.TaskId == "T-02").Grants.Single().Scope);
+        Assert.Equal(PermissionScope.Unit, rows.Single(r => r.TaskId == "T-01").Grants.Single(g => g.Role == "Nhân viên").Scope);
+        Assert.Equal(PermissionScope.Own, rows.Single(r => r.TaskId == "T-02").Grants.Single(g => g.Role == "Nhân viên").Scope);
+    }
+
+    // Ca thật: người dùng kể thêm vai Plant Manager; luồng và bản thiết kế có vai đó, bảng phân quyền đứng yên ở các vai
+    // cũ qua hai vòng. Vai mới phải có cột VÀ có quyền trên tác vụ đã có dòng, mà không ô nào đang lưu bị đổi.
+    [Fact]
+    public async Task ARoleToldLater_GetsAColumnOnExistingRows_WithoutTouchingStoredCells()
+    {
+        var bp = new UxBlueprint
+        {
+            Tasks = { new UxTask { Id = "T-01", Name = "Xem báo cáo", Placed = true, Actors = { "HR", "Plant Manager" } } },
+            Screens = { new UxScreen { Id = "S-01", Name = "Reports", Actions = { new UxAction { Task = "T-01", Label = "Xem" } } } }
+        };
+        var stored = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new PermissionMatrixRow { TaskId = "T-01", Screen = "Reports", Function = "Xem báo cáo", Grants = { new PermissionGrant { Role = "HR", Scope = PermissionScope.Unit } } }
+        });
+        SeedProject(flowMap: null, blueprint: UxBlueprintBuilder.Serialize(bp), permissionMatrix: stored);
+        var llm = new FakeLlm
+        {
+            PermissionRows =
+            {
+                new PermissionMatrixRow { TaskId = "T-01", Grants =
+                {
+                    new PermissionGrant { Role = "HR", Scope = PermissionScope.All },
+                    new PermissionGrant { Role = "Plant Manager", Scope = PermissionScope.All }
+                } }
+            }
+        };
+
+        await using var db = NewDb();
+        var project = await db.Projects.SingleAsync(p => p.Id == _projectId);
+        var service = new PermissionMatrixDraftService(db, llm, new StubPrompts());
+
+        Assert.Equal(PermissionMatrixOutcome.Patched, await service.UpdateAsync(project, _ba, _model));
+        Assert.Contains("Các VAI MỚI cần thêm cột: Plant Manager", llm.PermissionDraftInput);
+        Assert.DoesNotContain("Các tác vụ MỚI", llm.PermissionDraftInput);
+        var grants = Assert.Single(PermissionMatrixBuilder.Parse(project.PermissionMatrix)).Grants;
+        Assert.Equal(PermissionScope.Unit, grants.Single(g => g.Role == "HR").Scope);
+        Assert.Equal(PermissionScope.All, grants.Single(g => g.Role == "Plant Manager").Scope);
+
+        // Đủ cột rồi thì lần bấm sau không gọi model nữa.
+        Assert.Equal(PermissionMatrixOutcome.Unchanged, await service.UpdateAsync(project, _ba, _model));
     }
 
     // Thiết kế lại đổi tên màn ⇒ dòng phân quyền đi theo TÁC VỤ, chỉ cột hiển thị đổi.

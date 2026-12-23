@@ -46,6 +46,20 @@ public class PermissionMatrixBuilderTests
             Grants = grants.Select(g => new PermissionGrant { Role = g.Role, Scope = g.Scope, Evidence = g.Evidence }).ToList()
         };
 
+    [Fact]
+    public void RolesWithoutOwnPermission_LooksPastWhatEveryoneInheritsFromEmployee()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            Row("T-01", ("Employee", PermissionScope.Own, ""), ("HR", PermissionScope.All, ""), ("Plant Manager", "", "")),
+            Row("T-02", ("Employee", "", ""), ("HR", "", ""), ("Plant Manager", "", ""))
+        });
+
+        // Plant Manager được nâng lên "own" ở T-01 theo vai nền — vẫn là chưa có quyền riêng nào.
+        Assert.Equal(new[] { "Plant Manager" }, PermissionMatrixBuilder.RolesWithoutOwnPermission(json));
+        Assert.Empty(PermissionMatrixBuilder.RolesWithoutOwnPermission(null));
+    }
+
     // PHẠM VI KHÔNG ĐỌC ĐƯỢC ⇒ Ô TRỐNG, không phải nấc rộng nhất.
     //
     // Bản trước cho mọi chuỗi lạ rơi về "tất cả": model viết lệch một câu ("chỉ bản ghi liên quan") là ô

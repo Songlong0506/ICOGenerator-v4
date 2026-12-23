@@ -118,6 +118,22 @@ public class GeneratedAppRuntimeVerifierTests : IDisposable
         Assert.Contains("broken wiring", broken.Report);
     }
 
+    // Kịch bản máy bỏ chấm giữa chừng vẫn không phải là gãy, nhưng báo cáo không được kể nó như đã chấm trọn.
+    [Fact]
+    public void PartiallyGradedScenario_IsSaidSo_InSummaryAndReport()
+    {
+        var result = GeneratedAppRuntimeVerifier.Compose(new GeneratedAppPageReport(3, []),
+        [
+            new PocUatDriveResult("Gửi đơn", true, "4 thao tác chạy được, không lỗi"),
+            new PocUatDriveResult("Duyệt đơn", true, $"1 thao tác chạy được, không lỗi; {PocCheckLine.InconclusiveFrom} bước 2 (ô không nhận giá trị)")
+        ], 2);
+
+        Assert.Equal(BuildVerdict.Pass, result.Verdict);
+        Assert.Contains("2/2 acceptance scenarios run, none broke (1 only partially checked)", result.Summary);
+        Assert.Contains("- ĐẠT — Gửi đơn", result.Report);
+        Assert.Contains("- ĐẠT MỘT PHẦN — Duyệt đơn", result.Report);
+    }
+
     [Fact]
     public async Task NothingRunnable_IsSkipped_NotFailed()
     {

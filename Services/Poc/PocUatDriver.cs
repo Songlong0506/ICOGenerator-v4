@@ -169,7 +169,7 @@ internal sealed class UatScenarioDrive
 
         var detail = $"{_actionsDone} thao tác chạy được, không lỗi";
         if (_uncertainAt != null)
-            detail += $"; không kết luận được từ {_uncertainAt} — phần sau chỉ chạy thử, không chấm";
+            detail += $"; {PocCheckLine.InconclusiveFrom} {_uncertainAt} — phần sau chỉ chạy thử, không chấm";
         if (_notes.Count > 0)
             detail += $"; lưu ý: {string.Join("; ", _notes)}";
         return new PocUatDriveResult(_title, true, detail);

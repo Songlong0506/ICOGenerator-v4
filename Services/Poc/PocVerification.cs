@@ -263,7 +263,8 @@ public static class PocVerification
 
         Collect(previous.SelfTestResults, current.SelfTestResults, "Business rule");
         Collect(previous.ScenarioResults, current.ScenarioResults, "Kịch bản end-to-end");
-        Collect(previous.UatDriveResults, current.UatDriveResults, "Kịch bản nghiệm thu (bấm thử)");
+        // Kịch bản chỉ chấm được một phần thì chưa biết phần sau đã chạy đúng chưa — không kể là đã sửa.
+        Collect(previous.UatDriveResults, current.UatDriveResults.Where(line => !PocCheckLine.IsPartial(line)).ToList(), "Kịch bản nghiệm thu (bấm thử)");
 
         if (previous.CrossScreenIssues.Count > 0 && current.CrossScreenIssues.Count == 0)
             fixes.Add("Dữ liệu mẫu giữa các màn hình: đã khớp lại (vòng trước còn lệch).");

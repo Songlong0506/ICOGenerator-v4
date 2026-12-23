@@ -8,7 +8,11 @@ public sealed record PocScreenshot(string Screen, byte[] Png);
 /// nhắc tới rồi CLICK và xem màn hình có đổi gì không. Khác <c>window.pocScenarios()</c> (agent tự viết,
 /// tự chấm bằng cách gọi hàm nội bộ), lớp này chạm vào đúng thứ người dùng sẽ chạm.
 /// </summary>
-public sealed record PocUatDriveResult(string Title, bool Pass, string Detail);
+public sealed record PocUatDriveResult(string Title, bool Pass, string Detail)
+{
+    /// <summary>Không gãy, nhưng máy chỉ chấm được phần đầu — xem <see cref="PocCheckLine.IsPartial"/>.</summary>
+    public bool Partial => Pass && PocCheckLine.AdmitsPartial(Detail);
+}
 
 /// <summary>Một bảng dữ liệu đọc được từ màn hình POC — nguyên liệu cho <see cref="PocCrossScreenConsistency"/>.</summary>
 public sealed record PocScreenTable(string Screen, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);

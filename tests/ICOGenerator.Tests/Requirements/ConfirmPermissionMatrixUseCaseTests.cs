@@ -72,6 +72,24 @@ public class ConfirmPermissionMatrixUseCaseTests : IDisposable
         Assert.Empty(await db.AgentConversations.Where(c => c.ProjectId == _projectId).ToListAsync());
     }
 
+    // Vai bị xoá ở popup phải được nhớ, nếu không lần "Write Requirement" kế thêm nó trở lại từ bảng luồng; người dùng
+    // tự thêm lại thì thôi nhớ.
+    [Fact]
+    public async Task ExecuteAsync_RemembersRemovedRoles_UntilTheUserAddsThemBack()
+    {
+        const string both = """[{"taskId":"T-01","function":"Xem","grants":[{"role":"HR","scope":"all"},{"role":"HOD","scope":"all"}]}]""";
+        async Task<string?> RemovedAfterSaving(string roles)
+        {
+            await ExecuteAsync(both, roles);
+            await using var db = NewDb();
+            return (await db.Projects.SingleAsync(p => p.Id == _projectId)).PermissionMatrixRemovedRoles;
+        }
+
+        Assert.Null(await RemovedAfterSaving("""["HR","HOD"]"""));
+        Assert.Equal(new[] { "HOD" }, PermissionMatrixBuilder.ParseRoles(await RemovedAfterSaving("""["HR"]""")));
+        Assert.Null(await RemovedAfterSaving("""["HR","HOD"]"""));
+    }
+
     // Dòng client gửi lên mà trỏ vào tác vụ không có thật: bỏ. Ngược lại, tác vụ client bỏ sót vẫn được bù
     // vào — người dùng phải thấy nó để quyết, chứ không phải im lặng mất quyền.
     [Fact]

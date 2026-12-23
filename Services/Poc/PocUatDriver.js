@@ -341,15 +341,38 @@
     return out(input.checked ? 'ok' : 'unresolved', label, input.checked ? '' : 'không tích được');
   }
 
+  // Kịch bản viết ngày giờ như người dùng đọc (20/12/2026 17:00); các ô ngày giờ của trình duyệt chỉ nhận dạng ISO.
+  // Thiếu phần ô đó cần (ô ngày-giờ mà kịch bản chỉ ghi ngày) hoặc không đọc ra ⇒ trả nguyên văn, để fill báo không nhận.
+  function nativeDateValue(type, raw) {
+    const text = String(raw).trim();
+    const pad = n => String(n).padStart(2, '0');
+    const iso = /(?:^|\s)(\d{4})-(\d{1,2})-(\d{1,2})(?=$|[T\s,])/.exec(text);
+    const dmy = /(?:^|\s)(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?=$|[\s,])/.exec(text);
+    const day = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : null;
+    const clock = /(?:^|[T\s])(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?(?=$|[\s,])/i.exec(text);
+    const date = day && day[0] + '-' + pad(day[1]) + '-' + pad(day[2]);
+    let time = null;
+    if (clock) {
+      const half = (clock[3] || '').toLowerCase();
+      time = pad(half ? (clock[1] % 12) + (half === 'pm' ? 12 : 0) : clock[1]) + ':' + clock[2];
+    }
+    if (type === 'date' && date && !time) return date;
+    if (type === 'datetime-local' && date && time) return date + 'T' + time;
+    if (type === 'time' && time && !date) return time;
+    if (type === 'month') {
+      const my = /^(\d{1,2})[\/.-](\d{4})$/.exec(text);
+      if (my) return my[2] + '-' + pad(my[1]);
+    }
+    return raw;
+  }
+
   async function fill(target, value) {
     const field = await eventually(() => findField(target, f => !checkable(f)));
     if (!field) return out('unresolved', target, 'không tìm thấy ô nhập mang nhãn này');
     if (field.tagName === 'SELECT') return chooseOption(field, value, target);
     field.focus && field.focus();
     if (field.isContentEditable) { field.textContent = value; fire(field, 'input'); return out('ok', target); }
-    // Kịch bản viết ngày như người dùng đọc (20/12/2026); ô type=date chỉ nhận dạng ISO.
-    const dmy = field.type === 'date' && /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(String(value).trim());
-    if (dmy) value = dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
+    value = nativeDateValue(field.type, value);
     setNativeValue(field, value);
     fire(field, 'input'); fire(field, 'change');
     // Ô không nhận giá trị (ô ngày nhận chữ "hôm nay", ô số nhận chữ) ⇒ không làm được, KHÔNG phải lỗi POC.

@@ -71,7 +71,10 @@ public class ConfirmPermissionMatrixUseCase
         if (rows.Count == 0)
             return new Result(0);
 
+        var before = project.PermissionMatrix;
         project.PermissionMatrix = JsonSerializer.Serialize(rows);
+        project.PermissionMatrixRemovedRoles = PermissionMatrixBuilder.TrackRemovedRoles(
+            project.PermissionMatrixRemovedRoles, before, project.PermissionMatrix);
         await _db.SaveChangesAsync(cancellationToken);
 
         return new Result(rows.Count);

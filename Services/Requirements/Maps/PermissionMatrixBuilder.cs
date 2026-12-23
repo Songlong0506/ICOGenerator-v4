@@ -98,17 +98,20 @@ public static class PermissionMatrixBuilder
 
         foreach (var task in tasks)
         {
-            var source = kept.FirstOrDefault(r => SameTask(r, task))
-                         ?? rows.FirstOrDefault(r => SameTask(r, task))
-                         ?? rows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.TaskId) && Normalize(r.Function) == Normalize(task.Name));
+            var stored = kept.FirstOrDefault(r => SameTask(r, task));
+            var suggested = rows.FirstOrDefault(r => SameTask(r, task))
+                            ?? rows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.TaskId) && Normalize(r.Function) == Normalize(task.Name));
+            // Từng Ô đang lưu thắng đề xuất (NormalizeGrants lấy mục ĐẦU của mỗi vai); đề xuất chỉ điền được ô của
+            // vai mà dòng đang lưu chưa có — tức cột của một vai mới.
+            var grants = (stored?.Grants ?? new List<PermissionGrant>()).Concat(suggested?.Grants ?? new List<PermissionGrant>());
 
             result.Add(new PermissionMatrixRow
             {
                 TaskId = task.Id,
                 Screen = ScreenOf(blueprint, task),
                 Function = Clip(task.Name, MaxTextChars),
-                Condition = Clip((source?.Condition ?? string.Empty).Trim(), MaxTextChars),
-                Grants = NormalizeGrants(source?.Grants, columns)
+                Condition = Clip(((stored ?? suggested)?.Condition ?? string.Empty).Trim(), MaxTextChars),
+                Grants = NormalizeGrants(grants, columns)
             });
             if (result.Count >= MaxRows)
                 break;
@@ -321,13 +324,50 @@ public static class PermissionMatrixBuilder
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>Hai tên chỉ cùng một vai — "Employee" và "Nhân viên" là một (<see cref="BaseRole"/>).</summary>
+    public static bool SameRole(string a, string b)
+        => Normalize(a) == Normalize(b) || (BaseRole.Is(a) && BaseRole.Is(b));
+
+    /// <summary>
+    /// Các vai có cột mà không có quyền RIÊNG nào: mọi ô đều trống, hoặc chỉ bằng phần thừa hưởng từ vai nền
+    /// (<see cref="InheritBaseRole"/> cho vai nào cũng "own" ở các dòng của Employee, nên chỉ đếm ô trống là vai bị bỏ
+    /// quên trông như đã có quyền). Vào ứng dụng, một vai như vậy không khác gì nhân viên thường.
+    /// </summary>
+    public static List<string> RolesWithoutOwnPermission(string? json)
+    {
+        var rows = Parse(json);
+        return Roles(json)
+            .Where(role => !rows.Any(row =>
+            {
+                var floor = BaseRole.Is(role) ? 0 : BaseRank(row.Grants);
+                return row.Grants.Any(g => string.Equals(g.Role?.Trim(), role, StringComparison.OrdinalIgnoreCase) && ScopeRank(g.Scope) > floor);
+            }))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Danh sách vai đã xoá sau một lần lưu ở popup: vai vừa biến mất khỏi bảng được ghi thêm, vai người dùng thêm
+    /// lại thì ra khỏi danh sách. null = không còn vai nào bị xoá.
+    /// </summary>
+    public static string? TrackRemovedRoles(string? removedJson, string? beforeJson, string? afterJson)
+    {
+        var now = Roles(afterJson);
+        var removed = new List<string>();
+        foreach (var role in ParseRoles(removedJson).Concat(Roles(beforeJson)))
+        {
+            if (!now.Any(r => SameRole(r, role)) && !removed.Any(r => SameRole(r, role)))
+                removed.Add(role);
+        }
+        return removed.Count > 0 ? JsonSerializer.Serialize(removed) : null;
+    }
+
     // ==== chuẩn hoá từng phần ====
 
-    private static List<string> CollectRoles(IEnumerable<PermissionMatrixRow> rows)
+    internal static List<string> CollectRoles(IEnumerable<PermissionMatrixRow>? rows)
     {
         var roles = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var grant in rows.SelectMany(r => r.Grants ?? new List<PermissionGrant>()))
+        foreach (var grant in (rows ?? Enumerable.Empty<PermissionMatrixRow>()).Where(r => r != null).SelectMany(r => r.Grants ?? new List<PermissionGrant>()))
         {
             var role = (grant?.Role ?? string.Empty).Trim();
             if (role.Length == 0 || role.Length > MaxTextChars || !seen.Add(role))
@@ -387,11 +427,7 @@ public static class PermissionMatrixBuilder
     /// </summary>
     private static void InheritBaseRole(List<PermissionGrant> grants)
     {
-        var floor = grants
-            .Where(g => BaseRole.Is(g.Role))
-            .Select(g => ScopeRank(g.Scope))
-            .DefaultIfEmpty(0)
-            .Max();
+        var floor = BaseRank(grants);
         if (floor == 0)
             return;
 
@@ -402,6 +438,9 @@ public static class PermissionMatrixBuilder
             grant.Evidence = string.Empty;
         }
     }
+
+    private static int BaseRank(IEnumerable<PermissionGrant> grants)
+        => grants.Where(g => BaseRole.Is(g.Role)).Select(g => ScopeRank(g.Scope)).DefaultIfEmpty(0).Max();
 
     // 0 = không có quyền; 1..3 = own/unit/all theo đúng thứ tự hẹp → rộng của PermissionScope.Granted.
     private static int ScopeRank(string? scope) => Array.IndexOf(PermissionScope.Granted, (scope ?? string.Empty).Trim()) + 1;

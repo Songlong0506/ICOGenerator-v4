@@ -65,4 +65,27 @@ public class PermissionMatrixGateTests
 
         Assert.Equal("T-02", Assert.Single(PermissionMatrixGate.MissingTasks(project)).Id);
     }
+
+    private static Project WithActors(params string[] actors)
+    {
+        var blueprint = UxBlueprintBuilder.Parse(Blueprint(("T-01", true)));
+        blueprint.Tasks[0].Actors = actors.ToList();
+        return new Project { UxBlueprint = UxBlueprintBuilder.Serialize(blueprint), PermissionMatrix = Confirmed };
+    }
+
+    // Vai kể thêm sau lần soạn đầu, kể cả khi nó chỉ làm tác vụ ĐÃ có dòng.
+    [Fact]
+    public void MissingRoles_AreTheActorsWithoutAColumn()
+        => Assert.Equal(new[] { "Plant Manager" },
+            PermissionMatrixGate.MissingRoles(WithActors("hr assistant", "Plant Manager", "Hệ thống")));
+
+    // Vai người dùng đã xoá ở popup vẫn còn trong bảng luồng — không được thêm trở lại.
+    [Fact]
+    public void MissingRoles_LeaveOutWhatTheUserRemoved()
+    {
+        var project = WithActors("HR Assistant", "Plant Manager");
+        project.PermissionMatrixRemovedRoles = "[\"Plant Manager\"]";
+
+        Assert.Empty(PermissionMatrixGate.MissingRoles(project));
+    }
 }

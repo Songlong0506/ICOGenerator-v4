@@ -46,6 +46,17 @@ public static class PocCheckLine
 
     public static bool IsPass(string? line) => Trimmed(line).StartsWith(Pass, StringComparison.Ordinal);
 
+    /// <summary>Lời của <c>UatScenarioDrive</c> khi máy ngừng chấm giữa kịch bản. Nằm trong dòng đã LƯU nên không được đổi.</summary>
+    public const string InconclusiveFrom = "không kết luận được từ";
+
+    /// <summary>
+    /// Dòng PASS của lượt lái UAT mà máy chỉ chấm được phần đầu kịch bản: không thấy gãy, nhưng phần sau CHƯA được kiểm.
+    /// Vẫn là PASS (không mở vòng sửa cho một thứ chưa kết luận), chỉ là không được đếm như một kịch bản đã chấm trọn.
+    /// </summary>
+    public static bool IsPartial(string? line) => IsPass(line) && AdmitsPartial(line);
+
+    internal static bool AdmitsPartial(string? detail) => (detail ?? string.Empty).Contains(InconclusiveFrom, StringComparison.Ordinal);
+
     public static bool IsFail(string? line) => Trimmed(line).StartsWith(Fail, StringComparison.Ordinal);
 
     public static bool IsSkip(string? line) => Trimmed(line).StartsWith(Skip, StringComparison.Ordinal);

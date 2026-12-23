@@ -16,9 +16,24 @@ public static class LlmQuotaPause
     // Mốc xa hơn (hạn mức tuần/tháng) thì báo lỗi ngay thay vì để run treo im lặng cả ngày.
     private static readonly TimeSpan MaxWait = TimeSpan.FromHours(6);
 
-    private static readonly Regex Quota = new(@"\b429\b|TooManyRequests|Too Many Requests", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // Con số 429 đứng trơ không nói lên gì ("ở dòng 429", "429 bản ghi"): phải là MÃ HTTP, tức có chữ đi kèm.
+    private static readonly Regex Quota = new(
+        @"\b(?:HTTP(?:/[\d.]+)?|status(?:\s*code)?|error(?:\s*code)?|indicate success)[""']?\s*[:=(]?\s*429\b|TooManyRequests|Too Many Requests",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ResetClock = new(
         @"resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?:\s*\(([A-Za-z_]+/[A-Za-z_/]+|UTC)\))?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Như bản nhận chuỗi, đọc CÂU BÁO LỖI của cả chuỗi inner exception. Cố ý không đọc <c>error.ToString()</c>: nó kèm
+    /// stack trace, nơi tên file và số dòng có thể tình cờ giống một mã lỗi.
+    /// </summary>
+    public static TimeSpan? WaitFor(Exception error, DateTimeOffset now)
+    {
+        var messages = new List<string>();
+        for (var current = error; current != null; current = current.InnerException)
+            messages.Add(current.Message);
+        return WaitFor(string.Join("\n", messages), now);
+    }
 
     /// <summary>Phải đợi bao lâu trước khi chạy tiếp; null = không phải lỗi hạn mức, hoặc phải đợi quá lâu.</summary>
     public static TimeSpan? WaitFor(string? error, DateTimeOffset now)

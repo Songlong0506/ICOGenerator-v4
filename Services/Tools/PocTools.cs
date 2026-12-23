@@ -466,9 +466,10 @@ public partial class PocTools
         {
             sb.AppendLine();
             var driven = runtime.UatDriveResults.Count(x => x.Pass);
+            var partial = runtime.UatDriveResults.Count(x => x.Partial);
             sb.Append($"UAT (kịch bản nghiệm thu người dùng sẽ chạy): OK — {_pocUat.Scenarios.Count} kịch bản đều có mục tương ứng đang PASS");
             sb.Append(runtime.UatDriveResults.Count > 0
-                ? $"; lái thật bằng click: {driven}/{runtime.UatDriveResults.Count} kịch bản thao tác được."
+                ? $"; lái thật bằng click: {driven}/{runtime.UatDriveResults.Count} kịch bản thao tác được{(partial > 0 ? $", trong đó {partial} kịch bản chỉ chấm được một phần" : string.Empty)}."
                 : ".");
         }
 

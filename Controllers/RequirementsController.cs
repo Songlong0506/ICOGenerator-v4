@@ -526,7 +526,7 @@ public class RequirementsController : Controller
     public async Task<IActionResult> PermissionMatrix(Guid projectId)
     {
         var result = await _getPermissionMatrixQuery.ExecuteAsync(projectId, HttpContext.RequestAborted);
-        return Json(new { ok = result.Rows.Count > 0, rows = result.Rows, roles = result.Roles });
+        return Json(new { ok = result.Rows.Count > 0, rows = result.Rows, roles = result.Roles, idleRoles = result.IdleRoles });
     }
 
     [HttpPost]

@@ -113,6 +113,10 @@ public class Project
     // (POC dựng UI theo vai thay vì để phân quyền tan vào văn xuôi). Xem PermissionMatrixBuilder +
     // PermissionMatrixGate.
     public string? PermissionMatrix { get; set; }
+    // Các VAI người dùng đã xoá (hoặc đổi tên) khỏi bảng phân quyền ở popup — JSON string[]. Bảng luồng vẫn còn gọi
+    // các vai đó, nên không ghi lại thì PermissionMatrixGate.MissingRoles tưởng chúng là vai MỚI và lần "Write
+    // Requirement" kế thêm trở lại đúng cột người dùng vừa bỏ. null = chưa xoá vai nào.
+    public string? PermissionMatrixRemovedRoles { get; set; }
     // HAI BẢNG của phần thiết kế (JSON), BA dựng ở bước "Write Requirement" (DesignPreparationService) — người
     // dùng không rà cả hai: họ đọc luồng ở mục «Luồng sử dụng điển hình» của Product Brief, và góp ý về màn
     // hình ở bản demo (POC Review).

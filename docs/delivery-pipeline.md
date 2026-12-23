@@ -220,7 +220,7 @@ phải đạt** (`PocUatDriver.js` ở chế độ app).
 - **Mỗi kịch bản một bản sao** của app trong thư mục tạm, không kèm file database: app tự tạo lại dữ liệu mẫu, nên các
   kịch bản không làm bẩn dữ liệu của nhau và workspace không bị đụng tới. Ba bản chạy song song.
 - **Chỉ `FAIL` khi đã đo được**: app tự thoát lúc khởi động, trang ném lỗi, hoặc một kịch bản gãy khi mọi thao tác trước
-  đó đều làm được. Kết quả đỏ đi vào cùng chu trình `BuildFix`, cùng trần vòng.
+  đó đều làm được. Kịch bản máy chỉ chấm được phần đầu ghi là `ĐẠT MỘT PHẦN` và được đếm riêng ở dòng tóm tắt. Kết quả đỏ đi vào cùng chu trình `BuildFix`, cùng trần vòng.
 - **`SKIPPED`** khi không kết luận được gì: không dò ra app web, dự án hai repo (khung Bosch: app chưa tự khởi
   động được hai phần cùng lúc), app đòi máy chủ database không có ở đây, máy không có trình duyệt, quá giờ. Khi đó kết luận của
   build giữ nguyên.
@@ -309,7 +309,7 @@ Queued ──worker nhặt──► Running ──xong──► Completed
 
 Lỗi 429 không có gì để sửa, chỉ phải đợi. `AgentTaskWorker.TryPauseForQuotaAsync` trả task về `Queued` và không nhặt lại
 trước giờ hẹn; feed tiến độ ghi giờ chạy tiếp. Giờ hẹn do `LlmQuotaPause` đọc từ thông báo lỗi ("resets 2:30pm"), không có thì
-5 phút. Phải đợi quá 6 giờ, hoặc đã đợi 6 lần, thì task `Failed` như mọi lỗi khác. Lượt chạy tiếp dùng checkpoint dưới đây.
+5 phút. Nó chỉ đọc câu báo lỗi, không đọc stack trace, và 429 phải là mã HTTP: "dòng 429" của một lỗi code là lỗi thật. Phải đợi quá 6 giờ, hoặc đã đợi 6 lần, thì task `Failed` như mọi lỗi khác. Lượt chạy tiếp dùng checkpoint dưới đây.
 Giờ hẹn chỉ nằm trong bộ nhớ: app restart thì task được nhặt ngay, gặp lại 429 thì hẹn lại.
 
 ### Thử lại là chạy tiếp: checkpoint của lượt agent

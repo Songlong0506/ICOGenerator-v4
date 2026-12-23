@@ -21,6 +21,9 @@ public class LlmQuotaPauseTests
     [InlineData("429 Too Many Requests — resets at 1pm", 1)]
     [InlineData("HTTP 429: limit, resets 7:30am (UTC)", 91)]
     [InlineData("HTTP 429 Too Many Requests", 5)]
+    [InlineData("Response status code does not indicate success: 429 (Too Many Requests).", 5)]
+    [InlineData("API Error: 429 {\"type\":\"error\"}", 5)]
+    [InlineData("{\"status\": 429}", 5)]
     public void Quota_WaitsUntilTheResetTime(string error, int minutes)
         => Assert.Equal(TimeSpan.FromMinutes(minutes), LlmQuotaPause.WaitFor(error, Now));
 
@@ -67,6 +70,23 @@ public class LlmQuotaPauseTests
     [Theory]
     [InlineData("HTTP 401 Unauthorized")]
     [InlineData("HTTP 429: weekly limit, resets 11am")]
+    [InlineData("NullReferenceException at Foo.Bar() in Foo.cs:line 429")]
+    [InlineData("Expected 429 rows but found 430")]
     [InlineData(null)]
     public void EverythingElse_FailsAsBefore(string? error) => Assert.Null(LlmQuotaPause.WaitFor(error, Now));
+
+    // Lỗi hạn mức hay bị bọc trong lỗi của bước; còn stack trace thì không được đọc, kể cả khi nó mang chữ giống mã lỗi.
+    [Fact]
+    public void Exception_IsReadThroughItsMessages_NotItsStackTrace()
+    {
+        var wrapped = new InvalidOperationException("Bước hỏng", new HttpRequestException("HTTP 429 Too Many Requests"));
+        Assert.Equal(TimeSpan.FromMinutes(5), LlmQuotaPause.WaitFor(wrapped, Now));
+
+        Assert.Null(LlmQuotaPause.WaitFor(new StackTraceOnly(), Now));
+    }
+
+    private sealed class StackTraceOnly() : Exception("Object reference not set")
+    {
+        public override string StackTrace => "   at Api.TooManyRequests() in Api.cs:line 429";
+    }
 }

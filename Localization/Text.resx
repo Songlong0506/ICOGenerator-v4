@@ -1887,6 +1887,9 @@ Cần làm rõ</value>
   <data name="DesignPreparationService.PermissionFailed" xml:space="preserve">
     <value>Chưa soạn được bảng phân quyền — tài liệu vẫn được soạn, bảng sẽ được soạn lại ở lần bấm sau.</value>
   </data>
+  <data name="DesignPreparationService.RolesWithoutOwnPermission" xml:space="preserve">
+    <value>Vai trò chưa có quyền riêng nào trong bảng phân quyền: {0}. Anh/chị mở «Xem bảng phân quyền» để cấp quyền, hoặc xóa vai nếu không dùng.</value>
+  </data>
   <data name="DesignPreparationService.Done" xml:space="preserve">
     <value>Đã cập nhật bản thiết kế màn hình và bảng phân quyền.</value>
   </data>

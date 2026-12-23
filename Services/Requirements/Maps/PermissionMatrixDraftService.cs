@@ -54,8 +54,8 @@ public class PermissionMatrixDraftService
     /// Soạn bảng nếu cần. Hai đường:
     /// <list type="bullet">
     ///   <item><b>Lần đầu</b> (<see cref="PermissionMatrixGate.ShouldDraft(Project)"/>) — cả bảng, mỗi tác vụ một dòng.</item>
-    ///   <item><b>Bổ sung</b> (<see cref="PermissionMatrixGate.MissingTasks"/>) — chỉ các tác vụ mới lộ ra sau lần
-    ///   đầu; mọi dòng đang lưu giữ nguyên.</item>
+    ///   <item><b>Bổ sung</b> — tác vụ mới (<see cref="PermissionMatrixGate.MissingTasks"/>) thêm DÒNG, vai mới
+    ///   (<see cref="PermissionMatrixGate.MissingRoles"/>) thêm CỘT trên mọi tác vụ; mọi ô đang lưu giữ nguyên.</item>
     /// </list>
     /// <paramref name="project"/> phải là entity ĐANG ĐƯỢC TRACK.
     /// </summary>
@@ -63,7 +63,8 @@ public class PermissionMatrixDraftService
     {
         var first = PermissionMatrixGate.ShouldDraft(project);
         var missing = first ? new List<UxTask>() : PermissionMatrixGate.MissingTasks(project);
-        if (!first && missing.Count == 0)
+        var newRoles = first ? new List<string>() : PermissionMatrixGate.MissingRoles(project);
+        if (!first && missing.Count == 0 && newRoles.Count == 0)
             return PermissionMatrixOutcome.Unchanged;
 
         var blueprint = UxBlueprintBuilder.Parse(project.UxBlueprint);
@@ -77,7 +78,7 @@ public class PermissionMatrixDraftService
         var messages = new List<ChatMessage>
         {
             new(ChatRole.System, _prompts.Get(PromptKey)),
-            new(ChatRole.User, RenderInput(project, blueprint, first ? null : missing, turns))
+            new(ChatRole.User, RenderInput(project, blueprint, first ? null : missing, newRoles, turns))
         };
 
         var (callResult, draft) = await _llm.ChatStructuredAsync<PermissionMatrixDraft>(
@@ -89,10 +90,22 @@ public class PermissionMatrixDraftService
         // Builder là chốt chặn tất định: dòng = tác vụ của bản thiết kế (dòng trỏ vào tác vụ không có thật bị bỏ,
         // tác vụ bị quên vẫn có dòng ở trạng thái chưa ai có quyền), mọi dòng đủ mọi vai, và chỉ ô có TRÍCH DẪN
         // mới được khóa. Đường bổ sung giữ nguyên mọi dòng đang lưu (tham số keep).
+        // Lượt không nêu được quyền nào thì để lần bấm sau soạn lại: ghi cột/dòng rỗng xuống là cổng coi như đã soạn.
+        var draftedRoles = PermissionMatrixBuilder.CollectRoles(draft?.Rows);
+        if (draftedRoles.Count == 0)
+            return PermissionMatrixOutcome.Failed;
+
+        // Bộ cột do code quyết: vai của bảng (lần đầu: vai model nêu) rồi tới vai của luồng/tác vụ còn thiếu — model
+        // quên một vai thì vai đó vẫn có cột để người dùng thấy và điền.
+        var columns = first
+            ? draftedRoles.Concat(UxRoles.Collect(project.FlowMap, blueprint.Tasks, null)
+                .Where(role => !draftedRoles.Any(r => PermissionMatrixBuilder.SameRole(r, role))))
+            : PermissionMatrixBuilder.Roles(project.PermissionMatrix).Concat(newRoles);
+
         var existing = PermissionMatrixBuilder.Parse(project.PermissionMatrix);
         var rows = PermissionMatrixBuilder.Build(
             draft?.Rows, blueprint,
-            roles: first ? null : PermissionMatrixBuilder.Roles(project.PermissionMatrix),
+            roles: columns.ToList(),
             keep: first ? null : existing);
         if (rows.Count == 0)
             return PermissionMatrixOutcome.Failed;
@@ -102,7 +115,8 @@ public class PermissionMatrixDraftService
         return first ? PermissionMatrixOutcome.Drafted : PermissionMatrixOutcome.Patched;
     }
 
-    private static string RenderInput(Project project, UxBlueprint blueprint, IReadOnlyList<UxTask>? only, IReadOnlyList<AgentConversation> turns)
+    private static string RenderInput(Project project, UxBlueprint blueprint, IReadOnlyList<UxTask>? only, IReadOnlyList<string> newRoles,
+        IReadOnlyList<AgentConversation> turns)
     {
         var sb = new StringBuilder();
         if (only == null)
@@ -113,8 +127,19 @@ public class PermissionMatrixDraftService
         }
         else
         {
-            sb.AppendLine("## Các tác vụ MỚI cần thêm dòng (bảng đã có cho các tác vụ khác — CHỈ trả dòng cho các tác vụ dưới đây, chép đúng ID vào `taskId`)");
-            sb.AppendLine(UxBlueprintRenderer.RenderTasksForPermission(blueprint, only));
+            if (only.Count > 0)
+            {
+                sb.AppendLine("## Các tác vụ MỚI cần thêm dòng (bảng đã có cho các tác vụ khác — chép đúng ID vào `taskId`, nêu quyền của MỌI vai)");
+                sb.AppendLine(UxBlueprintRenderer.RenderTasksForPermission(blueprint, only));
+            }
+            if (newRoles.Count > 0)
+            {
+                if (only.Count > 0)
+                    sb.AppendLine();
+                sb.AppendLine($"## Các VAI MỚI cần thêm cột: {string.Join(", ", newRoles)}");
+                sb.AppendLine("Bảng đang có chưa có các vai này. Rà các tác vụ ĐÃ CÓ dưới đây và trả dòng cho mỗi tác vụ mà một vai mới được làm; trong `grants` chỉ nêu các vai mới — ô của các vai khác giữ nguyên như bảng.");
+                sb.AppendLine(UxBlueprintRenderer.RenderTasksForPermission(blueprint, blueprint.Tasks.Where(t => !only.Contains(t))));
+            }
             var current = PermissionMatrixBuilder.RenderConfirmedBlock(project.PermissionMatrix);
             if (!string.IsNullOrWhiteSpace(current))
             {
@@ -150,13 +175,13 @@ public class PermissionMatrixDraftService
 /// <summary>Kết quả của <see cref="PermissionMatrixDraftService.UpdateAsync"/>.</summary>
 public enum PermissionMatrixOutcome
 {
-    /// <summary>Không có gì phải soạn (bảng đã phủ mọi tác vụ, hoặc chưa có bản thiết kế).</summary>
+    /// <summary>Không có gì phải soạn (bảng đã phủ mọi tác vụ và mọi vai, hoặc chưa có bản thiết kế).</summary>
     Unchanged,
 
     /// <summary>Vừa soạn cả bảng lần đầu.</summary>
     Drafted,
 
-    /// <summary>Vừa bổ sung dòng cho các tác vụ mới.</summary>
+    /// <summary>Vừa bổ sung dòng cho các tác vụ mới và/hoặc cột cho các vai mới.</summary>
     Patched,
 
     /// <summary>Lời gọi lỗi hoặc không ra được dòng nào — không ghi gì.</summary>

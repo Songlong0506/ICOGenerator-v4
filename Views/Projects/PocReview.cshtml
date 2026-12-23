@@ -523,8 +523,18 @@
                             @if (verif.UatDriveResults.Any())
                             {
                                 var drivePass = verif.UatDriveResults.Count(PocCheckLine.IsPass);
-                                <li class="@(drivePass == verif.UatDriveResults.Count ? "poc-verif-ok" : "poc-verif-bad")">
-                                    Automated scenario click-through (real clicks on the POC): @drivePass/@verif.UatDriveResults.Count scenario(s) completed
+                                var drivePartial = verif.UatDriveResults.Where(PocCheckLine.IsPartial).Select(PocCheckLine.Name).ToList();
+                                <li class="@(drivePass < verif.UatDriveResults.Count ? "poc-verif-bad" : drivePartial.Count > 0 ? "" : "poc-verif-ok")">
+                                    Automated scenario click-through (real clicks on the POC): @drivePass/@verif.UatDriveResults.Count scenario(s) without a failure@(drivePartial.Count > 0 ? $" — {drivePartial.Count} only partially checked, please try the rest by hand:" : "")
+                                    @if (drivePartial.Count > 0)
+                                    {
+                                        <ul class="mb-0">
+                                            @foreach (var title in drivePartial)
+                                            {
+                                                <li>@title</li>
+                                            }
+                                        </ul>
+                                    }
                                 </li>
                             }
                             @if (verif.CrossScreenIssues.Any())

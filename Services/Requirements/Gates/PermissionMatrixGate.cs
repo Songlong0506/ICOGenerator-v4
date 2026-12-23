@@ -49,6 +49,27 @@ public static class PermissionMatrixGate
             .ToList();
     }
 
+    /// <summary>
+    /// VAI của ứng dụng (người làm bước luồng / tác vụ — <see cref="UxRoles"/>) chưa có cột trong bảng đang lưu: vai
+    /// người dùng kể thêm SAU lần soạn đầu. Vai họ đã tự tay xoá ở popup
+    /// (<see cref="Project.PermissionMatrixRemovedRoles"/>) không tính, và phần vượt trần số cột cũng không —
+    /// không thêm được mà vẫn báo thiếu là gọi model ở mọi lần bấm.
+    /// </summary>
+    public static List<string> MissingRoles(Project project)
+    {
+        if (!IsConfirmed(project.PermissionMatrix)
+            || !UxBlueprintBuilder.IsDesigned(project.UxBlueprint)
+            || UxBlueprintBuilder.HasPending(project.UxBlueprint))
+            return new List<string>();
+
+        var current = PermissionMatrixBuilder.Roles(project.PermissionMatrix);
+        var known = current.Concat(PermissionMatrixBuilder.ParseRoles(project.PermissionMatrixRemovedRoles)).ToList();
+        return UxRoles.Collect(project.FlowMap, UxBlueprintBuilder.Parse(project.UxBlueprint).Tasks, null)
+            .Where(role => !known.Any(k => PermissionMatrixBuilder.SameRole(k, role)))
+            .Take(Math.Max(0, PermissionMatrixBuilder.MaxRoles - current.Count))
+            .ToList();
+    }
+
     public static bool IsConfirmed(string? permissionMatrixJson)
         => PermissionMatrixBuilder.Parse(permissionMatrixJson).Count > 0;
 }

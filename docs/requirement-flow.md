@@ -496,7 +496,7 @@ Luồng trước, vì mọi thứ sau đều trỏ về bước luồng — mỗ
 dụng điển hình» của Brief kể đúng các luồng ấy. **Bảng báo cáo đứng TRƯỚC lượt thiết kế**, vì nó là một NGUỒN
 tác vụ: mỗi báo cáo thành một tác vụ đứng đúng chỗ bảng báo cáo ghi (khối của màn tổng quan, ô đếm, hay màn
 riêng — `UxInventoryBuilder.ReportTasks`). **Phân quyền sau thiết kế**, vì các DÒNG của nó là các tác vụ. Tác
-vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`).
+vụ lộ ra ở một lần bấm sau thì được bổ sung dòng riêng (`PermissionMatrixGate.MissingTasks`), vai lộ ra sau thì được bổ sung cột (`MissingRoles`).
 
 `DesignPreparationService.PrepareAsync` chạy bốn bước theo đúng thứ tự đó và trả câu lỗi (đã báo lên panel
 tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sống ở `Services/Requirements/Gates/` (mỗi cổng một file):
@@ -506,7 +506,7 @@ tiến độ) khi vòng soạn phải dừng; `null` là xong. Các cổng sốn
 | Ráp luồng | `FlowMapDraftService.UpdateAsync` | `FlowMapGate.ShouldDraft`: chưa có bảng đọc được, hoặc hội thoại có lượt mới kể từ lần ráp gần nhất (`Project.FlowMapDraftedTurnCount`) |
 | Ráp báo cáo | đầu lượt chat (`BAChatService.BuildTurnContextAsync`); bước "Write Requirement" ráp bù nếu lần đó lỗi | `ReportMapGate.ShouldDraft`: luồng đã thành hình trên bản đồ (`FlowMapGate.CoverageReady`) + «Báo cáo / thống kê» `[RÕ]` |
 | Thiết kế UX | `UxDesignService.PrepareAsync` | `UxDesignGate.IsStale`: chưa thiết kế, hội thoại có lượt mới từ lần thiết kế gần nhất, hoặc phạm vi trôi trên các bảng (`NeedsRedesign`) |
-| Soạn phân quyền | `PermissionMatrixDraftService`, ngay sau thiết kế | `PermissionMatrixGate.ShouldDraft(Project)` (lần đầu: đã có bản thiết kế, không còn tác vụ chưa xếp chỗ) / `MissingTasks` (bổ sung) |
+| Soạn phân quyền | `PermissionMatrixDraftService`, ngay sau thiết kế | `PermissionMatrixGate.ShouldDraft(Project)` (lần đầu: đã có bản thiết kế, không còn tác vụ chưa xếp chỗ) / `MissingTasks`, `MissingRoles` (bổ sung) |
 
 Không có lượt mới và các bảng không đổi ⇒ bấm lại nút không gọi model lần nào cho cả bốn bước.
 
@@ -1211,13 +1211,21 @@ xem/tra cứu đúng phạm vi họ cần → **không có căn cứ ⇒ để t
 nào có vai trò ⇒ không ghi gì, vòng soạn Brief vẫn đi tiếp (Brief không đọc bảng này), lần bấm sau soạn lại.
 
 Bảng phân quyền **không soạn lại cả bảng** khi phạm vi trôi sau lúc nó đã có — chỗ đổi nó là popup, và soạn lại
-là xoá mất các ô người dùng đã sửa. Hai đường giữ bảng khớp với bản thiết kế mà không đụng ô nào người dùng đã sửa:
+là xoá mất các ô người dùng đã sửa. Ba đường giữ bảng khớp với bản thiết kế mà không đụng ô nào người dùng đã sửa:
 
 - **Thiết kế lại** ⇒ `PermissionMatrixBuilder.Rebind` (cùng lần lưu bản thiết kế): cột màn hình và tên tác vụ
   theo bản mới, thứ tự theo thứ tự màn hình, dòng của tác vụ đã bỏ đi theo tác vụ đó. Không thêm dòng.
 - **Tác vụ mới** (`PermissionMatrixGate.MissingTasks` — tác vụ của bản thiết kế chưa có dòng, khi không còn tác
   vụ chờ xếp chỗ) ⇒ cùng lượt soạn chạy ở chế độ **bổ sung** (purpose `BAPermissionMatrixPatch`): chỉ đề xuất
-  quyền cho đúng các tác vụ đó, và `Build(keep: bảng đang lưu)` để mọi dòng đã có thắng mọi đề xuất.
+  quyền cho đúng các tác vụ đó, và `Build(keep: bảng đang lưu)` để mọi ô đã có thắng mọi đề xuất.
+- **Vai mới** (`PermissionMatrixGate.MissingRoles` — người làm bước luồng / tác vụ mà bảng chưa có cột) ⇒ cũng lượt
+  bổ sung đó, thêm CỘT: model rà mọi tác vụ đã có cho riêng các vai mới, các ô đang lưu giữ nguyên. Ca thật: người dùng
+  kể thêm vai Plant Manager ở một ghi chú Brief; Brief, bảng luồng và bản thiết kế đều có vai đó, còn bảng phân quyền
+  đứng ở bốn vai cũ qua hai vòng, nên spec không cho Plant Manager làm gì. Vai người dùng tự xoá hoặc đổi tên ở popup
+  được ghi vào `Project.PermissionMatrixRemovedRoles` và không bị thêm trở lại.
+
+Lượt gọi không nêu được quyền nào thì không ghi gì (`Failed`): ghi dòng/cột rỗng xuống là cổng coi như đã soạn xong. Vai
+có cột mà **không có quyền riêng nào** (mọi ô trống, hoặc chỉ bằng phần thừa hưởng từ vai nền Employee) thì feed tiến độ của "Write Requirement" gọi tên nó, và popup nhắc lại lúc mở.
 
 ### Popup xem/sửa
 

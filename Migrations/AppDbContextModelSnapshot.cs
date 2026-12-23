@@ -1558,6 +1558,9 @@ namespace ICOGenerator.Migrations
                     b.Property<string>("PermissionMatrix")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PermissionMatrixRemovedRoles")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("PocAcceptedAtUtc")
                         .HasColumnType("datetime2");
 

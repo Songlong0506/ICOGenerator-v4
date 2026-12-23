@@ -131,6 +131,11 @@ public class DesignPreparationService
         else if (design == UxDesignOutcome.Designed || permissions != PermissionMatrixOutcome.Unchanged)
             Report("observation", Loc.T("DesignPreparationService.Done"));
 
+        // Vai không có quyền riêng nào thì tài liệu và bản demo cũng không chỗ nào kêu — nói ra ở đây.
+        var idle = PermissionMatrixBuilder.RolesWithoutOwnPermission(project.PermissionMatrix);
+        if (idle.Count > 0)
+            Report("info", Loc.T("DesignPreparationService.RolesWithoutOwnPermission", string.Join(", ", idle.Select(role => $"«{role}»"))));
+
         return null;
     }
 }

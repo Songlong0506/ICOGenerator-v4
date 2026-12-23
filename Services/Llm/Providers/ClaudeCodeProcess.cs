@@ -72,14 +72,13 @@ internal sealed class ClaudeCodeProcess : IClaudeCodeSession
     public async IAsyncEnumerable<string> RunToEndAsync(string stdinLine, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await using var kill = cancellationToken.Register(Kill);
-        await _process.StandardInput.WriteLineAsync(stdinLine.AsMemory(), cancellationToken).ConfigureAwait(false);
-        _process.StandardInput.Close();
+        var delivered = await TryWriteAsync(stdinLine, close: true, cancellationToken).ConfigureAwait(false);
 
         while (await _process.StandardOutput.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
             yield return line;
 
         await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-        if (_process.ExitCode != 0)
+        if (_process.ExitCode != 0 || !delivered)
             throw await ExitedError().ConfigureAwait(false);
     }
 
@@ -87,8 +86,7 @@ internal sealed class ClaudeCodeProcess : IClaudeCodeSession
     {
         // Hủy (deadline của middleware, người dùng bấm dừng) ⇒ giết cả cây tiến trình, không để CLI chạy mồ côi.
         await using var kill = cancellationToken.Register(Kill);
-        await _process.StandardInput.WriteLineAsync(stdinLine.AsMemory(), cancellationToken).ConfigureAwait(false);
-        await _process.StandardInput.FlushAsync(cancellationToken).ConfigureAwait(false);
+        await TryWriteAsync(stdinLine, close: false, cancellationToken).ConfigureAwait(false);
 
         while (true)
         {
@@ -103,6 +101,25 @@ internal sealed class ClaudeCodeProcess : IClaudeCodeSession
             yield return line;
             if (IsResult(line))
                 yield break;
+        }
+    }
+
+    // CLI thoát ngay lúc khởi động (sai tham số, chưa đăng nhập) thì ống stdin đã đóng và lệnh ghi ném "The pipe is being
+    // closed" — câu đó che mất lý do thật nằm ở stdout/stderr. Nên không ném ở đây: người gọi đọc tiếp tới hết rồi báo
+    // bằng ExitedError.
+    private async Task<bool> TryWriteAsync(string line, bool close, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _process.StandardInput.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await _process.StandardInput.FlushAsync(cancellationToken).ConfigureAwait(false);
+            if (close)
+                _process.StandardInput.Close();
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
         }
     }
 

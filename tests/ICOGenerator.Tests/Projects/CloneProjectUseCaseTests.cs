@@ -63,6 +63,7 @@ public class CloneProjectUseCaseTests : IDisposable
             CoverageHarvestedTurnCount = 7,
             RequirementCoverageMap = "[RÕ] Vai trò",
             PermissionMatrix = "[{\"screen\":\"Leave\"}]",
+            PermissionMatrixRemovedRoles = "[\"HOD\"]",
             UxBlueprint = "{\"version\":1}",
             PendingChecklistHarvestVersion = "V2",
             PendingPocFeedbackHarvest = true,
@@ -242,6 +243,7 @@ public class CloneProjectUseCaseTests : IDisposable
 
         var project = await db.Projects.SingleAsync(p => p.Id == clone);
         Assert.Equal("[{\"screen\":\"Leave\"}]", project.PermissionMatrix);
+        Assert.Equal("[\"HOD\"]", project.PermissionMatrixRemovedRoles);
         Assert.Equal("{\"version\":1}", project.UxBlueprint);
     }
 

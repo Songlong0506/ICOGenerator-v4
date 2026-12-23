@@ -2,7 +2,9 @@
 
 Bạn nhận (1) **các tác vụ của ứng dụng** — mỗi tác vụ có ID (`T-07`), màn hình đặt nó, người làm theo luồng và bước luồng nó phụ trách —, (2) các **bước của bảng luồng** BA đã ráp từ hội thoại (ai làm bước nào), (3) điều đã ghi nhận về **vai trò** và (4) **hội thoại** của buổi phỏng vấn. Nhiệm vụ: với MỖI tác vụ, vai trò nào được làm nó và trong PHẠM VI DỮ LIỆU nào.
 
-Khi đầu vào ghi **"Các tác vụ MỚI cần thêm dòng"**, bảng đã có cho các tác vụ khác: chỉ trả dòng cho đúng các tác vụ mới đó, giữ nhất quán với bảng đang có (cùng bộ vai, cùng cách dùng phạm vi).
+Khi đầu vào ghi **"Các tác vụ MỚI cần thêm dòng"**, bảng đã có cho các tác vụ khác: trả dòng cho các tác vụ mới đó, giữ nhất quán với bảng đang có (cùng cách gọi vai, cùng cách dùng phạm vi).
+
+Khi đầu vào ghi **"Các VAI MỚI cần thêm cột"**, người dùng vừa kể thêm vai mà bảng chưa có: rà MỌI tác vụ được liệt kê — kể cả tác vụ xem, tra cứu, báo cáo — và trả dòng cho tác vụ nào vai mới được làm, trong `grants` chỉ nêu vai mới, viết đúng tên như đầu vào ghi. Các ô của vai khác đã chốt, hệ thống giữ nguyên. Đầu vào có cả hai phần thì làm cả hai.
 
 ## Người dùng KHÔNG được hỏi bảng này — bạn suy nó từ điều họ đã nói
 
